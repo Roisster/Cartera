@@ -285,6 +285,39 @@ body.priv :is(#gNota,#mNota,#mpEvol .fig,#evoNotaI,#gEvo,#gSha,#fChart,#fEnt,#fA
 #mas .mas94 a{display:block;padding:12px 14px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--ink);font-weight:650}
 #mas .mas94 a small{display:block;font-weight:450;color:var(--ink2);font-size:13px}
 @media(prefers-color-scheme:dark){#vq94 .k94{color:#a6e8ce}}
+#pz94 .k94{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5643d6}
+#pz94 .amt91{display:flex;align-items:center;gap:8px;margin:10px 0 4px;font-size:16px}
+#pz94 .amt91 span{flex:1}
+#pz94 .amt91 input{width:8em;font-size:20px;text-align:right;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+#pz94 .vqgo{width:100%;min-height:50px;font-size:17px;font-weight:700;margin-top:8px}
+#pz94R{margin-top:12px}
+#pz94 .pzs{border-top:1px solid var(--line);padding:12px 0;animation:pzin .35s ease}
+@keyframes pzin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#pz94 .pzh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#pz94 .pzn{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#5643d6;color:#fff;font-size:13px;font-weight:700}
+#pz94 .pzv{margin-left:auto;font-size:12.5px;font-weight:700;padding:2px 8px;border-radius:8px}
+#pz94 .pzv.ok{background:var(--okBg,#e3f4ec);color:var(--ok)}#pz94 .pzv.warn{background:#fff2d6;color:#754213}#pz94 .pzv.bad{background:var(--badBg,#fbe9e7);color:var(--bad)}#pz94 .pzv.info{background:var(--band);color:var(--ink2)}
+#pz94 .pzs p{margin:6px 0;font-size:14.5px;line-height:1.45}
+#pz94 table.pz{width:100%;font-size:13px;border-collapse:collapse;margin:6px 0}
+#pz94 table.pz th,#pz94 table.pz td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line)}
+#pz94 table.pz th:first-child,#pz94 table.pz td:first-child{text-align:left}
+#pz94 table.pz tr.pzb td{font-weight:700}
+#pz94 .pzf{margin-top:12px;padding:16px;border-radius:14px;border:2px solid #5643d6}
+#pz94 .pzf h2{margin:4px 0 6px}
+#pz94 .pzl{list-style:none;padding:0;margin:10px 0}
+#pz94 .pzl li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+#pz94 .pzl li small{display:block;color:var(--ink2);font-size:12px}
+#pz94 .pzl li.pzt b{color:#5643d6}
+#pz94 .pzbtn{display:flex;gap:8px;flex-wrap:wrap}#pz94 .pzbtn button{flex:1 1 auto;min-height:46px}
+#pz94 .pzd{margin-top:10px}
+details.pzs70>summary{cursor:pointer;padding:4px 0}
+#test94 .k94{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5643d6}
+#test94 table.t94{width:100%;font-size:14px;border-collapse:collapse;margin-top:6px}
+#test94 .t94 th,#test94 .t94 td{padding:8px 4px;text-align:right;border-bottom:1px solid var(--line)}
+#test94 .t94 th:first-child,#test94 .t94 td:first-child{text-align:left}
+#test94 .t94 tr.ofi td{font-weight:700}
+#test94 .t94 td.pos{color:var(--ok)}#test94 .t94 td.neg{color:var(--bad)}
+#satelite,#laboratorio,#noticias{display:none!important}
 
 </style>
 </head>
@@ -739,9 +772,9 @@ body.priv :is(#gNota,#mNota,#mpEvol .fig,#evoNotaI,#gEvo,#gSha,#fChart,#fEnt,#fA
   <textarea id="dTxt" hidden readonly rows="6" style="width:100%;font:12px/1.4 monospace" aria-label="Datos exportados en JSON"></textarea>
  </div>
  <div class="card">
-  <h2>Análisis e investigación</h2>
+  <h2>Test de estrategias</h2>
   <p class="small">Nada de esto cambia lo que inviertes cada mes.</p>
-  <div class="mas94"><a href="#shadow">Carteras en sombra<small>Estrategias simuladas frente a S70</small></a><a href="#satelite">Satélite<small>SAT-1 en sombra, 0 % real</small></a><a href="#laboratorio">Laboratorio<small>Pruebas y backtests</small></a><a href="#noticias">Noticias<small>Contexto de mercado</small></a></div>
+  <div class="mas94"><a href="#shadow">Test de estrategias<small>Las alternativas a S70, medidas en tiempo real desde el 14/12</small></a></div>
  </div>
 </section>
 
@@ -2194,7 +2227,7 @@ $('hOff').addEventListener('click',async()=>{const c=CARTS.find(x=>x.id===SEL);i
 $('herTab').addEventListener('click',e=>{const a=e.target.closest('a[data-hc]');if(!a)return;SEL=a.dataset.hc;renderCartera()});
 $('oT').addEventListener('change',async()=>{const c=CARTS.find(x=>x.id===SEL);if(!db||!c)return;try{await db.doc('carteras/'+c.id).set(Object.assign({},c,{tipo:$('oT').value}))}catch(_){}});
 
-function render(){queueMicrotask(()=>{try{renderVQ94()}catch(e){console.error("r94",e)}});RR=SM.length?S70.calcular(SM,.70,CFG.soloAportacionHasta||null):[];
+function render(){queueMicrotask(()=>{try{renderVQ94();renderTest94()}catch(e){console.error("r94",e)}});RR=SM.length?S70.calcular(SM,.70,CFG.soloAportacionHasta||null):[];
  for(let i=0;i<SM.length;i++){const m=SM[i],r=m.recomendacionR75;if(r?.version!=='R75'||m.sinTraspasos!==true||!Array.isArray(r.compras))continue;
   const lineas=r.compras;
   if(new Set(lineas.map(x=>x?.id)).size!==lineas.length||!lineas.every(x=>Number.isInteger(x?.a)&&x.a>=0&&x.a<4&&x.id==='ap'+x.a&&Number.isSafeInteger(x.centimos)&&x.centimos>=MIN75[x.a])||
@@ -2424,6 +2457,18 @@ window.mp94Aviso=e=>{const d=diasCopia94(),c=d==null?'todavía no has guardado n
 function aviso94(){const el=$('sync93');if(el&&window.mp93LDB&&!(window.mp93&&mp93.estado().nube)){const r=mp94Aviso(mp93LDB.estado());el.dataset.t=r[0];el.querySelector('.s93t').textContent=r[1];const b=$('sync93b');if(b){b.hidden=r[0]==='ok';b.textContent=r[0]==='bad'?'Ver mis datos y copias':'Guardar copia'}}
  const E=$('cop94E');if(E){const d=diasCopia94();E.textContent=d==null?'Todavía no has guardado ninguna copia de seguridad.':'Última copia: '+(d===0?'hoy':'hace '+d+' día'+(d>1?'s':''))+'.'}}
 setTimeout(aviso94,500);
+// ── R94 · Test en tiempo real (sombra) desde el 14/12/2026: cuánto ha ganado o perdido cada estrategia desde ese día frente a S70.
+const T94='2026-12-14',NOMB94={S70:'S70 (oficial)',S65:'Suelo 65 %',P50:'Fija 50 % bolsa',P65:'Fija 65 % bolsa',P80:'Fija 80 % bolsa',B80:'Bandas 80/20',B89:'Fija 89 % bolsa',S70M:'Suelo móvil',SAT1:'Satélite SAT-1',EU10:'Europa 10 %',EU20:'Europa 20 %',TF10:'Tendencia TF10'};
+(()=>{const s=$('shadow');if(!s)return;const c=document.createElement('div');c.className='card';c.id='test94';
+ c.innerHTML='<span class="k94">Test en tiempo real</span><h2>Estrategias desde el 14/12/2026</h2><p class="small">Dinero real: solo S70. Las demás se simulan con tus mismos VL y aportaciones. Si alguna gana a S70 de forma sostenida, la verás arriba.</p><div id="test94T"></div>';
+ const hd=s.querySelector('.mpSectionHead');(hd||s.firstElementChild).after(c);
+ if(hd){hd.querySelector('h2').textContent='Test de estrategias';const p=hd.querySelector('p');if(p)p.textContent='S70 decide el dinero real. El resto se mide en sombra, en tiempo real, desde el 14/12/2026.'}})();
+function renderTest94(){const box=$('test94T');if(!box)return;if(!NOW||!RR.length||!VL.length){box.innerHTML='<p class="small">Faltan datos: importa tu copia en Más → Tus datos.</p>';return}
+ const K=RR.length-1,b=vlEn(T94)||VL[0],L=VL[VL.length-1],A0=brazosEn(K,b),A1=brazosEn(K,L),i0=S70.BRAZOS.findIndex(x=>x[0]==='S70');
+ const ref=A1[i0]-A0[i0],F=S70.BRAZOS.map(([n],i)=>({n:NOMB94[n]||n,d:A1[i]-A0[i],r:A0[i]>0?A1[i]/A0[i]-1:0,g:(A1[i]-A0[i])-ref,ofi:i===i0})).sort((x,y)=>y.d-x.d);
+ const pr=x=>(x>=0?'+':'−')+Math.abs(x*100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' %';
+ box.innerHTML=(b.fecha===L.fecha?'<p class="small">Aún no hay VL posterior al '+esc(fd(b.fecha))+': el test empieza a moverse con el siguiente VL que apuntes.</p>':'<p class="small">Del VL del '+esc(fd(b.fecha))+' al del '+esc(fd(L.fecha))+'.</p>')+
+ '<table class="t94"><tr><th>Estrategia</th><th>Desde 14/12</th><th>Frente a S70</th></tr>'+F.map(x=>'<tr'+(x.ofi?' class="ofi"':'')+'><td>'+esc(x.n)+'</td><td>'+esc(pr(x.r))+'</td><td class="'+(x.ofi?'':x.g>=0?'pos':'neg')+'">'+(x.ofi?'referencia':(x.g>=0?'+':'−')+esc(e2(Math.abs(x.g)).replace('−','')))+'</td></tr>').join('')+'</table>'}
 
 renderVForm();renderU();
 (async()=>{const tm=setTimeout(()=>{$('upd').textContent='Sin conexión con tus datos'},10000);
@@ -2464,7 +2509,7 @@ document.addEventListener('mp87-context',e=>{
  e.detail.data={ready:!!(NOW&&NOW.un?.length===4&&m&&VL.length),pending:!!(NOW&&(NOW.pend||NOW.tran||NOW.falta)),
    month:m?fm(m):'',expected:m?fm(mesIPCA75(m)):'',def:Number.isFinite(NOW?.def)?NOW.def:null};
 });
-window.mp91=()=>({SM,RR,NOW,CFG,ST,fm,fd,e2,pc,NL,S70,datos75,candidato75,exactitud80,S70calc:(a,b,c)=>S70.calcular(a,b,c)});/*R91: lectura para la tarjeta «Este mes»; no escribe nada*/
+window.mp91=()=>({OWN,db,numVL90,SM,RR,NOW,CFG,ST,fm,fd,e2,pc,NL,S70,datos75,candidato75,exactitud80,S70calc:(a,b,c)=>S70.calcular(a,b,c)});/*R91: lectura para la tarjeta «Este mes»; no escribe nada*/
 window.draw85=renderShadow;/*R81-fin-lectura*/
 }
 
@@ -4896,7 +4941,7 @@ motor.innerHTML='<h2>Qué usa el motor para decidir <span class="tag91 use">Usad
 (pend||oCard).after(motor);
 // El análisis de «Actualizar» pasa a «Ver más», rotulado como informativo.
 contrib.hidden=true;
-const info=fold91([review,more],'Ver más · análisis de mercado y oportunidades','info');
+const info=null;review.hidden=true;if(more)more.hidden=true;
 if(info){const p=el('p','Este análisis no entra en el cálculo del reparto. Sirve para revisar la cartera, no para decidir el importe de cada fondo.','note91');info.querySelector('summary').after(p)}
 if(diary){diary.querySelector('summary').textContent='Diario: registro de órdenes y otros movimientos';inv.append(diary)}
 const sumD=id('pDatos75')?.querySelector('summary');if(sumD){sumD.textContent='Datos que usa el motor: IPCA y comprobación';sumD.append(tag('use'))}
@@ -5120,11 +5165,110 @@ pinta();
 })();
 </script>
 
+<script data-r94-piensa>
+const MERCADO94={"fuente":"Curvo Backtest (curvo.eu/backtest), series mensuales en EUR, índice menos TER, dividendos netos reinvertidos. Descargado el 15/12/2026.",
+"desde":"2024-11","hasta":"2026-11",
+"series":{
+"World":{"isin":"IE000ZYRH0Q7","s":[11036.6,10927.4,11308.1,11206.8,10307.3,9888.15,10504.4,10600.9,10993.9,11075,11349.6,11763.7,11784.1,11692.7,11784.3,11984.7,11520.3,12404.7,13033.3,13223.1,13185,13394.6,13515.7,13630.7,13538.8]},
+"Emergentes":{"isin":"IE000QAZP7L2","s":[491.726,500.801,507.698,509.869,493.934,475.464,496.34,508.815,531.943,526.75,562.199,596.174,578.653,588.832,632.692,672.436,598.973,674.794,743.937,748.534,720.858,737.945,750.332,701.935,701.619]},
+"Small-Cap":{"isin":"IE00B42W4L06","s":[664.867,635.451,657.066,634.041,587.21,562.159,596.44,604.207,625.956,646.109,654.089,665.648,676.155,671.586,699.479,733.721,695.171,744.882,776.776,806.579,780.941,795.793,778.82,794.317,797.438]},
+"Global Bond":{"isin":"IE00B18GC888","s":[94.1121,92.9049,93.1509,94.3557,93.797,94.4763,93.989,94.6924,94.3995,94.7912,95.3792,95.9216,95.9953,95.5843,95.6753,96.9843,94.8063,94.9242,95.3976,95.62,94.3355,94.286,92.3138,93.8973,94.3116]},
+"Europa":{"isin":"IE00BDRK7L36","s":[8378.08,8308.7,8876.67,9186.12,8815.57,8748.9,9174.61,9058.24,9109.21,9250.66,9366.69,9587.91,9717.54,9937.66,10231.8,10667.8,9866.89,10381.8,10706.7,11043.1,11130.9,11180.3,10895.7,11116.5,11081.8]}}};
+// ── R94 · Pestaña Inversión: la app analiza paso a paso y recomienda (reglas PIENSA v1.0, fijas y visibles).
+// Datos: series mensuales Curvo hasta el último cierre (MERCADO94) + tus VL diarios del mes en curso.
+// La parte S70 se calcula con el mismo motor (candidato75). Solo la parte táctica (CFG.tactica94, por defecto 20 %) puede cambiar.
+(()=>{
+const e2=x=>window.mp91().e2(x);
+const M=MERCADO94,$=id=>document.getElementById(id),h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const REG={MA:10,UMBRAL:3,COLCHON:10,ESPERA_MAX:2};
+const FONDO_IDX={'World':0,'Emergentes':1,'Small-Cap':2,'Global Bond':3};
+const ret=(s,n)=>s.length>n?s.at(-1)/s.at(-1-n)-1:null;
+const ma=(s,n)=>s.slice(-n).reduce((a,b)=>a+b,0)/Math.min(n,s.length);
+const caida=s=>{const u=s.slice(-13),mx=Math.max(...u);return s.at(-1)/mx-1};
+const p1=x=>x==null?'—':(Math.abs(x)<0.0005?'':x>0?'+':'−')+Math.abs(x*100).toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1})+' %';
+const mesN=m=>{const[y,mm]=m.split('-');return ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][+mm-1]+' '+y};
+function tactica(){try{const c=window.mp91().CFG;const t=c&&c.tactica94;return Number.isFinite(+t)?Math.min(1,Math.max(0,+t)):0}catch(_){return 0}}
+function modoTxt(t){return t===0?'Solo aconsejar: el dinero real sigue la regla S70.':t>=1?'Toda la aportación puede seguir el análisis.':'Hasta el '+Math.round(t*100)+' % de la aportación puede seguir el análisis; el resto sigue la regla S70.'}
+// Rentabilidad del mes en curso con tus VL diarios (primer y último VL guardado del mes).
+function mesEnCurso(){try{const {OWN,NL}=window.mp91();const hoy=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}),mes=hoy.slice(0,7);
+ return OWN.map((o,i)=>{const x=o.filter(v=>v.fecha.startsWith(mes)&&v.vl>0);return x.length>=2?{n:NL[i],r:x.at(-1).vl/x[0].vl-1,desde:x[0].fecha,hasta:x.at(-1).fecha}:{n:NL[i],r:null}})}catch(_){return[]}}
+function analiza(importe){
+ const S=M.series,W=S['World'].s,pasos=[],T=tactica();
+ // 1 · Tendencia mundial
+ const mW=ma(W,REG.MA),sobre=W.at(-1)/mW-1,alcista=W.at(-1)>mW,r1=ret(W,1),r3=ret(W,3),r12=ret(W,12);
+ pasos.push({t:'Tendencia del mercado mundial',d:'World (MSCI World) al cierre de '+mesN(M.hasta)+': '+p1(sobre)+' frente a su media de 10 meses. Último mes '+p1(r1)+' · 3 meses '+p1(r3)+' · 12 meses '+p1(r12)+'.',
+  v:alcista?(r3<0?'Alcista pero frenando':'Alcista'):'Bajista',k:alcista?(r3<0?'warn':'ok'):'bad'});
+ // 2 · Tus fondos
+ const mc=mesEnCurso(),filas=Object.keys(FONDO_IDX).map(n=>{const s=S[n].s,i=FONDO_IDX[n],x=mc[i]||{};return{n,r1:ret(s,1),dd:caida(s),mtd:x.r,desde:x.desde,hasta:x.hasta}});
+ const peor=filas.filter(f=>f.n!=='Global Bond').sort((a,b)=>a.dd-b.dd)[0];
+ pasos.push({t:'Estado de tus fondos',tabla:'<table class="pz"><tr><th>Fondo</th><th>Mes pasado</th><th>Este mes</th><th>Desde máx. 12 m</th></tr>'+filas.map(f=>'<tr><td>'+h(f.n)+'</td><td>'+p1(f.r1)+'</td><td>'+(f.mtd==null?'<small>faltan VL</small>':p1(f.mtd))+'</td><td>'+p1(f.dd)+'</td></tr>').join('')+'</table>',
+  d:'«Este mes» usa tus VL diarios'+(filas[0].desde?' ('+h(filas[0].desde.slice(8)+'/'+filas[0].desde.slice(5,7))+' a '+h(filas[0].hasta.slice(8)+'/'+filas[0].hasta.slice(5,7))+')':'')+'. El más castigado de bolsa es '+peor.n+' ('+p1(peor.dd)+' desde su máximo).',
+  v:peor.dd<-0.15?'Hay un fondo muy castigado':'Sin caídas fuertes',k:peor.dd<-0.15?'warn':'ok'});
+ // 3 · Regiones: fuerza = media de 6 y 12 meses; tendencia propia frente a su media de 10 meses.
+ const R=['World','Emergentes','Small-Cap','Europa'].map(n=>{const s=S[n].s;return{n,r6:ret(s,6),r12:ret(s,12),f:(ret(s,6)+ret(s,12))/2,tend:s.at(-1)>ma(s,REG.MA)}}).sort((a,b)=>b.f-a.f);
+ const best=R[0],wld=R.find(x=>x.n==='World'),ventaja=(best.f-wld.f)*100,gana=best.n!=='World'&&best.tend&&ventaja>=REG.UMBRAL;
+ pasos.push({t:'Regiones: ¿alguna destaca?',tabla:'<table class="pz"><tr><th>Región</th><th>6 meses</th><th>12 meses</th><th>Tendencia</th></tr>'+R.map(x=>'<tr'+(x===best?' class="pzb"':'')+'><td>'+h(x.n)+(x.n==='Europa'?' <small>(no la tienes)</small>':'')+'</td><td>'+p1(x.r6)+'</td><td>'+p1(x.r12)+'</td><td>'+(x.tend?'↑':'↓')+'</td></tr>').join('')+'</table>',
+  d:best.n==='World'?'World es la región con más fuerza: no hay motivo para salirse del reparto.':'La más fuerte es '+best.n+', '+ventaja.toLocaleString('es-ES',{maximumFractionDigits:1})+' puntos por delante de World'+(gana?'. Supera el umbral de '+REG.UMBRAL+' puntos y está en tendencia alcista.':best.tend?', pero no llega al umbral de '+REG.UMBRAL+' puntos.':', pero no está en tendencia alcista.'),
+  v:gana?'Destaca '+best.n:'Ninguna destaca lo bastante',k:gana?'ok':'info'});
+ // 4 · Riesgo de tu cartera (suelo CPPI)
+ let c=null,col=null,base=null;try{const m=window.mp91(),d=m.datos75();d.centimos=Math.round(importe*100);c=m.candidato75(d);if(c){col=(c.p.W-0.7*c.p.B)/c.p.W;base=c}}catch(_){}
+ pasos.push({t:'Riesgo de tu cartera',d:c?'Tras aportar, la cartera valdría '+e2(c.p.W)+' y el suelo (70 % de lo aportado con inflación) es '+e2(0.7*c.p.B)+'. Colchón: '+p1(col)+' de la cartera.':'No se puede calcular: faltan datos del motor (IPCA del mes o VL). Revísalo en «Detalle del cálculo S70».',
+  v:c?(col*100<REG.COLCHON?'Colchón justo':'Colchón suficiente'):'Sin datos',k:c?(col*100<REG.COLCHON?'warn':'ok'):'bad'});
+ // 5 · Decisión (reglas en orden)
+ let dec,dest=null,motivo;
+ if(!c){dec='revisar';motivo='Sin el cálculo S70 la app no recomienda nada.'}
+ else if(!alcista&&r3<0){dec='esperar';motivo='El mercado mundial está por debajo de su media y cae en 3 meses: la parte táctica espera (máximo '+REG.ESPERA_MAX+' meses; después va a bonos).'}
+ else if(col*100<REG.COLCHON){dec='seguir';motivo='Colchón por debajo del '+REG.COLCHON+' %: no se arriesga, todo sigue la regla S70.'}
+ else if(gana&&best.n==='Europa'){dec='nuevo';dest='Europa';motivo='Europa tiene más fuerza que World y no la tienes: entra con la parte táctica.'}
+ else if(gana){dec='sobre';dest=best.n;motivo=best.n+' tiene más fuerza que World: recibe la parte táctica.'}
+ else{dec='seguir';motivo='Nada destaca lo bastante: lo mejor es seguir la regla de siempre.'}
+ const tact=dec==='esperar'||dec==='nuevo'||dec==='sobre'?Math.round(importe*T*100)/100:0,s70=Math.round((importe-tact)*100)/100;
+ let plan=null;if(c){try{const m=window.mp91(),d=m.datos75();d.centimos=Math.round(s70*100);plan=s70>0?m.candidato75(d):null}catch(_){}}
+ return{pasos,dec,dest,motivo,T,tact,s70,plan,importe,fecha:new Date().toISOString(),datos:M.hasta,reglas:'PIENSA v1.0'}}
+const TIT={seguir:'Seguir como estaba',sobre:'Sobreponderar',nuevo:'Introducir algo nuevo',esperar:'Esperar',revisar:'Revisar datos'};
+function pinta(a){const box=$('pz94R');box.replaceChildren();let i=0;const {NL,e2:E}=window.mp91();
+ const paso=()=>{if(i<a.pasos.length){const p=a.pasos[i++],d=document.createElement('div');d.className='pzs';
+   d.innerHTML='<div class="pzh"><span class="pzn">'+i+'</span><b>'+h(p.t)+'</b><span class="pzv '+p.k+'">'+h(p.v)+'</span></div><p>'+p.d+'</p>'+(p.tabla||'');box.append(d);setTimeout(paso,450);return}
+  const f=document.createElement('div');f.className='pzf';const dest=a.dest?' '+a.dest:'';
+  const lin=(a.plan?a.plan.compras.map(x=>'<li><span>'+h(NL[x.a])+' <small>regla S70</small></span><b>'+E(x.centimos/100)+'</b></li>').join(''):'')+
+   (a.tact&&a.dec!=='esperar'?'<li class="pzt"><span>'+h(a.dest)+(a.dest==='Europa'?' <small>IE00BDRK7L36 · nuevo</small>':' <small>parte táctica</small>')+'</span><b>'+E(a.tact)+'</b></li>':'')+
+   (a.dec==='esperar'?'<li class="pzt"><span>En espera <small>no se invierte este mes</small></span><b>'+E(a.tact)+'</b></li>':'');
+  f.innerHTML='<span class="k94">Recomendación final</span><h2>'+h(TIT[a.dec]+(a.dec==='sobre'||a.dec==='nuevo'?':'+dest:''))+'</h2><p>'+h(a.motivo)+'</p>'+
+   (a.T===0&&a.dec!=='seguir'?'<p class="small"><b>Modo solo aconsejar:</b> el dinero real sigue la regla S70; esta recomendación queda guardada para medir si acierta.</p>':'')+
+   '<ul class="pzl">'+lin+'</ul><p class="small">'+h(modoTxt(a.T))+' Datos de mercado hasta '+h(mesN(a.datos))+' (Curvo) y tus VL diarios. Reglas '+h(a.reglas)+'.</p>'+
+   '<div class="pzbtn"><button type="button" id="pz94G">Guardar esta decisión</button><button type="button" class="sec" id="pz94S">Registrar la parte S70 ('+E(a.T===0?a.importe:a.s70)+')</button></div><p class="small" id="pz94M" role="status"></p>';
+  box.append(f);f.scrollIntoView({behavior:'smooth',block:'start'});
+  $('pz94S').onclick=()=>{const pA=$('pA');pA.value=String(a.T===0?a.importe:a.s70);pA.dispatchEvent(new Event('input',{bubbles:true}));const t=$('pT');if(t){let p=t.parentElement;while(p){if(p.tagName==='DETAILS')p.open=true;p=p.parentElement}(t.closest('.card')||t).scrollIntoView({block:'start'})}};
+  $('pz94G').onclick=async()=>{try{const {db}=window.mp91(),ref=db.doc('s70/decisiones94');let prev=[];await new Promise(r=>{const u=ref.onSnapshot(s=>{prev=s.exists&&Array.isArray(s.data().lista)?s.data().lista:[];setTimeout(()=>u&&u(),0);r()})});
+    const reg={fecha:a.fecha,importe:a.importe,dec:a.dec,dest:a.dest,tact:a.tact,s70:a.s70,modo:a.T,motivo:a.motivo,datos:a.datos,reglas:a.reglas,ts:Date.now()};
+    await ref.set({lista:prev.concat([reg]),ts:Date.now()});$('pz94M').textContent='Decisión guardada. La verás en «Decisiones guardadas».';historial()}catch(e){$('pz94M').textContent='No se ha podido guardar: '+(e&&e.message||'error')}}};
+ paso()}
+function historial(){try{const {db}=window.mp91();const u=db.doc('s70/decisiones94').onSnapshot(s=>{const L=s.exists&&Array.isArray(s.data().lista)?s.data().lista:[];const el=$('pz94H');if(!el)return;
+  el.innerHTML=L.length?'<table class="pz"><tr><th>Fecha</th><th>Decisión</th><th>Táctica</th></tr>'+L.slice().reverse().map(x=>'<tr><td>'+h(x.fecha.slice(8,10)+'/'+x.fecha.slice(5,7)+'/'+x.fecha.slice(0,4))+'</td><td>'+h(TIT[x.dec]+(x.dest?' '+x.dest:''))+'</td><td>'+h(x.tact?e2(x.tact):'—')+'</td></tr>').join('')+'</table>':'<p class="small">Todavía no has guardado ninguna decisión.</p>';setTimeout(()=>u&&u(),0)})}catch(_){}}
+// Tarjeta al principio de la pestaña Inversión.
+const sec=$('inversion'),card=document.createElement('div');card.className='card';card.id='pz94';
+card.innerHTML='<span class="k94">Inversión</span><h2>¿Qué hago con mi dinero este mes?</h2>'+
+ '<label class="amt91" for="pz94A"><span>Cantidad a invertir</span><input id="pz94A" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej.: 2000"> €</label>'+
+ '<p class="small" id="pz94Modo"></p><button type="button" id="pz94B" class="vqgo">Siguiente: analizar</button><p class="small" id="pz94E" role="status"></p><div id="pz94R"></div>'+
+ '<details class="pzd"><summary>Reglas del análisis (PIENSA v1.0)</summary><ol class="small"><li>Si World está por debajo de su media de 10 meses y cae en 3 meses → <b>esperar</b> con la parte táctica (máx. 2 meses).</li><li>Si el colchón sobre el suelo es menor del 10 % → <b>seguir</b> con S70.</li><li>Si Europa es la región más fuerte (media de 6 y 12 meses), al menos 3 puntos por delante de World y en tendencia → <b>introducir Europa</b>.</li><li>Si Emergentes o Small-Cap cumplen lo mismo → <b>sobreponderar</b> ese fondo.</li><li>Si no → <b>seguir como estaba</b>.</li></ol><p class="small">Las reglas son fijas: la app no inventa. Cada decisión queda guardada con su fecha y su motivo para poder compararla después con S70.</p></details>'+
+ '<details class="pzd"><summary>Decisiones guardadas</summary><div id="pz94H"></div></details>';
+const head=sec.querySelector('.mpSectionHead');(head||sec.firstElementChild).after(card);
+if(head){head.querySelector('h2').textContent='Inversión';const p=head.querySelector('p');if(p)p.textContent='Escribe cuánto vas a invertir y la app analiza el mercado y tus fondos antes de recomendarte qué hacer.'}
+setTimeout(()=>{const n=document.querySelector('nav a[href="#inversion"] .mpNavText');if(n)n.textContent='Inversión';
+ const pc=$('pT')&&$('pT').closest('.card');if(pc&&!pc.closest('details.pzs70')){const d=document.createElement('details');d.className='card pzs70';d.innerHTML='<summary><b>Detalle del cálculo S70</b> <small>(IPCA, comprobación y registro)</small></summary>';pc.before(d);d.append(pc)}},400);
+$('pz94Modo').textContent=modoTxt(tactica());
+$('pz94B').addEventListener('click',()=>{const v=window.mp91().numVL90($('pz94A').value);if(!(v>0)){$('pz94E').textContent='Escribe la cantidad, por ejemplo 2000.';return}$('pz94E').textContent='';$('pz94Modo').textContent=modoTxt(tactica());pinta(analiza(v))});
+historial();
+window.mp94piensa=analiza;
+})();
+
+</script>
 <script data-r94>
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}
 // «Precios del dia» justo debajo de «Este mes».
 setTimeout(()=>{const m=document.getElementById('mes91'),v=document.getElementById('vq94');if(m&&v)m.after(v)},350);
+setTimeout(()=>{const s=document.getElementById('shadow'),t=document.getElementById('test94'),hd=s&&s.querySelector('.mpSectionHead');if(hd&&t){hd.after(t);const p=hd.querySelector('p');if(p)p.textContent='S70 decide el dinero real. El resto se mide en sombra, en tiempo real, desde el 14/12/2026.';hd.querySelectorAll('.note91').forEach(n=>n.remove())}},600);
 </script>
 </body>
 </html>
