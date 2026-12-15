@@ -318,6 +318,14 @@ details.pzs70>summary{cursor:pointer;padding:4px 0}
 #test94 .t94 tr.ofi td{font-weight:700}
 #test94 .t94 td.pos{color:var(--ok)}#test94 .t94 td.neg{color:var(--bad)}
 #satelite,#laboratorio,#noticias{display:none!important}
+#tot95 h3{font-size:15px;margin:16px 0 8px}
+#tot95 .rep95{display:flex;align-items:center;gap:14px}
+#rep95D{flex:none;color:var(--ink,#0E2239)}
+#rep95L{flex:1;min-width:0}
+#tot95 .r95{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14px}
+#tot95 .r95 i{width:10px;height:10px;border-radius:3px;flex:none}
+#tot95 .r95 span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tot95 .r95 small{color:var(--ink2,#566578);margin-left:6px}
 
 </style>
 </head>
@@ -518,7 +526,7 @@ details.pzs70>summary{cursor:pointer;padding:4px 0}
    <form id="fAP" class="frm" autocomplete="off">
     <h3 id="aPT">Añadir proyecto</h3>
     <div class="row4" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
-     <label>Nombre <input id="aN" maxlength="50" placeholder="Ej.: Playa de las Américas"></label>
+     <label>Nombre <input id="aN" maxlength="50" placeholder="Ej.: nombre del proyecto"></label>
      <label>Invertido (€) <input id="aC" type="text" inputmode="decimal"></label>
      <label>Modalidad <select id="aM"><option value="prestamo">Préstamo (interés fijo)</option><option value="plusvalia">Plusvalía (compra-venta)</option><option value="alquiler">Alquiler (rentas + venta)</option></select></label>
      <label>Fecha de inversión <input id="aI" type="date"></label>
@@ -749,6 +757,10 @@ details.pzs70>summary{cursor:pointer;padding:4px 0}
  </div>
  </section>
 
+<section id="precios" aria-label="Precios del día">
+ <div class="mpSectionHead"><span class="mpKicker">Cada día</span><h2>Precios</h2><p>Apunta el VL de tus fondos al cierre.</p></div>
+</section>
+
 <section id="mas" aria-label="Más">
  <div class="mpSectionHead"><span class="mpKicker">Más</span><h2>Tus datos y herramientas</h2><p>Lo que no necesitas a diario.</p></div>
  <div class="card" id="cop94">
@@ -859,7 +871,7 @@ details.pzs70>summary{cursor:pointer;padding:4px 0}
  </div>
 </section>
 </div>
-<nav aria-label="Secciones"><div class="mpRailHead"><span class="r66mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18V6l8 9 8-9v12 M12 6v2"/></svg></span><div>Motor Patrimonial<small>Gestión personal</small></div></div><a href="#inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg><span class="mpNavText">Inicio</span></a><a href="#cartera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v13H3z M9 7V4h6v3 M3 12c6 4 12 4 18 0"/></svg><span class="mpNavText">Carteras</span></a><a href="#inversion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5 M4 19h16 M8 14l4-4 3 2 5-6 M16 6h4v4"/></svg><span class="mpNavText">Recomendar</span></a><a href="#mas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><span class="mpNavText">Más</span></a><div class="mpRailFoot">R94 · Versión móvil<br>Sin conexión bancaria</div></nav>
+<nav aria-label="Secciones"><div class="mpRailHead"><span class="r66mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18V6l8 9 8-9v12 M12 6v2"/></svg></span><div>Motor Patrimonial<small>Gestión personal</small></div></div><a href="#inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg><span class="mpNavText">Inicio</span></a><a href="#cartera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v13H3z M9 7V4h6v3 M3 12c6 4 12 4 18 0"/></svg><span class="mpNavText">Carteras</span></a><a href="#inversion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5 M4 19h16 M8 14l4-4 3 2 5-6 M16 6h4v4"/></svg><span class="mpNavText">Recomendar</span></a><a href="#precios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/></svg><span class="mpNavText">Precios</span></a><a href="#mas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><span class="mpNavText">Más</span></a><div class="mpRailFoot">R95 · Versión móvil<br>Sin conexión bancaria</div></nav>
 
 <script>
 // Réplica mensual de motor_r34.py (8bf75a92…): alloc, target, route_flow y reajuste con prioridad switch y mínimo de 1 € en Vanguard.
@@ -1862,8 +1874,8 @@ function segVR(P,X,Y){const pt=(t,w)=>X(t).toFixed(1)+' '+Y(w).toFixed(1);let gv
  return (gv?`<path d="${gv}" fill="none" stroke="#1F7A4D" stroke-width="2.5" stroke-linecap="round"/>`:'')+(rv?`<path d="${rv}" fill="none" stroke="#B42318" stroke-width="2.5" stroke-linecap="round"/>`:'')}
 function drawEvo(sid='gEvo',nid='evoNota',rg=null,P0=null){const s=$(sid);if(!s)return;const W=s.clientWidth,H=s.clientHeight,ot=!!P0;if(!W)return;let P=P0||serie();if(rg){const lim=new Date(Date.now()-rg*864e5).toISOString().slice(0,10),Q=P.filter(p=>p.f>=lim);P=Q.length>=2?Q:P.slice(-2)}
  if(!P.length){s.innerHTML='';$(nid).textContent='Aparecerá con tu primer dato.';return}
- const hoyD=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}),zz=P[P.length-1],m30=new Date(Date.parse(P[0].f)+30*864e5).toISOString().slice(0,10),fin=hoyD>m30?hoyD:m30;if(zz.f<fin)P.push({f:fin,W:zz.W,B:zz.B,ext:true});
- const L=48,R=10,T=10,Bm=22,t=P.map(p=>Date.parse(p.f)),t0=Math.min(...t),t1=Math.max(...t,t0+864e5*30);
+ const hoyD=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}),zz=P[P.length-1],m30=new Date(Date.parse(P[0].f)+30*864e5).toISOString().slice(0,10),fin=sid==='gTot95'?hoyD:(hoyD>m30?hoyD:m30);if(zz.f<fin)P.push({f:fin,W:zz.W,B:zz.B,ext:true});
+ const L=48,R=10,T=10,Bm=22,t=P.map(p=>Date.parse(p.f)),t0=Math.min(...t),t1=Math.max(...t,t0+864e5*(sid==='gTot95'?1:30));
  const lo=Math.min(...P.map(p=>Math.min(p.W,ot?p.B:.7*p.B)))*.97,hi=Math.max(...P.map(p=>Math.max(p.W,p.B)))*1.03;
  const X=v=>L+(W-L-R)*(v-t0)/(t1-t0),Y=v=>T+(H-T-Bm)*(1-(v-lo)/(hi-lo)),pth=f=>P.map((p,i)=>(i?'L':'M')+X(Date.parse(p.f)).toFixed(1)+' '+Y(f(p)).toFixed(1)).join('');
  let g='';for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#D5DCE3"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="10" fill="#566578">${grp(v)}</text>`}
@@ -2189,7 +2201,7 @@ function drawFondo(){const x=FX,s=$('fChart');if(!x||!s)return;const i=x.c==='s7
  g+=`<text x="${Lm}" y="${H-6}" font-size="10" fill="#566578">${fd(new Date(t0).toISOString().slice(0,10))}</text><text x="${W-Rm}" y="${H-6}" text-anchor="end" font-size="10" fill="#566578">${fd(new Date(t1).toISOString().slice(0,10))}</text>`;
  // Etiquetas a la derecha sin solaparse
  const lab=[];
- if(cm){g+=`<path d="M${Lm} ${Y(cm)}H${W-Rm}" stroke="#566578" stroke-width="1.2" stroke-dasharray="1 3"/>`;lab.push({y:Y(cm),t:'Medio '+nf(cm),c:'#566578'})}
+ if(cm){g+=`<path d="M${Lm} ${Y(cm)}H${W-Rm}" stroke="#0F8A5F" stroke-width="2.4"/>`;lab.push({y:Y(cm),t:'Medio '+nf(cm),c:'#0F8A5F'})}
  Ev.forEach((e,k)=>{const xe=X(Date.parse(e.f)),ye=Y(e.vl);g+=`<path d="M${xe} ${ye}H${W-Rm}" stroke="#C77C02" stroke-width="1.6" stroke-dasharray="6 4"/><circle cx="${xe}" cy="${ye}" r="4.5" fill="#C77C02" stroke="#fff" stroke-width="1.5"/>`;
   lab.push({y:ye,t:fd(e.f).slice(0,5)+' · '+nf(e.vl),c:'#C77C02'})});
  lab.sort((a,b)=>a.y-b.y);for(let k=1;k<lab.length;k++)if(lab[k].y-lab[k-1].y<12)lab[k].y=lab[k-1].y+12;
@@ -2199,10 +2211,10 @@ function drawFondo(){const x=FX,s=$('fChart');if(!x||!s)return;const i=x.c==='s7
  s.innerHTML=g;const tip=$('tFon'),hit=$('fHit'),cx=$('fX');
  if(h.length){const mv=ev=>{const bx=s.getBoundingClientRect(),xm=(ev.touches?ev.touches[0].clientX:ev.clientX)-bx.left;const p=h.findLast(v=>X(Date.parse(v.fecha))<=xm);if(!p){tip.hidden=true;cx.setAttribute('visibility','hidden');return}const xx=X(Date.parse(p.fecha));
   cx.setAttribute('x1',xx);cx.setAttribute('x2',xx);cx.setAttribute('visibility','visible');
-  tip.innerHTML=`<b>${fd(p.fecha)}</b> · VL ${esc(fv4(p.vl))}${p.ord?' (de la orden)':''}`+Ev.filter(e=>e.f<=p.fecha).map(e=>`<br><i style="background:#C77C02"></i>Compra ${fd(e.f)} (${esc(fv4(e.vl))}): <span class="${cl(p.vl/e.vl-1)}">${esc(fp((p.vl/e.vl-1)*100))}</span>`).join('');
+  tip.innerHTML=`<b>${fd(p.fecha)}</b> · VL ${esc(fv4(p.vl))}${p.ord?' (de la orden)':''}`+Ev.filter(e=>e.f<=p.fecha).map(e=>`<br><i style="background:#C77C02"></i>Compra ${fd(e.f)} (${esc(fv4(e.vl))}): <span class="${cl(p.vl/e.vl-1)}">${esc(fp((p.vl/e.vl-1)*100))}</span>`).join('')+(cm?`<br><i style="background:#0F8A5F"></i>Precio medio (${esc(fv4(cm))}): <span class="${cl(p.vl/cm-1)}">${esc(fp((p.vl/cm-1)*100))}</span>`:'');
   tip.hidden=false;const tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(W-tw,xx+(xx>W/2?-tw-10:10)))+'px';tip.style.top='4px'};
   const out=()=>{tip.hidden=true;cx.setAttribute('visibility','hidden')};hit.addEventListener('mousemove',mv);hit.addEventListener('touchstart',mv,{passive:true});hit.addEventListener('touchmove',mv,{passive:true});hit.addEventListener('mouseleave',out)}
- $('fLeg').innerHTML=`<span><i class="lg" style="background:#27408B"></i>VL diario apuntado</span>`+(nOrd?`<span>○ VL aplicado en la orden (día de ejecución)</span>`:'')+(i>=0?`<span><i class="lg" style="background:repeating-linear-gradient(90deg,#C77C02 0 5px,transparent 5px 8px)"></i>Precio de cada entrada, desde el día de compra</span>`:'')+(cm?`<span><i class="lg" style="background:var(--ink2);height:2px"></i>Precio medio de tus participaciones</span>`:'');
+ $('fLeg').innerHTML=`<span><i class="lg" style="background:#27408B"></i>VL diario apuntado</span>`+(nOrd?`<span>○ VL aplicado en la orden (día de ejecución)</span>`:'')+(i>=0?`<span><i class="lg" style="background:repeating-linear-gradient(90deg,#C77C02 0 5px,transparent 5px 8px)"></i>Precio de cada entrada, desde el día de compra</span>`:'')+(cm?`<span><i class="lg" style="background:#0F8A5F;height:3px"></i>Precio medio de compra</span>`:'');
  const pr=h.length?h[0].fecha:null,sinP=E.filter(e=>!(e.vl>0));
  $('fGn').textContent=(h.length?`${h.length} VL${nOrd?' ('+nOrd+' de la orden de compra)':''}, del ${fd(h[0].fecha)} al ${fd(h[h.length-1].fecha)}${h.length>1?' ('+fp((ult/h[0].vl-1)*100)+')':''}. `:'Aún no hay VL apuntados de este fondo. ')
   +(i<0?'Las entradas solo se dibujan en los fondos del Núcleo (de los demás no hay fechas de compra guardadas).':Ev.length?`Cada línea discontinua sale del día de la compra al precio pagado y sigue hacia la derecha: si la línea azul va por encima, esa entrada gana. `+(pr&&Ev.some(e=>e.f<pr)?`No hay VL diarios antes del ${fd(pr)}: entre la compra y ese día la gráfica no tiene línea azul. `:'')+(sinP.length?`${sinP.length} entrada${sinP.length>1?'s':''} sin precio (movimiento sin importe): no se dibuja${sinP.length>1?'n':''}. `:''):'Sin entradas con precio todavía.');
@@ -2227,7 +2239,7 @@ $('hOff').addEventListener('click',async()=>{const c=CARTS.find(x=>x.id===SEL);i
 $('herTab').addEventListener('click',e=>{const a=e.target.closest('a[data-hc]');if(!a)return;SEL=a.dataset.hc;renderCartera()});
 $('oT').addEventListener('change',async()=>{const c=CARTS.find(x=>x.id===SEL);if(!db||!c)return;try{await db.doc('carteras/'+c.id).set(Object.assign({},c,{tipo:$('oT').value}))}catch(_){}});
 
-function render(){queueMicrotask(()=>{try{renderVQ94();renderTest94()}catch(e){console.error("r94",e)}});RR=SM.length?S70.calcular(SM,.70,CFG.soloAportacionHasta||null):[];
+function render(){queueMicrotask(()=>{try{renderVQ94();renderTest94();renderTot95()}catch(e){console.error("r94",e)}});RR=SM.length?S70.calcular(SM,.70,CFG.soloAportacionHasta||null):[];
  for(let i=0;i<SM.length;i++){const m=SM[i],r=m.recomendacionR75;if(r?.version!=='R75'||m.sinTraspasos!==true||!Array.isArray(r.compras))continue;
   const lineas=r.compras;
   if(new Set(lineas.map(x=>x?.id)).size!==lineas.length||!lineas.every(x=>Number.isInteger(x?.a)&&x.a>=0&&x.a<4&&x.id==='ap'+x.a&&Number.isSafeInteger(x.centimos)&&x.centimos>=MIN75[x.a])||
@@ -2469,6 +2481,36 @@ function renderTest94(){const box=$('test94T');if(!box)return;if(!NOW||!RR.lengt
  const pr=x=>(x>=0?'+':'−')+Math.abs(x*100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' %';
  box.innerHTML=(b.fecha===L.fecha?'<p class="small">Aún no hay VL posterior al '+esc(fd(b.fecha))+': el test empieza a moverse con el siguiente VL que apuntes.</p>':'<p class="small">Del VL del '+esc(fd(b.fecha))+' al del '+esc(fd(L.fecha))+'.</p>')+
  '<table class="t94"><tr><th>Estrategia</th><th>Desde 14/12</th><th>Frente a S70</th></tr>'+F.map(x=>'<tr'+(x.ofi?' class="ofi"':'')+'><td>'+esc(x.n)+'</td><td>'+esc(pr(x.r))+'</td><td class="'+(x.ofi?'':x.g>=0?'pos':'neg')+'">'+(x.ofi?'referencia':(x.g>=0?'+':'−')+esc(e2(Math.abs(x.g)).replace('−','')))+'</td></tr>').join('')+'</table>'}
+// ── R95 · Inicio gráfico: evolución de todo el patrimonio y reparto. Solo lee datos; no escribe nada. ──
+let TOT95R='todo';
+const COL95=['#a399ff','#ffad72','#54d9c0','#6bbaff','#f592be','#f5d761'];
+function serieTot95(){const SN=serie(),hoy=hoyM();if(!SN.length&&!CARTS.length)return[];
+ const d0=SN.length?SN[0].f:(VLD[0]&&VLD[0].fecha);if(!d0)return[];
+ const fs=[...new Set([...SN.map(q=>q.f),...VLD.map(v=>v.fecha)])].filter(f=>f>=d0&&f<=hoy).sort();
+ return fs.map(f=>{const r=pcRealEn('total',f,SN);return{f,W:r.V,B:(r.Bn||0)+r.I}}).filter(p=>p.W>0)}
+function donut95(L,V){const R=54,r=34,c=64;let a=-Math.PI/2,g='';const pt=(rad,t)=>(c+rad*Math.cos(t)).toFixed(2)+' '+(c+rad*Math.sin(t)).toFixed(2);
+ L.forEach((x,i)=>{const v=Math.max(0,x.V+(x.R||0));if(!(v>0))return;const da=v/V*Math.PI*2-.0001,b=a+da,lg=da>Math.PI?1:0;
+  g+=`<path d="M${pt(R,a)}A${R} ${R} 0 ${lg} 1 ${pt(R,b)}L${pt(r,b)}A${r} ${r} 0 ${lg} 0 ${pt(r,a)}Z" fill="${COL95[i%6]}"/>`;a=b});
+ return `<svg viewBox="0 0 128 128" width="128" height="128" aria-hidden="true">${g}<text x="64" y="61" text-anchor="middle" font-size="10" fill="#566578">${L.length} carteras</text><text x="64" y="76" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">${esc(Math.round(V).toLocaleString('es-ES'))} €</text></svg>`}
+function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)return;let c=$('tot95');
+ if(!c){c=document.createElement('div');c.className='card';c.id='tot95';
+  c.innerHTML=`<h2>Cómo va todo tu dinero</h2><div class="chips" id="tot95R" role="group" aria-label="Rango"><button type="button" data-r="1m" aria-pressed="false">1 mes</button><button type="button" data-r="3m" aria-pressed="false">3 meses</button><button type="button" data-r="todo" aria-pressed="true">Todo</button></div>
+  <div class="fig" style="height:210px"><svg id="gTot95" role="img" aria-label="Evolución del patrimonio total frente a lo invertido"></svg></div>
+  <div class="legend"><span><i class="lg lgv"></i>Patrimonio total (verde si supera lo invertido, rojo si no)</span><span><i class="lg" style="background:var(--ink2)"></i>Invertido</span></div>
+  <p class="small" id="tot95N" style="margin-top:6px"></p>
+  <div id="rep95"><h3>Dónde está tu dinero</h3><div class="rep95"><div id="rep95D"></div><div id="rep95L"></div></div></div>`;
+  bal.after(c);c.querySelector('#tot95R').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;TOT95R=b.dataset.r;c.querySelectorAll('#tot95R button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));drawTot95()})}
+ drawTot95()}
+function drawTot95(){const s=$('gTot95');if(!s||!s.clientWidth)return;const P=serieTot95(),rg=TOT95R==='1m'?31:TOT95R==='3m'?92:null;
+ if(P.length)drawEvo('gTot95','tot95N',rg,P);else{s.innerHTML='';}
+ const z=P[P.length-1],n=$('tot95N');
+ if(z)n.textContent=`Último dato ${fd(z.f)}: ${eur(z.W)} frente a ${eur(z.B)} invertidos (${fp((z.W/z.B-1)*100)}). Suma todas tus carteras con el VL de cierre de cada día. Lo invertido del Núcleo sigue tus aportaciones; el de las demás carteras es el de hoy.`;
+ else n.textContent='Aparecerá con tu primer precio.';
+ const L=resumenCarteras(),V=L.reduce((a,x)=>a+Math.max(0,x.V+(x.R||0)),0),box=$('rep95');if(!box)return;box.hidden=!(V>0&&L.length);if(box.hidden)return;
+ $('rep95D').innerHTML=donut95(L,V);
+ $('rep95L').innerHTML=L.map((x,i)=>{const v=x.V+(x.R||0),p=v-x.I;return `<div class="r95"><i style="background:${COL95[i%6]}"></i><span>${esc(x.nombre)}</span><b>${esc(pc(v/V*100))}</b></div>`}).join('')}
+addEventListener('hashchange',()=>{if(location.hash===''||location.hash==='#inicio')setTimeout(()=>{try{drawTot95()}catch(_){}},60)});
+addEventListener('resize',()=>{try{drawTot95()}catch(_){}});
 
 renderVForm();renderU();
 (async()=>{const tm=setTimeout(()=>{$('upd').textContent='Sin conexión con tus datos'},10000);
@@ -5247,16 +5289,17 @@ function historial(){try{const {db}=window.mp91();const u=db.doc('s70/decisiones
   el.innerHTML=L.length?'<table class="pz"><tr><th>Fecha</th><th>Decisión</th><th>Táctica</th></tr>'+L.slice().reverse().map(x=>'<tr><td>'+h(x.fecha.slice(8,10)+'/'+x.fecha.slice(5,7)+'/'+x.fecha.slice(0,4))+'</td><td>'+h(TIT[x.dec]+(x.dest?' '+x.dest:''))+'</td><td>'+h(x.tact?e2(x.tact):'—')+'</td></tr>').join('')+'</table>':'<p class="small">Todavía no has guardado ninguna decisión.</p>';setTimeout(()=>u&&u(),0)})}catch(_){}}
 // Tarjeta al principio de la pestaña Inversión.
 const sec=$('inversion'),card=document.createElement('div');card.className='card';card.id='pz94';
-card.innerHTML='<span class="k94">Inversión</span><h2>¿Qué hago con mi dinero este mes?</h2>'+
+card.innerHTML='<span class="k94">Análisis · solo aconseja</span><h2>¿Merece la pena hacer otra cosa?</h2>'+
  '<label class="amt91" for="pz94A"><span>Cantidad a invertir</span><input id="pz94A" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej.: 2000"> €</label>'+
  '<p class="small" id="pz94Modo"></p><button type="button" id="pz94B" class="vqgo">Siguiente: analizar</button><p class="small" id="pz94E" role="status"></p><div id="pz94R"></div>'+
  '<details class="pzd"><summary>Reglas del análisis (PIENSA v1.0)</summary><ol class="small"><li>Si World está por debajo de su media de 10 meses y cae en 3 meses → <b>esperar</b> con la parte táctica (máx. 2 meses).</li><li>Si el colchón sobre el suelo es menor del 10 % → <b>seguir</b> con S70.</li><li>Si Europa es la región más fuerte (media de 6 y 12 meses), al menos 3 puntos por delante de World y en tendencia → <b>introducir Europa</b>.</li><li>Si Emergentes o Small-Cap cumplen lo mismo → <b>sobreponderar</b> ese fondo.</li><li>Si no → <b>seguir como estaba</b>.</li></ol><p class="small">Las reglas son fijas: la app no inventa. Cada decisión queda guardada con su fecha y su motivo para poder compararla después con S70.</p></details>'+
  '<details class="pzd"><summary>Decisiones guardadas</summary><div id="pz94H"></div></details>';
 const head=sec.querySelector('.mpSectionHead');(head||sec.firstElementChild).after(card);
-if(head){head.querySelector('h2').textContent='Inversión';const p=head.querySelector('p');if(p)p.textContent='Escribe cuánto vas a invertir y la app analiza el mercado y tus fondos antes de recomendarte qué hacer.'}
-setTimeout(()=>{const n=document.querySelector('nav a[href="#inversion"] .mpNavText');if(n)n.textContent='Inversión';
+if(head){head.querySelector('h2').textContent='Invertir';const p=head.querySelector('p');if(p)p.textContent='Lo que vas a invertir con la nómina este mes y dónde. S70 decide el reparto.'}
+setTimeout(()=>{const n=document.querySelector('nav a[href="#inversion"] .mpNavText');if(n)n.textContent='Invertir';
  const pc=$('pT')&&$('pT').closest('.card');if(pc&&!pc.closest('details.pzs70')){const d=document.createElement('details');d.className='card pzs70';d.innerHTML='<summary><b>Detalle del cálculo S70</b> <small>(IPCA, comprobación y registro)</small></summary>';pc.before(d);d.append(pc)}},400);
 $('pz94Modo').textContent=modoTxt(tactica());
+setTimeout(()=>{const a=$('mes91A');if(a)a.addEventListener('input',()=>{$('pz94A').value=a.value})},500);
 $('pz94B').addEventListener('click',()=>{const v=window.mp91().numVL90($('pz94A').value);if(!(v>0)){$('pz94E').textContent='Escribe la cantidad, por ejemplo 2000.';return}$('pz94E').textContent='';$('pz94Modo').textContent=modoTxt(tactica());pinta(analiza(v))});
 historial();
 window.mp94piensa=analiza;
@@ -5267,7 +5310,7 @@ window.mp94piensa=analiza;
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}
 // «Precios del dia» justo debajo de «Este mes».
-setTimeout(()=>{const m=document.getElementById('mes91'),v=document.getElementById('vq94');if(m&&v)m.after(v)},350);
+setTimeout(()=>{const m=document.getElementById('mes91'),v=document.getElementById('vq94'),pr=document.getElementById('precios'),inv=document.getElementById('inversion');if(v&&pr)pr.querySelector('.mpSectionHead').after(v);if(m&&inv){const hd=inv.querySelector('.mpSectionHead');(hd||inv.firstElementChild).after(m);m.querySelectorAll('a[href$=inversion]').forEach(a=>{if(a.textContent.trim()==='Abrir Invertir')a.textContent='Ver detalle del cálculo'})}},450);
 setTimeout(()=>{const s=document.getElementById('shadow'),t=document.getElementById('test94'),hd=s&&s.querySelector('.mpSectionHead');if(hd&&t){hd.after(t);const p=hd.querySelector('p');if(p)p.textContent='S70 decide el dinero real. El resto se mide en sombra, en tiempo real, desde el 14/12/2026.';hd.querySelectorAll('.note91').forEach(n=>n.remove())}},600);
 </script>
 </body>
