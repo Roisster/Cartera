@@ -962,20 +962,20 @@ const EURO={ISIN:'IE00BDRK7L36',D:{"desde": "2025-12", "hasta": "2026-11", "s": 
  mi(m){const[y,mm]=m.split('-').map(Number);return y*12+mm-1},
  ant(m){const[y,mm]=m.split('-').map(Number);return mm===1?`${y-1}-12`:`${y}-${String(mm-1).padStart(2,'0')}`},
  finM(m){const[y,mm]=m.split('-').map(Number);return new Date(Date.UTC(y,mm,0)).toISOString().slice(0,10)},
- // Cierre del mes m−1: Curvo mientras haya dato; después, último nivel de Curvo × (cierre ETF fin de m−1 / cierre ETF fin de EURO.D.hasta).
+ // Cierre del mes m−1: Curvo mientras haya dato; después, último nivel de Curvo × (VL fin de m−1 / VL fin de EURO.D.hasta), con los VL que apunta el titular.
  P(m){const i=EURO.mi(m)-1-EURO.mi(EURO.D.desde);if(i>=0&&i<EURO.D.s.length)return EURO.D.s[i];
   if(i<EURO.D.s.length)return null;const a=EUD.cierreMes(EURO.D.hasta),b=EUD.cierreMes(EURO.ant(m));return a&&b?EURO.D.s[EURO.D.s.length-1]*b.v/a.v:null},
  ret(m0,m1){const a=EURO.P(m0),b=EURO.P(m1);return a&&b?b/a-1:null}};
-// EUD (R97): cierres diarios Xetra de un ETF de MSCI Europe (datos/europa_diario.json; lo escribe cada día la tarea de GitHub «europa-diario»).
-// Cada cierre lleva la FECHA DE COTIZACIÓN (día de mercado de Xetra), no el día en que se bajó. Si el archivo falta o no se puede leer, todo sigue como en R96.
-const EUD={ok:false,c:[],sim:'',isin:'',nom:'',act:'',
- cargar(j){try{if(!j||!Array.isArray(j.cierres))return false;const c=j.cierres.filter(x=>Array.isArray(x)&&/^\d{4}-\d{2}-\d{2}$/.test(x[0])&&Number.isFinite(+x[1])&&+x[1]>0).map(x=>({f:x[0],v:+x[1]})).sort((a,b)=>a.f<b.f?-1:1);
-  if(!c.length)return false;EUD.c=c;EUD.sim=String(j.simbolo||'');EUD.isin=String(j.isin||'');EUD.nom=String(j.nombre||'');EUD.act=String(j.actualizado||'').slice(0,10);EUD.ok=true;return true}catch(_){return false}},
+// EUD (R97): VL diario del propio fondo Europa (IE00BDRK7L36) que el titular apunta en Precios (campo euVL del documento vl/<fecha>).
+// La fecha es la del VL (fecha de valoración del fondo). Sin VL apuntados, todo sigue como en R96 (Europa se mueve como el World).
+const EUD={ok:false,c:[],isin:'IE00BDRK7L36',
+ deRAW(R){EUD.c=Object.values(R||{}).filter(d=>d&&/^\d{4}-\d{2}-\d{2}$/.test(d.fecha)&&+d.euVL>0).map(d=>({f:d.fecha,v:+d.euVL})).sort((a,b)=>a.f<b.f?-1:1);EUD.ok=EUD.c.length>0},
+ hoy(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'})},
  en(f){return EUD.c.findLast(x=>x.f<=f)||null},
  ult(){return EUD.c[EUD.c.length-1]||null},
- // Cierre de mes: último cierre dentro del mes m, solo si el mes ya terminó (hay un cierre posterior o la descarga es de después de fin de mes).
- cierreMes(m){const x=EUD.c.findLast(y=>y.f.slice(0,7)===m);if(!x)return null;const u=EUD.ult();return (u.f.slice(0,7)>m||EUD.act>EURO.finM(m))?x:null},
- // Factor diario de Europa entre la fecha de referencia del brazo (f0) y el día f1. Sin dato cercano (7 días) devuelve null y se usa el World.
+ // VL de cierre del mes m: último VL apuntado dentro del mes y en su última semana, solo cuando el mes ya terminó.
+ cierreMes(m){const fin=EURO.finM(m),x=EUD.c.findLast(y=>y.f.slice(0,7)===m);if(!x||EUD.hoy()<=fin)return null;return (Date.parse(fin)-Date.parse(x.f))/864e5<=6?x:null},
+ // Factor diario de Europa entre la fecha de referencia del brazo (f0) y el día f1 (VL apuntados). Sin VL cercano (7 días) devuelve null y se usa el World.
  fac(f0,f1){if(!EUD.ok||!f0||!f1)return null;const a=EUD.en(f0),b=EUD.en(f1);if(!a||!b)return null;const dd=(x,y)=>(Date.parse(y)-Date.parse(x))/864e5;
   return dd(a.f,f0)<=7&&dd(b.f,f1)<=7?b.v/a.v:null}};
 // TF (sombra TF10, propuesta 10/12/2026; PRERREGISTRO_X06-T_v1.0 1755dfcb…, expediente tendencia/x06t/). Cierres mensuales de Curvo del World (IE000ZYRH0Q7, EUR) fijos hasta TF.D.hasta;
@@ -1067,7 +1067,7 @@ function normVL(){const docs=Object.values(RAW).sort((x,y)=>x.fecha<y.fecha?-1:1
   const vl=OWN.map(serie=>serie.findLast(x=>x.fecha<=v.fecha)?.vl ?? null);
   return {...v,vl};
  });
- VL=VLD.filter(d=>Array.isArray(d.vl)&&d.vl.length===4&&d.vl.every(x=>x>0))}
+ VL=VLD.filter(d=>Array.isArray(d.vl)&&d.vl.length===4&&d.vl.every(x=>x>0));EUD.deRAW(RAW)}
 
 // ── Participaciones (regla: un precio nunca cambia participaciones) ─────
 // partInicio = participaciones al abrir el plan. mov[orden] = [{i fondo, s +1 entra/−1 sale, f fecha, eur, u participaciones escritas por ti, ts}].
@@ -1751,9 +1751,7 @@ function valorNucleoEn(k,d){
  const {pend,tran}=transito(k,d.fecha);
  return un.reduce((s,x,i)=>s+x*d.vl[i],0)+pend+tran;
 }
-// R97: Europa se mueve con el cierre diario del ETF de MSCI Europe (EUD) desde la fecha a la que se refiere su importe; si no hay dato, como el World (igual que R96).
-(function(){try{if(typeof fetch!=='function'||!/^https?:$/.test(location.protocol))return;
- fetch('./datos/europa_diario.json',{cache:'no-cache',credentials:'omit'}).then(r=>r.ok?r.json():null).then(j=>{if(EUD.cargar(j)&&SM.length)render()}).catch(()=>{})}catch(_){}})();
+// R97: Europa se mueve con el VL diario del fondo Europa que apuntas (EUD) desde la fecha a la que se refiere su importe; si no hay dato, como el World (igual que R96).
 function euFac(s,pv,d){const f=s.euV?EUD.fac(s.euRef,d.fecha):null;return f!=null?f:d.vl[0]/pv.vl[0]}
 function brazosEn(k,d){const r=RR[k],pv=vlEn(fechaDe(r));if(!pv||!d||d.fecha<=fechaDe(r))return r.sombra.map(s=>s.W);return r.sombra.map(s=>s.h.reduce((t,x,i)=>t+x*d.vl[i]/pv.vl[i],0)+(s.satV||0)+(s.euV||0)*euFac(s,pv,d))}
 function sombraDias(){const out=S70.BRAZOS.map(()=>({ad:0,n:0}));const K=RR.length-1;
@@ -1835,10 +1833,11 @@ const DESC_B={S70:'CPPI con suelo del 70 % (la misma regla que la real), sin ret
 let SDET=null,SHM='eur',SHV=null;
 try{SHV=JSON.parse(localStorage.getItem('motorPatrimonial.shadowVis'))}catch(_){SHV=null}
 const COLB=['#257de0','#f47230','#00b894','#f2a600','#ee7fac','#008a17','#6a4ce2','#ec4647','#257de0','#8a5a00','#0f9fb4','#3f4b5b'],DASHB=[0,0,0,0,0,0,0,0,1,0,1,0];
-function euTxt(euP,s,pv,L){const u=EUD.ok?EUD.ult():null,dia=u&&s&&pv&&L&&L.fecha>fechaDe(RR[RR.length-1])&&EUD.fac(s.euRef,L.fecha)!=null;
- return 'Serie mensual de Curvo hasta '+fm(EURO.D.hasta)+(u?'; después, cierres de Xetra del ETF '+EUD.sim.replace('.DEX','')+' ('+EUD.isin+') empalmados a cierre de '+fm(EURO.D.hasta):'')+'.'
-  +(euP?' '+euP+' mes'+(euP>1?'es':'')+' aproximado'+(euP>1?'s':'')+' con el World por falta de cierre.':'')
-  +(dia?' Hoy: cierre Xetra del '+fd(EUD.en(L.fecha).f)+'.':' Entre cierres se mueve como el World.')}
+function euTxt(euP,s,pv,L){const u=EUD.ok?EUD.ult():null,an=EUD.cierreMes(EURO.D.hasta),dia=u&&s&&pv&&L&&L.fecha>fechaDe(RR[RR.length-1])&&EUD.fac(s.euRef,L.fecha)!=null;
+ return 'Serie mensual de Curvo hasta '+fm(EURO.D.hasta)+(an?'; después, los VL que apuntas en Precios, empalmados con el VL del '+fd(an.f)+'.':'.')
+  +(!an?' Para empalmar, apunta en Precios el VL del último día hábil de '+fm(EURO.D.hasta)+' (botón «Otra» fecha).':'')
+  +(euP?' '+euP+' mes'+(euP>1?'es':'')+' aproximado'+(euP>1?'s':'')+' con el World por falta de VL de fin de mes.':'')
+  +(dia?' Hoy: VL del '+fd(EUD.en(L.fecha).f)+'.':' Sin VL reciente de Europa: hoy se mueve como el World.')}
 // Columnas de Europa con los cierres de Xetra (si los hay): último día, desde el plan y desde el inicio.
 function euCel(r,L,V0){const c=x=>x==null?'<td>—</td>':`<td class="${cl(x)}">${esc(fp(x*100))}</td>`;if(!EUD.ok||!L)return c(null)+c(null)+c(null);
  const u=EUD.en(L.fecha),i=u?EUD.c.indexOf(u):-1,rD=i>0&&EUD.fac(L.fecha,L.fecha)!=null?u.v/EUD.c[i-1].v-1:null,f=(a)=>{const x=EUD.fac(a,L.fecha);return x==null?null:x-1};
@@ -2441,9 +2440,18 @@ function renderVQ94(){const box=$('vq94L');if(!box)return;if(!VQF)VQF=habil90();
  box.innerHTML=L.map(x=>{const k=x.c+'|'+x.f,saldo=esSaldo(x),ya=datoPropio(x,RAW[VQF]),u=x.ult;
   const sub=ya!=null?'<small class="vqok">✓ Guardado: '+esc(fv(ya))+'</small>':'<small>Último: '+(u?esc(fv(u.vl))+' · '+esc(fd(u.fecha)):'sin dato')+'</small>';
   return '<div class="vqr" data-k="'+esc(k)+'"><label for="vq_'+esc(k)+'"><b>'+esc(x.nombre)+'</b>'+(saldo?' <span class="vqs">saldo</span>':'')+sub+'<small class="vqerr" hidden></small></label>'+
-   '<input id="vq_'+esc(k)+'" data-k="'+esc(k)+'" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="'+(ya!=null?'Cambiar':u?esc(String(u.vl).replace('.',',')):'Ej.: 12,34')+'"></div>'}).join('');
+   '<input id="vq_'+esc(k)+'" data-k="'+esc(k)+'" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="'+(ya!=null?'Cambiar':u?esc(String(u.vl).replace('.',',')):'Ej.: 12,34')+'"></div>'}).join('')+filaEU97();
  box.querySelectorAll('input[data-k]').forEach(i=>{if(prev[i.dataset.k])i.value=prev[i.dataset.k]});
  cuenta94()}
+// R97 · VL del fondo Europa (IE00BDRK7L36) para las sombras EU10/EU20. No es un fondo tuyo: no cambia participaciones, carteras ni S70.
+function filaEU97(){if(!SM.length)return'';const d=RAW[VQF],ya=d&&+d.euVL>0?+d.euVL:null,u=EUD.ult(),an=EUD.cierreMes(EURO.D.hasta);
+ const sub=ya!=null?'<small class="vqok">✓ Guardado: '+esc(fv(ya))+'</small>':'<small>Último: '+(u?esc(fv(u.v))+' · '+esc(fd(u.f)):'sin dato')+'</small>';
+ const pista=an?'':'<small>Solo sombra. Para empalmar con Curvo apunta también el VL del último día hábil de '+esc(fm(EURO.D.hasta))+' (fecha «Otra»).</small>';
+ return '<div class="vqr" data-k="eu|EU"><label for="vq_eu"><b>iShares Europe Index (IE) D Acc</b> <span class="vqs">sombra</span>'+sub+pista+'<small class="vqerr" hidden></small></label>'+
+  '<input id="vq_eu" data-k="eu|EU" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="'+(ya!=null?'Cambiar':u?esc(String(u.v).replace('.',',')):'Ej.: 12,34')+'"></div>'}
+function cambiarEU97(documento,fecha,nuevo,anterior){const d=structuredClone(documento||{fecha}),registro=new Date().toISOString();
+ d.revisiones=[...(d.revisiones||[]),{cartera:'sombra',fondo:EUD.isin,tipo:'VL de ficha (sombra Europa)',anterior,nuevo,registro}];
+ d.ts=Date.parse(registro);d.apuntado={...d.apuntado,euVL:hoyM()};d.euVL=nuevo;return d}
 function cuenta94(){const n=[...$('vq94L').querySelectorAll('input[data-k]')].filter(i=>i.value.trim()).length;$('vq94B').textContent=VQCONF?'Confirmar y guardar':n?'Guardar '+n+' precio'+(n>1?'s':''):'Guardar precios'}
 function vqMsg94(html,t){const m=$('vq94M');m.innerHTML=html;m.className=t?'vqmsg '+t:''}
 $('vq94L').addEventListener('input',e=>{if(e.target.dataset.k){VQCONF='';const r=e.target.closest('.vqr');r.classList.remove('mal');r.querySelector('.vqerr').hidden=true;cuenta94()}});
@@ -2459,7 +2467,14 @@ $('vq94B').addEventListener('click',async()=>{
  if(!db){vqMsg94('No se ha guardado: la app aún no ha cargado tus datos. Espera un momento.','mal');return}
  const f=VQF||habil90();if(f>hoyM()){vqMsg94('No se ha guardado: la fecha es posterior a hoy.','mal');return}
  const filas=[...$('vq94L').querySelectorAll('.vqr')],cambios=[],avisos=[];let errores=0,iguales=0;
- for(const r of filas){const i=r.querySelector('input'),t=i.value.trim();if(!t)continue;const [c,fo]=r.dataset.k.split('|'),x=fondoInfo(c,fo);if(!x)continue;
+ let eu=null;
+ for(const r of filas){const i=r.querySelector('input'),t=i.value.trim();if(!t)continue;
+  if(r.dataset.k==='eu|EU'){const v=numVL90(t),err=r.querySelector('.vqerr'),ref=EUD.en(f)||EUD.c[0];let m='';
+   if(!Number.isFinite(v))m='No entiendo «'+t+'». Escribe solo el número, con coma para los decimales.';else if(!(v>0))m='Tiene que ser mayor que 0.';
+   else if(ref&&(v/ref.v>1.25||v/ref.v<0.8))m='Cambia demasiado frente a '+fv(ref.v)+' ('+fd(ref.f)+'). Revisa la coma.';
+   r.classList.toggle('mal',!!m);err.hidden=!m;err.textContent=m;if(m){errores++;continue}
+   const ant=RAW[f]&&+RAW[f].euVL>0?+RAW[f].euVL:null;if(ant===v){iguales++;continue}if(ant!=null)avisos.push('Europa (sombra): ya tenía '+fv(ant)+' y se sustituye');eu={v,ant};continue}
+  const [c,fo]=r.dataset.k.split('|'),x=fondoInfo(c,fo);if(!x)continue;
   const v=numVL90(t),saldo=esSaldo(x),err=r.querySelector('.vqerr');let m='';
   if(!Number.isFinite(v))m='No entiendo «'+t+'». Escribe solo el número, con coma para los decimales.';
   else if(!(v>0))m='Tiene que ser mayor que 0.';
@@ -2470,16 +2485,16 @@ $('vq94B').addEventListener('click',async()=>{
   if(anterior!=null)avisos.push(x.nombre+': ya tenía '+fv(anterior)+' y se sustituye');
   cambios.push({x,v,anterior})}
  if(errores){VQCONF='';cuenta94();vqMsg94('No se ha guardado nada: revisa '+(errores>1?'los '+errores+' precios marcados':'el precio marcado')+' en rojo.','mal');return}
- if(!cambios.length){vqMsg94(iguales?'Esos precios ya estaban guardados para el '+esc(fd(f))+'.':'Escribe al menos un precio.',iguales?'ok':'mal');return}
+ if(!cambios.length&&!eu){vqMsg94(iguales?'Esos precios ya estaban guardados para el '+esc(fd(f))+'.':'Escribe al menos un precio.',iguales?'ok':'mal');return}
  if(f===hoyM())avisos.push('has elegido la fecha de hoy; la ficha suele ser del día hábil anterior');
- const clave=JSON.stringify([f,cambios.map(c=>[c.x.c,c.x.f,c.v])]);
+ const clave=JSON.stringify([f,cambios.map(c=>[c.x.c,c.x.f,c.v]),eu&&eu.v]);
  if(avisos.length&&VQCONF!==clave){VQCONF=clave;cuenta94();vqMsg94('Falta un paso. Ojo: '+avisos.map(esc).join('; ')+'. Si está bien, pulsa «Confirmar y guardar».','mal');return}
- VQCONF='';const original=RAW[f];let doc=original;for(const c of cambios)doc=cambiarDato(c.x,f,c.v,c.anterior,doc);
+ VQCONF='';const original=RAW[f];let doc=original;for(const c of cambios)doc=cambiarDato(c.x,f,c.v,c.anterior,doc);if(eu)doc=cambiarEU97(doc,f,eu.v,eu.ant);
  try{await db.guardarPrecio(f,original,doc)}catch(err){cuenta94();vqMsg94('No se ha guardado: '+esc(err&&err.message||'el navegador no ha dejado guardar')+'. Tus datos anteriores siguen igual.','mal');return}
  filas.forEach(r=>{r.querySelector('input').value=''});cuenta94();
  const dias=diasCopia94();
- vqMsg94('<b>✓ Guardado en este móvil · '+esc(dia94(f))+'</b><ul>'+cambios.map(c=>'<li>'+esc(c.x.nombre)+': '+esc(fv(c.v))+'</li>').join('')+'</ul>'+
-  'Ya cuenta en Inicio y en Carteras.'+(dias==null||dias>=7?' <button type="button" class="sec vqcop">'+(dias==null?'Haz tu primera copia de seguridad':'Última copia hace '+dias+' días · guardar copia')+'</button>':''),'ok');
+ vqMsg94('<b>✓ Guardado en este móvil · '+esc(dia94(f))+'</b><ul>'+cambios.map(c=>'<li>'+esc(c.x.nombre)+': '+esc(fv(c.v))+'</li>').join('')+(eu?'<li>Europa (sombra): '+esc(fv(eu.v))+'</li>':'')+'</ul>'+
+  (cambios.length?'Ya cuenta en Inicio y en Carteras.':'Ya cuenta en Test de estrategias (Europa 10 % y 20 %).')+(dias==null||dias>=7?' <button type="button" class="sec vqcop">'+(dias==null?'Haz tu primera copia de seguridad':'Última copia hace '+dias+' días · guardar copia')+'</button>':''),'ok');
  aviso94()});
 $('vq94M').addEventListener('click',e=>{if(e.target.closest('.vqcop'))copia94()});
 // Copia de seguridad: menú de compartir del iPhone (Guardar en Archivos / iCloud) o descarga en el ordenador.
