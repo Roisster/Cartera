@@ -1,0 +1,33 @@
+name: europa-diario
+# Baja cada día laborable el cierre de Xetra del ETF de MSCI Europe (XMEU) y lo guarda en datos/europa_diario.json.
+# La app lo lee para mover Europa en las sombras EU10/EU20. Usa 1 consulta de Alpha Vantage por ejecución (2 al día de 25).
+on:
+  schedule:
+    - cron: "15 19 * * 1-5"   # 20:15 Madrid en invierno (Xetra cierra 17:30)
+    - cron: "15 6 * * 2-6"    # repesca a las 07:15 por si el dato llegó tarde
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: europa-diario
+  cancel-in-progress: false
+jobs:
+  bajar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bajar cierre
+        env:
+          ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}
+        run: python3 scripts/europa_diario.py
+      - name: Guardar en el repo si hay cambios de precio
+        run: |
+          if git diff --quiet -I '"actualizado"' -- datos/europa_diario.json && ! date -u +%d | grep -qE '^0[1-3]$'; then
+            echo "Sin cierres nuevos; no se hace commit."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos/europa_diario.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Europa diario: cierre Xetra $(python3 -c "import json;print(json.load(open('datos/europa_diario.json'))['cierres'][-1][0])")"
+          git push
