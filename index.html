@@ -317,6 +317,9 @@ details.pzs70>summary{cursor:pointer;padding:4px 0}
 #test94 .t94 th:first-child,#test94 .t94 td:first-child{text-align:left}
 #test94 .t94 tr.ofi td{font-weight:700}
 #test94 .t94 td.pos{color:var(--ok)}#test94 .t94 td.neg{color:var(--bad)}
+#test94 .t99{margin:6px 0 4px}#test94 .t94 .lnk{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+#test94 .t94 tr.sdet td{text-align:left;font-size:13px}#test94 .t94 tr.sdet table{width:100%}
+#board85,details.card.oculto99,#pyC,.oculto99b{display:none!important}
 #satelite,#laboratorio,#noticias{display:none!important}
 #tot95 h3{font-size:15px;margin:16px 0 8px}
 #tot95 .rep95{display:flex;align-items:center;gap:14px}
@@ -399,14 +402,14 @@ details.pzs70>summary{cursor:pointer;padding:4px 0}
   <p style="margin-top:10px"><button type="button" class="sec" id="pyG">Guardar esta proyección para compararla después</button></p><p class="small" id="pyGM" role="status"></p>
  </div>
  <div class="card" id="pcC" hidden>
-  <h2>¿Se cumple la proyección?</h2>
+  <h2>Proyección y evolución real</h2>
   <div id="pcGraf">
-   <p class="small" style="margin:0 0 4px">Dónde estás hoy frente a dónde deberías estar según la proyección guardada.</p>
+   
    <div class="chips" id="pcSelP" role="group" aria-label="Proyección guardada"></div>
    <div class="chips" id="pcSelC" role="group" aria-label="Cartera"></div>
    <div class="chips" id="pcSelR" role="group" aria-label="Periodo"><button type="button" data-pr="hoy">Hasta hoy</button><button type="button" data-pr="1">1 año</button><button type="button" data-pr="5">5 años</button></div>
    <div class="fig" style="height:240px"><svg id="gPc" role="img" aria-label="Valor real frente a la proyección guardada"></svg><div class="tip" id="tPc" hidden></div></div>
-   <div class="legend"><span><i class="lg" style="background:#0B1220"></i>Real</span><span><i class="lg" style="background:#27408B"></i>Esperado (base)</span><span><i class="lg" style="background:#27408B;opacity:.25"></i>Pesimista – optimista</span><span><i class="lg" style="background:var(--ink2)"></i>Lo invertido</span></div>
+   <div class="legend"><span><i class="lg" style="background:var(--ink)"></i>Tu valor real</span><span><i class="lg" style="background:#27408B"></i>Esperado (base)</span><span><i class="lg" style="background:#27408B;opacity:.25"></i>Pesimista – optimista</span><span><i class="lg" style="background:var(--ink2)"></i>Lo invertido</span></div>
    <p class="small" id="pcGN" style="margin-top:6px"></p>
   </div>
   <div id="pcL"></div>
@@ -551,6 +554,9 @@ details.pzs70>summary{cursor:pointer;padding:4px 0}
   </div>
   <div class="card" id="oHer" hidden>
    <h2>Robo heredado · ¿aporta valor?</h2>
+   <div id="hVis99"></div>
+   <p id="hEst"></p>
+   <details id="hAj99"><summary class="small">Ajustes de la comparación</summary>
    <p class="small">Regla sellada REGLA_HEREDADOS v1.1 (08/12/2026): se compara con tu Núcleo S70 real, el mismo dinero y las mismas fechas, neto de comisiones, sin aportar más al robo. Apunta el valor del robo en la pestaña de su fondo (puedes usar un solo «fondo» con 1 participación y el valor total como VL).</p>
    <form id="fH" class="frm" autocomplete="off">
     <div class="row4" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
@@ -562,7 +568,7 @@ details.pzs70>summary{cursor:pointer;padding:4px 0}
     <p><button type="submit">Guardar</button> <button type="button" class="sec" id="hOff">Dejar de comparar</button></p>
     <p class="small" id="hMsg" role="status"></p>
    </form>
-   <p id="hEst"></p>
+   </details>
   </div>
  </div>
  <div id="cNueva" hidden>
@@ -786,7 +792,7 @@ details.pzs70>summary{cursor:pointer;padding:4px 0}
  <div class="card">
   <h2>Test de estrategias</h2>
   <p class="small">Nada de esto cambia lo que inviertes cada mes.</p>
-  <div class="mas94"><a href="#shadow">Test de estrategias<small>Las alternativas a S70, medidas en tiempo real desde el 14/12</small></a></div>
+  <div class="mas94"><a href="#shadow">Test de estrategias<small>Las alternativas a S70, medidas desde el inicio común de tus VL</small></a></div>
  </div>
 </section>
 
@@ -871,7 +877,7 @@ details.pzs70>summary{cursor:pointer;padding:4px 0}
  </div>
 </section>
 </div>
-<nav aria-label="Secciones"><div class="mpRailHead"><span class="r66mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18V6l8 9 8-9v12 M12 6v2"/></svg></span><div>Motor Patrimonial<small>Gestión personal</small></div></div><a href="#inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg><span class="mpNavText">Inicio</span></a><a href="#cartera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v13H3z M9 7V4h6v3 M3 12c6 4 12 4 18 0"/></svg><span class="mpNavText">Carteras</span></a><a href="#inversion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5 M4 19h16 M8 14l4-4 3 2 5-6 M16 6h4v4"/></svg><span class="mpNavText">Recomendar</span></a><a href="#precios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/></svg><span class="mpNavText">Precios</span></a><a href="#mas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><span class="mpNavText">Más</span></a><div class="mpRailFoot">R98 · Versión móvil<br>Sin conexión bancaria</div></nav>
+<nav aria-label="Secciones"><div class="mpRailHead"><span class="r66mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18V6l8 9 8-9v12 M12 6v2"/></svg></span><div>Motor Patrimonial<small>Gestión personal</small></div></div><a href="#inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg><span class="mpNavText">Inicio</span></a><a href="#cartera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v13H3z M9 7V4h6v3 M3 12c6 4 12 4 18 0"/></svg><span class="mpNavText">Carteras</span></a><a href="#inversion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5 M4 19h16 M8 14l4-4 3 2 5-6 M16 6h4v4"/></svg><span class="mpNavText">Recomendar</span></a><a href="#precios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/></svg><span class="mpNavText">Precios</span></a><a href="#mas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><span class="mpNavText">Más</span></a><div class="mpRailFoot">R99 · Versión móvil<br>Sin conexión bancaria</div></nav>
 
 <script>
 // Réplica mensual de motor_r34.py (8bf75a92…): alloc, target, route_flow y reajuste con prioridad switch y mínimo de 1 € en Vanguard.
@@ -1177,7 +1183,24 @@ function renderHer(){const L=CARTS.map(c=>[c,heredado(c)]).filter(x=>x[1]);
  $('herTab').tBodies[0].innerHTML=L.map(([c,r])=>`<tr><td style="white-space:normal"><a href="#cartera" data-hc="${esc(c.id)}">${esc(c.nombre)}</a><div class="small">${r.comp==='em'?'frente a Emergentes del Núcleo':Math.round(r.w*100)+' % bolsa'} · desde ${esc(fd(r.base||r.inicio))}</div></td><td>${r.rob?esc(fp((r.rob-1)*100)):'—'}</td><td>${r.mez?esc(fp((r.mez-1)*100)):'—'}</td><td class="${r.exc!=null?cl(r.exc):''}">${r.exc!=null?esc(fp(r.exc).replace(' %',' p.')):'—'}${r.dias>=365?'<div class="small">'+esc(fp(r.exa).replace(' %',' p./año'))+'</div>':''}</td></tr><tr><td colspan="4" style="white-space:normal;text-align:left;padding-top:0" class="${r.estado==='salir'?'neg':r.estado==='aporta'?'pos':''}"><b>Qué hacer:</b> ${esc(r.txt)}${r.exc!=null?'<div class="small" style="color:var(--tx,inherit)">'+esc(txtEur(r))+'</div><div class="small" style="color:inherit;opacity:.85">'+esc(txtCom(r))+'</div>':''}</td></tr>`).join('')||'<tr><td colspan="4" class="small">Aún no hay robo-advisors marcados. Abre la cartera del robo (tipo Roboadvisor) y rellena «Robo heredado».</td></tr>'}
 function renderHerForm(c){const box=$('oHer');box.hidden=!c||(c.tipo!=='Roboadvisor'&&!c.heredado);if(box.hidden)return;const H=c.heredado||{};
  if(document.activeElement?.closest('#fH')==null){$('hRv').value=H.rv??'';$('hCom').value=H.com??'';$('hIni').value=H.inicio||'';$('hSal').value=H.salida||'traspaso'}
- const r=heredado(c);$('hEst').innerHTML=r?`<b class="${r.estado==='salir'?'neg':r.estado==='aporta'?'pos':''}">${esc(r.txt)}</b>${r.exc!=null?`<br><span class="small">Desde el ${esc(fd(r.base))}: robo ${esc(fp((r.rob-1)*100))}, tu Núcleo ${esc(fp((r.mez-1)*100))}. ${esc(txtEur(r))} ${esc(txtCom(r))}</span>`:''}`:'<span class="small">Sin comparar todavía.</span>'}
+ const r=heredado(c);$('hEst').innerHTML=r?`<span class="small ${r.estado==='salir'?'neg':r.estado==='aporta'?'pos':''}">${esc(r.txt)}</span>`:'<span class="small">Sin comparar todavía.</span>';try{her99(c,r)}catch(e){console.error('her99',e);$('hVis99').innerHTML=''}}
+// R99 · Comparativa visual del robo heredado: su valor frente al mismo dinero en el Núcleo (o Emergentes), desde el inicio de la comparación.
+function her99(c,r){const box=$('hVis99');if(!r||r.v0==null||!r.base){box.innerHTML='';return}
+ const e0=vlEn(r.base),cn=r.comp==='em'?'Emergentes':'Núcleo',rn=r.comp==='em'?'Robeco':'Robo';
+ const P=[...new Set([r.base,...VLD.map(v=>v.fecha)])].filter(f=>f>=r.base&&f<=r.fecha).sort().map(f=>{const a=valCartEn(c,f),d=vlEn(f);
+  const k=r.comp==='em'?(d&&e0&&e0.vl[1]>0?d.vl[1]/e0.vl[1]:null):nucleoTWR(r.base,f);return a!=null&&k!=null?{f,a,b:r.v0*k}:null}).filter(Boolean);
+ if(P.length<2){box.innerHTML='';return}
+ const z=P[P.length-1],df=z.a-z.b,W=Math.max(260,box.clientWidth||330),H=160,L=8,Rr=8,T=12,B=20,t=P.map(p=>Date.parse(p.f)),t0=t[0],t1=Math.max(t.at(-1),t0+864e5);
+ const vs=P.flatMap(p=>[p.a,p.b]),lo=Math.min(...vs)*.995,hi=Math.max(...vs)*1.005,X=v=>L+(W-L-Rr)*(v-t0)/(t1-t0),Y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
+ const ln=(k,st)=>`<path d="${P.map((p,i)=>(i?'L':'M')+X(Date.parse(p.f)).toFixed(1)+' '+Y(p[k]).toFixed(1)).join('')}" fill="none" style="stroke:${st}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`;
+ const lab=(k,txt,st,dy)=>`<text x="${(X(t1)+6).toFixed(1)}" y="${(Y(z[k])+4+dy).toFixed(1)}" font-size="11" style="fill:${st}" font-weight="650">${txt}</text>`;
+ const sep=Math.abs(Y(z.a)-Y(z.b))<14?(z.a>=z.b?[-7,7]:[7,-7]):[0,0];
+ box.innerHTML=`<div class="big" style="font-size:30px" class="${df>=0?'pos':'neg'}"><span class="${df>=0?'pos':'neg'}">${esc((df>=0?'+':'−')+e2(Math.abs(df)).replace('−',''))}</span></div><p class="small" style="margin:2px 0 8px">a favor ${df>=0?(r.comp==='em'?'de Robeco':'del robo'):(r.comp==='em'?'de Emergentes':'del Núcleo')} desde el ${esc(fd(r.base))}, con el mismo dinero (${esc(e2(r.v0))}).</p>`+
+ `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="${esc(rn)} frente a ${esc(cn)}">`+
+ `<line x1="${L}" x2="${W-Rr}" y1="${Y(r.v0)}" y2="${Y(r.v0)}" style="stroke:var(--line)" stroke-dasharray="4 4"/>`+ln('b','var(--ink2)')+ln('a','var(--navy)')+
+ 
+ `<text x="${L}" y="${H-4}" font-size="10" style="fill:var(--ink2)">${esc(fd(r.base))}</text><text x="${W-Rr}" y="${H-4}" font-size="10" text-anchor="end" style="fill:var(--ink2)">${esc(fd(z.f))}</text></svg>`+
+ `<div class="legend"><span><i class="lg" style="background:var(--navy)"></i>${esc(rn)} ${esc(e2(z.a))}</span><span><i class="lg" style="background:var(--ink2)"></i>${esc(cn)} ${r.comp==='em'?'del Núcleo ':''}${esc(e2(z.b))}</span></div>`}
 
 const sig=()=>{if(!SM.length)return null;const[y,m]=SM[SM.length-1].mes.split('-').map(Number);return m===12?(y+1)+'-01':y+'-'+String(m+1).padStart(2,'0')};
 
@@ -1901,8 +1924,8 @@ function segVR(P,X,Y){const pt=(t,w)=>X(t).toFixed(1)+' '+Y(w).toFixed(1);let gv
  return (gv?`<path d="${gv}" fill="none" stroke="#1F7A4D" stroke-width="2.5" stroke-linecap="round"/>`:'')+(rv?`<path d="${rv}" fill="none" stroke="#B42318" stroke-width="2.5" stroke-linecap="round"/>`:'')}
 function drawEvo(sid='gEvo',nid='evoNota',rg=null,P0=null){const s=$(sid);if(!s)return;const W=s.clientWidth,H=s.clientHeight,ot=!!P0;if(!W)return;let P=P0||serie();if(rg){const lim=new Date(Date.now()-rg*864e5).toISOString().slice(0,10),Q=P.filter(p=>p.f>=lim);P=Q.length>=2?Q:P.slice(-2)}
  if(!P.length){s.innerHTML='';$(nid).textContent='Aparecerá con tu primer dato.';return}
- const hoyD=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}),zz=P[P.length-1],m30=new Date(Date.parse(P[0].f)+30*864e5).toISOString().slice(0,10),fin=sid==='gTot95'?hoyD:(hoyD>m30?hoyD:m30);if(zz.f<fin)P.push({f:fin,W:zz.W,B:zz.B,ext:true});
- const L=48,R=10,T=10,Bm=22,t=P.map(p=>Date.parse(p.f)),t0=Math.min(...t),t1=Math.max(...t,t0+864e5*(sid==='gTot95'?1:30));
+ const hoyD=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}),zz=P[P.length-1],m30=new Date(Date.parse(P[0].f)+30*864e5).toISOString().slice(0,10),fin=hoyD;if(zz.f<fin)P.push({f:fin,W:zz.W,B:zz.B,ext:true});
+ const L=48,R=10,T=10,Bm=22,t=P.map(p=>Date.parse(p.f)),t0=Math.min(...t),t1=Math.max(...t,t0+864e5);
  const lo=Math.min(...P.map(p=>Math.min(p.W,ot?p.B:.7*p.B)))*.97,hi=Math.max(...P.map(p=>Math.max(p.W,p.B)))*1.03;
  const X=v=>L+(W-L-R)*(v-t0)/(t1-t0),Y=v=>T+(H-T-Bm)*(1-(v-lo)/(hi-lo)),pth=f=>P.map((p,i)=>(i?'L':'M')+X(Date.parse(p.f)).toFixed(1)+' '+Y(f(p)).toFixed(1)).join('');
  let g='';for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#D5DCE3"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="10" fill="#566578">${grp(v)}</text>`}
@@ -2014,7 +2037,10 @@ function rskRender(H,A){const el=$('pyRk');if(!el)return;const S=rskSim(H,A),pp=
  <div>${rows}</div>
  <p class="small" style="margin-top:6px">Volatilidad: cuánto se mueve en un año normal (en 2 de cada 3 años, la rentabilidad queda a ± una volatilidad de la media). Beta (frente al World): si el World cae un 10 %, la cartera cae de media beta × 10 %. Peor caída: en cierres de mes desde el máximo anterior, con las de 2020 y 2022 al lado; dentro del mes pueden ser mayores. <b>El Núcleo se calcula sin el suelo CPPI</b>: el motor bajaría la bolsa al acercarse al 70 % de lo aportado, así que su caída real debería ser menor, pero el suelo no es una garantía.</p>`}
 
-function drawProy(){const s=$('gPy');if(!s)return;const W=s.clientWidth,Hh=s.clientHeight;if(!W)return;
+// R99 · Cada proyección dice de qué valor, invertido y fecha parte, para que se vea por qué no coinciden.
+function par99(card,id,txt){const c=$(card);if(!c)return;let e=$(id);if(!e){e=document.createElement('p');e.id=id;e.className='small';e.style.margin='2px 0 8px';(c.querySelector('h2')||c.firstChild).after(e)}e.textContent=txt}
+function drawProy(){try{const R=pyHoy();if(R.V>0){par99('pyC','pyPar99','Parte de hoy: todas tus carteras valen '+e2(R.V)+(NOW?' (VL del '+fd(NOW.f)+')':'')+' y llevas invertidos '+e2(R.I)+'. Se recalcula cada vez que apuntas un precio.')}}catch(_){}
+ const s=$('gPy');if(!s)return;const W=s.clientWidth,Hh=s.clientHeight;if(!W)return;
  if(!resumenCarteras().length){s.innerHTML='';$('pyN').textContent='Aparecerá con tu primer dato.';return}
  const{out,I,M}=proyectar(PYH,PYA),RK=rskSim(PYH,PYA),dfm=m=>PYR?Math.pow(1+PROY.inf/100,m/12):1,BQ=RK.Q.map(a=>a.map((x,m)=>x/dfm(m))),all=[...I,...out.flatMap(o=>o.S),...BQ[0],...BQ[4]],lo=Math.min(...all)*.95,hi=Math.max(...all)*1.04,L=52,R=12,T=12,Bm=22;
  const X=m=>L+(W-L-R)*m/M,Y=v=>T+(Hh-T-Bm)*(1-(v-lo)/(hi-lo)),pth=S=>S.map((v,m)=>(m?'L':'M')+X(m).toFixed(1)+' '+Y(v).toFixed(1)).join('');
@@ -2078,7 +2104,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('#pcL butto
 // R90 · Gráfica «real frente a proyectado» de una proyección guardada. Solo lee: no escribe nada ni cambia S70.
 let PCP=null,PCC='total',PCR='hoy';try{const o=JSON.parse(localStorage.getItem('motorPatrimonial.proyComp'))||{};PCC=o.c||'total';PCR=o.r||'hoy'}catch(_){}
 const pcSave=()=>{try{localStorage.setItem('motorPatrimonial.proyComp',JSON.stringify({c:PCC,r:PCR}))}catch(_){}};
-function pcSel(){return PYS.find(p=>p.fecha===PCP)||PYS[PYS.length-1]||null}
+function pcSel(){return PYS.find(p=>p.fecha===PCP)||PYS[0]||null} // R99: por defecto, la primera proyección guardada (la de cuando empezaste a meter datos)
 function pcUI(){const p=pcSel();if(!p)return;PCP=p.fecha;
  $('pcSelP').hidden=PYS.length<2;$('pcSelP').innerHTML=PYS.slice().reverse().map(q=>`<button type="button" data-pp="${esc(q.fecha)}" aria-pressed="${q.fecha===p.fecha}">Guardada el ${esc(fd(q.fecha))}</button>`).join('');
  const L=resumenCarteras();if(PCC!=='total'&&!L.some(x=>x.id===PCC))PCC='total';
@@ -2104,7 +2130,8 @@ function pcModelo(p,id){
  const r=p.esc.map(e=>{const b=pyBase({rv:e.rv,rf:e.rf,alt:e.alt}).find(y=>y.id===id);return b?b.r:(e.rf||0)});
  return{V0:r0.V,I0:x?x.I:r0.I,r,exacto:false}}
 function drawPc(){const s=$('gPc');if(!s||$('pcC').hidden)return;const W=s.clientWidth,H=s.clientHeight;if(!W)return;const p=pcSel();if(!p){s.innerHTML='';return}
- const id=PCC,M=pcModelo(p,id),P=pcSerie(p,id),t0=Date.parse(p.fecha),yr=864e5*365.25,hoyT=Date.parse(hoyM());
+ const id=PCC,M=pcModelo(p,id),P=pcSerie(p,id),t0=Date.parse(p.fecha);try{const z=P[P.length-1];par99('pcC','pcPar99','Una sola proyección, la estimada el '+fd(p.fecha)+', cuando empezaste a meter datos. Partía de '+e2(M.V0)+(p.vlFecha?' (VL del '+fd(p.vlFecha)+')':'')+' con '+e2(M.I0)+' invertidos y no se recalcula. Encima va tu valor real, para ver si se cumple frente a los escenarios pesimista, base y optimista.')}catch(_){}
+ const _t0=t0,yr=864e5*365.25,hoyT=Date.parse(hoyM());
  const spanY=PCR==='hoy'?Math.max(30*864e5,hoyT-t0)/yr:+PCR,t1=t0+spanY*yr,dLast=P[P.length-1].dB;
  const esp=(t,dB)=>M.r.map(r=>{const g=1+r/100,a=Math.max(0,t);return M.V0*Math.pow(g,a)+dB*Math.pow(g,a/2)});
  const N=60,Pr=[];for(let k=0;k<=N;k++){const tt=t0+(t1-t0)*k/N,a=(tt-t0)/yr,dB=tt<=hoyT?(P.filter(q=>Date.parse(q.f)<=tt).pop()||{dB:0}).dB:dLast;Pr.push({t:tt,E:esp(a,dB),I:M.I0+dB})}
@@ -2118,8 +2145,8 @@ function drawPc(){const s=$('gPc');if(!s||$('pcC').hidden)return;const W=s.clien
  g+=`<path d="M${Pr.map(q=>pt(q.t,q.E[0])).join('L')}" fill="none" stroke="#C2362B" stroke-width="1" stroke-dasharray="2 3"/><path d="M${Pr.map(q=>pt(q.t,q.E[2])).join('L')}" fill="none" stroke="#16794C" stroke-width="1" stroke-dasharray="2 3"/>`;
  g+=`<path d="M${Pr.map(q=>pt(q.t,q.E[1])).join('L')}" fill="none" stroke="#27408B" stroke-width="2.4" stroke-linecap="round"/>`;
  if(hoyT<t1)g+=`<line x1="${X(hoyT)}" x2="${X(hoyT)}" y1="${T}" y2="${H-Bm}" stroke="#566578" stroke-dasharray="3 3"/><text x="${X(hoyT)+4}" y="${T+10}" font-size="10" fill="#566578">Hoy</text>`;
- g+=`<path d="M${Pv.map(q=>pt(Date.parse(q.f),q.V)).join('L')}" fill="none" stroke="#0B1220" stroke-width="2.6" stroke-linejoin="round"/>`;
- g+=Pv.map(q=>`<circle cx="${X(Date.parse(q.f)).toFixed(1)}" cy="${Y(q.V).toFixed(1)}" r="${q.hoy?4.5:2.6}" fill="#0B1220" stroke="#fff" stroke-width="${q.hoy?1.5:0}"/>`).join('');
+ g+=`<path d="M${Pv.map(q=>pt(Date.parse(q.f),q.V)).join('L')}" fill="none" style="stroke:var(--ink)" stroke-width="2.6" stroke-linejoin="round"/>`;
+ g+=Pv.map(q=>`<circle cx="${X(Date.parse(q.f)).toFixed(1)}" cy="${Y(q.V).toFixed(1)}" r="${q.hoy?4.5:2.6}" style="fill:var(--ink);stroke:var(--card)" stroke-width="${q.hoy?1.5:0}"/>`).join('');
  const z=P[P.length-1],aZ=Math.max(0,(hoyT-t0)/yr),Ez=esp(aZ,z.dB),dz=z.V-Ez[1];
  g+=`<rect x="${L}" y="${T}" width="${W-L-Rm}" height="${H-T-Bm}" fill="transparent" id="pcHit"/><line id="pcX" x1="0" x2="0" y1="${T}" y2="${H-Bm}" stroke="#566578" stroke-dasharray="3 3" visibility="hidden"/>`;
  s.innerHTML=g;const tip=$('tPc'),hit=$('pcHit'),cx=$('pcX');
@@ -2127,13 +2154,13 @@ function drawPc(){const s=$('gPc');if(!s||$('pcC').hidden)return;const W=s.clien
   let q=Pr.reduce((b,r)=>Math.abs(r.t-tt)<Math.abs(b.t-tt)?r:b,Pr[0]),rv=Pv.reduce((b,r)=>Math.abs(Date.parse(r.f)-tt)<Math.abs(Date.parse(b.f)-tt)?r:b,Pv[0]);
   const near=rv&&Math.abs(X(Date.parse(rv.f))-xp)<14,tq=near?Date.parse(rv.f):q.t,E=near?esp(Math.max(0,(tq-t0)/yr),rv.dB):q.E,xx=X(tq);
   cx.setAttribute('x1',xx);cx.setAttribute('x2',xx);cx.setAttribute('visibility','visible');
-  tip.innerHTML=`<b>${fd(new Date(tq).toISOString().slice(0,10))}</b><br>${near?'<i style="background:#0B1220"></i>Real: '+esc(e2(rv.V))+'<br>':''}<i style="background:#27408B"></i>Esperado: ${esc(e2(E[1]))}<br><span class="small">${esc(eur(E[0]))} – ${esc(eur(E[2]))}</span>${near?'<br>Diferencia: '+esc(dif(rv.V-E[1])):''}`;
+  tip.innerHTML=`<b>${fd(new Date(tq).toISOString().slice(0,10))}</b><br>${near?'<i style="background:var(--ink)"></i>Real: '+esc(e2(rv.V))+'<br>':''}<i style="background:#27408B"></i>Esperado: ${esc(e2(E[1]))}<br><span class="small">${esc(eur(E[0]))} – ${esc(eur(E[2]))}</span>${near?'<br>Diferencia: '+esc(dif(rv.V-E[1])):''}`;
   tip.hidden=false;const tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(W-tw,xx+(xx>W/2?-tw-10:10)))+'px';tip.style.top='4px'};
  const out=()=>{tip.hidden=true;cx.setAttribute('visibility','hidden')};
  hit.addEventListener('mousemove',mv);hit.addEventListener('touchstart',mv,{passive:true});hit.addEventListener('touchmove',mv,{passive:true});hit.addEventListener('mouseleave',out);
  const nom=id==='total'?'todas tus carteras':($('pcSelC').querySelector(`[data-pk="${CSS.escape(id)}"]`)?.textContent||'esta cartera');
  const [,ver]=pyVer(z.V,Ez),dias=Math.round(aZ*365.25);
- $('pcGN').textContent=`Hoy ${nom} vale ${e2(z.V)}; según la proyección del ${fd(p.fecha)} debería estar en ${e2(Ez[1])} (escenario base; horquilla ${eur(Ez[0])} – ${eur(Ez[2])}). Diferencia: ${dif(dz)}${dias<30?' · con '+dias+' día'+(dias===1?'':'s')+' es muy pronto para juzgar':' · '+ver.toLowerCase()}. Línea negra: valor real en cada fecha con VL de cierre (participaciones de hoy × VL de ese día). Línea azul: lo esperado con las tasas guardadas, sumando el dinero nuevo desde la referencia.${M.exacto?'':' Por cartera: la proyección se guardó solo con el total, así que el punto de partida es el valor de esta cartera el '+fd(p.vlFecha||p.fecha)+' y la tasa sale de los supuestos guardados (aproximado). Las proyecciones que guardes desde ahora llevan el reparto exacto por cartera.'} Informativo: no cambia S70, las participaciones ni la base.`}
+ $('pcGN').textContent=`Hoy ${nom} ${nom.startsWith("todas")?"valen":"vale"} ${e2(z.V)}; según la proyección del ${fd(p.fecha)} debería estar en ${e2(Ez[1])} (escenario base; horquilla ${eur(Ez[0])} – ${eur(Ez[2])}). Diferencia: ${dif(dz)}${dias<30?' · con '+dias+' día'+(dias===1?'':'s')+' es muy pronto para juzgar':' · '+ver.toLowerCase()}. Línea clara: tu valor real en cada fecha con VL de cierre (participaciones de hoy × VL de ese día). Línea azul: lo esperado con las tasas guardadas, sumando el dinero nuevo desde la referencia.${M.exacto?'':' Por cartera: la proyección se guardó solo con el total, así que el punto de partida es el valor de esta cartera el '+fd(p.vlFecha||p.fecha)+' y la tasa sale de los supuestos guardados (aproximado). Las proyecciones que guardes desde ahora llevan el reparto exacto por cartera.'} Informativo: no cambia S70, las participaciones ni la base.`}
 function draw(){drawEvo();drawEvo('gEvoI','evoNotaI',RANGO==='1m'?30:RANGO==='3m'?91:null);drawEvoO();drawProy();try{drawPc()}catch(err){const n=$('pcGN');if(n)n.textContent='No se ha podido dibujar la comparación: '+(err&&err.message||'error')+'.'}drawFro();drawSha()}
 const roE=new ResizeObserver(draw);['gEvo','gEvoI','gEvoO','gPy','gFro','gSha'].forEach(k=>{const e=$(k);if(e)roE.observe(e)});
 
@@ -2518,13 +2545,38 @@ const T94='2026-12-14',NOMB94={S70:'S70 (oficial)',S65:'Suelo 65 %',P50:'Fija 50
 (()=>{const s=$('shadow');if(!s)return;const c=document.createElement('div');c.className='card';c.id='test94';
  c.innerHTML='<span class="k94">Test en tiempo real</span><h2>Estrategias desde el 14/12/2026</h2><p class="small">Dinero real: solo S70. Las demás se simulan con tus mismos VL y aportaciones. Si alguna gana a S70 de forma sostenida, la verás arriba.</p><div id="test94T"></div>';
  const hd=s.querySelector('.mpSectionHead');(hd||s.firstElementChild).after(c);
- if(hd){hd.querySelector('h2').textContent='Test de estrategias';const p=hd.querySelector('p');if(p)p.textContent='S70 decide el dinero real. El resto se mide en sombra, en tiempo real, desde el 14/12/2026.'}})();
+ if(hd){hd.querySelector('h2').textContent='Test de estrategias';const p=hd.querySelector('p');if(p)p.textContent='S70 decide el dinero real. El resto se mide en sombra, desde el inicio común de tus VL.'}})();
+// R99 · Una sola tabla de test desde el inicio común: primer VL con los cuatro fondos ya comprados (petición del titular, 17/12: sin vista desde el 14/12).
+// Entre planes se encadena: cada tramo suma lo que gana cada estrategia sin contar las aportaciones (iguales para todas).
+let T99D=null;
+function inicio99(){const c=(SM[0]&&SM[0].comprasIniciales)||[],f=c.map(x=>x.fechaEjecucion||x.fecha).filter(Boolean).sort().at(-1);
+ const p0=RR.length?fechaDe(RR[0]):null,v=f?VL.find(x=>x.fecha>=f):null;return v&&(!p0||v.fecha<=p0)?v:(p0&&vlEn(p0))||VL[0]}
+// Valor de cada estrategia en un día, también antes de la fecha del plan (mismos importes movidos con el VL).
+function valB99(k,d){const r=RR[k],pv=vlEn(fechaDe(r));if(!pv||!d||d.fecha===pv.fecha)return r.sombra.map(s=>s.W);return r.sombra.map(s=>s.h.reduce((t,x,i)=>t+x*d.vl[i]/pv.vl[i],0)+(s.satV||0)+(s.euV||0)*euFac(s,pv,d))}
+function tramo99(d0,L){const nb=S70.BRAZOS.length,g=Array(nb).fill(0),f=Array(nb).fill(1);
+ RR.forEach((r,k)=>{const p0=fechaDe(r),p1=RR[k+1]?fechaDe(RR[k+1]):null;if((p1&&p1<=d0.fecha)||p0>L.fecha)return;
+  const S=d0.fecha>p0||k===0?valB99(k,d0):r.sombra.map(x=>x.W),a1=p1&&p1<=L.fecha?(+(SM[k+1]&&SM[k+1].aportacion)||0):0,
+   E=p1&&p1<=L.fecha?RR[k+1].sombra.map(x=>x.W-a1):brazosEn(k,L);
+  E.forEach((e,i)=>{g[i]+=e-S[i];if(S[i]>0)f[i]*=e/S[i]})});return{g,r:f.map(x=>x-1)}}
 function renderTest94(){const box=$('test94T');if(!box)return;if(!NOW||!RR.length||!VL.length){box.innerHTML='<p class="small">Faltan datos: importa tu copia en Más → Tus datos.</p>';return}
- const K=RR.length-1,b=vlEn(T94)||VL[0],L=VL[VL.length-1],A0=brazosEn(K,b),A1=brazosEn(K,L),i0=S70.BRAZOS.findIndex(x=>x[0]==='S70');
- const ref=A1[i0]-A0[i0],F=S70.BRAZOS.map(([n],i)=>({n:NOMB94[n]||n,d:A1[i]-A0[i],r:A0[i]>0?A1[i]/A0[i]-1:0,g:(A1[i]-A0[i])-ref,ofi:i===i0})).sort((x,y)=>y.d-x.d);
- const pr=x=>(x>=0?'+':'−')+Math.abs(x*100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' %';
- box.innerHTML=(b.fecha===L.fecha?'<p class="small">Aún no hay VL posterior al '+esc(fd(b.fecha))+': el test empieza a moverse con el siguiente VL que apuntes.</p>':'<p class="small">Del VL del '+esc(fd(b.fecha))+' al del '+esc(fd(L.fecha))+'.</p>')+
- '<table class="t94"><tr><th>Estrategia</th><th>Desde 14/12</th><th>Frente a S70</th></tr>'+F.map(x=>'<tr'+(x.ofi?' class="ofi"':'')+'><td>'+esc(x.n)+'</td><td>'+esc(pr(x.r))+'</td><td class="'+(x.ofi?'':x.g>=0?'pos':'neg')+'">'+(x.ofi?'referencia':(x.g>=0?'+':'−')+esc(e2(Math.abs(x.g)).replace('−','')))+'</td></tr>').join('')+'</table>'}
+ const L=VL[VL.length-1],I=inicio99(),b=I,{g,r}=tramo99(b,L),i0=S70.BRAZOS.findIndex(x=>x[0]==='S70');
+ const F=S70.BRAZOS.map(([n],i)=>({j:i,n:NOMB94[n]||n,r:r[i],g:g[i]-g[i0],ofi:i===i0})).sort((x,y)=>y.g-x.g||y.r-x.r);
+ const pr=x=>(x>=0?'+':'−')+Math.abs(x*100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' %',ini=fd(I.fecha).slice(0,5);
+ const h=$('test94')&&$('test94').querySelector('h2');if(h)h.textContent='Estrategias desde el inicio común';
+ box.innerHTML=
+ (b.fecha===L.fecha?'<p class="small">Aún no hay VL posterior al '+esc(fd(b.fecha))+'.</p>':'<p class="small">Del VL del '+esc(fd(b.fecha))+' al del '+esc(fd(L.fecha))+'. El '+esc(ini)+' es el primer día con VL de los cuatro fondos ya comprados (se ejecutó la última compra). Pulsa una estrategia para ver sus fondos.</p>')+
+ '<table class="t94"><tr><th>Estrategia</th><th>Desde '+esc(ini)+'</th><th>Frente a S70</th></tr>'+F.map(x=>'<tr data-j99="'+x.j+'"'+(x.ofi?' class="ofi"':'')+'><td><button type="button" class="lnk">'+esc(x.n)+'</button></td><td>'+esc(pr(x.r))+'</td><td class="'+(x.ofi?'':x.g>=0?'pos':'neg')+'">'+(x.ofi?'referencia':(x.g>=0?'+':'−')+esc(e2(Math.abs(x.g)).replace('−','')))+'</td></tr>'+(T99D===x.j?'<tr class="sdet"><td colspan="3">'+detBrazo(x.j)+'</td></tr>':'')).join('')+'</table>'+
+ '<p class="small">Todas reciben tus mismas aportaciones; la diferencia en € no las cuenta. S70 aquí es el modelo: tu S70 real (compras reales) está en Carteras. Pocas semanas no bastan para cambiar de estrategia.</p>';
+ try{p1_99()}catch(e){console.error('p1',e)}}
+document.addEventListener('click',e=>{
+ const r=e.target.closest('#test94 tr[data-j99]');if(r){const j=+r.dataset.j99;T99D=T99D===j?null:j;renderTest94()}});
+// R99 · P1 personal v2.0: valoración con tus VL. Compras del 14/12 (céntimos) al primer VL desde el 15/12; S70 y pasiva tienen el mismo reparto hasta la próxima aportación.
+const P1C99=[202992,25374,25374,63435];
+function p1_99(){const el=document.querySelector('#p1box88 .p1next88');if(!el)return;const b=VL.find(v=>v.fecha>='2026-12-15'),L=VL[VL.length-1];
+ if(!b){el.innerHTML='<b>Primera valoración pendiente.</b> Falta el VL del 15/12 o posterior de los cuatro fondos.';return}
+ const C=P1C99.reduce((t,x)=>t+x,0)/100,V=P1C99.reduce((t,x,i)=>t+x/100*L.vl[i]/b.vl[i],0),d=V-C;
+ el.innerHTML='<b>Valor al '+esc(fd(L.fecha))+': '+esc(e2(V))+' por cartera</b> ('+(d>=0?'+':'−')+esc(e2(Math.abs(d)).replace('−',''))+', '+esc((d>=0?'+':'−')+Math.abs(d/C*100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}))+' %). Comprado con el VL del '+esc(fd(b.fecha))+'. S70 y la pasiva van iguales hasta la próxima aportación, cuando S70 empezará a repartir según el riesgo.';
+ const st=document.querySelector('#p1box88 .p1state88');if(st)st.textContent='En marcha'}
 // ── R95 · Inicio gráfico: evolución de todo el patrimonio y reparto. Solo lee datos; no escribe nada. ──
 let TOT95R='todo';
 const COL95=['#a399ff','#ffad72','#54d9c0','#6bbaff','#f592be','#f5d761'];
@@ -5041,7 +5093,7 @@ card.innerHTML='<span class="k91">Este mes</span><h2 id="mes91T">Tu aportación<
 home.prepend(card);
 // Inicio: menos ruido. Proyección y «¿se cumple?» en un desplegable; P1 tras las carteras.
 const p1=id('p1link88');if(p1)id('mpCarteras').after(p1);
-fold91([id('pyC'),id('pcC')],'Proyección y ¿se cumple?','info');
+fold91([id('pyC'),id('pcC')],'Proyección y evolución real','info');
 mark(id('balance').querySelector('h2'),'info');
 mark(id('mpCarteras').querySelector('h2'),'info');
 mark(id('mpEvol')?.querySelector('h2'),'info');
@@ -5430,7 +5482,41 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}
 // «Precios del dia» justo debajo de «Este mes».
 setTimeout(()=>{const m=document.getElementById('mes91'),v=document.getElementById('vq94'),pr=document.getElementById('precios'),inv=document.getElementById('inversion');if(v&&pr)pr.querySelector('.mpSectionHead').after(v);if(m&&inv){const hd=inv.querySelector('.mpSectionHead');(hd||inv.firstElementChild).after(m);m.querySelectorAll('a[href$=inversion]').forEach(a=>{if(a.textContent.trim()==='Abrir Invertir')a.textContent='Ver detalle del cálculo'})}},450);
-setTimeout(()=>{const s=document.getElementById('shadow'),t=document.getElementById('test94'),hd=s&&s.querySelector('.mpSectionHead');if(hd&&t){hd.after(t);const p=hd.querySelector('p');if(p)p.textContent='S70 decide el dinero real. El resto se mide en sombra, en tiempo real, desde el 14/12/2026.';hd.querySelectorAll('.note91').forEach(n=>n.remove())}},600);
+// R99 · «Evolución del Núcleo» solo en Carteras → Núcleo: sustituye a la gráfica «Evolución» de esa pestaña (mismos datos) y sale del Inicio.
+setTimeout(()=>{const ev=document.getElementById('mpEvol'),old=document.getElementById('gEvo')?.closest('.card');if(ev&&old){(old.closest('details')||old).before(ev);old.classList.add('oculto99b')}try{draw()}catch(_){}},650);
+setTimeout(()=>{const q=document.getElementById('sSom');const fo=q&&q.closest('details.card');if(fo)fo.classList.add('oculto99');document.querySelectorAll('#shadow details.card').forEach(d=>{if(d.querySelector('summary')?.textContent==='Comparar todas las estrategias')d.classList.add('oculto99')});try{renderTest94()}catch(_){}},700);
+setTimeout(()=>{const s=document.getElementById('shadow'),t=document.getElementById('test94'),hd=s&&s.querySelector('.mpSectionHead');if(hd&&t){hd.after(t);const p=hd.querySelector('p');if(p)p.textContent='S70 decide el dinero real. El resto se mide en sombra, en tiempo real, desde el inicio común de tus VL.';hd.querySelectorAll('.note91').forEach(n=>n.remove())}},600);
+</script>
+<style data-r99-inv>
+/* R99 · Invertir simple: un campo, Analizar, aceptar o rechazar. El resto aparece al aceptar (o si hay órdenes abiertas). */
+#inversion>.mpSectionHead p,#pz94Modo,#pz94>.k94,#pz94 details.pzd:first-of-type,#mes91 #mes91Plan,#mes91 #mes91B{display:none!important}
+#mes91:not(:has(#mes91Ord *)){display:none!important}
+#inversion:not(.acc99):not(:has(#mes91Ord *))>:is(details.pzs70,#motor91,details.card:last-child){display:none!important}
+#ad98,#inversion:not(.acc99) #motor91{display:none!important}
+#inversion label:has(>#pA){display:none!important}
+#pz94 .pzbtn99{display:flex;gap:10px;margin-top:10px}#pz94 .pzbtn99 button{flex:1}
+#pz94 .ad99{margin-top:10px}
+</style>
+<script data-r99-inv>
+(()=>{const $=x=>document.getElementById(x);
+setTimeout(()=>{const c=$('pz94'),sec=$('inversion');if(!c||!sec)return;
+ const h=c.querySelector('h2');if(h)h.textContent='¿Cuánto vas a invertir?';
+ const lab=c.querySelector('label.amt91 span');if(lab)lab.textContent='Importe';
+ const b=$('pz94B');if(b)b.textContent='Analizar';
+ const R=$('pz94R');
+ new MutationObserver(()=>{const f=R.querySelector('.pzf');if(!f||f.dataset.r99)return;f.dataset.r99='1';
+  const k=f.querySelector('.k94');if(k)k.textContent='Recomendación';
+  const ad=$('ad98R');if(ad&&ad.textContent.trim()){const p=document.createElement('p');p.className='small ad99';p.textContent='Productos nuevos: '+(/ningún producto cumple/.test(ad.textContent)?'ninguno mejora hoy tu cartera; S70 sigue igual.':ad.textContent.replace(/^Propuesta:\s*/,''));f.querySelector('ul.pzl')?.after(p)}
+  f.querySelectorAll('p.small').forEach(p=>{if(/Datos de mercado hasta|Modo solo aconsejar/.test(p.textContent))p.remove()});
+  const old=f.querySelector('.pzbtn');if(old)old.style.display='none';
+  const bx=document.createElement('div');bx.className='pzbtn99';bx.innerHTML='<button type="button" id="acc99">Aceptar</button><button type="button" class="sec" id="rec99">Rechazar</button>';
+  (old||f.lastChild).before(bx);
+  $('acc99').onclick=()=>{sec.classList.add('acc99');bx.remove();try{$('pz94G')?.click()}catch(_){}setTimeout(()=>{try{$('pz94S')?.click()}catch(_){}},300)};
+  $('rec99').onclick=()=>{R.replaceChildren();sec.classList.remove('acc99');$('pz94E').textContent='Recomendación rechazada: no se registra nada.';c.scrollIntoView({block:'start'})};
+ }).observe(R,{childList:true});
+ $('pz94A')?.addEventListener('input',()=>{sec.classList.remove('acc99');$('pz94E').textContent=''});
+},700);
+})();
 </script>
 </body>
 </html>
