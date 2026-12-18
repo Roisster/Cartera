@@ -1264,13 +1264,14 @@ function habiles105(a,b){let n=0,d=new Date(a+'T12:00:00Z');const e=new Date(b+'
 function met105(P){const R=[];let ix=1,pk=1,lo=1,dd=0,up=0;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i];if(!(a.W>0)||!Number.isFinite(b.W))continue;const fl=(+b.B||0)-(+a.B||0),r=(b.W-fl)/a.W-1;if(!Number.isFinite(r))continue;R.push([r,habiles105(a.f,b.f)]);ix*=1+r;pk=Math.max(pk,ix);lo=Math.min(lo,ix);dd=Math.min(dd,ix/pk-1);up=Math.max(up,ix/lo-1)}
  const n=R.length,T=R.reduce((s,x)=>s+x[1],0);let vol=null;if(n>=2){const mu=R.reduce((s,x)=>s+x[0],0)/T,v=R.reduce((s,x)=>s+(x[0]-mu*x[1])**2/x[1],0)/(n-1);vol=Math.sqrt(v*252)}
  const dias=Math.round((Date.parse(P[P.length-1].f)-Date.parse(P[0].f))/864e5);return{n,vol,dd,up,dias,ret:ix-1}}
-function metHtml105(P){const m=met105(P);if(!m.n)return'';const q=x=>(x*100).toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1})+' %',sg=x=>(x>0?'+':x<0?'−':'')+q(Math.abs(x));
+function metHtml105(P,R){const m=met105(P);if(!m.n)return'';const q=x=>(x*100).toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1})+' %',sg=x=>(x>0?'+':x<0?'−':'')+q(Math.abs(x));
  const vo=m.n<10?'—':(m.n<60?'≈':'')+q(m.vol);
- // R105.2 · ▲/▼ = tu mayor ganancia y tu mayor pérdida frente a lo invertido (valor ÷ invertido − 1) en los días de la gráfica
- const G=P.filter(p=>+p.B>0&&Number.isFinite(p.W)).map(p=>p.W/p.B-1),mx=G.length?Math.max(...G):null,mn=G.length?Math.min(...G):null,sg2=x=>x==null?"—":(x>0?"+":x<0?"−":"")+q(Math.abs(x));
- return `<span class="m105" title="Días que dibuja la gráfica. Vol.: volatilidad anualizada sin contar aportaciones (— con menos de 10 días; ≈ orientativa hasta 60). ▲ tu mayor ganancia y ▼ tu mayor pérdida frente a lo invertido ese día.">Vol. ${esc(vo)}<br>▲ ${esc(sg2(mx))}<br>▼ ${esc(sg2(mn))}</span>`}
-// R105.2 · Color de la línea: verde si hoy ganas frente a lo invertido (último valor ≥ invertido), rojo si pierdes; aportar no lo cambia
-function spark(P){if(!P||P.length<2)return'';P=ventana105(P);const L=P[P.length-1];return spark0(P,+L.B>0?L.W>=L.B:null)+metHtml105(P)}
+ // R105.3 · ▲/▼ = punto más alto y más bajo de la línea de rentabilidad (sin aportaciones)
+ const G=(R||[]).map(p=>p.W).filter(Number.isFinite),mx=G.length?Math.max(...G):null,mn=G.length?Math.min(...G):null,sg2=x=>x==null?"—":(x>0?"+":x<0?"−":"")+q(Math.abs(x));
+ return `<span class="m105" title="Días que dibuja la gráfica. Vol.: volatilidad anualizada sin contar aportaciones (— con menos de 10 días; ≈ orientativa hasta 60). ▲ tu mayor ganancia y ▼ tu mayor pérdida en la línea, que sigue la rentabilidad como un VL (aportar no la mueve).">Vol. ${esc(vo)}<br>▲ ${esc(sg2(mx))}<br>▼ ${esc(sg2(mn))}</span>`}
+// R105.3 · La línea es tu rentabilidad como un VL: arranca en tu ganancia/pérdida del primer día (valor ÷ invertido − 1) y desde ahí encadena las rentabilidades diarias sin aportaciones, así que aportar no la hace subir. Verde si acaba en ganancia, roja si en pérdida.
+function perf105(P){const a=P[0],o=[{f:a.f,W:+a.B>0?a.W/a.B-1:0}];let ix=1+o[0].W;for(let i=1;i<P.length;i++){const x=P[i-1],y=P[i];if(x.W>0&&Number.isFinite(y.W)){const r=(y.W-((+y.B||0)-(+x.B||0)))/x.W-1;if(Number.isFinite(r))ix*=1+r}o.push({f:y.f,W:ix-1})}return o}
+function spark(P){if(!P||P.length<2)return'';P=ventana105(P);const R=perf105(P);return spark0(R,R[R.length-1].W>=0)+metHtml105(P,R)}
 function spark0(P,sube){if(!P||P.length<2)return'';const w=84,h=30,v=P.map(p=>p.W),lo=Math.min(...v),hi=Math.max(...v),r=hi-lo||1,t0=Date.parse(P[0].f),t1=Date.parse(P[P.length-1].f)||t0+1,tt=t1-t0||1;
  const pts=P.map(p=>((Date.parse(p.f)-t0)/tt*(w-4)+2).toFixed(1)+','+(h-3-(p.W-lo)/r*(h-6)).toFixed(1));const up=sube==null?v[v.length-1]>=v[0]:sube;
  return `<svg class="sp" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline points="${pts.join(' ')}" fill="none" stroke="${up?'#16794C':'#C2362B'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
