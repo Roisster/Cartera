@@ -878,7 +878,7 @@ details.pzs70>summary{cursor:pointer;padding:4px 0}
  </div>
 </section>
 </div>
-<nav aria-label="Secciones"><div class="mpRailHead"><span class="r66mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18V6l8 9 8-9v12 M12 6v2"/></svg></span><div>Motor Patrimonial<small>Gestión personal</small></div></div><a href="#inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg><span class="mpNavText">Inicio</span></a><a href="#cartera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v13H3z M9 7V4h6v3 M3 12c6 4 12 4 18 0"/></svg><span class="mpNavText">Carteras</span></a><a href="#inversion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5 M4 19h16 M8 14l4-4 3 2 5-6 M16 6h4v4"/></svg><span class="mpNavText">Recomendar</span></a><a href="#precios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/></svg><span class="mpNavText">Precios</span></a><a href="#shadow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="mpNavText">Shadow</span></a><a href="#mas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><span class="mpNavText">Más</span></a><div class="mpRailFoot">R99.3 · Versión móvil<br>Sin conexión bancaria</div></nav>
+<nav aria-label="Secciones"><div class="mpRailHead"><span class="r66mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18V6l8 9 8-9v12 M12 6v2"/></svg></span><div>Motor Patrimonial<small>Gestión personal</small></div></div><a href="#inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg><span class="mpNavText">Inicio</span></a><a href="#cartera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v13H3z M9 7V4h6v3 M3 12c6 4 12 4 18 0"/></svg><span class="mpNavText">Carteras</span></a><a href="#inversion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5 M4 19h16 M8 14l4-4 3 2 5-6 M16 6h4v4"/></svg><span class="mpNavText">Recomendar</span></a><a href="#precios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/></svg><span class="mpNavText">Precios</span></a><a href="#shadow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="mpNavText">Shadow</span></a><a href="#mas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><span class="mpNavText">Más</span></a><div class="mpRailFoot">R100 · Versión móvil<br>Sin conexión bancaria</div></nav>
 
 <script>
 // Réplica mensual de motor_r34.py (8bf75a92…): alloc, target, route_flow y reajuste con prioridad switch y mínimo de 1 € en Vanguard.
@@ -1114,11 +1114,13 @@ function costes(){if(!SM.length)return null;const m0=SM[0];let c=[0,0,0,0];
  return c.map(x=>Math.max(0,x))}
 // Comisiones pagadas aparte por fondo (no compran participaciones; cuentan como coste). 08/12/2026.
 function comis(){const c=[0,0,0,0],m0=SM[0];if(m0&&Array.isArray(m0.comprasIniciales))m0.comprasIniciales.forEach(x=>{const i=S70.ISIN.indexOf(x.isin);if(i>=0)c[i]+=+x.comision||0});return c}
+// R100 (muestra) · Un solo objetivo de bolsa: el del último plan guardado (la misma señal con la que S70 reparte la aportación).
+function wPlan100(){try{if(!SM.length)return null;const st=exactitud80.estado(SM,S70.calcular(SM,.70,CFG.soloAportacionHasta||null));return Number(st.w[0])/Number(st.w[1])}catch(_){return null}}
 // Estado de hoy del Núcleo: participaciones × último precio.
 function ahora(){const k=RR.length-1,u=RR[k];if(!u)return null;const L=VL[VL.length-1],un=partes(k);let v=u.hold.slice(),f=fechaDe(u),vPrev=null,fPrev=null;
  if(L&&un){v=un.map((x,i)=>x*L.vl[i]);f=L.fecha;const P=VL[VL.length-2];if(P){vPrev=un.reduce((s,x,i)=>s+x*P.vl[i],0);fPrev=P.fecha}}
- const{pend,tran,falta}=transito(),W=v.reduce((a,b)=>a+b,0)+pend+tran,wt=S70.target(0,.70,W,u.B),co=costes(),com=comis(),inv=co.reduce((a,b)=>a+b,0)+com.reduce((a,b)=>a+b,0)+pend+tran;
- return{u,v,W,pend,tran,falta,B:u.B,def:W/u.B-1,wt,obj:S70.alloc(wt),f,un,co,com,inv,pnl:W-inv,dia:vPrev!=null?v.reduce((a,b)=>a+b,0)-vPrev:null,vPrev,fPrev}}
+ const{pend,tran,falta}=transito(),W=v.reduce((a,b)=>a+b,0)+pend+tran,wt=S70.target(0,.70,W,u.B),wP=wPlan100(),co=costes(),com=comis(),inv=co.reduce((a,b)=>a+b,0)+com.reduce((a,b)=>a+b,0)+pend+tran;
+ return{u,v,W,pend,tran,falta,B:u.B,def:W/u.B-1,wt,wP,obj:S70.alloc(wP!=null?wP:wt),f,un,co,com,inv,pnl:W-inv,dia:vPrev!=null?v.reduce((a,b)=>a+b,0)-vPrev:null,vPrev,fPrev}}
 // Otra cartera: valor = participaciones × último precio guardado; sin precio, se toma lo invertido.
 function valCart(c){let V=0,I=0,R=0,dia=0,hayDia=false;const fo=(c.fondos||[]).map(x=>{const p=vlOtro(x.id),part=+x.part||0,co=+x.coste||0,a=altRes(x),val=a?(a.cerrado?0:a.vivo):p?part*p.vl:co;
   const pr=p?vlOtro(x.id,VLD.filter(v=>v.fecha<p.fecha&&v.otros&&v.otros[x.id]>0).map(v=>v.fecha).pop()||'0000'):null;
@@ -1685,7 +1687,7 @@ function planner(){
  const rv=(NOW.v.slice(0,3).reduce((a,b)=>a+b,0)+compras.filter(l=>l.a<3).reduce((a,b)=>a+b.centimos/100,0))/p.W;
  $('pNota').textContent=(confirmada?'Recomendación S70. ':'Simulación: '+(d.estado==='provisional'?'IPCA provisional. ':'falta comprobar VL, posiciones o pendientes. '))+
   'Prioriza la renta fija si falta peso y dirige el resto a los fondos infraponderados. Bolsa tras aportar, incluida la caja no asignada: '+pc(rv*100)+
-  ' (objetivo '+pc(p.wt*100)+'). '+(p.alerta==='revision'?'Déficit real del 35 % o más: revisión personal. ':p.alerta==='alerta'?'Alerta: déficit real del 30 % o más. ':'')+
+  ' (objetivo '+pc((NOW.wP!=null?NOW.wP:p.wt)*100)+', el del último plan guardado). '+(p.alerta==='revision'?'Déficit real del 35 % o más: revisión personal. ':p.alerta==='alerta'?'Alerta: déficit real del 30 % o más. ':'')+
   'El suelo no garantiza el capital. Solo aportaciones, sin ventas ni traspasos.';
  if(cmp89){const a=cmp89.antes,b=compras,txt=L=>L.map(x=>N[x.a]+' '+e2(x.centimos/100)).join(' · ')||'nada',igual=JSON.stringify(a.map(x=>[x.a,x.centimos]))===JSON.stringify(b.map(x=>[x.a,x.centimos]));
   $('pMsg').textContent='Recalculado con el IPCA definitivo '+String(cmp89.ip).replace('.',',')+' (antes '+String(cmp89.ipAntes).replace('.',',')+'). '+(igual?'El reparto no cambia: '+txt(b)+'.':'El reparto cambia. Antes: '+txt(a)+'. Ahora: '+txt(b)+'.')+' Marca la casilla de comprobación y vuelve a registrarlo.';cmp89=null}
@@ -5602,5 +5604,62 @@ setTimeout(()=>{const c=$('pz94'),sec=$('inversion');if(!c||!sec)return;
  mas.querySelectorAll('.mas94 a[href="#shadow"]').forEach(a=>{const c=a.closest('.card');if(c)c.hidden=true});
 })(0);
 </script>
+<style data-r100>
+#nuc100{margin:12px 0 4px;padding:12px 0 0;border-top:1px solid var(--line)}
+#nuc100 h4{margin:0 0 2px;font-size:15px;font-weight:700;color:var(--ink)}
+#nuc100 .o100{margin:0 0 10px;font-size:13px;color:var(--ink2)}
+#nuc100 .f100{padding:8px 0;border-bottom:1px solid var(--line)}
+#nuc100 .f100:last-of-type{border-bottom:0}
+#nuc100 .h100{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+#nuc100 .h100 b{font-variant-numeric:tabular-nums}
+#nuc100 .h100 .z100{color:var(--ink2);font-weight:400}
+#nuc100 .bar100{position:relative;height:10px;border-radius:5px;background:light-dark(#eef1f5,#252c38);margin:6px 0 5px;overflow:visible}
+#nuc100 .bar100 i{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
+#nuc100 .bar100 .a100{background:light-dark(#b9c2cf,#4a5566)}
+#nuc100 .bar100 .g100{background:transparent;border:1.5px dashed light-dark(#9aa5b4,#6b7789);box-sizing:border-box}
+#nuc100 .bar100 .d100{background:#5643d6;opacity:.85}
+#nuc100 .bar100 .t100{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);border-radius:1px}
+#nuc100 .n100{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums}
+#nuc100 .n100 span{display:flex;flex-direction:column}
+#nuc100 .n100 em{font-style:normal;font-size:10.5px;text-transform:uppercase;letter-spacing:.03em;opacity:.75}
+#nuc100 .n100 strong{font-weight:600;color:var(--ink);font-size:13px}
+#nuc100 .n100 .neg{color:var(--bad)}#nuc100 .n100 .pos{color:#1F7A4D}
+#nuc100 .tot100{margin-top:8px;padding:8px 10px;border-radius:10px;background:light-dark(#f4f2ff,#221e3d);font-size:13px;line-height:1.45}
+#nuc100 .ley100{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--ink2);margin:2px 0 4px}
+#nuc100 .ley100 i{display:inline-block;width:10px;height:8px;border-radius:2px;margin-right:4px;vertical-align:middle}
+</style>
+<script data-r100>
+// R100 (MUESTRA, sin publicar) · Debajo de la recomendación: cómo quedaría cada fondo del Núcleo con la compra.
+// Peso actual, € a comprar, peso tras la compra y diferencia frente al objetivo. Objetivo único = el del último plan guardado.
+(()=>{const $=x=>document.getElementById(x);
+const pc=x=>x.toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1})+' %';
+const pt=x=>(x>0.0005?'+':x<-0.0005?'−':'')+Math.abs(x*100).toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1})+' pts';
+const eu=x=>x.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+function pinta(f){
+ if(!f||f.querySelector('#nuc100'))return;
+ let m,c,imp;try{m=window.mp91();imp=Number(String($('pz94A').value).replace(/\s/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));
+  const d=m.datos75();d.centimos=Math.round(imp*100);c=d.centimos>0?m.candidato75(d):null}catch(e){console.error('r100',e);return}
+ const N=m.NOW;if(!N||!c)return;
+ const w=N.wP!=null?N.wP:N.wt,obj=[w*.8,w*.1,w*.1,1-w],A=c.compras.reduce((s,x)=>s+x.centimos,0)/100,sobra=(c.cajaCentimos||0)/100;
+ const compra=[0,0,0,0];c.compras.forEach(x=>compra[x.a]+=x.centimos/100);
+ const W1=N.W+A+sobra,antes=N.v.map(v=>v/N.W),desp=N.v.map((v,i)=>(v+compra[i])/W1);
+ const esc=x=>String(x).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+ const mesPlan=m.SM.length?m.fm(m.SM[m.SM.length-1].mes):'';
+ const esc100=Math.max(...antes,...desp,...obj)*1.12;const X=v=>Math.min(100,v/esc100*100).toFixed(1)+'%';
+ const filas=m.NL.map((n,i)=>{const dif=desp[i]-obj[i];
+  return '<div class="f100"><div class="h100"><span>'+esc(n)+'</span><b>'+(compra[i]>0?'+'+eu(compra[i]):'<span class="z100">0,00 €</span>')+'</b></div>'+
+  '<div class="bar100" aria-hidden="true">'+(antes[i]>desp[i]+0.0005?'<i class="g100" style="width:'+X(antes[i])+'"></i>':'')+'<i class="d100" style="width:'+X(desp[i])+'"></i><i class="a100" style="width:'+X(Math.min(antes[i],desp[i]))+'"></i><i class="t100" style="left:'+X(obj[i])+'"></i></div>'+
+  '<div class="n100"><span><em>Ahora</em><strong>'+pc(antes[i]*100)+'</strong></span><span><em>Después</em><strong>'+pc(desp[i]*100)+'</strong></span><span><em>Objetivo</em><strong>'+pc(obj[i]*100)+'</strong></span><span><em>Diferencia</em><strong class="'+(Math.abs(dif)<0.005?'pos':dif<0?'neg':'')+'">'+pt(dif)+'</strong></span></div></div>'}).join('');
+ const rvA=antes[0]+antes[1]+antes[2],rvD=desp[0]+desp[1]+desp[2];
+ const box=document.createElement('div');box.id='nuc100';
+ box.innerHTML='<h4>Así quedaría tu Núcleo</h4><p class="o100">Objetivo: <b>'+pc(w*100)+' bolsa · '+pc((1-w)*100)+' bonos</b>, el del último plan guardado ('+esc(mesPlan)+'). Bolsa se reparte 80/10/10 entre World, Emergentes y Small-Cap.</p>'+
+  '<div class="ley100"><span><i style="background:light-dark(#b9c2cf,#4a5566)"></i>Ahora</span><span><i style="background:#5643d6;opacity:.85"></i>Lo que sube con la compra</span><span><i style="background:var(--ink);width:2px"></i>Objetivo</span><span><i style="border:1.5px dashed #9aa5b4"></i>Peso que baja (no se vende: crece el resto)</span></div>'+filas+
+  '<div class="tot100">Bolsa: <b>'+pc(rvA*100)+'</b> ahora → <b>'+pc(rvD*100)+'</b> tras comprar (objetivo '+pc(w*100)+', diferencia '+pt(rvD-w)+'). Bonos: '+pc((1-rvA)*100)+' → '+pc((1-rvD)*100)+'.'+(sobra>0?' Quedan '+eu(sobra)+' sin asignar por redondeo.':'')+' Pesos con el VL del '+esc(m.fd(N.f))+'.</div>';
+ const ul=f.querySelector('ul.pzl');(ul||f.firstChild).after(box);
+}
+setTimeout(()=>{const R=$('pz94R');if(!R)return;new MutationObserver(()=>pinta(R.querySelector('.pzf'))).observe(R,{childList:true,subtree:true})},800);
+})();
+</script>
+
 </body>
 </html>
