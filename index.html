@@ -878,7 +878,7 @@ details.pzs70>summary{cursor:pointer;padding:4px 0}
  </div>
 </section>
 </div>
-<nav aria-label="Secciones"><div class="mpRailHead"><span class="r66mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18V6l8 9 8-9v12 M12 6v2"/></svg></span><div>Motor Patrimonial<small>Gestión personal</small></div></div><a href="#inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg><span class="mpNavText">Inicio</span></a><a href="#cartera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v13H3z M9 7V4h6v3 M3 12c6 4 12 4 18 0"/></svg><span class="mpNavText">Carteras</span></a><a href="#inversion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5 M4 19h16 M8 14l4-4 3 2 5-6 M16 6h4v4"/></svg><span class="mpNavText">Recomendar</span></a><a href="#precios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/></svg><span class="mpNavText">Precios</span></a><a href="#shadow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="mpNavText">Shadow</span></a><a href="#mas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><span class="mpNavText">Más</span></a><div class="mpRailFoot">R100 · Versión móvil<br>Sin conexión bancaria</div></nav>
+<nav aria-label="Secciones"><div class="mpRailHead"><span class="r66mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18V6l8 9 8-9v12 M12 6v2"/></svg></span><div>Motor Patrimonial<small>Gestión personal</small></div></div><a href="#inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg><span class="mpNavText">Inicio</span></a><a href="#cartera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v13H3z M9 7V4h6v3 M3 12c6 4 12 4 18 0"/></svg><span class="mpNavText">Carteras</span></a><a href="#inversion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5 M4 19h16 M8 14l4-4 3 2 5-6 M16 6h4v4"/></svg><span class="mpNavText">Recomendar</span></a><a href="#precios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/></svg><span class="mpNavText">Precios</span></a><a href="#shadow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="mpNavText">Shadow</span></a><a href="#mas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><span class="mpNavText">Más</span></a><div class="mpRailFoot">R101 · Versión móvil<br>Sin conexión bancaria</div></nav>
 
 <script>
 // Réplica mensual de motor_r34.py (8bf75a92…): alloc, target, route_flow y reajuste con prioridad switch y mínimo de 1 € en Vanguard.
@@ -5416,6 +5416,8 @@ function analiza(importe){
  let c=null,col=null,base=null;try{const m=window.mp91(),d=m.datos75();d.centimos=Math.round(importe*100);c=m.candidato75(d);if(c){col=(c.p.W-0.7*c.p.B)/c.p.W;base=c}}catch(_){}
  pasos.push({t:'Riesgo de tu cartera',d:c?'Tras aportar, la cartera valdría '+e2(c.p.W)+' y el suelo (70 % de lo aportado con inflación) es '+e2(0.7*c.p.B)+'. Colchón: '+p1(col)+' de la cartera.':'No se puede calcular: faltan datos del motor (IPCA del mes o VL). Revísalo en «Detalle del cálculo S70».',
   v:c?(col*100<REG.COLCHON?'Colchón justo':'Colchón suficiente'):'Sin datos',k:c?(col*100<REG.COLCHON?'warn':'ok'):'bad'});
+ // R101 · Pasos del informe de mercado de Claude (solo si hay uno vigente; solo informan, no entran en la decisión).
+ try{(window.mp101?window.mp101.pasos():[]).forEach(p=>pasos.push(p))}catch(_){}
  // 5 · Decisión (reglas en orden)
  let dec,dest=null,motivo;
  if(!c){dec='revisar';motivo='Sin el cálculo S70 la app no recomienda nada.'}
@@ -5441,14 +5443,14 @@ function pinta(a){const box=$('pz94R');box.replaceChildren();let i=0;const {NL,e
    (a.tact&&a.dec!=='esperar'?'<li class="pzt"><span>'+h(a.dest)+(a.dest==='Europa'?' <small>IE00BDRK7L36 · nuevo</small>':' <small>parte táctica</small>')+'</span><b>'+E(a.tact)+'</b></li>':'')+
    (a.dec==='esperar'&&a.tact>0?'<li class="pzt"><span>Parte táctica en pausa <small>máx. '+REG.ESPERA_MAX+' meses, luego a bonos</small></span><b>'+E(a.tact)+'</b></li>':'');
   const cb=cab99(a);
-  f.innerHTML='<span class="k94">Recomendación final</span><h2>'+h(cb.t)+'</h2>'+(cb.s?'<p class="sen99"><span>Señal del mercado</span><b>'+h(cb.s)+'</b></p>':'')+'<p>'+h(a.motivo)+'</p>'+
+  f.innerHTML='<span class="k94">Recomendación final</span><h2>'+h(cb.t)+'</h2>'+(cb.s?'<p class="sen99"><span>Señal del mercado</span><b>'+h(cb.s)+'</b></p>':'')+(window.mp101?window.mp101.caja():'')+'<p>'+h(a.motivo)+'</p>'+
    (a.T===0&&a.dec!=='revisar'&&a.dec!=='seguir'?'<p class="small ok99">La señal no cambia tu compra: es solo informativa y se guarda para medir si acierta.</p>':'')+
    '<ul class="pzl">'+lin+'</ul><p class="small">'+h(modoTxt(a.T))+' Datos de mercado hasta '+h(mesN(a.datos))+' (Curvo) y tus VL diarios. Reglas '+h(a.reglas)+'.</p>'+
    '<div class="pzbtn"><button type="button" id="pz94G">Guardar esta decisión</button><button type="button" class="sec" id="pz94S">Registrar la parte S70 ('+E(a.T===0?a.importe:a.s70)+')</button></div><p class="small" id="pz94M" role="status"></p>';
   box.append(f);f.scrollIntoView({behavior:'smooth',block:'start'});
   $('pz94S').onclick=()=>{const pA=$('pA');pA.value=String(a.T===0?a.importe:a.s70);pA.dispatchEvent(new Event('input',{bubbles:true}));const t=$('pT');if(t){let p=t.parentElement;while(p){if(p.tagName==='DETAILS')p.open=true;p=p.parentElement}(t.closest('.card')||t).scrollIntoView({block:'start'})}};
   $('pz94G').onclick=async()=>{try{const {db}=window.mp91(),ref=db.doc('s70/decisiones94');let prev=[];await new Promise(r=>{const u=ref.onSnapshot(s=>{prev=s.exists&&Array.isArray(s.data().lista)?s.data().lista:[];setTimeout(()=>u&&u(),0);r()})});
-    const reg={fecha:a.fecha,importe:a.importe,dec:a.dec,dest:a.dest,tact:a.tact,s70:a.s70,modo:a.T,motivo:a.motivo,datos:a.datos,reglas:a.reglas,ts:Date.now()};
+    const reg={fecha:a.fecha,importe:a.importe,dec:a.dec,dest:a.dest,tact:a.tact,s70:a.s70,modo:a.T,motivo:a.motivo,datos:a.datos,reglas:a.reglas,informe:(window.mp101&&window.mp101.id())||null,ts:Date.now()};
     await ref.set({lista:prev.concat([reg]),ts:Date.now()});$('pz94M').textContent='Decisión guardada. La verás en «Decisiones guardadas».';historial()}catch(e){$('pz94M').textContent='No se ha podido guardar: '+(e&&e.message||'error')}}};
  paso()}
 function historial(){try{const {db}=window.mp91();const u=db.doc('s70/decisiones94').onSnapshot(s=>{const L=s.exists&&Array.isArray(s.data().lista)?s.data().lista:[];const el=$('pz94H');if(!el)return;
@@ -5544,8 +5546,122 @@ const AD98={D:{"desde":"1985-02","hasta":"2026-11","s":{"W":[0.039103,0.036856,-
    '<li><b>Salida:</b> si durante 12 meses seguidos resta 0,30 puntos al año o más, se deja de comprar (lo comprado se queda).</li></ol>'+
    '<p class="small">Probada con el histórico 2001–2026 y 1995–2026 (expediente X08-A, Maestro p. 224): con regiones no habría metido nada y habría quedado igual que S70; una versión que solo mira la rentabilidad de 5 años habría perdido 0,06–0,09 puntos al año. Pasado no garantiza futuro.</p></details>';
   const pz=$('pz94');(pz||sec.querySelector('.mpSectionHead')||sec.firstElementChild).after(card);pinta()},700);
- window.mp98ad1=AD98})();
+ window.mp98ad1=AD98;window.mp98pinta=pinta})();
 
+</script>
+<style data-r101>
+.inf101{border-radius:10px;padding:9px 11px;font-size:13px;margin:10px 0;line-height:1.45}
+.inf101.ok{background:var(--okBg,#e3f4ec);border:1px solid color-mix(in srgb,var(--ok,#14714a) 35%,transparent)}
+.inf101.warn{background:#fff2d6;border:1px solid #efd29a;color:#5a3610}
+.inf101.off{background:var(--band,#eef0f6);border:1px solid var(--line,#dedad3)}
+.inf101 b{display:block;margin-bottom:2px}
+.tag101{font-size:10.5px;background:#e4ecfb;color:#2c4f9e;border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap;font-weight:600}
+#inf101 table{width:100%;border-collapse:collapse;font-size:12.5px}#inf101 td,#inf101 th{padding:4px 3px;border-bottom:1px solid var(--line,#eee);text-align:left;vertical-align:top}
+#inf101 .si{color:var(--ok,#14714a);font-weight:600}#inf101 .no{color:var(--bad,#a3392b);font-weight:600}
+</style>
+<script data-r101-inf>
+// ── R101 · Informe de mercado de Claude (publicado con «Publica y genera la primera tarea programada» del titular, 18/12/2026).
+// La app lo usa SI LO TIENE: estado de la bolsa (MSCI World, S&P 500, Euro Stoxx 50 frente a su media de 200 sesiones), VIX y fondos candidatos.
+// Solo añade dos pasos informativos a Invertir y candidatos a la tarjeta AD-1 (que la app evalúa ella misma con la serie del informe).
+// NUNCA cambia el reparto S70, la parte táctica (0 %), las participaciones ni da de alta fondos. Sin informe, o caducado, todo sigue igual y se dice.
+// Origen: rama «informes» del repositorio (informes/ultimo.json, lo deja la tarea programada semanal) o importación a mano en Más → Informe de mercado.
+(()=>{
+const URL101='https://raw.githubusercontent.com/Roisster/Cartera/refs/heads/informes/informes/ultimo.json';
+const DOC='s70/informes101',DIAS=7,$=id=>document.getElementById(id);
+const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pc=(x,d=1)=>(x>0.00005?'+':x<-0.00005?'−':'')+Math.abs(x*100).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d})+' %';
+const nf=(x,d=1)=>Number(x).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fd=f=>f?String(f).slice(8,10)+'/'+String(f).slice(5,7)+'/'+String(f).slice(0,4):'—';
+const fdc=f=>f?String(f).slice(8,10)+'/'+String(f).slice(5,7):'';
+const dia=s=>Date.parse(String(s).slice(0,10)+'T00:00:00Z');
+let ACT=null; // {r, v} informe guardado y su validación
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+// Validación: devuelve qué se usa y qué no, con su motivo.
+async function valida(r){
+ const V={ok:false,err:[],avisos:[],bolsa:[],vix:null,cands:[],filas:[],vigente:false,hasta:null};
+ const fila=(d,u,ok,m)=>V.filas.push({d,u,ok,m});
+ if(!r||typeof r!=='object'||r.tipo!=='informe_motor'){V.err.push('No es un informe de mercado del Motor.');return V}
+ if(r.version!==2){V.err.push('Versión '+h(r.version)+' no admitida (esta app lee la 2).');return V}
+ const g=Date.parse(r.generado);if(!Number.isFinite(g)){V.err.push('Fecha de generación ilegible.');return V}
+ if(g>Date.now()+864e5){V.err.push('La fecha del informe está en el futuro.');return V}
+ if(typeof r.huella!=='string'){V.err.push('Le falta la huella: no se puede comprobar que esté entero.');return V}
+ const {huella,...resto}=r;
+ try{if(await sha(JSON.stringify(resto))!==huella){V.err.push('La huella no cuadra: el archivo se ha tocado o está roto.');return V}}
+ catch(_){V.avisos.push('Este navegador no puede comprobar la huella.')}
+ const vh=Date.parse(r.valido_hasta)||g,lim=Math.min(vh+864e5,g+DIAS*864e5);V.hasta=new Date(lim-1).toISOString().slice(0,10);V.vigente=Date.now()<lim;
+ const cerca=(f,n)=>{const t=dia(f);return Number.isFinite(t)&&t<=g+864e5&&g-t<=n*864e5};
+ for(const b of Array.isArray(r.bolsa)?r.bolsa:[]){
+  const bien=b&&typeof b.indice==='string'&&cerca(b.fecha,10)&&[b.vs_media_200,b.desde_max_12m,b.cambio_1m].every(Number.isFinite)&&Math.abs(b.vs_media_200)<=.6&&b.desde_max_12m<=0.0001&&b.desde_max_12m>=-.9&&Math.abs(b.cambio_1m)<=.5;
+  const conf=b&&(b.confianza==='alta'||b.confianza==='media');
+  if(bien&&conf)V.bolsa.push(b);
+  fila('Bolsa · '+h(b&&b.indice||'?')+(b&&b.fecha?' ('+fd(b.fecha)+')':''),'Paso «Estado de la bolsa»',bien&&conf,!bien?'datos fuera de rango o fecha vieja':!conf?'confianza baja: solo se enseña':'')}
+ const x=r.vix;if(x){const bien=Number.isFinite(x.valor)&&x.valor>=8&&x.valor<=90&&cerca(x.fecha,7),dos=Array.isArray(x.fuentes)&&x.fuentes.length>=2&&x.coinciden===true;
+  const conf=x.confianza==='alta'||(x.confianza==='media'&&dos);
+  if(bien&&conf)V.vix=x;fila('VIX '+(Number.isFinite(x.valor)?nf(x.valor,2):'?')+' ('+fd(x.fecha)+')','Paso «Miedo del mercado»',bien&&conf,!bien?'valor o fecha no válidos':!conf?'sin dos fuentes que coincidan':'')}
+ for(const c of Array.isArray(r.fondos_candidatos)?r.fondos_candidatos:[]){
+  const s=c&&c.serie,vals=s&&Array.isArray(s.valores)?s.valores:[];
+  const isin=c&&/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(c.isin||''),des=s&&/^\d{4}-\d{2}$/.test(s.desde||''),num=vals.length>=240&&vals.every(v=>Number.isFinite(v)&&v>0);
+  const salto=num&&vals.every((v,i)=>!i||Math.abs(v/vals[i-1]-1)<=.4),conf=c&&c.confianza!=='baja';
+  const okc=isin&&des&&num&&salto&&conf;if(okc)V.cands.push(c);
+  fila('Candidato '+h(c&&c.nombre||'?')+' '+h(c&&c.isin||''),'Tarjeta AD-1 (la app la evalúa)',okc,!isin?'ISIN no válido':!des?'falta el mes de inicio':!num?'necesita al menos 240 meses de serie':!salto?'la serie tiene un salto imposible':!conf?'confianza baja':'')}
+ if(r.ipca)fila('IPCA '+h(r.ipca.mes||'')+' = '+h(r.ipca.nivel),'Solo se enseña: el IPCA de S70 lo escribes tú',false,'no cambia S70');
+ V.ok=true;return V}
+function leeGuardado(){try{const d=JSON.parse(localStorage.getItem(typeof LSK!=='undefined'?LSK:'motorPatrimonial.personal.R89')||'null');const x=d&&d.s70&&d.s70[DOC.split('/')[1]];return x&&x.informe?x:null}catch(_){return null}}
+async function guarda(r){const {db}=window.mp91();await db.doc(DOC).set({informe:r,importado:new Date().toISOString(),ts:Date.now()})}
+async function usa(r,origen){const v=await valida(r);if(!v.ok)return v;
+ const prev=ACT&&ACT.r;if(prev&&Date.parse(prev.generado)>Date.parse(r.generado)){v.err.push('Ya tienes un informe más nuevo ('+fd(prev.generado)+').');v.ok=false;return v}
+ if(!prev||prev.huella!==r.huella){try{await guarda(r)}catch(e){v.avisos.push('No se ha podido guardar en el móvil: '+(e&&e.message||'error'))}}
+ ACT={r,v,origen};inyectaAD1();pintaMas();return v}
+// Candidatos → AD-1: rentabilidades mensuales alineadas con AD98.D (desde…hasta). La app aplica sus puertas fijas.
+function inyectaAD1(){const A=window.mp98ad1;if(!A||!ACT||!ACT.v.vigente)return;
+ const [y0,m0]=A.D.desde.split('-').map(Number),n=A.D.s.W.length;
+ for(const c of ACT.v.cands){const key=c.indice+' · '+c.isin;if(A.C.some(x=>x.n===key))continue;
+  const [y,m]=c.serie.desde.split('-').map(Number),off=(y*12+m)-(y0*12+m0),arr=new Array(n).fill(null),v=c.serie.valores;
+  for(let i=1;i<v.length;i++){const k=off+i;if(k>=0&&k<n)arr[k]=v[i]/v[i-1]-1}
+  A.D.s[key]=arr;A.C.push({n:key,d:h(c.nombre)+' · TER '+nf(c.ter,2)+' % · '+h(c.motivo||'del informe de Claude')+' · informe '+fdc(ACT.r.generado)})}
+ try{window.mp98pinta&&window.mp98pinta()}catch(_){}}
+// Pasos para Invertir (PIENSA). Solo si el informe está vigente.
+function pasos(){if(!ACT||!ACT.v.vigente)return[];const P=[],t='<span class="tag101">informe '+h(fdc(ACT.r.generado))+'</span>',B=ACT.v.bolsa,X=ACT.v.vix;
+ if(B.length){const arriba=B.filter(b=>b.vs_media_200>0).length;
+  P.push({t:'Estado de la bolsa',v:arriba===B.length?'Alcista':arriba?'Mixta':'Bajista',k:arriba===B.length?'ok':arriba?'warn':'bad',
+   d:arriba+' de '+B.length+' índices por encima de su media de 200 sesiones (cierres hasta el '+h(fd(B[0].fecha))+') '+t+'. Solo informa: no cambia tu compra.',
+   tabla:'<table class="pz"><tr><th>Índice</th><th>vs media 200 s.</th><th>Desde máx. 12 m</th><th>1 mes</th></tr>'+B.map(b=>'<tr><td>'+h(b.indice)+'</td><td>'+pc(b.vs_media_200)+'</td><td>'+pc(b.desde_max_12m)+'</td><td>'+pc(b.cambio_1m)+'</td></tr>').join('')+'</table>'})}
+ if(X){const z=X.valor<20?['Calma','ok']:X.valor<=30?['Tensión','warn']:['Miedo','bad'];
+  P.push({t:'Miedo del mercado (VIX)',v:z[0]+' · '+nf(X.valor,1),k:z[1],d:'VIX '+nf(X.valor,2)+' al cierre del '+h(fd(X.fecha))+' '+t+'. Menos de 20 calma, de 20 a 30 tensión, más de 30 miedo. Es una señal sin backtest: no cambia tu compra.'})}
+ return P}
+function candEstado(){try{const A=window.mp98ad1;if(!A||!ACT)return[];const ks=ACT.v.cands.map(c=>c.indice+' · '+c.isin);return A.estado().filter(x=>ks.includes(x.n))}catch(_){return[]}}
+function candTxt(x){if(!x.p)return h(x.n)+': sin datos suficientes';return h(x.n)+': '+(x.listo?'listo para proponer':x.p.ok?'cumple, en sombra '+x.racha+' de 12':'no cumple')+' ('+(x.p.dif>=0?'+':'−')+nf(Math.abs(x.p.dif),2)+' pp/año; mínimo +0,30)'}
+function resumen(){const B=ACT.v.bolsa,X=ACT.v.vix,p=[];if(B.length){const a=B.filter(b=>b.vs_media_200>0).length;p.push('bolsa '+(a===B.length?'alcista':a?'mixta':'bajista')+' ('+a+' de '+B.length+')')}
+ if(X)p.push('VIX '+nf(X.valor,1)+' ('+(X.valor<20?'calma':X.valor<=30?'tensión':'miedo')+')');const ce=candEstado();if(ce.length)p.push('candidato '+ce.map(candTxt).join('; '));return p.join(' · ')}
+function caja(){if(!ACT)return'<div class="inf101 off"><b>Sin informe de mercado</b>Uso tus VL y las reglas de siempre. Faltan los pasos «Estado de la bolsa» y «Miedo del mercado». Puedes cargar uno en Más → Informe de mercado.</div>';
+ if(!ACT.v.vigente)return'<div class="inf101 warn"><b>⚠ Informe del '+h(fd(ACT.r.generado))+' caducado (valía hasta el '+h(fd(ACT.v.hasta))+')</b>No lo uso. Sigo con tus VL y las reglas de siempre.</div>';
+ return'<div class="inf101 ok"><b>✓ Usando el informe de Claude del '+h(fd(ACT.r.generado))+' (vale hasta el '+h(fd(ACT.v.hasta))+')</b>'+resumen()+'. 🔒 El informe cambia la señal y los candidatos, nunca el reparto S70.</div>'}
+// Tarjeta en Más.
+function pintaMas(){const el=$('inf101');if(!el)return;const st=$('inf101E');
+ if(!ACT){st.innerHTML=caja();$('inf101T').innerHTML='';return}
+ st.innerHTML=caja();
+ $('inf101T').innerHTML='<p class="small">Informe <b>'+h(ACT.r.id||'')+'</b> · '+h(ACT.r.autor||'')+(ACT.origen?' · llegó '+h(ACT.origen):'')+'</p><table><tr><th>Dato</th><th>Para qué</th><th></th></tr>'+ACT.v.filas.map(f=>'<tr><td>'+f.d+'</td><td>'+h(f.u)+(f.m?'<br><small>'+h(f.m)+'</small>':'')+'</td><td class="'+(f.ok?'si':'no')+'">'+(f.ok?'✓':'✗')+'</td></tr>').join('')+'</table>'+
+  (ACT.r.notas?'<p class="small">Notas del informe (no se usan para decidir): '+h(ACT.r.notas)+'</p>':'')+(ACT.v.avisos.length?'<p class="small">'+h(ACT.v.avisos.join(' '))+'</p>':'')}
+function msg(t){const m=$('inf101M');if(m)m.textContent=t}
+async function deTexto(t,origen){let r;try{r=JSON.parse(t)}catch(_){msg('El archivo no es un JSON válido.');return}
+ const v=await usa(r,origen);if(!v.ok){msg('No se usa: '+v.err.join(' '));return}
+ msg(v.vigente?'Informe cargado y comprobado. Ya se usa en Invertir.':'Informe comprobado, pero está caducado: no se usa.')}
+async function buscar(manual){try{const res=await fetch(URL101+'?t='+Date.now(),{cache:'no-store'});if(!res.ok){if(manual)msg('Todavía no hay informe publicado (respuesta '+res.status+').');return}
+  const r=await res.json();if(ACT&&ACT.r.huella===r.huella){if(manual)msg('Ya tienes el último informe.');return}
+  const v=await usa(r,'solo (publicado por la tarea semanal)');if(manual)msg(v.ok?'Informe nuevo cargado.':'El informe publicado no se usa: '+v.err.join(' '))}
+ catch(_){if(manual)msg('Sin conexión o no se puede leer el informe publicado. Puedes importarlo a mano.')}}
+window.mp101={pasos,caja,id:()=>ACT&&ACT.v.vigente?ACT.r.id:null,valida,estado:()=>ACT};
+// Arranque: informe guardado en el móvil, luego el publicado (si es más nuevo).
+(async()=>{const g=leeGuardado();if(g){const v=await valida(g.informe);if(v.ok)ACT={r:g.informe,v,origen:'guardado en este móvil'};inyectaAD1()}
+ setTimeout(()=>{const sec=$('mas'),ref=$('dCard');if(!sec||$('inf101'))return;const c=document.createElement('div');c.className='card';c.id='inf101';
+  c.innerHTML='<h2>Informe de mercado</h2><p class="small">Cada lunes Claude publica un informe con el estado de la bolsa, el VIX y fondos candidatos. Si lo tienes y está al día, Invertir lo usa para la señal y AD-1 para los candidatos. Nunca cambia el reparto S70.</p><div id="inf101E"></div><div id="inf101T"></div>'+
+   '<p><button type="button" id="inf101B">Buscar informe nuevo</button> <label class="btnF">Importar informe<input type="file" id="inf101F" accept=".json,application/json,text/plain,*/*" style="position:absolute;width:1px;height:1px;opacity:0"></label> <button type="button" class="sec" id="inf101X">Borrar informe</button></p><p class="small" id="inf101M" role="status"></p>';
+  (ref||sec.lastElementChild).after(c);pintaMas();
+  $('inf101B').onclick=()=>{msg('Buscando…');buscar(true)};
+  $('inf101F').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>deTexto(String(rd.result),'importado a mano');rd.readAsText(f);e.target.value=''};
+  $('inf101X').onclick=async()=>{try{await window.mp91().db.doc(DOC).set({informe:null,ts:Date.now()})}catch(_){}ACT=null;pintaMas();msg('Informe borrado. Recarga la app para quitar sus candidatos de AD-1.')}},600);
+ buscar(false)})();
+})();
 </script>
 <script data-r94>
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
