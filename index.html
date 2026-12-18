@@ -95,6 +95,7 @@ fieldset{border:1px solid var(--line);border-radius:14px;padding:8px 12px 12px;m
 .kpi b.pos::before,.ccard .s.pos::before,.crow .s.pos::before{content:"▲ ";font-size:.7em;vertical-align:.1em}
 .kpi b.neg::before,.ccard .s.neg::before,.crow .s.neg::before{content:"▼ ";font-size:.7em;vertical-align:.1em}
 .ccard{position:relative}.ccard .sp{position:absolute;right:18px;top:20px}
+.ccard .m105{position:absolute;right:18px;top:54px;text-align:right;white-space:nowrap;font-size:10.5px;line-height:1.5;color:var(--ink2);font-variant-numeric:tabular-nums;opacity:.8}
 
 /* R60: controles, avisos, reparto, mapa, modo oscuro */
 header{flex-wrap:wrap;gap:6px}.hbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -1254,8 +1255,20 @@ function resumenCarteras(){const L=[];if(NOW)L.push({id:'s70',nombre:'Núcleo S7
  for(const c of CARTS){const x=valCart(c);L.push({id:c.id,nombre:c.nombre,sub:(c.fondos||[]).length+(c.tipo==='Crowdfunding inmobiliario'||(c.fondos||[]).some(f=>f.alt)?' proyecto':' fondo')+((c.fondos||[]).length===1?'':'s'),V:x.V+x.Lq,I:x.I+x.Lq,Ip:x.I,Lq:x.Lq,R:x.R,pnl:x.pnl,dia:x.dia})}
  return L}
 // R99.1 · Minigráfica también en las demás carteras (valor en cada fecha con precio apuntado). Crowdfunding sin precios diarios: sin línea.
-function sparkO99(id){try{const c=CARTS.find(x=>x.id===id);if(!c||(c.fondos||[]).some(f=>f.alt))return'';return spark(serieOtra(c).filter(p=>p&&Number.isFinite(p.W)))}catch(_){return''}}
-function spark(P){if(!P||P.length<2)return'';const w=84,h=30,v=P.map(p=>p.W),lo=Math.min(...v),hi=Math.max(...v),r=hi-lo||1,t0=Date.parse(P[0].f),t1=Date.parse(P[P.length-1].f)||t0+1,tt=t1-t0||1;
+function sparkO99(id){try{const c=CARTS.find(x=>x.id===id);if(!c||(c.fondos||[]).some(f=>f.alt))return'';const sal=(c.fondos||[]).filter(f=>+f.part===1&&Array.isArray(f.aportes)&&f.aportes.length);// R105: en los robos de «saldo total» las compras apuntadas con fecha son aportaciones, no rentabilidad
+ let P=serieOtra(c).filter(p=>p&&Number.isFinite(p.W));if(sal.length)P=P.map(p=>Object.assign({},p,{B:sal.reduce((s,f)=>s+f.aportes.filter(a=>a&&a.fecha<=p.f).reduce((t,a)=>t+(+a.importe||0),0),0)}));return spark(P)}catch(_){return''}}
+// R105 · Debajo de la minigráfica: volatilidad anualizada, caída máxima y subida máxima del tramo dibujado.
+// Rentabilidades diarias sin aportaciones (W_i − ΔB)/W_{i−1} − 1; huecos entre VL repartidos por días hábiles. Ventana: últimos 12 meses.
+function ventana105(P){if(!P||!P.length)return P;const t1=Date.parse(P[P.length-1].f),c=t1-365*864e5;const Q=P.filter(p=>Date.parse(p.f)>=c);return Q.length>=2?Q:P}
+function habiles105(a,b){let n=0,d=new Date(a+'T12:00:00Z');const e=new Date(b+'T12:00:00Z');while(d<e){d.setUTCDate(d.getUTCDate()+1);const k=d.getUTCDay();if(k&&k<6)n++}return Math.max(1,n)}
+function met105(P){const R=[];let ix=1,pk=1,lo=1,dd=0,up=0;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i];if(!(a.W>0)||!Number.isFinite(b.W))continue;const fl=(+b.B||0)-(+a.B||0),r=(b.W-fl)/a.W-1;if(!Number.isFinite(r))continue;R.push([r,habiles105(a.f,b.f)]);ix*=1+r;pk=Math.max(pk,ix);lo=Math.min(lo,ix);dd=Math.min(dd,ix/pk-1);up=Math.max(up,ix/lo-1)}
+ const n=R.length,T=R.reduce((s,x)=>s+x[1],0);let vol=null;if(n>=2){const mu=R.reduce((s,x)=>s+x[0],0)/T,v=R.reduce((s,x)=>s+(x[0]-mu*x[1])**2/x[1],0)/(n-1);vol=Math.sqrt(v*252)}
+ const dias=Math.round((Date.parse(P[P.length-1].f)-Date.parse(P[0].f))/864e5);return{n,vol,dd,up,dias}}
+function metHtml105(P){const m=met105(P);if(!m.n)return'';const q=x=>(x*100).toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1})+' %',sg=x=>(x>0?'+':x<0?'−':'')+q(Math.abs(x));
+ const vo=m.n<10?'—':(m.n<60?'≈':'')+q(m.vol);
+ return `<span class="m105" title="Del tramo que dibuja la gráfica, sin contar aportaciones. Vol.: volatilidad anualizada (— con menos de 10 días; ≈ orientativa hasta 60). ▼ caída máxima desde un pico. ▲ subida máxima desde un valle.">Vol. ${esc(vo)}<br>▲ ${esc(q(m.up))}<br>▼ ${esc(q(Math.abs(m.dd)))}</span>`}
+function spark(P){if(!P||P.length<2)return'';P=ventana105(P);return spark0(P)+metHtml105(P)}
+function spark0(P){if(!P||P.length<2)return'';const w=84,h=30,v=P.map(p=>p.W),lo=Math.min(...v),hi=Math.max(...v),r=hi-lo||1,t0=Date.parse(P[0].f),t1=Date.parse(P[P.length-1].f)||t0+1,tt=t1-t0||1;
  const pts=P.map(p=>((Date.parse(p.f)-t0)/tt*(w-4)+2).toFixed(1)+','+(h-3-(p.W-lo)/r*(h-6)).toFixed(1));const up=v[v.length-1]>=v[0];
  return `<svg class="sp" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline points="${pts.join(' ')}" fill="none" stroke="${up?'#16794C':'#C2362B'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
  const colors86=['#a399ff','#ffad72','#54d9c0','#6bbaff','#f592be','#f5d761'];
