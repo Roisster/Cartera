@@ -2468,8 +2468,14 @@ async function importarTexto(t,origen){if(MODO!=='local'||!LDB){$('dMsg').textCo
  const tsOf=o=>o&&+o.ts>0?+o.ts:0,unido={};
  COLS.forEach(k=>{unido[k]=Object.assign({},guardados[k]||{});Object.entries(c[k]||{}).forEach(([id,doc])=>{const a=unido[k][id];if(!a||!(tsOf(a)>tsOf(doc)))unido[k][id]=doc})});
  try{await LDB.reemplazar(estado.origen==='respaldo'?c:unido,espera)}catch(err){$('dMsg').textContent=err.message;return}
+ // R99.2: el archivo importado ya es una copia guardada fuera del móvil. Si contiene todo lo que queda en la app, cuenta como copia y no se pide guardar otra.
+ const igual=(a,b)=>JSON.stringify(a)===JSON.stringify(b),fin=estado.origen==='respaldo'?c:unido;
+ const cubre=origen!=='el respaldo integrado'&&COLS.every(k=>Object.keys(fin[k]||{}).every(id=>Object.hasOwn(c[k]||{},id)&&igual(c[k][id],fin[k][id])));
+ try{if(cubre){localStorage.setItem('motorPatrimonial.copia94',String(Date.now()));localStorage.setItem('motorPatrimonial.copia94.imp','1')}}catch(_){}
+ try{aviso94()}catch(_){}
  $('dMsg').textContent='Importados '+n+' meses y '+v+' precios'+(x.exportado?' (exportación del '+String(x.exportado).slice(0,10)+')':'')+
-  (estado.persistente?' en este navegador.':' en esta sesión. Exporta el JSON antes de cerrar.');
+  (estado.persistente?' en este navegador.':' en esta sesión. Exporta el JSON antes de cerrar.')+
+  (cubre?' Ese archivo ya es tu copia de seguridad: no hace falta guardar otra hasta que apuntes datos nuevos.':' En el móvil había datos que no están en el archivo: guarda una copia nueva para tenerlo todo junto.');
 }
 $('dImp').addEventListener('change',async()=>{const f=$('dImp').files&&$('dImp').files[0];if(!f)return;let t;
  try{t=await f.text()}catch(_){try{t=await new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=ko;r.readAsText(f)})}catch(e){$('dMsg').textContent='El navegador no deja leer el archivo. Usa «Pega aquí su contenido».';$('dPeg').open=true;return}}
@@ -2572,15 +2578,15 @@ async function copia94(){const t=JSON.stringify(exportar(),null,1),n='motor_patr
  try{const file=new File([t],n,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:n});ok=true}}
  catch(e){if(e&&e.name==='AbortError'){$('cop94M').textContent='Copia cancelada.';return false}}
  if(!ok)ok=await descargar(n,t,'application/json');
- if(ok){try{localStorage.setItem(CK94,String(Date.now()))}catch(_){}}
+ if(ok){try{localStorage.setItem(CK94,String(Date.now()));localStorage.removeItem(CK94+'.imp')}catch(_){}}
  $('cop94M').textContent=ok?'Copia '+n+' lista. Comprueba que la guardaste en Archivos.':'No se ha podido crear la copia. Usa «Exportar datos» en Tus datos.';
  aviso94();return ok}
 $('cop94B').addEventListener('click',copia94);
-window.mp94Aviso=e=>{const d=diasCopia94(),c=d==null?'todavía no has guardado ninguna copia':d===0?'última copia hoy':'última copia hace '+d+' día'+(d>1?'s':'');
+window.mp94Aviso=e=>{const d=diasCopia94(),imp=localStorage.getItem(CK94+'.imp')==='1',c=d==null?'todavía no has guardado ninguna copia':imp?'tu copia es el archivo que importaste '+(d===0?'hoy':'hace '+d+' día'+(d>1?'s':'')):d===0?'última copia hoy':'última copia hace '+d+' día'+(d>1?'s':'');
  if(e&&e.origen==='respaldo')return['bad','Este móvil aún no tiene tus datos. Ve a Más → Tus datos → Importar datos y elige la copia exportada desde la app de Claude.'];
  return[d!=null&&d<7?'ok':'warn','Tus datos se guardan en este móvil · '+c+'.']};
 function aviso94(){const el=$('sync93');if(el&&window.mp93LDB&&!(window.mp93&&mp93.estado().nube)){const r=mp94Aviso(mp93LDB.estado());el.dataset.t=r[0];el.querySelector('.s93t').textContent=r[1];const b=$('sync93b');if(b){b.hidden=r[0]==='ok';b.textContent=r[0]==='bad'?'Ver mis datos y copias':'Guardar copia'}}
- const E=$('cop94E');if(E){const d=diasCopia94();E.textContent=d==null?'Todavía no has guardado ninguna copia de seguridad.':'Última copia: '+(d===0?'hoy':'hace '+d+' día'+(d>1?'s':''))+'.'}}
+ const E=$('cop94E');if(E){const d=diasCopia94();E.textContent=d==null?'Todavía no has guardado ninguna copia de seguridad.':(localStorage.getItem(CK94+'.imp')==='1'?'Tu copia es el archivo que importaste: ':'Última copia: ')+(d===0?'hoy':'hace '+d+' día'+(d>1?'s':''))+'.'}}
 setTimeout(aviso94,500);
 // ── R94 · Test en tiempo real (sombra) desde el 14/12/2026: cuánto ha ganado o perdido cada estrategia desde ese día frente a S70.
 const T94='2026-12-14',NOMB94={S70:'S70 (oficial)',S65:'Suelo 65 %',P50:'Fija 50 % bolsa',P65:'Fija 65 % bolsa',P80:'Fija 80 % bolsa',B80:'Bandas 80/20',B89:'Fija 89 % bolsa',S70M:'Suelo móvil',SAT1:'Satélite SAT-1',EU10:'Europa 10 %',EU20:'Europa 20 %',TF10:'Tendencia TF10'};
