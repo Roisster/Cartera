@@ -1263,13 +1263,17 @@ function ventana105(P){if(!P||!P.length)return P;const t1=Date.parse(P[P.length-
 function habiles105(a,b){let n=0,d=new Date(a+'T12:00:00Z');const e=new Date(b+'T12:00:00Z');while(d<e){d.setUTCDate(d.getUTCDate()+1);const k=d.getUTCDay();if(k&&k<6)n++}return Math.max(1,n)}
 function met105(P){const R=[];let ix=1,pk=1,lo=1,dd=0,up=0;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i];if(!(a.W>0)||!Number.isFinite(b.W))continue;const fl=(+b.B||0)-(+a.B||0),r=(b.W-fl)/a.W-1;if(!Number.isFinite(r))continue;R.push([r,habiles105(a.f,b.f)]);ix*=1+r;pk=Math.max(pk,ix);lo=Math.min(lo,ix);dd=Math.min(dd,ix/pk-1);up=Math.max(up,ix/lo-1)}
  const n=R.length,T=R.reduce((s,x)=>s+x[1],0);let vol=null;if(n>=2){const mu=R.reduce((s,x)=>s+x[0],0)/T,v=R.reduce((s,x)=>s+(x[0]-mu*x[1])**2/x[1],0)/(n-1);vol=Math.sqrt(v*252)}
- const dias=Math.round((Date.parse(P[P.length-1].f)-Date.parse(P[0].f))/864e5);return{n,vol,dd,up,dias}}
-function metHtml105(P){const m=met105(P);if(!m.n)return'';const q=x=>(x*100).toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1})+' %',sg=x=>(x>0?'+':x<0?'−':'')+q(Math.abs(x));
+ const dias=Math.round((Date.parse(P[P.length-1].f)-Date.parse(P[0].f))/864e5);return{n,vol,dd,up,dias,ret:ix-1}}
+function metHtml105(P,R){const m=met105(P);if(!m.n)return'';const q=x=>(x*100).toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1})+' %',sg=x=>(x>0?'+':x<0?'−':'')+q(Math.abs(x));
  const vo=m.n<10?'—':(m.n<60?'≈':'')+q(m.vol);
- return `<span class="m105" title="Del tramo que dibuja la gráfica, sin contar aportaciones. Vol.: volatilidad anualizada (— con menos de 10 días; ≈ orientativa hasta 60). ▼ caída máxima desde un pico. ▲ subida máxima desde un valle.">Vol. ${esc(vo)}<br>▲ ${esc(q(m.up))}<br>▼ ${esc(q(Math.abs(m.dd)))}</span>`}
-function spark(P){if(!P||P.length<2)return'';P=ventana105(P);return spark0(P)+metHtml105(P)}
-function spark0(P){if(!P||P.length<2)return'';const w=84,h=30,v=P.map(p=>p.W),lo=Math.min(...v),hi=Math.max(...v),r=hi-lo||1,t0=Date.parse(P[0].f),t1=Date.parse(P[P.length-1].f)||t0+1,tt=t1-t0||1;
- const pts=P.map(p=>((Date.parse(p.f)-t0)/tt*(w-4)+2).toFixed(1)+','+(h-3-(p.W-lo)/r*(h-6)).toFixed(1));const up=v[v.length-1]>=v[0];
+ // R105.5 · ▲ = máx(0, mayor PnL) y ▼ = mín(0, menor PnL), con PnL = mayor y menor (valor ÷ aportado − 1) en los días de la gráfica; la línea sigue siendo el VL virtual
+ const G=P.filter(p=>+p.B>0&&Number.isFinite(p.W)).map(p=>p.W/p.B-1),mx=G.length?Math.max(...G):null,mn=G.length?Math.min(...G):null,sg2=x=>x==null?"—":(x>0?"+":x<0?"−":"")+q(Math.abs(x));
+ return `<span class="m105" title="Días que dibuja la gráfica. Vol.: volatilidad anualizada sin contar aportaciones (— con menos de 10 días; ≈ orientativa hasta 60). ▲ lo más que ha estado por encima de lo invertido (— si nunca); ▼ la mayor pérdida sobre lo invertido (— si nunca), en los días de la gráfica. La línea es el VL virtual de la cartera (aportar no la mueve).">Vol. ${esc(vo)}<br>▲ ${esc(mx!=null&&mx>0?sg2(mx):'—')}<br>▼ ${esc(mn!=null&&mn<0?sg2(mn):'—')}</span>`}
+// R105.3 · La línea es tu rentabilidad como un VL: arranca en tu ganancia/pérdida del primer día (valor ÷ invertido − 1) y desde ahí encadena las rentabilidades diarias sin aportaciones, así que aportar no la hace subir. Verde si acaba en ganancia, roja si en pérdida.
+function perf105(P){const a=P[0],o=[{f:a.f,W:+a.B>0?a.W/a.B-1:0}];let ix=1+o[0].W;for(let i=1;i<P.length;i++){const x=P[i-1],y=P[i];if(x.W>0&&Number.isFinite(y.W)){const r=(y.W-((+y.B||0)-(+x.B||0)))/x.W-1;if(Number.isFinite(r))ix*=1+r}o.push({f:y.f,W:ix-1})}return o}
+function spark(P){if(!P||P.length<2)return'';P=ventana105(P);const R=perf105(P);return spark0(R,R[R.length-1].W>=0)+metHtml105(P,R)}
+function spark0(P,sube){if(!P||P.length<2)return'';const w=84,h=30,v=P.map(p=>p.W),lo=Math.min(...v),hi=Math.max(...v),r=hi-lo||1,t0=Date.parse(P[0].f),t1=Date.parse(P[P.length-1].f)||t0+1,tt=t1-t0||1;
+ const pts=P.map(p=>((Date.parse(p.f)-t0)/tt*(w-4)+2).toFixed(1)+','+(h-3-(p.W-lo)/r*(h-6)).toFixed(1));const up=sube==null?v[v.length-1]>=v[0]:sube;
  return `<svg class="sp" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline points="${pts.join(' ')}" fill="none" stroke="${up?'#16794C':'#C2362B'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
  const colors86=['#a399ff','#ffad72','#54d9c0','#6bbaff','#f592be','#f5d761'];
  const icons86=['M12 2 2 7l10 5 10-5z M2 12l10 5 10-5M2 17l10 5 10-5','M12 2v20M2 12h20M5 5l14 14M19 5 5 19','M2 19 10 5l4 7 2-3 6 10z M7 19l5-9','M6 20V4h7a5 5 0 010 10H9m4 0 5 6','M4 21V6l10-3v18M14 10h6v11M8 9h2m-2 4h2m-2 4h2M2 21h20','M4 12h16M12 4v16'];
