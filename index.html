@@ -877,7 +877,7 @@ details.pzs70>summary{cursor:pointer;padding:4px 0}
  </div>
 </section>
 </div>
-<nav aria-label="Secciones"><div class="mpRailHead"><span class="r66mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18V6l8 9 8-9v12 M12 6v2"/></svg></span><div>Motor Patrimonial<small>Gestión personal</small></div></div><a href="#inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg><span class="mpNavText">Inicio</span></a><a href="#cartera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v13H3z M9 7V4h6v3 M3 12c6 4 12 4 18 0"/></svg><span class="mpNavText">Carteras</span></a><a href="#inversion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5 M4 19h16 M8 14l4-4 3 2 5-6 M16 6h4v4"/></svg><span class="mpNavText">Recomendar</span></a><a href="#precios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/></svg><span class="mpNavText">Precios</span></a><a href="#mas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><span class="mpNavText">Más</span></a><div class="mpRailFoot">R99 · Versión móvil<br>Sin conexión bancaria</div></nav>
+<nav aria-label="Secciones"><div class="mpRailHead"><span class="r66mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18V6l8 9 8-9v12 M12 6v2"/></svg></span><div>Motor Patrimonial<small>Gestión personal</small></div></div><a href="#inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg><span class="mpNavText">Inicio</span></a><a href="#cartera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v13H3z M9 7V4h6v3 M3 12c6 4 12 4 18 0"/></svg><span class="mpNavText">Carteras</span></a><a href="#inversion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5 M4 19h16 M8 14l4-4 3 2 5-6 M16 6h4v4"/></svg><span class="mpNavText">Recomendar</span></a><a href="#precios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/></svg><span class="mpNavText">Precios</span></a><a href="#mas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><span class="mpNavText">Más</span></a><div class="mpRailFoot">R99.1 · Versión móvil<br>Sin conexión bancaria</div></nav>
 
 <script>
 // Réplica mensual de motor_r34.py (8bf75a92…): alloc, target, route_flow y reajuste con prioridad switch y mínimo de 1 € en Vanguard.
@@ -1208,6 +1208,8 @@ const sig=()=>{if(!SM.length)return null;const[y,m]=SM[SM.length-1].mes.split('-
 function resumenCarteras(){const L=[];if(NOW)L.push({id:'s70',nombre:'Núcleo S70',sub:'RV 80/10/10 · CPPI 70 · dinero real',V:NOW.W,I:NOW.inv,pnl:NOW.pnl,dia:NOW.dia});
  for(const c of CARTS){const x=valCart(c);L.push({id:c.id,nombre:c.nombre,sub:(c.fondos||[]).length+(c.tipo==='Crowdfunding inmobiliario'?' proyecto':' fondo')+((c.fondos||[]).length===1?'':'s'),V:x.V,I:x.I,R:x.R,pnl:x.pnl,dia:x.dia})}
  return L}
+// R99.1 · Minigráfica también en las demás carteras (valor en cada fecha con precio apuntado). Crowdfunding sin precios diarios: sin línea.
+function sparkO99(id){try{const c=CARTS.find(x=>x.id===id);if(!c||(c.fondos||[]).some(f=>f.alt))return'';return spark(serieOtra(c).filter(p=>p&&Number.isFinite(p.W)))}catch(_){return''}}
 function spark(P){if(!P||P.length<2)return'';const w=84,h=30,v=P.map(p=>p.W),lo=Math.min(...v),hi=Math.max(...v),r=hi-lo||1,t0=Date.parse(P[0].f),t1=Date.parse(P[P.length-1].f)||t0+1,tt=t1-t0||1;
  const pts=P.map(p=>((Date.parse(p.f)-t0)/tt*(w-4)+2).toFixed(1)+','+(h-3-(p.W-lo)/r*(h-6)).toFixed(1));const up=v[v.length-1]>=v[0];
  return `<svg class="sp" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline points="${pts.join(' ')}" fill="none" stroke="${up?'#16794C':'#C2362B'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
@@ -1388,7 +1390,7 @@ $('fTab').addEventListener('click',async e=>{
 function renderCartera(){if(SEL&&SEL!=='s70'&&SEL!=='nueva'&&!CARTS.some(c=>c.id===SEL))SEL=null;
  $('cSel').innerHTML=SEL?'<button type="button" class="sec" data-k="">← Todas las carteras</button>':'';
  const lista=!SEL;$('cLista').hidden=!lista;
- if(lista){$('cLista').innerHTML=resumenCarteras().map(x=>`<button type="button" class="ccard" data-k="${esc(x.id)}">${x.id==='s70'&&RR.length?spark(serie()):''}<span class="s">${esc(x.sub)}</span><b>${esc(x.nombre)}</b><span class="v">${esc(e2(x.V))}</span><span class="s ${cl(x.pnl)}">${esc(dif(x.pnl))} · ${x.I>0?esc(fp(x.pnl/x.I*100)):'—'}</span></button>`).join('')+'<button type="button" class="ccard nueva" data-k="nueva">+ Añadir cartera</button>'}
+ if(lista){$('cLista').innerHTML=resumenCarteras().map(x=>`<button type="button" class="ccard" data-k="${esc(x.id)}">${x.id==='s70'?(RR.length?spark(serie()):''):sparkO99(x.id)}<span class="s">${esc(x.sub)}</span><b>${esc(x.nombre)}</b><span class="v">${esc(e2(x.V))}</span><span class="s ${cl(x.pnl)}">${esc(dif(x.pnl))} · ${x.I>0?esc(fp(x.pnl/x.I*100)):'—'}</span></button>`).join('')+'<button type="button" class="ccard nueva" data-k="nueva">+ Añadir cartera</button>'}
  $('cS70').hidden=SEL!=='s70';$('cOtra').hidden=!SEL||SEL==='s70'||SEL==='nueva';$('cNueva').hidden=SEL!=='nueva';
  if(!SEL)return;
  if(SEL==='s70'){if(NOW)renderS70();requestAnimationFrame(draw);return}
@@ -2223,7 +2225,7 @@ function renderExtra(){
  const n=NOW;$('mSuelo').hidden=!n;if(n){const sue=.7*n.B,mg=n.W-sue,pm=n.W>0?mg/n.W*100:0;$('mVal').textContent=e2(mg);$('mFill').style.width=Math.max(0,Math.min(100,pm)).toFixed(1)+'%';
   $('mNota').textContent=`El patrimonio del Núcleo (${e2(n.W)}) puede bajar un ${pc(pm)} antes de llegar al suelo de ${e2(sue)}. Es lo que queda por encima del 70 % de lo aportado con inflación.`}
  // Cartera (lista y detalle)
- if(!SEL){$('cLista').innerHTML=L.map(x=>`<button type="button" class="ccard" data-k="${esc(x.id)}">${x.id==='s70'&&RR.length?spark(serie()):''}<span class="weight86">${V>0?esc(pc(x.V/V*100)):"—"}</span><b>${esc(x.nombre)}</b><span class="v">${esc(e2(x.V))}</span><span class="s ${cl(x.pnl)}">${esc(pn(x.pnl,x.I))}</span></button>`).join('')+'<button type="button" class="ccard nueva" data-k="nueva">+ Añadir cartera</button>'}
+ if(!SEL){$('cLista').innerHTML=L.map(x=>`<button type="button" class="ccard" data-k="${esc(x.id)}">${x.id==='s70'?(RR.length?spark(serie()):''):sparkO99(x.id)}<span class="weight86">${V>0?esc(pc(x.V/V*100)):"—"}</span><b>${esc(x.nombre)}</b><span class="v">${esc(e2(x.V))}</span><span class="s ${cl(x.pnl)}">${esc(pn(x.pnl,x.I))}</span></button>`).join('')+'<button type="button" class="ccard nueva" data-k="nueva">+ Añadir cartera</button>'}
  if(SEL==='s70'&&n){$('cPnl').textContent=pn(n.pnl,n.inv);renderReparto();renderMapa();renderTop();
   $('sRes').innerHTML+=`<dt>Margen sobre el suelo</dt><dd>${esc(e2(n.W-.7*n.B))}</dd>`}
  if(SEL&&SEL!=='s70'&&SEL!=='nueva'){const c=CARTS.find(x=>x.id===SEL);if(c){const x=valCart(c);$('oPnl').textContent=pn(x.pnl,x.I);$('oT').value=c.tipo||''}}
@@ -5330,22 +5332,36 @@ function modoTxt(t){return t===0?'Solo aconsejar: el dinero real sigue la regla 
 // Rentabilidad del mes en curso con tus VL diarios (primer y último VL guardado del mes).
 function mesEnCurso(){try{const {OWN,NL}=window.mp91();const hoy=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}),mes=hoy.slice(0,7);
  return OWN.map((o,i)=>{const x=o.filter(v=>v.fecha.startsWith(mes)&&v.vl>0);return x.length>=2?{n:NL[i],r:x.at(-1).vl/x[0].vl-1,desde:x[0].fecha,hasta:x.at(-1).fecha}:{n:NL[i],r:null}})}catch(_){return[]}}
+// R99.1 · Datos al día: a cada serie mensual de Curvo (cierre del mes M.hasta) se le añade un punto de hoy con tus VL:
+// último VL apuntado ÷ VL del cierre de ese mes (o, si no lo tienes, el primer VL del mes siguiente, marcado como aproximado).
+// World, Emergentes, Small-Cap y Global Bond con los VL del Núcleo; Europa con el VL del iShares Europe que apuntas en Precios.
+function alDia99(){const out={series:{},hasta:null,aprox:[],sin:[]};const fin=M.hasta+'-'+String(new Date(Date.UTC(+M.hasta.slice(0,4),+M.hasta.slice(5,7),0)).getUTCDate()).padStart(2,'0');
+ let own=[];try{own=window.mp91().OWN}catch(_){}
+ const fuente=n=>n==='Europa'?((typeof EUD!=='undefined'&&EUD.c)||[]).map(x=>({fecha:x.f,vl:x.v})):(own[FONDO_IDX[n]]||[]);
+ const dd=(a,b)=>(Date.parse(b)-Date.parse(a))/864e5;
+ for(const n of Object.keys(M.series)){const s=M.series[n].s.slice(),v=fuente(n).filter(x=>x.vl>0);out.series[n]={...M.series[n],s};
+  let b=v.findLast(x=>x.fecha<=fin&&dd(x.fecha,fin)<=6),aprox=false;if(!b){b=v.find(x=>x.fecha>fin&&dd(fin,x.fecha)<=6);aprox=!!b}
+  const L=v.at(-1);if(!b||!L||L.fecha<=b.fecha){out.sin.push(n);continue}
+  s.push(s.at(-1)*L.vl/b.vl);if(aprox)out.aprox.push(n+' (desde '+b.fecha.slice(8)+'/'+b.fecha.slice(5,7)+')');
+  out.series[n].hoy=L.fecha;if(!out.hasta||L.fecha<out.hasta)out.hasta=L.fecha}
+ return out}
+const fdc=f=>f?f.slice(8)+'/'+f.slice(5,7):'';
 function analiza(importe){
- const S=M.series,W=S['World'].s,pasos=[],T=tactica();
+ const A=alDia99(),S=A.series,W=S['World'].s,pasos=[],T=tactica(),wHoy=S['World'].hoy;
  // 1 · Tendencia mundial
  const mW=ma(W,REG.MA),sobre=W.at(-1)/mW-1,alcista=W.at(-1)>mW,r1=ret(W,1),r3=ret(W,3),r12=ret(W,12);
- pasos.push({t:'Tendencia del mercado mundial',d:'World (MSCI World) al cierre de '+mesN(M.hasta)+': '+p1(sobre)+' frente a su media de 10 meses. Último mes '+p1(r1)+' · 3 meses '+p1(r3)+' · 12 meses '+p1(r12)+'.',
+ pasos.push({t:'Tendencia del mercado mundial',d:'World (MSCI World) '+(wHoy?'a '+fdc(wHoy)+' (cierre de '+mesN(M.hasta)+' + tus VL)':'al cierre de '+mesN(M.hasta)+' (sin VL tuyos posteriores)')+': '+p1(sobre)+' frente a su media de 10 meses. '+(wHoy?'Desde el cierre ':'Último mes ')+p1(r1)+' · 3 meses '+p1(r3)+' · 12 meses '+p1(r12)+'.',
   v:alcista?(r3<0?'Alcista pero frenando':'Alcista'):'Bajista',k:alcista?(r3<0?'warn':'ok'):'bad'});
  // 2 · Tus fondos
- const mc=mesEnCurso(),filas=Object.keys(FONDO_IDX).map(n=>{const s=S[n].s,i=FONDO_IDX[n],x=mc[i]||{};return{n,r1:ret(s,1),dd:caida(s),mtd:x.r,desde:x.desde,hasta:x.hasta}});
+ const mc=mesEnCurso(),filas=Object.keys(FONDO_IDX).map(n=>{const s=M.series[n].s,s2=S[n].s,i=FONDO_IDX[n],x=mc[i]||{};return{n,r1:ret(s,1),dd:caida(s2),mtd:x.r,desde:x.desde,hasta:x.hasta}});
  const peor=filas.filter(f=>f.n!=='Global Bond').sort((a,b)=>a.dd-b.dd)[0];
- pasos.push({t:'Estado de tus fondos',tabla:'<table class="pz"><tr><th>Fondo</th><th>Mes pasado</th><th>Este mes</th><th>Desde máx. 12 m</th></tr>'+filas.map(f=>'<tr><td>'+h(f.n)+'</td><td>'+p1(f.r1)+'</td><td>'+(f.mtd==null?'<small>faltan VL</small>':p1(f.mtd))+'</td><td>'+p1(f.dd)+'</td></tr>').join('')+'</table>',
+ pasos.push({t:'Estado de tus fondos',tabla:'<table class="pz"><tr><th>Fondo</th><th>Mes pasado</th><th>Este mes</th><th>Desde máx. 12 m (hoy)</th></tr>'+filas.map(f=>'<tr><td>'+h(f.n)+'</td><td>'+p1(f.r1)+'</td><td>'+(f.mtd==null?'<small>faltan VL</small>':p1(f.mtd))+'</td><td>'+p1(f.dd)+'</td></tr>').join('')+'</table>',
   d:'«Este mes» usa tus VL diarios'+(filas[0].desde?' ('+h(filas[0].desde.slice(8)+'/'+filas[0].desde.slice(5,7))+' a '+h(filas[0].hasta.slice(8)+'/'+filas[0].hasta.slice(5,7))+')':'')+'. El más castigado de bolsa es '+peor.n+' ('+p1(peor.dd)+' desde su máximo).',
   v:peor.dd<-0.15?'Hay un fondo muy castigado':'Sin caídas fuertes',k:peor.dd<-0.15?'warn':'ok'});
  // 3 · Regiones: fuerza = media de 6 y 12 meses; tendencia propia frente a su media de 10 meses.
  const R=['World','Emergentes','Small-Cap','Europa'].map(n=>{const s=S[n].s;return{n,r6:ret(s,6),r12:ret(s,12),f:(ret(s,6)+ret(s,12))/2,tend:s.at(-1)>ma(s,REG.MA)}}).sort((a,b)=>b.f-a.f);
  const best=R[0],wld=R.find(x=>x.n==='World'),ventaja=(best.f-wld.f)*100,gana=best.n!=='World'&&best.tend&&ventaja>=REG.UMBRAL;
- pasos.push({t:'Regiones: ¿alguna destaca?',tabla:'<table class="pz"><tr><th>Región</th><th>6 meses</th><th>12 meses</th><th>Tendencia</th></tr>'+R.map(x=>'<tr'+(x===best?' class="pzb"':'')+'><td>'+h(x.n)+(x.n==='Europa'?' <small>(no la tienes)</small>':'')+'</td><td>'+p1(x.r6)+'</td><td>'+p1(x.r12)+'</td><td>'+(x.tend?'↑':'↓')+'</td></tr>').join('')+'</table>',
+ pasos.push({t:'Regiones: ¿alguna destaca?',fecha:A,tabla:'<table class="pz"><tr><th>Región</th><th>6 meses</th><th>12 meses</th><th>Tendencia</th></tr>'+R.map(x=>'<tr'+(x===best?' class="pzb"':'')+'><td>'+h(x.n)+(x.n==='Europa'?' <small>(no la tienes)</small>':'')+'</td><td>'+p1(x.r6)+'</td><td>'+p1(x.r12)+'</td><td>'+(x.tend?'↑':'↓')+'</td></tr>').join('')+'</table><p class="small">Datos: cierre de '+h(mesN(M.hasta))+' (Curvo)'+(A.hasta?' + tus VL hasta el '+h(fdc(A.hasta))+(A.sin.length?'; sin VL nuevo: '+h(A.sin.join(', ')):'')+(A.aprox.length?'; aproximado: '+h(A.aprox.join(', ')):''):'')+'. Las reglas se probaron con cierres de mes: un dato a mitad de mes es orientativo.</p>',
   d:best.n==='World'?'World es la región con más fuerza: no hay motivo para salirse del reparto.':'La más fuerte es '+best.n+', '+ventaja.toLocaleString('es-ES',{maximumFractionDigits:1})+' puntos por delante de World'+(gana?'. Supera el umbral de '+REG.UMBRAL+' puntos y está en tendencia alcista.':best.tend?', pero no llega al umbral de '+REG.UMBRAL+' puntos.':', pero no está en tendencia alcista.'),
   v:gana?'Destaca '+best.n:'Ninguna destaca lo bastante',k:gana?'ok':'info'});
  // 4 · Riesgo de tu cartera (suelo CPPI)
