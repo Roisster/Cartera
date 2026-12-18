@@ -1,6 +1,6 @@
-// Motor Patrimonial R102 · funciona sin conexión. Siempre intenta la versión nueva; si no hay red, usa la guardada.
+// Motor Patrimonial R103 · funciona sin conexión. Siempre intenta la versión nueva; si no hay red, usa la guardada.
 // No guarda tus datos (esos están en el almacenamiento de la app, no en esta caché).
-const C='motor-r102';
+const C='motor-r103';
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','./index.html','./manifest.webmanifest','./icon-180.png','./icon-192.png'])));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
