@@ -1,0 +1,7 @@
+{
+ "nota": "Lista de fondos candidatos que la tarea semanal mete en el informe. La edita Claude cuando el titular pide vigilar un fondo nuevo. Máximo 3.",
+ "candidatos": [
+  {"isin": "IE000N4ZYX28", "nombre": "iShares US Index Fund (S&P 500)", "indice": "S&P 500", "ter": 0.05,
+   "motivo": "Lo preguntaste el 18/12/2026", "curvo_id": "sp-500", "desde": "2001-12"}
+ ]
+}
