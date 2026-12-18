@@ -490,7 +490,12 @@ details.pzs70>summary{cursor:pointer;padding:4px 0}
    <h2 id="oNom">Cartera</h2>
    <label class="small" style="display:grid;gap:4px;margin:-4px 0 10px;font-weight:600;max-width:260px">Tipo <select id="oT"><option value="">Sin especificar</option><option>Gestión propia</option><option>Roboadvisor</option><option>Cuenta remunerada</option><option>Plan de pensiones · solo seguimiento</option></select></label>
    <div class="big" id="oVal">—</div>
-   <div class="kpi"><div><span>Invertido</span><b id="oInv">—</b></div><div><span>PnL</span><b id="oPnl">—</b></div></div>
+   <div class="kpi"><div><span>Invertido en fondos</span><b id="oInv">—</b></div><div><span>PnL de los fondos</span><b id="oPnl">—</b></div></div>
+   <div id="oLiqBox">
+    <div class="kpi"><div><span>Liquidez sin invertir</span><b id="oLiq">—</b></div><div><span>Total con liquidez</span><b id="oTot">—</b></div></div>
+    <p class="small" id="oLiqN"></p>
+    <form id="fLiq" class="frm" autocomplete="off"><label>Liquidez (€) <input id="oLiqI" inputmode="decimal" placeholder="Ej.: 11,37"></label><label>Fecha del saldo <input id="oLiqF" type="date"></label><button type="submit" class="sec">Guardar liquidez</button></form>
+   </div>
    <h2 style="margin-top:16px">Evolución</h2>
    <div class="fig" style="height:180px"><svg id="gEvoO" role="img" aria-label="Evolución del valor de esta cartera frente a lo invertido"></svg></div>
    <div class="legend"><span><i class="lg lgv"></i>Valor (verde por encima de lo invertido, rojo por debajo)</span><span><i class="lg" style="background:var(--ink2)"></i>Invertido hoy</span></div>
@@ -503,7 +508,7 @@ details.pzs70>summary{cursor:pointer;padding:4px 0}
   </div>
   <div class="card" id="oInvC">
    <h2>Lo invertido en esta cartera</h2>
-   <p class="small">Escribe lo que llevas invertido de verdad (lo que salió de tu cuenta, neto de reembolsos) y la fecha del dato. Cambiarlo recalcula el PnL; no toca las participaciones, los VL ni el valor. Cada cambio queda guardado con el importe anterior.</p>
+   <p class="small">Apunta cada compra con su fecha y su importe (lo que se invirtió de verdad, sin la liquidez que quedó sin invertir): lo invertido será la suma. Si prefieres, escribe solo el total y su fecha. No toca las participaciones, los VL ni el valor. Cada cambio queda guardado con el importe anterior.</p>
    <form id="fInv" class="frm" autocomplete="off"><div id="invRows"></div>
     <p><button type="submit">Guardar lo invertido</button></p><p class="small" id="invMsg" role="status"></p></form>
    <details id="invHis"><summary class="small">Cambios anteriores</summary><div id="invHisL" class="small"></div></details>
@@ -1162,7 +1167,7 @@ function ahora(){const k=RR.length-1,u=RR[k];if(!u)return null;const L=VL[VL.len
 function valCart(c){let V=0,I=0,R=0,dia=0,hayDia=false;const fo=(c.fondos||[]).map(x=>{const p=vlOtro(x.id),part=+x.part||0,co=+x.coste||0,a=altRes(x),val=a?(a.cerrado?0:a.vivo):p?part*p.vl:co;
   const pr=p?vlOtro(x.id,VLD.filter(v=>v.fecha<p.fecha&&v.otros&&v.otros[x.id]>0).map(v=>v.fecha).pop()||'0000'):null;
   if(p&&pr&&pr.fecha<p.fecha){dia+=part*(p.vl-pr.vl);hayDia=true}
-  const rc=a?a.cobrado:0;V+=val;I+=co;R+=rc;return Object.assign({},x,{val,co,part,rc,alt:x.alt,pnl:val+rc-co,sin:!p&&!a,fecha:p&&p.fecha})});return{fo,V,I,R,pnl:V+R-I,dia:hayDia?dia:null}}
+  const rc=a?a.cobrado:0;V+=val;I+=co;R+=rc;return Object.assign({},x,{val,co,part,rc,alt:x.alt,pnl:val+rc-co,sin:!p&&!a,fecha:p&&p.fecha})});const Lq=Math.max(0,+(c.liquidez&&c.liquidez.importe)||0);return{fo,V,I,R,Lq,pnl:V+R-I,dia:hayDia?dia:null}}
 // ── Inversiones alternativas (crowdfunding inmobiliario: préstamo, plusvalía o alquiler) ──
 // Sin precio de mercado. Valor vivo = capital − capital devuelto (o la valoración que apuntes como VL). PnL = valor vivo + cobrado − invertido.
 const ALT_TIPOS={interes:'Intereses',renta:'Rentas (alquiler)',capital:'Devolución de capital',salida:'Liquidación final'};
@@ -1246,7 +1251,7 @@ const sig=()=>{if(!SM.length)return null;const[y,m]=SM[SM.length-1].mes.split('-
 
 // ── Inicio ──────────────────────────────────────────────────────────────
 function resumenCarteras(){const L=[];if(NOW)L.push({id:'s70',nombre:'Núcleo S70',sub:'RV 80/10/10 · CPPI 70 · dinero real',V:NOW.W,I:NOW.inv,pnl:NOW.pnl,dia:NOW.dia});
- for(const c of CARTS){const x=valCart(c);L.push({id:c.id,nombre:c.nombre,sub:(c.fondos||[]).length+(c.tipo==='Crowdfunding inmobiliario'||(c.fondos||[]).some(f=>f.alt)?' proyecto':' fondo')+((c.fondos||[]).length===1?'':'s'),V:x.V,I:x.I,R:x.R,pnl:x.pnl,dia:x.dia})}
+ for(const c of CARTS){const x=valCart(c);L.push({id:c.id,nombre:c.nombre,sub:(c.fondos||[]).length+(c.tipo==='Crowdfunding inmobiliario'||(c.fondos||[]).some(f=>f.alt)?' proyecto':' fondo')+((c.fondos||[]).length===1?'':'s'),V:x.V+x.Lq,I:x.I+x.Lq,Ip:x.I,Lq:x.Lq,R:x.R,pnl:x.pnl,dia:x.dia})}
  return L}
 // R99.1 · Minigráfica también en las demás carteras (valor en cada fecha con precio apuntado). Crowdfunding sin precios diarios: sin línea.
 function sparkO99(id){try{const c=CARTS.find(x=>x.id===id);if(!c||(c.fondos||[]).some(f=>f.alt))return'';return spark(serieOtra(c).filter(p=>p&&Number.isFinite(p.W)))}catch(_){return''}}
@@ -1431,12 +1436,12 @@ $('fTab').addEventListener('click',async e=>{
 function renderCartera(){if(SEL&&SEL!=='s70'&&SEL!=='nueva'&&!CARTS.some(c=>c.id===SEL))SEL=null;
  $('cSel').innerHTML=SEL?'<button type="button" class="sec" data-k="">← Todas las carteras</button>':'';
  const lista=!SEL;$('cLista').hidden=!lista;
- if(lista){$('cLista').innerHTML=resumenCarteras().map(x=>`<button type="button" class="ccard" data-k="${esc(x.id)}">${x.id==='s70'?(RR.length?spark(serie()):''):sparkO99(x.id)}<span class="s">${esc(x.sub)}</span><b>${esc(x.nombre)}</b><span class="v">${esc(e2(x.V))}</span><span class="s ${cl(x.pnl)}">${esc(dif(x.pnl))} · ${x.I>0?esc(fp(x.pnl/x.I*100)):'—'}</span></button>`).join('')+'<button type="button" class="ccard nueva" data-k="nueva">+ Añadir cartera</button>'}
+ if(lista){$('cLista').innerHTML=resumenCarteras().map(x=>`<button type="button" class="ccard" data-k="${esc(x.id)}">${x.id==='s70'?(RR.length?spark(serie()):''):sparkO99(x.id)}<span class="s">${esc(x.sub)}</span><b>${esc(x.nombre)}</b><span class="v">${esc(e2(x.V-(x.Lq||0)))}</span><span class="s ${cl(x.pnl)}">${esc(dif(x.pnl))} · ${(x.Ip??x.I)>0?esc(fp(x.pnl/(x.Ip??x.I)*100)):'—'}</span>${x.Lq>0?'<span class="s">+ '+esc(e2(x.Lq))+' de liquidez</span>':''}</button>`).join('')+'<button type="button" class="ccard nueva" data-k="nueva">+ Añadir cartera</button>'}
  $('cS70').hidden=SEL!=='s70';$('cOtra').hidden=!SEL||SEL==='s70'||SEL==='nueva';$('cNueva').hidden=SEL!=='nueva';
  if(!SEL)return;
  if(SEL==='s70'){if(NOW)renderS70();requestAnimationFrame(draw);return}
  if(SEL==='nueva')return;
- const c=CARTS.find(x=>x.id===SEL),x=valCart(c);renderHerForm(c);renderAlt(c);renderInv(c);$('oNom').textContent=c.nombre;$('oVal').textContent=e2(x.V);$('oInv').textContent=e2(x.I);$('oPnl').textContent=dif(x.pnl)+(x.I>0?' · '+fp(x.pnl/x.I*100):'');$('oPnl').className=cl(x.pnl);requestAnimationFrame(draw);
+ const c=CARTS.find(x=>x.id===SEL),x=valCart(c);renderHerForm(c);renderAlt(c);renderInv(c);$('oNom').textContent=c.nombre;$('oVal').textContent=e2(x.V);$('oInv').textContent=e2(x.I);$('oPnl').textContent=dif(x.pnl)+(x.I>0?' · '+fp(x.pnl/x.I*100):'');$('oPnl').className=cl(x.pnl);renderLiq(c,x);requestAnimationFrame(draw);
  $('oTab').tBodies[0].innerHTML=x.fo.map(f=>`<tr><td><a href="#fondo" data-fc="${esc(c.id)}" data-ff="${esc(f.id)}">${esc(f.nombre)}</a><div class="small">${f.alt?esc((ALT_MOD[f.alt.modalidad]||'Proyecto').replace(/ \(.*/,'')):esc(fu(f.part))+' part.'}${f.isin?' · '+esc(f.isin):''}</div></td><td>${esc(e2(f.val))}${f.sin?'<div class="small">sin precio</div>':''}${f.alt?'<div class="small">'+(f.rc>0?'+ '+esc(e2(f.rc))+' cobrado':'sin cobros')+'</div>':''}</td><td>${esc(e2(f.co))}</td><td class="${cl(f.pnl)}">${esc(dif(f.pnl))}<div class="small">${f.co>0?esc(fp(f.pnl/f.co*100)):''}</div></td><td><button type="button" class="sec" data-ef="${esc(f.id)}">Editar</button></td></tr>`).join('')||'<tr><td colspan="5" class="small">Añade su primer fondo abajo.</td></tr>'}
 const abrirCartera=e=>{const b=e.target.closest('button[data-k]');if(!b)return;SEL=b.dataset.k||null;OED=null;resetO();renderCartera();renderExtra();window.scrollTo(0,0)};
 $('cSel').addEventListener('click',abrirCartera);$('cLista').addEventListener('click',abrirCartera);
@@ -1465,15 +1470,28 @@ function renderInv(c){const box=$('oInvC');if(!c){box.hidden=true;return}box.hid
  if(INVDIRTY===c.id&&$('invRows').children.length)return;INVDIRTY=null;const hoy=new Date().toISOString().slice(0,10);
  $('invRows').innerHTML=fo.length?fo.map((f,i)=>{const h=(f.costeHist||[]).slice(-1)[0],v=x.fo.find(y=>y.id===f.id);return `<div class="row4" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-bottom:6px">
   <div><b>${esc(f.nombre)}</b><div class="small">Ahora ${esc(e2(+f.coste||0))}${h?' · dato del '+esc(fd(h.fecha)):''}${v?' · valor '+esc(e2(v.val)):''}</div></div>
-  <label>Invertido (€) <input id="invI${i}" data-f="${esc(f.id)}" type="text" inputmode="decimal" placeholder="${esc(String(+f.coste||0).replace('.',','))}" aria-label="Invertido en ${esc(f.nombre)}"></label>
-  <label>Fecha del dato <input id="invF${i}" type="date" value="${hoy}" max="${hoy}"></label></div>`}).join('')+(fo.length>1?`<p class="small">Total invertido ahora: ${esc(e2(x.I))}.</p>`:''):'<p class="small">Añade primero un fondo o proyecto.</p>';
+  ${(f.aportes||[]).length?`<div class="small" style="align-self:center">Total = suma de sus compras. Para cambiarlo, añade o quita compras abajo.</div>`:`<label>Invertido total (€) <input id="invI${i}" data-f="${esc(f.id)}" type="text" inputmode="decimal" value="${esc(String(+f.coste||0).replace('.',','))}" aria-label="Invertido en ${esc(f.nombre)}"></label>
+  <label>Fecha del dato <input id="invF${i}" type="date" value="${h&&h.fecha||hoy}" max="${hoy}"></label>`}</div>${apoHtml(f,i,hoy)}`}).join('')+(fo.length>1?`<p class="small">Total invertido ahora: ${esc(e2(x.I))}.</p>`:''):'<p class="small">Añade primero un fondo o proyecto.</p>';
  const H=fo.flatMap(f=>(f.costeHist||[]).map(h=>Object.assign({n:f.nombre},h))).sort((a,b)=>a.anotado<b.anotado?1:-1);
  $('invHis').hidden=!H.length;$('invHisL').innerHTML=H.map(h=>`<div>${esc(fd(h.fecha))} · ${esc(h.n)}: ${esc(e2(h.anterior))} → <b>${esc(e2(h.coste))}</b>${h.valor!=null?' · valor ese momento '+esc(e2(h.valor)):''}</div>`).join('')}
 $('fInv').addEventListener('input',()=>{INVDIRTY=SEL});
+// R104 · Compras a mano (fecha + importe) por fondo: lo invertido pasa a ser la suma de las compras
+function apoHtml(f,i,hoy){const A=(f.aportes||[]).map((a,k)=>Object.assign({k},a)).sort((a,b)=>a.fecha<b.fecha?-1:1),T=A.reduce((s,a)=>s+(+a.importe||0),0);
+ return `<div style="margin:2px 0 14px"><p class="small" style="margin:4px 0"><b>Compras de ${esc(f.nombre)}</b> (lo que se invirtió de verdad, por fecha)</p>`+(A.length?`<table class="small"><thead><tr><th>Fecha</th><th>Importe</th><th></th></tr></thead><tbody>${A.map(a=>`<tr><td>${esc(fd(a.fecha))}</td><td>${esc(e2(+a.importe))}</td><td><button type="button" class="sec" data-apq="${esc(f.id)}" data-k="${a.k}">Quitar</button></td></tr>`).join('')}<tr><td><b>Total</b></td><td><b>${esc(e2(T))}</b></td><td></td></tr></tbody></table>`:'<p class="small" style="margin:2px 0">Aún no hay compras apuntadas. Si apuntas la primera, lo invertido pasará a ser la suma de las compras.</p>')+
+ `<div class="row4" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))"><label>Fecha de la compra <input id="apF${i}" type="date" max="${hoy}"></label><label>Importe (€) <input id="apI${i}" type="text" inputmode="decimal" placeholder="Ej.: 770,53"></label><button type="button" class="sec" data-apa="${i}" style="align-self:end">Añadir compra</button></div></div>`}
+async function guardaApo(c,i,nuevos,txt){const msg=$('invMsg'),fo=(c.fondos||[]).slice(),f=fo[i],x=valCart(c),ant=+f.coste||0,nv=Math.round(nuevos.reduce((s,a)=>s+(+a.importe||0),0)*100)/100,val=x.fo.find(y=>y.id===f.id),hoy=new Date().toISOString().slice(0,10);
+ const ult=nuevos.map(a=>a.fecha).sort().pop()||hoy;fo[i]=Object.assign({},f,{aportes:nuevos,coste:nv,costeHist:(f.costeHist||[]).concat([{fecha:ult,coste:nv,anterior:ant,valor:val?Math.round(val.val*100)/100:null,anotado:new Date().toISOString(),motivo:txt}])});
+ if(!nuevos.length)delete fo[i].aportes;INVDIRTY=null;await guardaFondos(c,fo,msg,txt+'. Invertido ahora '+e2(nv)+'; participaciones y VL sin cambios.');renderCartera()}
+$('invRows').addEventListener('click',async e=>{const c=CARTS.find(x=>x.id===SEL);if(!db||!c)return;const msg=$('invMsg'),hoy=new Date().toISOString().slice(0,10);
+ const a=e.target.closest('[data-apa]');if(a){e.preventDefault();const i=+a.dataset.apa,f=(c.fondos||[])[i];if(!f)return;const fe=$('apF'+i).value,v=numES($('apI'+i).value);
+  if(!fe||fe>hoy||!(v>0)){msg.textContent='Pon la fecha de la compra (no futura) y el importe, por ejemplo 770,53. No se ha guardado nada.';return}
+  return guardaApo(c,i,(f.aportes||[]).concat([{fecha:fe,importe:Math.round(v*100)/100}]),'Compra del '+fd(fe)+' de '+e2(v)+' apuntada')}
+ const q=e.target.closest('[data-apq]');if(q){e.preventDefault();const i=(c.fondos||[]).findIndex(f=>f.id===q.dataset.apq),f=c.fondos[i];if(!f)return;const k=+q.dataset.k,b=(f.aportes||[])[k];if(!b)return;
+  return guardaApo(c,i,f.aportes.filter((_,j)=>j!==k),'Compra del '+fd(b.fecha)+' quitada')}});
 $('fInv').addEventListener('submit',async e=>{e.preventDefault();const c=CARTS.find(x=>x.id===SEL),msg=$('invMsg');if(!db||!c)return;
  const fo=(c.fondos||[]).slice(),x=valCart(c),hoy=new Date().toISOString().slice(0,10);let n=0,mal=[];
  fo.forEach((f,i)=>{const el=$('invI'+i);if(!el||el.value.trim()==='')return;const v=numES(el.value),fe=$('invF'+i).value||hoy;
-  if(!(v>=0)||fe>hoy){mal.push(f.nombre);return}const nv=Math.round(v*100)/100,ant=+f.coste||0;if(Math.abs(nv-ant)<0.005)return;
+  if(!(v>=0)||fe>hoy){mal.push(f.nombre);return}const nv=Math.round(v*100)/100,ant=+f.coste||0,uh=(f.costeHist||[]).slice(-1)[0];if(Math.abs(nv-ant)<0.005&&uh&&uh.fecha===fe)return;
   const val=x.fo.find(y=>y.id===f.id);fo[i]=Object.assign({},f,{coste:nv,costeHist:(f.costeHist||[]).concat([{fecha:fe,coste:nv,anterior:ant,valor:val?Math.round(val.val*100)/100:null,anotado:new Date().toISOString()}])});n++});
  if(mal.length){msg.textContent='Revisa '+mal.join(', ')+': escribe el importe solo con números (por ejemplo 1.600,50) y una fecha que no sea futura. No se ha guardado nada.';return}
  if(!n){msg.textContent='No hay cambios que guardar.';return}
@@ -2292,7 +2310,7 @@ function renderExtra(){
  const L=resumenCarteras(),V=L.reduce((s,x)=>s+x.V,0),I=L.reduce((s,x)=>s+x.I,0);const PG=L.reduce((s,x)=>s+x.pnl,0);if(L.length)$('gPnl').textContent=dif(PG);
  const tipoDe=id=>id==='s70'?'Gestión propia · motor':((CARTS.find(c=>c.id===id)||{}).tipo||'');
  const sub=x=>[tipoDe(x.id),x.sub].filter(Boolean).join(' · ');
- $('lCart').innerHTML=L.map((x,i)=>`<button type="button" class="crow" data-c="${esc(x.id)}"><span class="badge86" style="--tile:${colors86[i%6]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="${icons86[i%6]}"/></svg></span><b>${esc(x.nombre==='Satelite'?'Satélite':x.nombre.replace('Robo Rock (MyInvestor)','Rock · MyInvestor').replace('Robo Revolut','Revolut'))}</b><span class="r">${esc(e2(x.V))}</span><span class="weight86">${V>0?esc(pc(x.V/V*100)):"—"}</span><span class="s ${cl(x.pnl)}" style="text-align:right">${esc(pn(x.pnl,x.I))}</span></button>`).join('')||'<p class="small">Aún no hay carteras.</p>';
+ $('lCart').innerHTML=L.map((x,i)=>`<button type="button" class="crow" data-c="${esc(x.id)}"><span class="badge86" style="--tile:${colors86[i%6]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="${icons86[i%6]}"/></svg></span><b>${esc(x.nombre==='Satelite'?'Satélite':x.nombre.replace('Robo Rock (MyInvestor)','Rock · MyInvestor').replace('Robo Revolut','Revolut'))}</b><span class="r">${esc(e2(x.V))}</span><span class="weight86">${V>0?esc(pc(x.V/V*100)):"—"}</span><span class="s ${cl(x.pnl)}" style="text-align:right">${esc(pn(x.pnl,x.Ip??x.I))}</span></button>`).join('')||'<p class="small">Aún no hay carteras.</p>';
  // Reparto del patrimonio entre carteras
  if(L.length>1&&V>0){const col=colors86;$('repC').hidden=false;$('repC').innerHTML='<div class="sbar">'+L.map((x,i)=>`<i style="width:${(x.V/V*100).toFixed(2)}%;background:${col[i%col.length]}" title="${esc(x.nombre)}"></i>`).join('')+'</div><div class="slg">'+L.map((x,i)=>`<span><i style="background:${col[i%col.length]}"></i>${esc(x.nombre)} ${esc(pc(x.V/V*100))}</span>`).join('')+'</div>'}else $('repC').hidden=true;
  // Atención
@@ -2389,6 +2407,12 @@ $('fH').addEventListener('submit',async e=>{e.preventDefault();const c=CARTS.fin
 $('hOff').addEventListener('click',async()=>{const c=CARTS.find(x=>x.id===SEL);if(!db||!c||!c.heredado)return;const doc=Object.assign({},c);delete doc.heredado;
  try{await db.doc('carteras/'+c.id).set(doc);CARTS=CARTS.map(x=>x.id===c.id?doc:x);$('hMsg').textContent='Ya no se compara.';render()}catch(_){$('hMsg').textContent='No se ha podido guardar.'}});
 $('herTab').addEventListener('click',e=>{const a=e.target.closest('a[data-hc]');if(!a)return;SEL=a.dataset.hc;renderCartera()});
+// R104 · Liquidez del robo aparte: no cuenta en lo invertido de fondos ni en su PnL; sí en el dinero total
+function renderLiq(c,x){const B=$('oLiqBox');if(!B)return;const L=c.liquidez||{},ver=c.tipo==='Roboadvisor'||x.Lq>0,fd=f=>f.slice(8,10)+'/'+f.slice(5,7)+'/'+f.slice(0,4);B.hidden=!ver;document.querySelector('#oInv').previousElementSibling.textContent=ver?'Invertido en fondos':'Invertido';document.querySelector('#oPnl').previousElementSibling.textContent=ver?'PnL de los fondos':'PnL';if(!ver)return;$('oLiq').textContent=e2(x.Lq||0);$('oTot').textContent=e2(x.V+(x.R||0)+(x.Lq||0));
+ $('oLiqN').textContent='Valor, invertido y PnL de arriba son solo de los fondos. La liquidez'+(L.fecha?' (saldo del '+fd(L.fecha)+')':'')+' cuenta en tu dinero total, pero no en el PnL.';
+ if(document.activeElement!==$('oLiqI'))$('oLiqI').value=x.Lq>0?String(x.Lq).replace('.',','):'';if(document.activeElement!==$('oLiqF'))$('oLiqF').value=L.fecha||''}
+$('fLiq').addEventListener('submit',async e=>{e.preventDefault();const c=CARTS.find(x=>x.id===SEL);if(!db||!c)return;const t=$('oLiqI').value.trim().replace(/\./g,'').replace(',','.'),v=t===''?0:+t;if(!Number.isFinite(v)||v<0){$('oLiqN').textContent='Escribe un importe válido, por ejemplo 11,37.';return}
+ const n=Object.assign({},c);if(v>0)n.liquidez={importe:Math.round(v*100)/100,fecha:$('oLiqF').value||null};else delete n.liquidez;try{await db.doc('carteras/'+c.id).set(n)}catch(_){}});
 $('oT').addEventListener('change',async()=>{const c=CARTS.find(x=>x.id===SEL);if(!db||!c)return;try{await db.doc('carteras/'+c.id).set(Object.assign({},c,{tipo:$('oT').value}))}catch(_){}});
 
 function render(){queueMicrotask(()=>{try{renderVQ94();renderTest94();renderTot95()}catch(e){console.error("r94",e)}});RR=SM.length?S70.calcular(SM,.70,CFG.soloAportacionHasta||null):[];
