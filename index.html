@@ -1266,7 +1266,7 @@ function met105(P){const R=[];let ix=1,pk=1,lo=1,dd=0,up=0;for(let i=1;i<P.lengt
  const dias=Math.round((Date.parse(P[P.length-1].f)-Date.parse(P[0].f))/864e5);return{n,vol,dd,up,dias}}
 function metHtml105(P){const m=met105(P);if(!m.n)return'';const q=x=>(x*100).toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1})+' %',sg=x=>(x>0?'+':x<0?'−':'')+q(Math.abs(x));
  const vo=m.n<10?'—':(m.n<60?'≈':'')+q(m.vol);
- return `<span class="m105" title="Del tramo que dibuja la gráfica, sin contar aportaciones. Vol.: volatilidad anualizada (— con menos de 10 días; ≈ orientativa hasta 60). ▼ caída máxima desde un pico. ▲ subida máxima desde un valle.">Vol. ${esc(vo)}<br>▼ ${esc(q(Math.abs(m.dd)))}<br>▲ ${esc(q(m.up))}</span>`}
+ return `<span class="m105" title="Del tramo que dibuja la gráfica, sin contar aportaciones. Vol.: volatilidad anualizada (— con menos de 10 días; ≈ orientativa hasta 60). ▼ caída máxima desde un pico. ▲ subida máxima desde un valle.">Vol. ${esc(vo)}<br>▲ ${esc(q(m.up))}<br>▼ ${esc(q(Math.abs(m.dd)))}</span>`}
 function spark(P){if(!P||P.length<2)return'';P=ventana105(P);return spark0(P)+metHtml105(P)}
 function spark0(P){if(!P||P.length<2)return'';const w=84,h=30,v=P.map(p=>p.W),lo=Math.min(...v),hi=Math.max(...v),r=hi-lo||1,t0=Date.parse(P[0].f),t1=Date.parse(P[P.length-1].f)||t0+1,tt=t1-t0||1;
  const pts=P.map(p=>((Date.parse(p.f)-t0)/tt*(w-4)+2).toFixed(1)+','+(h-3-(p.W-lo)/r*(h-6)).toFixed(1));const up=v[v.length-1]>=v[0];
