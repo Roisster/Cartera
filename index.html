@@ -2059,27 +2059,31 @@ function segVR(P,X,Y){const pt=(t,w)=>X(t).toFixed(1)+' '+Y(w).toFixed(1);let gv
 //   En el tramo actual salen además el máximo y el mínimo TEÓRICOS: lo que valdría el Núcleo, con todo lo aportado, si los fondos volvieran a su
 //   precio más alto o más bajo desde el inicio (VL virtual de todo el histórico anterior a la última aportación).
 // · Resistencia (máximo) y soporte (mínimo): línea desde el día en que se alcanzan hasta el eje derecho, con el valor solo en el eje.
-// · Suelo del 70 % de lo aportado: bloque sólido rojo. Si queda por debajo de la vista, una franja roja abajo; «Ver suelo» lo mete en la escala.
+// · Suelo del 70 % de lo aportado: bloque sólido rojo. «Ver suelo» lo mete en la escala.
 // · Aportaciones: línea vertical sutil con el importe abajo.
 // · VIX (19/12, titular): franja de color bajo la gráfica con el VIX que apuntas cada día (verde < 20 calma, ámbar 20–30 tensión,
 //   rojo > 30 miedo = umbral de la regla del motor, granate > 35 alerta extra pedida por el titular) y fondo rojizo en los días > 30.
-let MODO106='pct',TRAMO106='act',SUELO106=false;
-function base106(){const F=serie();if(!F.length)return null;const hoy=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'});
+// R111 · La misma gráfica sirve para «Cómo va todo tu dinero» (Inicio, todas las carteras): sin suelo (es del Núcleo), referencia = invertido.
+const G106={nuc:{modo:'pct',tramo:'act',suelo:false},tot:{modo:'pct',tramo:'act',suelo:false}};
+function win106(P,rg){if(rg){const lim=new Date(Date.now()-rg*864e5).toISOString().slice(0,10),Q=P.filter(p=>p.f>=lim);P=Q.length>=2?Q:P.slice(-2)}P=P.slice();
+ const hoy=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}),z=P[P.length-1];if(z&&z.f<hoy)P.push({f:hoy,W:z.W,B:z.B,ext:true});return P}
+function base106(F){if(!F.length)return null;const hoy=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'});
  const vl=[F[0].W/F[0].B],ap={},st=[0];for(let i=1;i<F.length;i++){const a=F[i-1],b=F[i],dB=b.B-a.B;vl.push(vl[i-1]*(b.W-dB)/a.W);if(Math.abs(dB)>.5){ap[b.f]=dB;st.push(i)}}
  return {F,vl,ap,st,hoy,ult:st.length-1}}
-function draw106(s,W,H,Pw){const D=base106(),n=$('evoNivI'),nt=$('evoNotaI'),leg=$('mpEvol').querySelector('.legend'),tip=$('tEvoI');
- const pc=MODO106==='pct';$('eRango').hidden=!pc;$('eTramo').hidden=pc;$('figEvoI').style.height='280px';
+function draw106(s,W,H,Pw,C){C=C||{F:serie(),st:G106.nuc,rango:'eRango',tramo:'eTramo',fig:'figEvoI',n:'evoNivI',nt:'evoNotaI',leg:$('mpEvol').querySelector('.legend'),tip:'tEvoI',suelo:true,ref:'Aportado real'};
+ const D=base106(C.F),n=$(C.n),nt=$(C.nt),leg=C.leg,tip=$(C.tip),S=C.st;
+ const pc=S.modo==='pct';$(C.rango).hidden=!pc;$(C.tramo).hidden=pc;$(C.fig).style.height='280px';
  if(!D){s.innerHTML='';if(n)n.textContent='';if(nt)nt.textContent='Aparecerá con tu primer dato.';return}
  const {F,vl,ap,st,ult}=D,idx={};F.forEach((p,i)=>idx[p.f]=i);
- const bA=$('eTramo').querySelector('[data-t="ant"]');bA.disabled=ult<1;bA.style.opacity=ult<1?.4:'';if(ult<1&&TRAMO106==='ant')TRAMO106='act';
- document.querySelectorAll('#eTramo button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.t===TRAMO106));
+ const bA=$(C.tramo).querySelector('[data-t="ant"]');bA.disabled=ult<1;bA.style.opacity=ult<1?.4:'';if(ult<1&&S.tramo==='ant')S.tramo='act';
+ $(C.tramo).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.t===S.tramo));
  const fmtP=v=>(v>0.05?'+':'')+v.toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1})+' %',fmt=pc?fmtP:v=>grp(v);
  // ── Puntos, referencia (0 % o aportado), suelo y niveles según la vista ──
  let pts=[],lv=[],k0=0,k1=ult;
- if(pc){pts=Pw.map(p=>{const i=idx[p.f]??F.length-1,v=(vl[i]-1)*100;return {f:p.f,ext:!!p.ext,W:p.W,B:p.B,v,ref:0,su:(vl[i]*.7*p.B/p.W-1)*100,s35:(vl[i]*.65*p.B/p.W-1)*100}});
+ if(pc){pts=Pw.map(p=>{const i=idx[p.f]??F.length-1,v=(vl[i]-1)*100;return {f:p.f,ext:!!p.ext,W:p.W,B:p.B,v,ref:0,su:(vl[i]*.7*p.B/p.W-1)*100}});
   const R0=pts.filter(q=>!q.ext);if(R0.length>1){let mx=R0[0],mn=R0[0];for(const q of R0){if(q.v>mx.v)mx=q;if(q.v<mn.v)mn=q}lv.push({tipo:'max',a:mx.f,v:mx.v},{tipo:'min',a:mn.f,v:mn.v})}}
- else{if(TRAMO106==='act')k0=k1=ult;else if(TRAMO106==='ant')k0=k1=ult-1;
-  const i0=st[k0],i1=k1+1<st.length?st[k1+1]:F.length;pts=F.slice(i0,i1).map(p=>({f:p.f,W:p.W,B:p.B,v:p.W,ref:p.B,su:.7*p.B,s35:.65*p.B}));
+ else{if(S.tramo==='act')k0=k1=ult;else if(S.tramo==='ant')k0=k1=ult-1;
+  const i0=st[k0],i1=k1+1<st.length?st[k1+1]:F.length;pts=F.slice(i0,i1).map(p=>({f:p.f,W:p.W,B:p.B,v:p.W,ref:p.B,su:.7*p.B}));
   if(k1===ult){const z=F[F.length-1];if(z.f<D.hoy)pts.push({...pts[pts.length-1],f:D.hoy,ext:true})}
   else pts.push({...pts[pts.length-1],f:F[st[k1+1]].f,ext:true,corte:true}); // el tramo termina el día de la aportación siguiente
   for(let k=k0;k<=k1;k++){const s0=st[k],e=k+1<st.length?st[k+1]:F.length,fin=k+1<st.length?F[st[k+1]].f:pts[pts.length-1].f,T=F.slice(s0,e);
@@ -2093,7 +2097,7 @@ function draw106(s,W,H,Pw){const D=base106(),n=$('evoNivI'),nt=$('evoNotaI'),leg
  const VX=(typeof VIXD!=='undefined'&&VIXD.c||[]).filter(x=>x.f>=pts[0].f&&x.f<=fin),hayV=VX.length>0,vxm={};VX.forEach(x=>vxm[x.f]=x.v);
  const L=8,Rr=66,T=12,Bm=hayV?56:40,t0=Date.parse(pts[0].f),t1=Math.max(Date.parse(fin),t0+864e5);
  let lo=Math.min(...pts.map(q=>Math.min(q.v,q.ref)),...lv.map(l=>l.v)),hi=Math.max(...pts.map(q=>Math.max(q.v,q.ref)),...lv.map(l=>l.v));
- if(SUELO106)lo=Math.min(lo,...pts.map(q=>q.s35));const pd=Math.max((hi-lo)*.12,pc?.25:hi*.002);lo-=pd;hi+=pd;
+ if(C.suelo&&S.suelo)lo=Math.min(lo,...pts.map(q=>q.su));const pd=Math.max((hi-lo)*.12,pc?.25:hi*.002);lo-=pd;hi+=pd;
  const X=t=>L+(W-L-Rr)*(t-t0)/(t1-t0),xf=f=>X(Date.parse(f)),Y=v=>T+(H-T-Bm)*(1-(v-lo)/(hi-lo)),yb=H-Bm,xr=W-Rr;
  let g='';const gl=[];for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;gl.push(v);g+=`<line x1="${L}" x2="${xr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#D5DCE3"/>`}
  // Aportaciones: línea vertical sutil
@@ -2105,12 +2109,9 @@ function draw106(s,W,H,Pw){const D=base106(),n=$('evoNivI'),nt=$('evoNotaI'),leg
    g+=`<rect x="${a.toFixed(1)}" y="${yb+20}" width="${Math.max(1,b-a-.6).toFixed(1)}" height="9" style="fill:${vcol(x.v)}"/>`});
   const u=VX[VX.length-1];g+=`<text x="${xr+6}" y="${yb+28}" font-size="10.5" font-weight="700" style="fill:${vcol(u.v)}">VIX ${u.v.toLocaleString('es-ES',{maximumFractionDigits:1})}</text>`}
  // Suelo: bloque sólido
- const suV=pts.some(q=>q.su>=lo);
+ const suV=C.suelo&&pts.some(q=>q.su>=lo);
  if(suV){const top=pts.map((q,i)=>(i?'L':'M')+xf(q.f).toFixed(1)+' '+Math.max(T,Y(q.su)).toFixed(1)).join('');g+=`<path d="${top}L${xf(fin).toFixed(1)} ${yb}L${xf(pts[0].f).toFixed(1)} ${yb}Z" style="fill:#B42318" opacity=".78"/><path d="${top}" fill="none" style="stroke:#FF5A4E" stroke-width="2"/>`;
-  // Niveles de pérdida del motor sobre lo aportado (euros de hoy): −30 % = alerta (coincide con el suelo del 70 %); −35 % = revisión personal (nunca vende solo).
-  const ys=Y(z.su);if(yb-ys>15)g+=`<text x="${L+6}" y="${Math.min(yb-4,ys+13).toFixed(1)}" font-size="10.5" font-weight="700" style="fill:#fff">SUELO 70 % · ALERTA −30 % · ${grp(.7*z.B)} €</text>`;
-  if(pts.some(q=>q.s35>=lo)){const p35=pts.map((q,i)=>(i?'L':'M')+xf(q.f).toFixed(1)+' '+Math.max(T,Y(q.s35)).toFixed(1)).join(''),y35=Y(z.s35);g+=`<path d="${p35}" fill="none" style="stroke:#FFD2CC" stroke-width="1.6" stroke-dasharray="6 4"/>`;
-   if(yb-y35>15&&y35-ys>15)g+=`<text x="${L+6}" y="${Math.min(yb-4,y35+13).toFixed(1)}" font-size="10.5" font-weight="700" style="fill:#FFD2CC">REVISIÓN −35 % · ${grp(.65*z.B)} €</text>`}}
+  const ys=Y(z.su);if(yb-ys>16)g+=`<text x="${((L+xr)/2).toFixed(1)}" y="${Math.min(yb-5,(ys+yb)/2+4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" style="fill:#fff">SUELO 70 % · ${grp(.7*z.B)} €</text>`}
 
  // Referencia: 0 % o aportado
  const rp=pts.map((q,i)=>(i?'L':'M')+xf(q.f).toFixed(1)+' '+Y(q.ref).toFixed(1)).join('');g+=`<path d="${rp}" fill="none" stroke="#566578" stroke-width="1.5"/>`;
@@ -2126,20 +2127,20 @@ function draw106(s,W,H,Pw){const D=base106(),n=$('evoNivI'),nt=$('evoNotaI'),leg
  g+=segVR(pts.map(q=>({f:q.f,W:q.v,B:q.ref})),t=>X(t),Y);
  g+=R0.map(q=>`<circle cx="${xf(q.f).toFixed(1)}" cy="${Y(q.v).toFixed(1)}" r="${ap[q.f]?3.6:2.2}" fill="${q.v>=q.ref?'#1F7A4D':'#B42318'}"/>`).join('');
  // Etiquetas en el eje derecho (solo niveles que llegan al eje y la referencia), separadas para no pisarse
- const tags=lv.filter(l=>l.b===fin).map(l=>({y:Y(l.v),t:fmt(l.v),c:l.tipo==='max'?CM:Cm,teo:l.teo&&!l.roto,hide:l.teo&&l.roto}));tags.push({y:Y(z.v),t:fmt(z.v),c:z.v>=z.ref?'#1F7A4D':'#B42318',fill:true});if(z.su>=lo)tags.push({y:Y(z.su),t:fmt(z.su),c:'#FF5A4E'});if(z.s35>=lo)tags.push({y:Y(z.s35),t:fmt(z.s35),c:'#FFB4AC'});
+ const tags=lv.filter(l=>l.b===fin).map(l=>({y:Y(l.v),t:fmt(l.v),c:l.tipo==='max'?CM:Cm,teo:l.teo&&!l.roto,hide:l.teo&&l.roto}));tags.push({y:Y(z.v),t:fmt(z.v),c:z.v>=z.ref?'#1F7A4D':'#B42318',fill:true});
  const tg=tags.filter(t=>!t.hide).sort((a,b)=>a.y-b.y);for(let i=1;i<tg.length;i++)if(tg[i].y-tg[i-1].y<17)tg[i].y=tg[i-1].y+17;
  for(const v of gl)if(tg.every(t=>Math.abs(t.y-Y(v))>13))g+=`<text x="${xr+6}" y="${(Y(v)+4).toFixed(1)}" font-size="11" fill="#566578">${fmt(v)}</text>`;
  // Valores en el eje: solo el número en su color (sin recuadro). Teóricos en cursiva.
  for(const t of tg)g+=`<text x="${xr+6}" y="${(t.y+4).toFixed(1)}" font-size="11.5" font-weight="700"${t.teo?' font-style="italic"':''} style="fill:${t.c==='#1F7A4D'?'#4CC38A':t.c==='#B42318'?'#FF7A70':t.c}">${t.t}</text>`;
  s.innerHTML=g;
  // Leyenda
- if(leg){leg.hidden=false;leg.innerHTML=`<span><i class="lg" style="background:${CM}"></i>Resistencia (máximo)</span><span><i class="lg" style="background:${Cm}"></i>Soporte (mínimo)</span>${!pc&&k1===ult&&ult>0?'<span><i class="lg" style="background:repeating-linear-gradient(90deg,#8B95A7 0 5px,transparent 5px 8px)"></i>Teóricos desde el inicio</span>':''}<span><i class="lg" style="background:#8B95A7"></i>${pc?'0 % = ni ganas ni pierdes':'Aportado real'}</span><span><i class="lg" style="background:#B42318;height:8px"></i>Suelo 70 % = alerta −30 %</span><span><i class="lg" style="background:repeating-linear-gradient(90deg,#FFB4AC 0 5px,transparent 5px 8px)"></i>Revisión −35 %</span>${hayV?'<span><i class="lg" style="background:linear-gradient(90deg,#2E8B57 0 25%,#D99A2B 25% 50%,#E0533F 50% 75%,#9B1C1C 75%);height:8px"></i>VIX: calma &lt;20 · tensión 20–30 · miedo &gt;30 · alerta &gt;35</span>':''}`}
+ if(leg){leg.hidden=false;leg.innerHTML=`<span><i class="lg" style="background:${CM}"></i>Resistencia (máximo)</span><span><i class="lg" style="background:${Cm}"></i>Soporte (mínimo)</span>${!pc&&k1===ult&&ult>0?'<span><i class="lg" style="background:repeating-linear-gradient(90deg,#8B95A7 0 5px,transparent 5px 8px)"></i>Teóricos desde el inicio</span>':''}<span><i class="lg" style="background:#8B95A7"></i>${pc?'0 % = ni ganas ni pierdes':C.ref}</span>${C.suelo?'<span><i class="lg" style="background:#B42318;height:8px"></i>Suelo 70 %</span>':''}${hayV?'<span><i class="lg" style="background:linear-gradient(90deg,#2E8B57 0 25%,#D99A2B 25% 50%,#E0533F 50% 75%,#9B1C1C 75%);height:8px"></i>VIX: calma &lt;20 · tensión 20–30 · miedo &gt;30 · alerta &gt;35</span>':''}`}
  // Toque
  s.insertAdjacentHTML('beforeend',`<line id="evX" x1="0" x2="0" y1="${T}" y2="${yb}" stroke="#566578" stroke-dasharray="3 3" visibility="hidden"/><circle id="evC" r="5.5" fill="none" stroke-width="2" visibility="hidden"/><rect x="0" y="0" width="${W}" height="${H}" fill="transparent" id="evHit" style="touch-action:pan-y"/>`);
  const cx=s.querySelector('#evX'),cc=s.querySelector('#evC'),hit=s.querySelector('#evHit');
  const mv=ev=>{const bx=s.getBoundingClientRect(),x=(ev.touches?ev.touches[0].clientX:ev.clientX)-bx.left;let p=R0[0],bd=Infinity;for(const q of R0){const d=Math.abs(xf(q.f)-x);if(d<bd){bd=d;p=q}}
   const xx=xf(p.f),yy=Y(p.v),d=p.W-p.B,col=p.v>=p.ref?'#1F7A4D':'#B42318';cx.setAttribute('x1',xx);cx.setAttribute('x2',xx);cx.setAttribute('visibility','visible');cc.setAttribute('cx',xx);cc.setAttribute('cy',yy);cc.setAttribute('stroke',col);cc.setAttribute('visibility','visible');
-  tip.innerHTML=`<b>${fd(p.f)}</b>${ap[p.f]?` · aportas ${esc(e2(ap[p.f]))}`:''}<br>${pc?`Rentabilidad: <b style="color:${col}">${fp(p.v)}</b><br>Patrimonio: ${esc(e2(p.W))}`:`Patrimonio: <b>${esc(e2(p.W))}</b>`}<br>Aportado: ${esc(e2(p.B))} (<span style="color:${col}">${d>=0?'+':''}${esc(e2(d))}</span>)<br><span style="color:#FF7A70">Alerta −30 %: ${pc?fp(p.su)+' · ':''}${esc(e2(.7*p.B))}</span><br><span style="color:#FFB4AC">Revisión −35 %: ${pc?fp(p.s35)+' · ':''}${esc(e2(.65*p.B))}</span>`+(vxm[p.f]!=null?`<br><span style="color:${vcol(vxm[p.f])}">VIX: ${vxm[p.f].toLocaleString('es-ES',{maximumFractionDigits:2})} (${vniv(vxm[p.f])})</span>`:'');
+  tip.innerHTML=`<b>${fd(p.f)}</b>${ap[p.f]?` · aportas ${esc(e2(ap[p.f]))}`:''}<br>${pc?`Rentabilidad: <b style="color:${col}">${fp(p.v)}</b><br>Patrimonio: ${esc(e2(p.W))}`:`Patrimonio: <b>${esc(e2(p.W))}</b>`}<br>${C.suelo?'Aportado':'Invertido'}: ${esc(e2(p.B))} (<span style="color:${col}">${d>=0?'+':''}${esc(e2(d))}</span>)`+(C.suelo?`<br><span style="color:#FF7A70">Suelo: ${pc?fp(p.su)+' · ':''}${esc(e2(.7*p.B))}</span>`:'')+(vxm[p.f]!=null?`<br><span style="color:${vcol(vxm[p.f])}">VIX: ${vxm[p.f].toLocaleString('es-ES',{maximumFractionDigits:2})} (${vniv(vxm[p.f])})</span>`:'');
   tip.hidden=false;const tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(W-tw,xx+(xx>W/2?-tw-10:10)))+'px';tip.style.top=(yy<H/2?Math.max(4,yb-tip.offsetHeight-4):4)+'px'};
  const out=()=>{tip.hidden=true;cx.setAttribute('visibility','hidden');cc.setAttribute('visibility','hidden')};
  hit.addEventListener('mousemove',mv);hit.addEventListener('touchstart',mv,{passive:true});hit.addEventListener('touchmove',mv,{passive:true});hit.addEventListener('mouseleave',out);hit.addEventListener('touchend',()=>setTimeout(out,2500),{passive:true});
@@ -2148,13 +2149,14 @@ function draw106(s,W,H,Pw){const D=base106(),n=$('evoNivI'),nt=$('evoNotaI'),leg
  const fv=v=>pc?fp(v):e2(v);let t='';
  if(rM)t+=`Resistencia <span style="color:${CM}">${fv(rM.v)}</span> (${fd(rM.a)})`;if(rm)t+=` · soporte <span style="color:${Cm}">${fv(rm.v)}</span> (${fd(rm.a)})`;if(t)t+='. ';
  if(tMx)t+=`Teóricos del tramo, si los fondos volvieran a su precio más alto (${fd(tMx.ref)}) o más bajo (${fd(tMn.ref)}) desde el inicio: <span style="color:${CM}">${e2(tMx.v)}</span>${tMx.roto?' (ya superado)':''} y <span style="color:${Cm}">${e2(tMn.v)}</span>${tMn.roto?' (ya perforado)':''}. `;
- if(!pc&&ult<1&&TRAMO106!=='todo')t+='Aún no hay una segunda aportación: el tramo actual es todo el periodo y no hay teóricos. ';
- t+=`Pérdida sobre lo aportado: alerta al −30 % (${e2(.7*Z.B)}, es el suelo del 70 %; margen ${e2(mrg)}, una caída del ${caida.toLocaleString('es-ES',{maximumFractionDigits:1})} % desde hoy) y revisión personal al −35 % (${e2(.65*Z.B)}; caída del ${((1-.65*Z.B/Z.W)*100).toLocaleString('es-ES',{maximumFractionDigits:1})} %). Ninguno vende solo.`;
+ if(!pc&&ult<1&&S.tramo!=='todo')t+='Aún no hay una segunda aportación: el tramo actual es todo el periodo y no hay teóricos. ';
+ if(C.suelo)t+=`Suelo: ${e2(.7*Z.B)}; margen ${e2(mrg)} (el Núcleo tendría que caer un ${caida.toLocaleString('es-ES',{maximumFractionDigits:1})} % para tocarlo).`;
  if(hayV){const u=VX[VX.length-1],m30=VX.filter(x=>x.v>30).length;t+=` VIX: último ${u.v.toLocaleString('es-ES',{maximumFractionDigits:2})} (${fd(u.f)}, ${vniv(u.v)})${m30?`; ${m30} día${m30>1?'s':''} por encima de 30 en este periodo (fondo rojizo)`:''}. La regla del motor usa 30 (media del mes); 35 es solo alerta visual.`}
  else t+=' VIX: sin datos diarios en este periodo (se apunta en Precios).';
  if(n)n.innerHTML=t;
- if(nt)nt.textContent=pc?'En %: rentabilidad del Núcleo como el valor liquidativo de un fondo. Cada día cuenta solo lo que suben o bajan los fondos, así que aportar no mueve la línea; las líneas verticales marcan tus aportaciones. Verde por encima del 0 %, rojo por debajo. El suelo en % sube con cada aportación.'
-  :'En €: cada tramo va de una aportación a la siguiente y se mira por separado, sin el salto del dinero nuevo. Resistencia y soporte de cada tramo terminan en la aportación siguiente. En el tramo actual, los teóricos (discontinuos) dicen cuánto valdría el Núcleo si los fondos volvieran a sus extremos desde el inicio.'}
+ const QUE=C.suelo?'del Núcleo':'de todas tus carteras juntas';
+ if(nt)nt.textContent=pc?`En %: rentabilidad ${QUE} como el valor liquidativo de un fondo. Cada día cuenta solo lo que suben o bajan los fondos, así que aportar no mueve la línea; las líneas verticales marcan tus aportaciones. Verde por encima del 0 %, rojo por debajo. ${C.suelo?' El suelo en % sube con cada aportación.':' Cuenta como aportación cualquier cambio de lo invertido (también una cartera nueva).'}`
+  :`En €: cada tramo va de una aportación a la siguiente y se mira por separado, sin el salto del dinero nuevo. Resistencia y soporte de cada tramo terminan en la aportación siguiente. En el tramo actual, los teóricos (discontinuos) dicen cuánto valdría ${C.suelo?'el Núcleo':'todo tu dinero'} si los precios volvieran a sus extremos desde el inicio.`}
 function drawEvo(sid='gEvo',nid='evoNota',rg=null,P0=null){const s=$(sid);if(!s)return;const W=s.clientWidth,H=s.clientHeight,ot=!!P0;if(!W)return;let P=P0||serie();if(rg){const lim=new Date(Date.now()-rg*864e5).toISOString().slice(0,10),Q=P.filter(p=>p.f>=lim);P=Q.length>=2?Q:P.slice(-2)}
  if(!P.length){s.innerHTML='';$(nid).textContent='Aparecerá con tu primer dato.';return}
  const hoyD=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}),zz=P[P.length-1],m30=new Date(Date.parse(P[0].f)+30*864e5).toISOString().slice(0,10),fin=hoyD;if(zz.f<fin)P.push({f:fin,W:zz.W,B:zz.B,ext:true});
@@ -2556,9 +2558,9 @@ function fondoExtra(){
 $('bPct').addEventListener('click',()=>{PCT=!PCT;try{localStorage.setItem('motorPatrimonial.ui.pct',PCT?'1':'0')}catch(_){}render()});
 $('bPriv').addEventListener('click',()=>{PRIV=!PRIV;try{localStorage.setItem('motorPatrimonial.ui.priv',PRIV?'1':'0')}catch(_){}render()});
 try{PCT=localStorage.getItem('motorPatrimonial.ui.pct')==='1';PRIV=localStorage.getItem('motorPatrimonial.ui.priv')==='1'}catch(_){}
-$('eSuelo').addEventListener('click',()=>{SUELO106=!SUELO106;$('eSuelo').setAttribute('aria-pressed',SUELO106);draw()});
-$('eModo').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;MODO106=b.dataset.m;document.querySelectorAll('#eModo button[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
-$('eTramo').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b||b.disabled)return;TRAMO106=b.dataset.t;document.querySelectorAll('#eTramo button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
+$('eSuelo').addEventListener('click',()=>{G106.nuc.suelo=!G106.nuc.suelo;$('eSuelo').setAttribute('aria-pressed',G106.nuc.suelo);draw()});
+$('eModo').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;G106.nuc.modo=b.dataset.m;document.querySelectorAll('#eModo button[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
+$('eTramo').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b||b.disabled)return;G106.nuc.tramo=b.dataset.t;document.querySelectorAll('#eTramo button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
 $('eRango').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;RANGO=b.dataset.r;document.querySelectorAll('#eRango button[data-r]').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
 $('mapaSel').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;MAPA=b.dataset.m;document.querySelectorAll('#mapaSel button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderMapa()});
 $('fH').addEventListener('submit',async e=>{e.preventDefault();const c=CARTS.find(x=>x.id===SEL);if(!db||!c)return;const rv=+$('hRv').value,ini=$('hIni').value;
@@ -2894,18 +2896,23 @@ function donut95(L,V,O){O=O||L.map((x,i)=>[x,i]);const R=54,r=34,c=64;let a=-Mat
  return `<svg viewBox="0 0 128 128" width="128" height="128" aria-hidden="true">${g}<text x="64" y="61" text-anchor="middle" font-size="10" fill="#566578">${L.length} carteras</text><text x="64" y="76" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">${esc(Math.round(V).toLocaleString('es-ES'))} €</text></svg>`}
 function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)return;let c=$('tot95');
  if(!c){c=document.createElement('div');c.className='card';c.id='tot95';
-  c.innerHTML=`<h2>Cómo va todo tu dinero</h2><div class="chips" id="tot95R" role="group" aria-label="Rango"><button type="button" data-r="1m" aria-pressed="false">1 mes</button><button type="button" data-r="3m" aria-pressed="false">3 meses</button><button type="button" data-r="todo" aria-pressed="true">Todo</button></div>
-  <div class="fig" style="height:210px"><svg id="gTot95" role="img" aria-label="Evolución del patrimonio total frente a lo invertido"></svg></div>
-  <div class="legend"><span><i class="lg lgv"></i>Patrimonio total (verde si supera lo invertido, rojo si no)</span><span><i class="lg" style="background:var(--ink2)"></i>Invertido</span></div>
+  c.innerHTML=`<h2>Cómo va todo tu dinero</h2>
+  <div class="chips" id="tot95M" role="group" aria-label="Unidad de la gráfica"><button type="button" data-m="pct" aria-pressed="true" title="Rentabilidad en %, como el VL de un fondo: aportar no mueve la línea">En %</button><button type="button" data-m="eur" aria-pressed="false" title="Patrimonio en euros por tramos entre aportaciones">En €</button></div>
+  <div class="chips" id="tot95R" role="group" aria-label="Rango"><button type="button" data-r="1m" aria-pressed="false">1 mes</button><button type="button" data-r="3m" aria-pressed="false">3 meses</button><button type="button" data-r="todo" aria-pressed="true">Todo</button></div>
+  <div class="chips" id="tot95T" role="group" aria-label="Tramo de inversión" hidden><button type="button" data-t="act" aria-pressed="true">Tramo actual</button><button type="button" data-t="ant" aria-pressed="false">Tramo anterior</button><button type="button" data-t="todo" aria-pressed="false">Todo</button></div>
+  <div class="fig" id="figTot95" style="height:280px"><svg id="gTot95" role="img" aria-label="Evolución de todas tus carteras frente a lo invertido, con el mínimo y el máximo del periodo"></svg><div class="tip" id="tTot95" hidden></div></div>
+  <div class="legend" id="tot95L"></div>
+  <p class="small" id="tot95V" style="margin-top:6px;font-weight:600"></p>
   <p class="small" id="tot95N" style="margin-top:6px"></p>
   <div id="rep95"><h3>Dónde está tu dinero</h3><div class="rep95"><div id="rep95D"></div><div id="rep95L"></div></div></div>`;
-  bal.after(c);c.querySelector('#tot95R').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;TOT95R=b.dataset.r;c.querySelectorAll('#tot95R button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));drawTot95()})}
+  bal.after(c);
+  c.querySelector('#tot95R').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;TOT95R=b.dataset.r;c.querySelectorAll('#tot95R button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));drawTot95()});
+  c.querySelector('#tot95M').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;G106.tot.modo=b.dataset.m;c.querySelectorAll('#tot95M button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));drawTot95()});
+  c.querySelector('#tot95T').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b||b.disabled)return;G106.tot.tramo=b.dataset.t;c.querySelectorAll('#tot95T button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));drawTot95()})}
  drawTot95()}
 function drawTot95(){const s=$('gTot95');if(!s||!s.clientWidth)return;const P=serieTot95(),rg=TOT95R==='1m'?31:TOT95R==='3m'?92:null;
- if(P.length)drawEvo('gTot95','tot95N',rg,P);else{s.innerHTML='';}
- const z=P[P.length-1],n=$('tot95N');
- if(z)n.textContent=`Último dato ${fd(z.f)}: ${eur(z.W)} frente a ${eur(z.B)} invertidos (${fp((z.W/z.B-1)*100)}). Suma todas tus carteras con el VL de cierre de cada día. Lo invertido del Núcleo sigue tus aportaciones; el de las demás carteras es el de hoy.`;
- else n.textContent='Aparecerá con tu primer precio.';
+ // R111 · Misma gráfica que «Evolución del Núcleo» (en %, tramos en €, resistencia/soporte, VIX), sin suelo: el suelo del 70 % es del Núcleo.
+ draw106(s,s.clientWidth,s.clientHeight,win106(P,rg),{F:P,st:G106.tot,rango:'tot95R',tramo:'tot95T',fig:'figTot95',n:'tot95V',nt:'tot95N',leg:$('tot95L'),tip:'tTot95',suelo:false,ref:'Invertido'});
  const L=resumenCarteras(),V=L.reduce((a,x)=>a+Math.max(0,x.V+(x.R||0)),0),box=$('rep95');if(!box)return;box.hidden=!(V>0&&L.length);if(box.hidden)return;
  const O108=L.map((x,i)=>[x,i]).sort((a,b)=>Math.max(0,b[0].V+(b[0].R||0))-Math.max(0,a[0].V+(a[0].R||0)));
  $('rep95D').innerHTML=donut95(L,V,O108);
