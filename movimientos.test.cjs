@@ -66,3 +66,22 @@ test('Gestión externa · cuenta sin fondos, corrección y aportación posterior
  assert.equal(r.value,25500);assert.equal(r.net,24000);assert.equal(r.payments.length,2);
  assert.equal(r.end.money,21500);
 });
+test('Abrir ambos roboadvisors desde Precios y Fondos sin ocultar los formularios al navegar',()=>{
+ const carts=['A','B'].map(id=>({id,nombre:id,tipo:'Roboadvisor'}));
+ const nodes={};const get=id=>nodes[id]??={dataset:{},hidden:true};
+ const env={CARTS:carts,$:get,esc:String,SEL:null,location:{},window:{scrollTo(){},XpFlows:api},renderExtra(){},VLD:[],flowDocs:()=>({}),flowSave(){},flowAccounts(){},hoyM:()=>today,fd:String,e2:String,render(){}};
+ const prior=global.document;
+ global.document={createElement(tag){return {tag,querySelector(q){return q==='form'?{elements:[{form:{}},{},{},{}]}:{}},lastElementChild:{}}}};
+ try{
+  const box=get('rAccount');box.parts=[];box.append=p=>box.parts.push(p);
+  vm.runInNewContext(take('function roboLinks()', 'const abrirCartera=')+';roboLinks()',env);
+  for(const [id,k] of [['rFromFunds','A'],['rFromPrices','B']]){
+   const b=get(id);assert.ok(b.innerHTML.includes('data-robo-open="'+k+'"'));
+   b.onclick({target:{closest:()=>({dataset:{roboOpen:k}})}});
+   assert.equal(env.location.hash,'#cartera');assert.equal(box.hidden,false);assert.equal(get('cOtra').hidden,true);
+   const fields=box.parts.slice(-2);assert.equal(fields.length,2);
+   assert.match(fields[0].innerHTML,/Guardar aportación/);assert.match(fields[1].innerHTML,/Guardar cierre/);
+   assert.ok(fields.every(p=>p.tag==='article'));
+  }
+ }finally{global.document=prior}
+});

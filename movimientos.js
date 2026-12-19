@@ -247,7 +247,7 @@ function panel({box,c,quotes,read,save,accounts,today,fd,e2,esc,refresh}){
  box.dataset.key=JSON.stringify([c.id,raw,data.closes,c.nombre]);
  box.innerHTML='<h2>'+esc(c.nombre)+'</h2>';
  function section(kind,title,list){
-  const closing=kind==='mark',part=document.createElement('section');
+  const closing=kind==='mark',part=document.createElement('article');
   box.append(part);
   part.innerHTML='<h3>'+title+'</h3><div class="big">'+(closing?(data.end?e2(data.end.money/100):'—'):data.payments.length?e2(data.net/100):'—')+'</div>'+
    '<p class="small">'+(closing?'Saldo total de la cuenta al cierre, incluida la liquidez.':'Anota cada ingreso con su fecha original, también los anteriores.')+'</p>'+

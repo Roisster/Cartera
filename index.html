@@ -424,7 +424,7 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
   }
 }
 </script>
-<script src="./movimientos.js?v=2"></script>
+<script src="./movimientos.js?v=3"></script>
 <script src="./proyeccion.js?v=6"></script>
 <script type="application/json" id="copiaRecuperacion">{}</script>
 <div class="wrap">
@@ -679,6 +679,7 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
 </section>
 
 <section id="fondo">
+ <div class="chips" id="rFromFunds" hidden></div>
  <div class="chips" id="fSel" role="group" aria-label="Elige fondo"></div>
  <div class="card">
   <h2 id="fNom">Fondo</h2>
@@ -863,6 +864,7 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
  </section>
 
 <section id="precios" aria-label="Precios del día">
+ <div class="chips" id="rFromPrices" hidden></div>
  <div class="mpSectionHead"><span class="mpKicker">Cada día</span><h2>Precios</h2><p>Apunta el VL de tus fondos al cierre.</p></div>
 </section>
 
@@ -1448,7 +1450,7 @@ function mostrarCorte(x){
 $('fCorte').addEventListener('input',()=>{
  if(FSEL){const x=fondoInfo(FSEL.c,FSEL.f);if(x)mostrarCorte(x)}
 });
-function abrirFondo(c,f){const ya=FSEL&&FSEL.c===c&&FSEL.f===f;FSEL={c,f};if(!ya){$('fMsg').textContent='';FCONF='';$('fFf').value='';$('fFv').value='';const u=$('fUlt');if(u)u.textContent=''}if(location.hash==='#fondo')renderFondo();else location.hash='#fondo'}
+function abrirFondo(c,f){if(CARTS.some(x=>x.id===c&&x.tipo==='Roboadvisor')){SEL=c;renderCartera();renderExtra();location.hash='#cartera';return}const ya=FSEL&&FSEL.c===c&&FSEL.f===f;FSEL={c,f};if(!ya){$('fMsg').textContent='';FCONF='';$('fFf').value='';$('fFv').value='';const u=$('fUlt');if(u)u.textContent=''}if(location.hash==='#fondo')renderFondo();else location.hash='#fondo'}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fc]');if(!b||!b.dataset.ff)return;e.preventDefault();abrirFondo(b.dataset.fc,b.dataset.ff)});
 let FCONF='';
 const importeExacto=v=>v==null?'sin dato':String(v).replace('.',',')+' €';
@@ -1556,7 +1558,16 @@ $('fTab').addEventListener('click',async e=>{
  catch(err){b.disabled=false;$('fMsg').textContent=err.message}
 });
 // ── Cartera ─────────────────────────────────────────────────────────────
-function renderCartera(){if(SEL&&SEL!=='s70'&&SEL!=='nueva'&&!CARTS.some(c=>c.id===SEL))SEL=null;
+function roboLinks(){
+ const links=CARTS.filter(c=>c.tipo==='Roboadvisor').map(c=>`<button type="button" data-robo-open="${esc(c.id)}">${esc(c.nombre)}</button>`).join('');
+ for(const id of ['rFromFunds','rFromPrices']){
+  const target=$(id);if(!target)continue;
+  target.hidden=!links;target.innerHTML=links;
+  target.onclick=e=>{const b=e.target.closest('button[data-robo-open]');if(!b)return;
+   SEL=b.dataset.roboOpen;renderCartera();renderExtra();location.hash='#cartera';window.scrollTo(0,0)};
+ }
+}
+function renderCartera(){roboLinks();if(SEL&&SEL!=='s70'&&SEL!=='nueva'&&!CARTS.some(c=>c.id===SEL))SEL=null;
  $('cSel').innerHTML=SEL?'<button type="button" class="sec" data-k="">← Todas las carteras</button>':'';
  const lista=!SEL;$('cLista').hidden=!lista;
  if(lista){$('cLista').innerHTML=resumenCarteras().map(x=>`<button type="button" class="ccard" data-k="${esc(x.id)}">${x.id==='s70'?(RR.length?spark(serie()):''):sparkO99(x.id)}<span class="s">${esc(x.sub)}</span><b>${esc(x.nombre)}</b><span class="v">${esc(e2(x.V-(x.Lq||0)))}</span><span class="s ${cl(x.pnl)}">${esc(dif(x.pnl))} · ${(x.Ip??x.I)>0?esc(fp(x.pnl/(x.Ip??x.I)*100)):'—'}</span>${x.Lq>0?'<span class="s">+ '+esc(e2(x.Lq))+' de liquidez</span>':''}</button>`).join('')+'<button type="button" class="ccard nueva" data-k="nueva">+ Añadir cartera</button>'}
@@ -6561,7 +6572,7 @@ body.priv #monthLevelNote,body.priv #monthLevelMethod,body.priv #tot95:has(#mont
 #xpBody #xpProposed{margin-bottom:14px}
 body.priv #xpBody{filter:blur(7px);user-select:none;pointer-events:none}
 @media(max-width:400px){#tot95 #xpRange button{min-width:35px;padding-inline:6px}#tot95 .monthLevelHead{gap:6px}#tot95 #monthLevelToggle{gap:5px;font-size:12px}#xpBody .xpTable{font-size:10.5px}#xpBody .xpTable :is(th,td){padding-inline:1px}}
-#rAccount section{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}
+#rAccount :is(article,section){display:block;border-top:1px solid var(--line);margin-top:20px;padding-top:16px}
 #rAccount h3{font-size:15px;margin:0 0 6px;color:var(--ink2)}
 #rAccount .big{font-size:28px}
 #rAccount .rFields{display:grid;grid-template-columns:1.2fr 1fr;gap:10px;margin-bottom:12px}
@@ -6570,7 +6581,7 @@ body.priv #xpBody{filter:blur(7px);user-select:none;pointer-events:none}
 #rAccount .rLine b{margin-left:auto}
 #rAccount .rLine button{padding:7px 10px;font-size:12px}
 #rAccount .rRows{max-height:300px;overflow:auto}
-body.priv #rAccount section{filter:blur(9px);pointer-events:none}
+body.priv #rAccount :is(article,section){filter:blur(9px);pointer-events:none}
 #flowBook{margin:6px 0 8px;border-block:1px solid var(--line);font-size:13px;font-variant-numeric:tabular-nums}
 #flowBook summary{font-weight:650;cursor:pointer;padding:12px 0}
 #flowBook p,#flowNotice,#flowPreview{font-size:12px;color:var(--ink2);line-height:1.55;margin:9px 0}
