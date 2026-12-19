@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "revision": 1,
+  "verified": "2026-12-19",
+  "currency": "EUR",
+  "unit": "nominal-annualized-pct",
+  "equities": [
+    {
+      "manager": "Robeco",
+      "asOf": "2026-09-22",
+      "years": 5,
+      "world": 7.0,
+      "em": 8.0,
+      "basis": "EUR-unhedged",
+      "source": "Expected Returns 2027–2031 · escenario base en euros, Investment implications",
+      "url": "https://www.robeco.com/en-int/media/press-release/robeco-publishes-expected-returns-2027-2031-the-great-rewiring-"
+    },
+    {
+      "manager": "Generali AM",
+      "asOf": "2026-10-20",
+      "years": 5,
+      "world": 5.8,
+      "em": 6.8,
+      "basis": "EUR-unhedged",
+      "source": "The return of carry · pág. 20, EQ World y EQ EM, columna EUR sin cobertura",
+      "url": "https://www.generali-investments.com/uploads/5daa1eaf-718f-5066-a5b3-b98518229e1b/GenAM_5yTR_2026.pdf#page=20"
+    },
+    {
+      "manager": "Invesco",
+      "asOf": "2026-06-30",
+      "years": 10,
+      "world": 4.3,
+      "em": 5.5,
+      "basis": "EUR-unhedged",
+      "source": "CMA Q3 2026 · pág. 9, figura 6, MSCI World y MSCI EM, rentabilidad geométrica en EUR",
+      "url": "https://www.invesco.com/content/dam/invesco/emea/en/pdf/invesco-capital-market-assumption-eur.pdf#page=9"
+    },
+    {
+      "manager": "Fidelity International",
+      "asOf": "2026-09-30",
+      "years": 10,
+      "world": 6.0,
+      "em": 7.3,
+      "basis": "EUR-unhedged",
+      "source": "CMA H2 2026 · pág. 2, DM y EM, rentabilidad geométrica nominal en EUR",
+      "url": "https://www.fidelity.com.au/sites/fidelity/assets/Capital-Market-Assumptions-update---H2-2026.pdf#page=2"
+    }
+  ],
+  "bonds": {
+    "manager": "Vanguard",
+    "asOf": "2025-10-31",
+    "years": 10,
+    "low": 2.4,
+    "high": 3.8,
+    "basis": "global-aggregate-EUR-hedged",
+    "source": "Fixed income outlook 2026 · nota 3, bonos globales cubiertos a euros",
+    "url": "https://www.nl.vanguard/professional/insights/fixed-income-outlook-key-themes-for-investors-in-2026"
+  }
+}

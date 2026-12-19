@@ -364,6 +364,67 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
 </head>
 <body>
 <p id="mpAbrirNavegador" class="card" role="status">Abre el archivo HTML descargado en un navegador que ejecute JavaScript para cargar la copia local. Si ves este mensaje en una vista previa, descarga el archivo y ábrelo en el navegador.</p>
+<script type="application/json" id="xpDefault">{
+  "schema": 1,
+  "revision": 1,
+  "verified": "2026-12-19",
+  "currency": "EUR",
+  "unit": "nominal-annualized-pct",
+  "equities": [
+    {
+      "manager": "Robeco",
+      "asOf": "2026-09-22",
+      "years": 5,
+      "world": 7.0,
+      "em": 8.0,
+      "basis": "EUR-unhedged",
+      "source": "Expected Returns 2027–2031 · escenario base en euros, Investment implications",
+      "url": "https://www.robeco.com/en-int/media/press-release/robeco-publishes-expected-returns-2027-2031-the-great-rewiring-"
+    },
+    {
+      "manager": "Generali AM",
+      "asOf": "2026-10-20",
+      "years": 5,
+      "world": 5.8,
+      "em": 6.8,
+      "basis": "EUR-unhedged",
+      "source": "The return of carry · pág. 20, EQ World y EQ EM, columna EUR sin cobertura",
+      "url": "https://www.generali-investments.com/uploads/5daa1eaf-718f-5066-a5b3-b98518229e1b/GenAM_5yTR_2026.pdf#page=20"
+    },
+    {
+      "manager": "Invesco",
+      "asOf": "2026-06-30",
+      "years": 10,
+      "world": 4.3,
+      "em": 5.5,
+      "basis": "EUR-unhedged",
+      "source": "CMA Q3 2026 · pág. 9, figura 6, MSCI World y MSCI EM, rentabilidad geométrica en EUR",
+      "url": "https://www.invesco.com/content/dam/invesco/emea/en/pdf/invesco-capital-market-assumption-eur.pdf#page=9"
+    },
+    {
+      "manager": "Fidelity International",
+      "asOf": "2026-09-30",
+      "years": 10,
+      "world": 6.0,
+      "em": 7.3,
+      "basis": "EUR-unhedged",
+      "source": "CMA H2 2026 · pág. 2, DM y EM, rentabilidad geométrica nominal en EUR",
+      "url": "https://www.fidelity.com.au/sites/fidelity/assets/Capital-Market-Assumptions-update---H2-2026.pdf#page=2"
+    }
+  ],
+  "bonds": {
+    "manager": "Vanguard",
+    "asOf": "2025-10-31",
+    "years": 10,
+    "low": 2.4,
+    "high": 3.8,
+    "basis": "global-aggregate-EUR-hedged",
+    "source": "Fixed income outlook 2026 · nota 3, bonos globales cubiertos a euros",
+    "url": "https://www.nl.vanguard/professional/insights/fixed-income-outlook-key-themes-for-investors-in-2026"
+  }
+}
+</script>
+<script src="./proyeccion.js"></script>
 <script type="application/json" id="copiaRecuperacion">{}</script>
 <div class="wrap">
 <header><h1 class="h109 x109" aria-label="xPerity"><span class="xw109"><i>x</i>Per<span class="id109">ı</span>ty</span></h1><div class="hbar"><button type="button" class="ic" id="bPct" aria-pressed="false" title="Mostrar el PnL en euros o en porcentaje">€ / %</button><button type="button" class="ic" id="bPriv" aria-pressed="false" title="Ocultar los importes">Ocultar</button><span id="upd" aria-live="polite">Cargando…</span></div></header>
@@ -437,7 +498,7 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
    
    <div class="chips" id="pcSelP" role="group" aria-label="Proyección guardada"></div>
    <div class="chips" id="pcSelC" role="group" aria-label="Cartera"></div>
-   <div class="chips" id="pcSelR" role="group" aria-label="Periodo"><button type="button" data-pr="hoy">Hasta hoy</button><button type="button" data-pr="1">1 año</button><button type="button" data-pr="5">5 años</button></div>
+   <div class="chips" id="pcSelR" role="group" aria-label="Periodo"><button type="button" data-pr="hoy">Hasta hoy</button><button type="button" data-pr="1">1 año</button><button type="button" data-pr="3">3 años</button><button type="button" data-pr="5">5 años</button><button type="button" data-pr="10">10 años</button></div>
    <div class="fig" style="height:240px"><svg id="gPc" role="img" aria-label="Valor real frente a la proyección guardada"></svg><div class="tip" id="tPc" hidden></div></div>
    <div class="legend"><span><i class="lg" style="background:var(--ink)"></i>Tu valor real</span><span><i class="lg" style="background:#27408B"></i>Esperado (base)</span><span><i class="lg" style="background:#27408B;opacity:.25"></i>Pesimista – optimista</span><span><i class="lg" style="background:var(--ink2)"></i>Lo invertido</span></div>
    <p class="small" id="pcGN" style="margin-top:6px"></p>
@@ -2082,7 +2143,7 @@ function projectionChartLevels(model,F,vl,percent){
 function draw106(s,W,H,Pw,C){C=C||{F:serie(),st:G106.nuc,rango:'eRango',tramo:'eTramo',fig:'figEvoI',n:'evoNivI',nt:'evoNotaI',leg:$('mpEvol').querySelector('.legend'),tip:'tEvoI',suelo:true,ref:'Aportado real'};
  const D=base106(C.F),n=$(C.n),nt=$(C.nt),leg=C.leg,tip=$(C.tip),S=C.st;
  const pc=S.modo==='pct';$(C.rango).hidden=!pc;$(C.tramo).hidden=pc;$(C.fig).style.height='280px';
- if(!D){s.innerHTML='';if(n)n.textContent='';if(nt)nt.textContent='Aparecerá con tu primer dato.';return}
+ if(!D){s.innerHTML='';if(leg)leg.innerHTML='';if(n)n.textContent='';if(nt)nt.textContent='Aparecerá con tu primer dato.';return}
  const {F,vl,ap,st,ult}=D,idx={};F.forEach((p,i)=>idx[p.f]=i);
  const bA=$(C.tramo).querySelector('[data-t="ant"]');bA.disabled=ult<1;bA.style.opacity=ult<1?.4:'';if(ult<1&&S.tramo==='ant')S.tramo='act';
  $(C.tramo).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.t===S.tramo));
@@ -2369,11 +2430,11 @@ function renderComp(){const box=$('pcC');if(!box)return;box.hidden=!PYS.length;i
   <tr><td>Hoy<div class="small">${dias} día${dias===1?'':'s'}</div></td><td>${esc(eur(R.V))}</td><td>${esp(E)}</td><td class="${dias<30?'':c}" style="white-space:normal">${dias<30?'Muy pronto para juzgar':esc(v)}</td></tr>${hit}</tbody></table></div>
   <p class="small" style="margin-top:4px">Tasas guardadas tras costes: pesimista ${esc(pc(p.esc[0].r))} · base ${esc(pc(p.esc[1].r))} · optimista ${esc(pc(p.esc[2].r))} al año. Dinero nuevo desde entonces: ${esc(dif(dI))}. <button type="button" class="sec" data-pd="${esc(p.fecha)}" style="padding:2px 8px">Borrar</button></p></div>`}).join('');
  $('pcN').textContent='Real = valor de hoy de todas tus carteras con el último VL de cierre de cada fondo (más lo cobrado en Urbanitae). Esperado = escenario base y, debajo, la horquilla de pesimista a optimista: lo que darían las tasas guardadas desde el día de la referencia, sumando el dinero que has metido después (se supone aportado de forma repartida, y las aportaciones empiezan a rentar tras la fecha de ejecución). Menos de un mes no dice nada; a 1 año ya orienta, y a 3–5 años es cuando de verdad se ve si la estimación era buena. Si queda por debajo del pesimista, toca buscar la causa (mercado, costes o aportaciones) antes de cambiar nada.'}
-$('pyG').addEventListener('click',async()=>{if(!db)return;const f=hoyM(),R=pyHoy();if(!(R.V>0)){$('pyGM').textContent='No hay datos que guardar.';return}
+$('pyG').addEventListener('click',async()=>{if(!db)return;const f=hoyM(),R=pyHoy();if(PYS.some(x=>x.fecha===f)){$('pyGM').textContent='Ya hay una referencia de hoy. Se conserva sin cambios.';return}if(!(R.V>0)){$('pyGM').textContent='No hay datos que guardar.';return}
  const doc={fecha:f,creado:Date.now(),vlFecha:NOW?NOW.f:f,V0:Math.round(R.V*100)/100,I0:Math.round(R.I*100)/100,A:PYA,H:PYH,inf:PROY.inf,version:'PROY v1.0 (09/12/2026)',
   esc:PROY.esc.map(e=>({k:e.k,n:e.n,r:Math.round(pyTasa(e)*1000)/1000,rv:e.rv,rf:e.rf,alt:e.alt})),hitos:{},
   porCartera:resumenCarteras().map(x=>({id:x.id,n:x.nombre,V0:Math.round((x.V+(x.R||0))*100)/100,I0:Math.round(x.I*100)/100,r:PROY.esc.map(e=>{const b=pyBase(e).find(y=>y.id===x.id);return b?Math.round(b.r*1000)/1000:null})}))};
- try{await db.doc('proyecciones/'+f).set(doc);$('pyGM').textContent='Guardada como referencia del '+fd(f)+'. Abajo verás cómo va frente a lo real.'+(PYS.some(p=>p.fecha===f)?' (sustituye a la de hoy)':'')}catch(_){$('pyGM').textContent='No se ha podido guardar.'}});
+ try{await db.doc('proyecciones/'+f).set(doc);$('pyGM').textContent='Guardada como referencia del '+fd(f)+'. Abajo verás cómo va frente a lo real.'}catch(_){$('pyGM').textContent='No se ha podido guardar.'}});
 document.addEventListener('click',async e=>{const b=e.target.closest('#pcL button');if(!b||!db)return;
  if(b.dataset.pd){if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='¿Seguro? Pulsa otra vez';return}try{await db.doc('proyecciones/'+b.dataset.pd).delete()}catch(_){}return}
  const p=PYS.find(x=>x.fecha===b.dataset.pf);if(!p)return;const R=pyHoy(),d=Object.assign({},p,{hitos:Object.assign({},p.hitos||{},{[b.dataset.ph]:{fecha:hoyM(),vlFecha:NOW?NOW.f:hoyM(),V:Math.round(R.V*100)/100,I:Math.round(R.I*100)/100}})});
@@ -2964,11 +3025,77 @@ function monthLevelsModel(input){
  return{ok:true,model,series,lastDay};
 }
 
+// Adaptación de lectura. Las revisiones viven fuera de proyecciones, s70 y la sincronización.
+function xpInputs(){
+ const today=hoyM(),w=[0,0,0,0],alts=[],stocks=[],signature=[],hints=[];
+ let cash=0,fees=0,from='0000-00-00',allow=true;
+ const roll=f=>{if(f&&f<=today&&f>from)from=f};
+ const total=pyHoy().V;
+ if(!(total>0))return {demo:true,hold:'demo',total:100,cash:0,fees:0,w:[1,0,0,0],alts:[],real:[],hints:[]};
+ if(NOW){
+  if(NOW.f>today)throw Error('Revisa las fechas de los valores del Núcleo.');
+  NOW.v.forEach((v,i)=>{w[i]+=v;fees+=v*NUC_TER[i]});
+  cash+=NOW.pend+NOW.tran;allow=allow&&!NOW.pend&&!NOW.tran&&!!NOW.un;
+  signature.push(['s70',NOW.un,NOW.pend,NOW.tran]);
+  roll(SM[0]?.mes+'-01');MU.forEach(m=>roll(m.fecha));
+  SM.forEach(m=>{if((+m.aportacion||0)>0||Object.keys(m.hechos||{}).length||Object.keys(m.mov||{}).length)roll(m.mes+'-01')});
+ }
+ for(const c of CARTS){
+  const x=valCart(c),h=c.heredado||{},rv=h.rv==null?1:Math.max(0,Math.min(1,+h.rv/100));
+  cash+=x.Lq+x.R;roll(c.liquidez?.fecha);
+  signature.push([c.id,x.Lq,x.R,x.I,x.fo.map(f=>[f.id,f.part,f.alt?f.val:null])]);
+  for(const f of x.fo){
+   if(f.alt){
+    roll(f.alt.inicio);(f.alt.cobros||[]).forEach(b=>roll(b.fecha));
+    if(f.val>0&&f.alt.modalidad==='prestamo'&&f.alt.fin&&Number.isFinite(+f.alt.objetivo))
+     alts.push({weight:f.val/total,rate:+f.alt.objetivo,end:f.alt.fin});
+    else cash+=f.val;
+    continue;
+   }
+   if(f.fecha>today)throw Error('Hay precios posteriores a hoy. Revisa las fechas de las carteras.');
+   if(f.sin&&f.val>0){allow=false;hints.push('Hay fondos valorados al coste.')}
+   if(c.tipo==='Cuenta remunerada'){cash+=f.val;continue}
+   (f.costeHist||[]).forEach(a=>roll(a.fecha));(f.aportes||[]).forEach(a=>roll(a.fecha));
+   w[h.comp==='em'?1:0]+=f.val*rv;w[3]+=f.val*(1-rv);fees+=f.val*(+h.com||0);
+   if(f.val>0)stocks.push([f.id,f.part]);
+  }
+ }
+ if(!Number.isFinite(total)||w.some(v=>!Number.isFinite(v)||v<0))throw Error('Falta conciliar el valor de las carteras.');
+ // Precios y unidades de la misma composición. Se corta ante movimientos.
+ const fixed=total-(NOW?NOW.v.reduce((s,v)=>s+v,0):0)-stocks.reduce((s,[id,n])=>s+n*(vlOtro(id,today)?.vl||0),0);
+ const real=[];
+ if(allow){
+  const q=[0,0,0,0],prices=new Map();
+  for(const d of VLD){
+   if(d.fecha>today)break;
+   let changed=false;
+   for(let j=0;j<4;j++)if(NOW?.un[j]&&d.vl?.[j]>0&&propios(d).includes(j)){q[j]=+d.vl[j];changed=true}
+   for(const [id] of stocks)if(d.otros?.[id]>0){prices.set(id,+d.otros[id]);changed=true}
+   if(!changed||d.fecha<from||NOW?.un.some((n,i)=>n>0&&!q[i])||stocks.some(([id])=>!prices.has(id)))continue;
+   const v=fixed+(NOW?NOW.un.reduce((s,n,i)=>s+n*q[i],0):0)+stocks.reduce((s,[id,n])=>s+n*prices.get(id),0);
+   if(v>0&&Number.isFinite(v))real.push({d:d.fecha,v});
+  }
+ }
+ if(real.length&&Math.abs(real.at(-1).v-total)>.015){real.length=0;hints.push('La última valoración requiere conciliación.')}
+ return {total,hold:JSON.stringify(signature.sort((a,b)=>a[0].localeCompare(b[0]))),cash:cash/total,w:w.map(x=>x/total),alts,fees:fees/total,real,hints,from,allow};
+}
+let xpApp;
+function xpSetup(){
+ if(!window.XpHorizons){$('monthLevelView').querySelector('[value="years"]').disabled=true;return}
+ xpApp=window.XpHorizons.init({$,esc,fd,fp,eur,e2,today:hoyM,history:RSK.R.filter((_,i)=>{const [yr,mo]=RSK.desde.split('-').map(Number);return new Date(Date.UTC(yr,mo-1+i,1)).toISOString().slice(0,7)<hoyM().slice(0,7)}),get:xpInputs,
+  fallback:JSON.parse($('xpDefault').textContent),redraw:drawTot95,
+  openMonth:month=>{MONTHLEVELMONTH=month;MONTHLEVELVIEW='calendar';$('monthLevelView').value='calendar';$('monthLevelMonth').value=month;drawTot95()}});
+}
+
 // Monthly projection is indicative, locally frozen and independent of S70 decisions.
 let MONTHLEVELON=false;try{MONTHLEVELON=localStorage.getItem('motorPatrimonial.monthLevels.on')==='1'}catch(_){}
-let MONTHLEVELMONTH=hoyM().slice(0,7),MONTHLEVELVIEW='history';
+const xpDeep=new URLSearchParams(location.search).get('vista')==='proyecciones';
+let MONTHLEVELMONTH=hoyM().slice(0,7),MONTHLEVELVIEW=window.XpHorizons?'years':'history';
+if(xpDeep&&window.XpHorizons)MONTHLEVELON=true;
+if(!xpDeep)try{const v=localStorage.getItem('motorPatrimonial.monthLevels.view');if(['history','calendar','years'].includes(v)&&(v!=='years'||window.XpHorizons))MONTHLEVELVIEW=v}catch(_){}
 const MONTHLEVELCACHE=new Map();
 function monthLevelsInput(){
+ const fixed=xpApp?.fixedSeries(MONTHLEVELMONTH);if(fixed)return fixed;
  const plan=SM.filter(m=>m.mes<=MONTHLEVELMONTH).slice().sort((a,b)=>a.mes.localeCompare(b.mes)).pop();
  const saved=PYS.filter(p=>p.fecha<=hoyM()).slice().sort((a,b)=>a.fecha.localeCompare(b.fecha));
  const before=saved.filter(p=>p.fecha<=MONTHLEVELMONTH+'-01');const p=before.pop()||saved[0];
@@ -2992,7 +3119,7 @@ function drawMonthLevels(){
  const {model:m,series,lastDay}=data,W=svg.clientWidth,H=280,L=44,R=12,T=32,B=35;
  if(!W)return;
  const pct=v=>(v>0?'+':'')+(v*100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' %';
- const day=f=>+f.slice(-2),d0=day(m.anchor),values=[0,m.low,m.high,m.central,...series.map(p=>p.ret)];
+ const day=f=>+f.slice(-2),d0=data.locked?1:day(m.anchor),values=[0,m.low,m.high,m.central,...series.map(p=>p.ret)];
  let lo=Math.min(...values),hi=Math.max(...values);const pad=Math.max((hi-lo)*.15,.004);lo-=pad;hi+=pad;
  const X=d=>L+(W-L-R)*(d-1)/(lastDay-1),Y=v=>T+(H-T-B)*(hi-v)/(hi-lo),pt=(d,v)=>X(d).toFixed(2)+' '+Y(v).toFixed(2);
  let g='';
@@ -3000,7 +3127,7 @@ function drawMonthLevels(){
  g+=`<rect x="${X(d0)}" y="${Y(m.high)}" width="${X(lastDay)-X(d0)}" height="${Y(m.low)-Y(m.high)}" fill="#53759e" opacity=".10"/>`;
  for(let i=0;i<5;i++){const v=lo+(hi-lo)*i/4;g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-5}" y="${Y(v)+3}" text-anchor="end" font-size="9" fill="var(--ink2)">${(v*100).toFixed(1)}%</text>`;}
  for(const [v,c,label] of [[m.high,'#50856c','Superior'],[m.low,'#b2767a','Inferior']])g+=`<path d="M${pt(d0,v)}L${pt(lastDay,v)}" stroke="${c}" stroke-width="1.7" stroke-dasharray="6 4" fill="none"/><text x="${X(d0)+4}" y="${Y(v)+(v===m.high?-6:14)}" fill="${c}" font-size="11" font-weight="600">${label} ${pct(v)}</text>`;
- const future=Array.from({length:lastDay-d0+1},(_,i)=>{const d=d0+i,v=Math.expm1(Math.log1p(m.annual)*(d-d0)/365.25);return pt(d,v);});
+ const future=Array.from({length:lastDay-d0+1},(_,i)=>{const d=d0+i,v=Math.expm1(Math.log1p(m.annual)*(data.locked?d:d-d0)/365.25);return pt(d,v);});
  g+=`<path d="M${future.join('L')}" fill="none" stroke="#aa821f" stroke-width="2" stroke-dasharray="5 4"/>`;
  if(series.length){g+=`<path d="M${series.map(p=>pt(day(p.date),p.ret)).join('L')}" fill="none" stroke="var(--ink)" stroke-width="2.4"/>`;for(const p of series)g+=`<circle cx="${X(day(p.date))}" cy="${Y(p.ret)}" r="3" fill="var(--ink)"><title>${p.date}: ${pct(p.ret)}; dato más antiguo ${p.oldest}</title></circle>`;}
  const now=hoyM();if(now.startsWith(MONTHLEVELMONTH))g+=`<line x1="${X(day(now))}" x2="${X(day(now))}" y1="${T}" y2="${H-B}" stroke="var(--ink2)" stroke-dasharray="2 4"/><text x="${Math.min(W-R-22,X(day(now))+3)}" y="${T-12}" font-size="10" fill="var(--ink2)">Hoy</text>`;
@@ -3008,6 +3135,11 @@ function drawMonthLevels(){
  for(const d of ticks)g+=`<text x="${X(d)}" y="${H-10}" text-anchor="middle" font-size="9" fill="var(--ink2)">${d}</text>`;
  svg.style.height=H+'px';svg.innerHTML=g;
  legend.innerHTML='<span><i class="lg" style="background:var(--ink)"></i>Tu evolución</span><span><i class="lg" style="background:#aa821f"></i>Referencia guardada</span><span><i class="lg" style="background:#53759e;opacity:.3"></i>Niveles del cierre de mes</span>';
+ if(data.locked){
+  const z=series.at(-1);
+  note.textContent='Referencia congelada · '+fd(m.created)+' · central '+pct(m.central)+(z?' · real al '+fd(z.date)+' '+pct(z.ret):!m.base?' · pendiente de cierre inicial y conciliación.':' · pendiente de valoración.');
+  box.hidden=false;$('monthLevelMethod').textContent=m.id+' · inferior '+pct(m.low)+' · central '+pct(m.central)+' · superior '+pct(m.high)+'. Se conserva el archivo original por separado. El resultado solo se valida con cierres oficiales y flujos conciliados. Los cruces diarios no deciden el resultado.';return;
+ }
  const last=series[series.length-1];note.textContent='Provisional · desde '+fd(m.anchor)+(last?' · al '+fd(last.date)+': '+pct(last.ret):'')+'.';
  box.hidden=false;$('monthLevelMethod').textContent='Referencia '+(m.retrospective?'retrospectiva':'prospectiva')+' guardada el '+fd(m.created)+'. Base: '+e2(m.base)+'. Tasa central: '+pc(m.annual*100)+' anual, de la proyección del '+fd(m.forecastDate)+'; no es un consenso actualizado de gestoras. '+m.n+' rendimientos mensuales anteriores al mes seleccionado. Cuantiles 10/90 de residuos logarítmicos, reescalados por raíz del tiempo hasta '+fd(m.end)+'. Niveles orientativos del cierre: no límites diarios ni cobertura probabilística validada. Histórico sin cotejo externo; robos aproximados. Sin ajustes CPPI ni impagos de Urbanitae. Composición fija; se conserva el último precio disponible de cada activo. Aportaciones y cambios de composición requieren reconciliación. Datos y referencia se guardan solo en este dispositivo.';
 }
@@ -3025,7 +3157,7 @@ function donut95(L,V,O){O=O||L.map((x,i)=>[x,i]);const R=54,r=34,c=64;let a=-Mat
 function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)return;let c=$('tot95');
  if(!c){c=document.createElement('div');c.className='card';c.id='tot95';
   c.innerHTML=`<div class="monthLevelHead"><h2>Evolución patrimonial</h2><button type="button" id="monthLevelToggle" role="switch" aria-label="Proyección" aria-checked="false"><span>Proyección</span><span class="monthLevelTrack" aria-hidden="true"><span class="monthLevelState">OFF</span><span class="monthLevelThumb"></span></span></button></div>
-  <div class="monthLevelControls"><label id="monthLevelViewLabel" hidden>Vista <select id="monthLevelView" aria-label="Vista de la proyección"><option value="history">Sobre el histórico</option><option value="calendar">Mes calendario</option></select></label><label id="monthLevelMonthLabel" hidden>Mes <input type="month" id="monthLevelMonth" aria-label="Mes de la proyección"></label></div>
+  <div class="monthLevelControls"><label id="monthLevelViewLabel" hidden>Vista <select id="monthLevelView" aria-label="Vista de la proyección"><option value="years">Por años</option><option value="history">Sobre el histórico</option><option value="calendar">Mes calendario</option></select></label><label id="monthLevelMonthLabel" hidden>Mes <input type="month" id="monthLevelMonth" aria-label="Mes de la proyección"></label></div>
   <p class="small" id="monthLevelNote" role="status" hidden></p>
   <div class="chips" id="tot95M" role="group" aria-label="Unidad de la gráfica"><button type="button" data-m="pct" aria-pressed="true" title="Rentabilidad en %, como el VL de un fondo: aportar no mueve la línea">%</button><button type="button" data-m="eur" aria-pressed="false" title="Patrimonio en euros por tramos entre aportaciones">€</button></div>
   <div class="chips" id="tot95R" role="group" aria-label="Rango"><button type="button" data-r="1m" aria-pressed="false">1 mes</button><button type="button" data-r="3m" aria-pressed="false">3 meses</button><button type="button" data-r="todo" aria-pressed="true">Todo</button></div>
@@ -3037,8 +3169,11 @@ function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)retu
   <details id="monthLevelDetails" hidden><summary class="small">Cómo se calcula</summary><p class="small" id="monthLevelMethod"></p></details>
   <div id="rep95"><h3>Dónde está tu dinero</h3><div class="rep95"><div id="rep95D"></div><div id="rep95L"></div></div></div>`;
   bal.after(c);
+  try{xpSetup()}catch(err){console.error('Proyecciones',err)}
+  if(!xpApp)MONTHLEVELVIEW='history';
+  $('monthLevelView').value=MONTHLEVELVIEW;
   $('monthLevelToggle').addEventListener('click',()=>{MONTHLEVELON=!MONTHLEVELON;try{localStorage.setItem('motorPatrimonial.monthLevels.on',MONTHLEVELON?'1':'0')}catch(_){}drawTot95()});
-  $('monthLevelView').addEventListener('change',()=>{MONTHLEVELVIEW=$('monthLevelView').value;drawTot95()});
+  $('monthLevelView').addEventListener('change',()=>{MONTHLEVELVIEW=$('monthLevelView').value;try{localStorage.setItem('motorPatrimonial.monthLevels.view',MONTHLEVELVIEW)}catch(_){}drawTot95()});
   $('monthLevelMonth').value=MONTHLEVELMONTH;$('monthLevelMonth').max=hoyM().slice(0,7);
   $('monthLevelMonth').addEventListener('change',()=>{if($('monthLevelMonth').value)MONTHLEVELMONTH=$('monthLevelMonth').value;drawTot95()});
   c.querySelector('#tot95R').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;TOT95R=b.dataset.r;c.querySelectorAll('#tot95R button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));drawTot95()});
@@ -3047,8 +3182,11 @@ function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)retu
  drawTot95()}
 function drawTot95(){const s=$('gTot95');if(!s||!s.clientWidth)return;
  const toggle=$('monthLevelToggle');if(toggle){toggle.setAttribute('aria-checked',String(MONTHLEVELON));toggle.querySelector('.monthLevelState').textContent=MONTHLEVELON?'ON':'OFF';$('monthLevelMonthLabel').hidden=!MONTHLEVELON;$('monthLevelViewLabel').hidden=!MONTHLEVELON;$('monthLevelNote').hidden=!MONTHLEVELON;}
+ if(MONTHLEVELON&&MONTHLEVELVIEW==='years'&&xpApp){xpApp.show(G106.tot.modo==='pct');return}
+ xpApp?.hide();
+ $('monthLevelMonth').max=(xpApp?.indexFixed()||[]).reduce((max,f)=>f.month>max?f.month:max,hoyM().slice(0,7));
  if(MONTHLEVELON&&MONTHLEVELVIEW==='calendar'){try{drawMonthLevels()}catch(e){s.innerHTML='';$('monthLevelNote').textContent='No se pueden calcular niveles con estos datos.';console.error('monthLevels',e)}return;}
- let overlay=null;if(MONTHLEVELON){try{const result=monthLevelsInput();if(result.ok){overlay=result.model;$('monthLevelNote').textContent='Niveles provisionales para el cierre del '+fd(overlay.end)+', sobre la misma escala del histórico. Referencia desde '+fd(overlay.anchor)+'. No son máximos ni mínimos garantizados.';}else $('monthLevelNote').textContent=result.message;}catch(e){$('monthLevelNote').textContent='No se pueden calcular niveles con estos datos.';console.error('monthLevels',e)}}
+ let overlay=null;if(MONTHLEVELON){try{const result=monthLevelsInput();if(result.locked){overlay=result.model.base&&result.series.length?result.model:null;$('monthLevelNote').textContent='Referencia congelada · '+fp(result.model.low*100)+' a '+fp(result.model.high*100)+'. Consulta «Mes calendario» para ver los niveles.'}else if(result.ok){overlay=result.model;$('monthLevelNote').textContent='Niveles provisionales para el cierre del '+fd(overlay.end)+', sobre la misma escala del histórico. Referencia desde '+fd(overlay.anchor)+'. No son máximos ni mínimos garantizados.';}else $('monthLevelNote').textContent=result.message;}catch(e){$('monthLevelNote').textContent='No se pueden calcular niveles con estos datos.';console.error('monthLevels',e)}}
  $('tot95M').hidden=false;if($('monthLevelDetails'))$('monthLevelDetails').hidden=true;s.setAttribute('aria-label','Evolución de todas tus carteras frente a lo invertido, con el mínimo y el máximo del periodo');
  const P=serieTot95(),rg=TOT95R==='1m'?31:TOT95R==='3m'?92:null;
  // R111 · Misma gráfica que «Evolución del Núcleo» (en %, tramos en €, resistencia/soporte, VIX), sin suelo: el suelo del 70 % es del Núcleo.
@@ -6257,6 +6395,39 @@ nav a[aria-current]{color:var(--acc)}
 #tot95 #tot95N{margin:10px 0 0;color:var(--ink2)}
 .monthLevelHead{display:flex;align-items:center;justify-content:space-between;gap:12px}.monthLevelHead h2{flex:1;min-width:0;line-height:1.25}#monthLevelToggle{display:inline-flex;align-items:center;gap:9px;flex:none;min-height:44px;padding:0;background:transparent;color:var(--ink);border:0;border-radius:8px;font-size:13px;font-weight:650}#monthLevelToggle:hover{opacity:1}#monthLevelToggle:active{transform:none}.monthLevelTrack{position:relative;display:block;width:68px;height:32px;border-radius:99px;background:#d4d7db;box-shadow:inset 0 0 0 1px #0000000d}.monthLevelState{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:750;line-height:1;color:#202428}.monthLevelThumb{position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #00000026,inset 0 0 0 1px #00000012;transform:translateX(0)}#monthLevelToggle[aria-checked="true"] .monthLevelTrack{background:#202428}#monthLevelToggle[aria-checked="true"] .monthLevelState{left:10px;right:auto;color:#fff}#monthLevelToggle[aria-checked="true"] .monthLevelThumb{transform:translateX(36px)}@media(prefers-reduced-motion:no-preference){.monthLevelThumb{transition:transform .18s ease}.monthLevelTrack{transition:background .18s ease}}.monthLevelControls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.monthLevelControls:has(label:not([hidden])){margin-top:8px}.monthLevelControls label{display:flex;align-items:center;gap:6px;color:var(--ink2);font-size:12px}.monthLevelControls input,.monthLevelControls select{width:150px;padding:8px;font-size:13px}#monthLevelNote{margin:8px 0;color:var(--ink2)}#monthLevelDetails{margin-top:8px}#monthLevelMethod{margin-top:8px;font-size:12px}
 body.priv #monthLevelNote,body.priv #monthLevelMethod,body.priv #tot95:has(#monthLevelToggle[aria-checked="true"]) #gTot95{filter:blur(7px);user-select:none}
+#tot95{--xpBlue:light-dark(#2267a7,#82b9ff)}
+#xpTop:not([hidden]){display:inline-flex;flex-wrap:wrap;gap:6px;max-width:100%;vertical-align:middle;align-items:center}
+#tot95 #xpRange{margin-right:0}
+#tot95 #xpRange button{min-width:42px}
+#xpPickWrap:not([hidden]){display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink2);margin-top:8px}
+#xpPick{width:auto;max-width:210px;padding:7px;font-size:13px}
+#xpBody{margin-top:14px;min-width:0;font-variant-numeric:tabular-nums}
+#xpBody p{margin:8px 0;line-height:1.55;font-size:13px;color:var(--ink2)}
+#xpBody p:empty{display:none}
+#xpBody details{border-top:1px solid var(--line);margin:0;padding:0}
+#xpBody summary{font-weight:600;font-size:14px;padding:14px 0;cursor:pointer}
+#xpBody details[open]{padding-bottom:14px}
+#xpBody .xpNumbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--bg);border-radius:14px;padding:13px 10px;text-align:center}
+#xpBody .xpNumbers span,#xpBody small{display:block;color:var(--ink2);font-size:12px}
+#xpBody .xpNumbers b{display:block;margin-top:3px;font-size:clamp(14px,3.8vw,20px);letter-spacing:-.03em;overflow-wrap:anywhere}
+#xpBody .xpNumbers>div:nth-child(2) b,#xpBody a{color:var(--xpBlue)}
+#xpBody .xpRow{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
+#xpBody button{background:var(--bg);color:var(--ink);border:0;box-shadow:none;padding:10px 12px;min-height:42px;border-radius:12px;font-size:13px;white-space:normal}
+#xpBody .xpRow button{flex:1 1 124px}
+#xpBody :is(#xpRefresh,#xpManual,#xpApply){background:var(--ink);color:var(--card)}
+#xpBody .xpFields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#xpBody label{font-size:12px}
+#xpBody input{min-width:0;width:100%;font-size:16px;padding:9px 5px}
+#xpBody input[type=file]{font-size:13px}
+#xpBody .xpTable{font-size:clamp(11px,3vw,13px);width:100%;border-collapse:collapse;line-height:1.4}
+#xpBody .xpTable :is(th,td){padding:8px 3px;text-align:right;border-bottom:1px solid var(--line);white-space:normal}
+#xpBody .xpTable :is(th,td):first-child{text-align:left;overflow-wrap:anywhere}
+#xpBody .xpTable :is(th,td) small{font-size:10px}
+#xpBody .xpMedian{background:var(--bg);font-weight:600}
+#xpBody #xpProposed{margin-bottom:14px}
+body.priv :is(#xpBody,#xpTop){filter:blur(7px);user-select:none;pointer-events:none}
+@media(max-width:400px){#tot95 #xpRange button{min-width:35px;padding-inline:6px}#tot95 .monthLevelHead{gap:6px}#tot95 #monthLevelToggle{gap:5px;font-size:12px}#xpBody .xpTable{font-size:10.5px}#xpBody .xpTable :is(th,td){padding-inline:1px}}
+
 /* Inicio: ocultar comentarios duplicados y distribución bajo Evolución. */
 #inicio #tot95 :is(#tot95V,#tot95N,#rep95){display:none!important}
 #lCart:not(:has(.crow)),#mpCarteras:not(:has(.crow)) #tiC,#mpCarteras:has(.crow) .startCart{display:none}
