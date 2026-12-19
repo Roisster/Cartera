@@ -424,7 +424,7 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
   }
 }
 </script>
-<script src="./movimientos.js?v=1"></script>
+<script src="./movimientos.js?v=2"></script>
 <script src="./proyeccion.js?v=6"></script>
 <script type="application/json" id="copiaRecuperacion">{}</script>
 <div class="wrap">
@@ -577,6 +577,7 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
    <table id="tMes"><thead><tr><th>Mes</th><th>Invertido</th><th>Patrimonio</th><th>Déficit</th><th>Bolsa obj.</th></tr></thead><tbody></tbody></table>
   </div>
  </div>
+ <div class="card" id="rAccount" hidden></div>
  <div id="cOtra" hidden>
   <div class="card">
    <h2 id="oNom">Cartera</h2>
@@ -1256,7 +1257,16 @@ function ahora(){const k=RR.length-1,u=RR[k];if(!u)return null;const L=VL[VL.len
  const{pend,tran,falta}=transito(),W=v.reduce((a,b)=>a+b,0)+pend+tran,wt=S70.target(0,.70,W,u.B),wP=wPlan100(),co=costes(),com=comis(),inv=co.reduce((a,b)=>a+b,0)+com.reduce((a,b)=>a+b,0)+pend+tran;
  return{u,v,W,pend,tran,falta,B:u.B,def:W/u.B-1,wt,wP,obj:S70.alloc(wP!=null?wP:wt),f,un,co,com,inv,pnl:W-inv,dia:vPrev!=null?v.reduce((a,b)=>a+b,0)-vPrev:null,vPrev,fPrev}}
 // Otra cartera: valor = participaciones × último precio guardado; sin precio, se toma lo invertido.
-function valCart(c){let V=0,I=0,R=0,dia=0,hayDia=false;const fo=(c.fondos||[]).map(x=>{const p=vlOtro(x.id),part=+x.part||0,co=+x.coste||0,a=altRes(x),val=a?(a.cerrado?0:a.vivo):p?part*p.vl:co;
+function valCart(c){
+ if(c.tipo==='Roboadvisor'&&typeof window!=='undefined'&&window.XpFlows?.external&&typeof flowDocs==='function'){
+  const docs=flowDocs(),r=window.XpFlows.external(c,VLD,docs,hoyM());
+  if(r.payments.length||r.closes.some(z=>!z.legacy)){
+   const V=r.value/100,I=r.payments.length?r.net/100:(c.fondos||[]).reduce((a,f)=>a+(+f.coste||0),0)+(+c.liquidez?.importe||0);
+   const asset=c.fondos?.[0]||{id:'external_'+c.id,nombre:c.nombre};
+   return {fo:[{...asset,val:V,co:I,part:1,rc:0,pnl:V-I,sin:!!r.pending.length,fecha:r.end?.date||null}],V,I,R:0,Lq:0,pnl:V-I,dia:null};
+  }
+ }
+ let V=0,I=0,R=0,dia=0,hayDia=false;const fo=(c.fondos||[]).map(x=>{const p=vlOtro(x.id),part=+x.part||0,co=+x.coste||0,a=altRes(x),val=a?(a.cerrado?0:a.vivo):p?part*p.vl:co;
   const pr=p?vlOtro(x.id,VLD.filter(v=>v.fecha<p.fecha&&v.otros&&v.otros[x.id]>0).map(v=>v.fecha).pop()||'0000'):null;
   if(p&&pr&&pr.fecha<p.fecha){dia+=part*(p.vl-pr.vl);hayDia=true}
   const rc=a?a.cobrado:0;V+=val;I+=co;R+=rc;return Object.assign({},x,{val,co,part,rc,alt:x.alt,pnl:val+rc-co,sin:!p&&!a,fecha:p&&p.fecha})});const Lq=Math.max(0,+(c.liquidez&&c.liquidez.importe)||0);return{fo,V,I,R,Lq,pnl:V+R-I,dia:hayDia?dia:null}}
@@ -1345,7 +1355,7 @@ const sig=()=>{if(!SM.length)return null;const[y,m]=SM[SM.length-1].mes.split('-
 
 // ── Inicio ──────────────────────────────────────────────────────────────
 function resumenCarteras(){const L=[];if(NOW)L.push({id:'s70',nombre:'Núcleo S70',sub:'RV 80/10/10 · CPPI 70 · dinero real',V:NOW.W,I:NOW.inv,pnl:NOW.pnl,dia:NOW.dia});
- for(const c of CARTS){const x=valCart(c);L.push({id:c.id,nombre:c.nombre,sub:(c.fondos||[]).length+(c.tipo==='Crowdfunding inmobiliario'||(c.fondos||[]).some(f=>f.alt)?' proyecto':' fondo')+((c.fondos||[]).length===1?'':'s'),V:x.V+x.Lq,I:x.I+x.Lq,Ip:x.I,Lq:x.Lq,R:x.R,pnl:x.pnl,dia:x.dia})}
+ for(const c of CARTS){const x=valCart(c);L.push({id:c.id,nombre:c.nombre,sub:c.tipo==='Roboadvisor'?'Gestión externa':(c.fondos||[]).length+(c.tipo==='Crowdfunding inmobiliario'||(c.fondos||[]).some(f=>f.alt)?' proyecto':' fondo')+((c.fondos||[]).length===1?'':'s'),V:x.V+x.Lq,I:x.I+x.Lq,Ip:x.I,Lq:x.Lq,R:x.R,pnl:x.pnl,dia:x.dia})}
  return L}
 // R99.1 · Minigráfica también en las demás carteras (valor en cada fecha con precio apuntado). Crowdfunding sin precios diarios: sin línea.
 function sparkO99(id){try{const c=CARTS.find(x=>x.id===id);if(!c||(c.fondos||[]).some(f=>f.alt))return'';const sal=(c.fondos||[]).filter(f=>+f.part===1&&Array.isArray(f.aportes)&&f.aportes.length);// R105: en los robos de «saldo total» las compras apuntadas con fecha son aportaciones, no rentabilidad
@@ -1384,7 +1394,7 @@ $('startCart').addEventListener('click',()=>{$('cLista').querySelector('[data-k=
 $('lCart').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;SEL=b.dataset.c;renderCartera();renderExtra();location.hash='#cartera'});
 
 // Fondos de todas las carteras (para el selector de la pestaña de fondo).
-function listaFondos(){const L=[];if(SM.length)N.forEach((x,i)=>L.push(['s70',String(i),NL[i]]));CARTS.forEach(c=>(c.fondos||[]).forEach(x=>L.push([c.id,x.id,x.nombre])));return L}
+function listaFondos(){const L=[];if(SM.length)N.forEach((x,i)=>L.push(['s70',String(i),NL[i]]));CARTS.filter(c=>c.tipo!=='Roboadvisor').forEach(c=>(c.fondos||[]).forEach(x=>L.push([c.id,x.id,x.nombre])));return L}
 const fv=x=>x==null?'—':(+x).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:6})+' €';
 function renderVForm(){}
 
@@ -1551,6 +1561,13 @@ function renderCartera(){if(SEL&&SEL!=='s70'&&SEL!=='nueva'&&!CARTS.some(c=>c.id
  const lista=!SEL;$('cLista').hidden=!lista;
  if(lista){$('cLista').innerHTML=resumenCarteras().map(x=>`<button type="button" class="ccard" data-k="${esc(x.id)}">${x.id==='s70'?(RR.length?spark(serie()):''):sparkO99(x.id)}<span class="s">${esc(x.sub)}</span><b>${esc(x.nombre)}</b><span class="v">${esc(e2(x.V-(x.Lq||0)))}</span><span class="s ${cl(x.pnl)}">${esc(dif(x.pnl))} · ${(x.Ip??x.I)>0?esc(fp(x.pnl/(x.Ip??x.I)*100)):'—'}</span>${x.Lq>0?'<span class="s">+ '+esc(e2(x.Lq))+' de liquidez</span>':''}</button>`).join('')+'<button type="button" class="ccard nueva" data-k="nueva">+ Añadir cartera</button>'}
  $('cS70').hidden=SEL!=='s70';$('cOtra').hidden=!SEL||SEL==='s70'||SEL==='nueva';$('cNueva').hidden=SEL!=='nueva';
+ const ext=CARTS.find(a=>a.id===SEL&&a.tipo==='Roboadvisor');
+ const box=$('rAccount');box.hidden=!ext;
+ if(ext){
+  $('cOtra').hidden=true;
+  window.XpFlows.panel({box,c:ext,quotes:VLD,read:flowDocs,save:flowSave,accounts:flowAccounts,today:hoyM,fd,e2,esc,refresh:render});
+  return;
+ }
  if(!SEL)return;
  if(SEL==='s70'){if(NOW)renderS70();requestAnimationFrame(draw);return}
  if(SEL==='nueva')return;
@@ -2557,7 +2574,7 @@ function avisos(){const A=[];
   if(NOW.pend>0.005)A.push({t:'Pendiente de enviar: '+e2(NOW.pend)+' (plan del mes sin enviar)',h:'#inversion'});
   if(NOW.tran>0.005)A.push({t:'En tránsito: '+e2(NOW.tran),h:'#inversion'});
   if(NOW.falta)A.push({t:NOW.falta+' orden'+(NOW.falta===1?'':'es')+' ejecutada'+(NOW.falta===1?'':'s')+' sin participaciones escritas',h:'#inversion'})}
- CARTS.forEach(c=>(c.fondos||[]).forEach(f=>{const p=vlOtro(f.id);if(p&&diasDesde(p.fecha)>=4)A.push({t:`${f.nombre}: último VL del ${fd(p.fecha)}, hace ${diasDesde(p.fecha)} días`,h:c.id+'/'+f.id,v:1,d:diasDesde(p.fecha),n:f.nombre})}));
+ CARTS.filter(c=>c.tipo!=='Roboadvisor').forEach(c=>(c.fondos||[]).forEach(f=>{const p=vlOtro(f.id);if(p&&diasDesde(p.fecha)>=4)A.push({t:`${f.nombre}: último VL del ${fd(p.fecha)}, hace ${diasDesde(p.fecha)} días`,h:c.id+'/'+f.id,v:1,d:diasDesde(p.fecha),n:f.nombre})}));
  CARTS.forEach(c=>(c.fondos||[]).forEach(f=>{const a=altRes(f);if(a&&!a.cerrado&&a.dias!=null&&a.dias<0)A.push({t:`${f.nombre}: plazo previsto vencido hace ${-a.dias} días; apunta los cobros o el retraso`,h:'#cartera'})}));
  CARTS.forEach(c=>{const r=heredado(c);if(r&&(r.estado==='salir'||r.estado==='aporta'||r.estado==='viejo'))A.push({t:c.nombre+': '+r.txt,h:'#satelite'})});
  const vv=A.filter(a=>a.v),otros=A.filter(a=>!a.v);
@@ -6544,6 +6561,16 @@ body.priv #monthLevelNote,body.priv #monthLevelMethod,body.priv #tot95:has(#mont
 #xpBody #xpProposed{margin-bottom:14px}
 body.priv #xpBody{filter:blur(7px);user-select:none;pointer-events:none}
 @media(max-width:400px){#tot95 #xpRange button{min-width:35px;padding-inline:6px}#tot95 .monthLevelHead{gap:6px}#tot95 #monthLevelToggle{gap:5px;font-size:12px}#xpBody .xpTable{font-size:10.5px}#xpBody .xpTable :is(th,td){padding-inline:1px}}
+#rAccount section{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}
+#rAccount h3{font-size:15px;margin:0 0 6px;color:var(--ink2)}
+#rAccount .big{font-size:28px}
+#rAccount .rFields{display:grid;grid-template-columns:1.2fr 1fr;gap:10px;margin-bottom:12px}
+#rAccount :is(label,input){min-width:0;width:100%;max-width:100%}
+#rAccount .rLine{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line);font-size:13px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+#rAccount .rLine b{margin-left:auto}
+#rAccount .rLine button{padding:7px 10px;font-size:12px}
+#rAccount .rRows{max-height:300px;overflow:auto}
+body.priv #rAccount section{filter:blur(9px);pointer-events:none}
 #flowBook{margin:6px 0 8px;border-block:1px solid var(--line);font-size:13px;font-variant-numeric:tabular-nums}
 #flowBook summary{font-weight:650;cursor:pointer;padding:12px 0}
 #flowBook p,#flowNotice,#flowPreview{font-size:12px;color:var(--ink2);line-height:1.55;margin:9px 0}

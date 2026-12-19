@@ -47,3 +47,22 @@ test('Formulario de alta, vista previa, edición y eliminación con confirmació
  global.confirm=()=>false;await $('flowRows').onclick(event({del:0}));assert.equal(api.live(docs).length,1);
  global.confirm=()=>true;await $('flowRows').onclick(event({del:0}));assert.equal(api.live(docs).length,0);delete global.confirm;
 });
+test('Gestión externa · cierre total reemplaza el anterior sin duplicar caja',()=>{
+ const c={id:'a',tipo:'Roboadvisor',fondos:[{id:'one',part:1,coste:490}],liquidez:{fecha:'2026-01-01',importe:10}};
+ const quotes=[{fecha:'2026-01-02',otros:{one:510}}],today='2026-01-04';
+ const docs={a:{kind:'in',account:'a',money:50000,date:'2026-01-01'}};
+ assert.equal(api.external(c,quotes,docs,today).value,52000);
+ docs.b={kind:'mark',account:'a',money:51500,date:'2026-01-02'};
+ const r=api.external(c,quotes,docs,today);
+ assert.equal(r.value,51500);assert.equal(r.closes.length,1);assert.equal(r.net,50000);
+ const a=api.sources({carts:[c],summary:[],sn:[],quotes,today});
+ assert.equal(api.compute(a,api.live(docs),today).series.at(-1).W,515);
+});
+test('Gestión externa · cuenta sin fondos, corrección y aportación posterior',()=>{
+ const c={id:'x',tipo:'Roboadvisor',fondos:[]},today='2026-03-10';
+ const docs={a:{kind:'in',account:'x',money:20000,date:'2026-03-01'},b:{kind:'mark',account:'x',money:21500,date:'2026-03-02'},c:{kind:'in',account:'x',money:3000,date:today}};
+ docs.c.money=4000;
+ const r=api.external(c,[],docs,today);
+ assert.equal(r.value,25500);assert.equal(r.net,24000);assert.equal(r.payments.length,2);
+ assert.equal(r.end.money,21500);
+});

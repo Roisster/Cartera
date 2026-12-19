@@ -117,7 +117,7 @@ function sources({carts,summary,sn,sm,quotes,today}){
    }
    if(changed&&complete)marks.set(d,cents(sum)+(cashDate&&d<cashDate?0:cash));
   }
-  const row=summary.find(x=>x.id===c.id),cost=cents(row?.I||0);
+  const row=summary.find(x=>x.id===c.id),cost=c.tipo==='Roboadvisor'&&assets.length?cash+assets.reduce((n,x)=>n+cents(x.coste||0),0):cents(row?.I||0);
   if(cash)flows.push([cashDate||marks.keys().next().value||today,cash]);
   if(!flows.length&&cost)flows.push([today,cost]);
   if(row&&assets.some(x=>x.alt)&&cents(row.V+(row.R||0))!==[...marks.values()].at(-1))marks.set(today,cents(row.V+(row.R||0)));
@@ -219,6 +219,80 @@ function mount({$,esc,fd,e2,today,read,accounts,save,redraw}){
  };
  refresh();return {refresh};
 }
-const api={amount,validate,live,compute,sources,markup,mount};
+function external(c,quotes,docs,today){
+ const entries=live(docs).filter(r=>r.account===c.id||r.to===c.id);
+ const cash=cents(c.liquidez?.importe||0),assets=c.fondos||[],last=new Map(),prices=new Map();
+ for(const q of quotes){
+  if(q.fecha>today)continue;
+  let changed=false;
+  for(const a of assets)if(q.otros?.[a.id]>0){prices.set(a.id,q.otros[a.id]);changed=true}
+  if(changed&&prices.size===assets.length){
+   const sum=assets.reduce((s,a)=>s+a.part*prices.get(a.id),0);
+   last.set(q.fecha,{date:q.fecha,money:cents(sum)+(q.fecha<c.liquidez?.fecha?0:cash),legacy:true});
+  }
+ }
+ const payments=[];
+ for(const r of entries){
+  if(r.kind!=='mark')payments.push({...r,money:r.kind==='in'||r.to===c.id?r.money:-r.money});
+  if(r.account===c.id&&(r.kind==='mark'||r.balance!=null))last.set(r.date,{...r,money:r.kind==='mark'?r.money:r.balance});
+ }
+ const closes=[...last.values()].sort((a,b)=>a.date.localeCompare(b.date));
+ const net=payments.reduce((n,r)=>n+r.money,0),end=closes.at(-1);
+ const pending=payments.filter(r=>!end||r.date>end.date);
+ return {payments,closes,net,end,pending,value:(end?.money||0)+pending.reduce((n,r)=>n+r.money,0)};
+}
+function panel({box,c,quotes,read,save,accounts,today,fd,e2,esc,refresh}){
+ const docs=read(),raw=JSON.stringify(docs),data=external(c,quotes,docs,today());
+ if(box.dataset.key===JSON.stringify([c.id,raw,data.closes,c.nombre]))return;
+ box.dataset.key=JSON.stringify([c.id,raw,data.closes,c.nombre]);
+ box.innerHTML='<h2>'+esc(c.nombre)+'</h2>';
+ function section(kind,title,list){
+  const closing=kind==='mark',part=document.createElement('section');
+  box.append(part);
+  part.innerHTML='<h3>'+title+'</h3><div class="big">'+(closing?(data.end?e2(data.end.money/100):'—'):data.payments.length?e2(data.net/100):'—')+'</div>'+
+   '<p class="small">'+(closing?'Saldo total de la cuenta al cierre, incluida la liquidez.':'Anota cada ingreso con su fecha original, también los anteriores.')+'</p>'+
+   '<form class="frm"><div class="rFields"><label>Fecha<input type="date" required max="'+today()+'"></label><label>Importe (€)<input inputmode="decimal" required placeholder="0,00"></label></div><button type="submit">'+(closing?'Guardar cierre':'Guardar aportación')+'</button> <button type="button" class="sec" hidden>Cancelar</button></form><p role="status" class="small"></p><div class="rRows"></div>';
+  const [date,money,submit,cancel]=part.querySelector('form').elements,form=date.form,status=part.querySelector('[role=status]'),rows=part.lastElementChild;
+  let editing=null,busy=false;
+  const label=submit.textContent;
+  function reset(){editing=null;form.reset();cancel.hidden=true;submit.textContent=label;status.textContent=''}
+  cancel.onclick=reset;
+  for(const r of list.slice().reverse()){
+   const line=document.createElement('div');line.className='rLine';rows.append(line);
+   line.innerHTML='<span>'+esc(fd(r.date))+(r.legacy?' · anterior':(!closing&&r.kind!=='in'?' · '+types[r.kind]:''))+'</span><b>'+esc(e2(r.money/100))+'</b>';
+   if(!r.legacy&&r.kind!==kind)continue;
+   const b=document.createElement('button');b.type='button';b.className='sec';b.textContent=r.legacy?'Revisar':'Editar';line.append(b);
+   b.onclick=()=>{editing=r;date.value=r.date;money.value=(r.money/100).toFixed(2).replace('.',',');cancel.hidden=false;submit.textContent='Guardar cambio';money.focus()};
+  }
+  if(closing&&list.some(r=>r.legacy))part.insertAdjacentHTML('beforeend','<p class="small">Anterior · saldo reconstruido con los datos guardados. Puedes sustituirlo por el cierre del extracto.</p>');
+  form.onsubmit=async ev=>{
+   ev.preventDefault();if(busy)return;
+   try{
+    check(box.isConnected&&part.parentNode===box,'Abre otra vez la cartera.');
+    const row={account:c.id,kind,date:date.value,money:amount(money.value),ts:Date.now()};
+    validate(row,today());
+    const same=closing&&list.find(r=>r.date===row.date);
+    if(same&&same!==editing){
+     check(!editing,'Ya hay un cierre para esa fecha.');
+     check(same.legacy||same.kind==='mark','Edita el saldo asociado al movimiento en Inicio.');
+     if(!confirm('¿Sustituir el cierre de '+fd(row.date)+' de '+e2(same.money/100)+' por '+e2(row.money/100)+'?'))return;
+    }
+    const original=editing||same;
+    if(original?.balance!=null&&kind==='in'){
+     check(original.date===row.date,'Cambia la fecha y el saldo asociados en Inicio.');row.balance=original.balance;
+    }
+    const id=original?.id||'m'+crypto.randomUUID().replaceAll('-','');
+    compute(accounts(),live({...docs,[id]:row}),today());
+    busy=true;submit.disabled=true;
+    await save(id,row,raw);refresh();
+    box.querySelectorAll('[role=status]')[closing?1:0].textContent='Guardado.';
+   }catch(e){status.textContent=e.message}
+   finally{busy=false;submit.disabled=false}
+  };
+ }
+ section('in','Aportaciones',data.payments);
+ section('mark','Valor de mercado al cierre',data.closes);
+}
+const api={external,panel,amount,validate,live,compute,sources,markup,mount};
 host.XpFlows=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);
