@@ -3350,7 +3350,7 @@ function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)retu
   $('freq95').addEventListener('click',ev=>{
    const b=ev.target.closest('button[data-unit]');if(!b)return;
    freq95=b.dataset.unit;
-   $('freq95').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+
    drawTot95();
   });
   try{xpSetup()}catch(err){console.error('Proyecciones',err)}
@@ -3363,6 +3363,16 @@ function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)retu
   c.querySelector('#tot95M').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;G106.tot.modo=b.dataset.m;c.querySelectorAll('#tot95M button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));drawTot95()});
   c.querySelector('#tot95T').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b||b.disabled)return;G106.tot.tramo=b.dataset.t;c.querySelectorAll('#tot95T button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));drawTot95()})}
  drawTot95()}
+function frequency95(range,current,bar){
+ const choices=range==='1s'||range==='1m'?['D']:range==='todo'?['D','M']:['D','S','M'];
+ const selected=choices.includes(current)?current:'D';
+ bar.hidden=choices.length===1;
+ bar.querySelectorAll('button').forEach(b=>{
+  b.hidden=b.disabled=!choices.includes(b.dataset.unit);
+  b.setAttribute('aria-pressed',String(b.dataset.unit===selected));
+ });
+ return selected;
+}
 function ranges95(P,today,on){
  const last=P.at(-1)?.f,first=P[0]?.f,available=new Set(['todo']),cuts={};
  if(last){
@@ -3388,6 +3398,7 @@ function drawTot95(){const s=$('gTot95');if(!s||!s.clientWidth)return;
 
  const P=serieTot95(),{available,cuts}=ranges95(P,hoyM(),MONTHLEVELON);
  if(!available.has(TOT95R)&&P.length)TOT95R='todo';
+ freq95=frequency95(available.has(TOT95R)?TOT95R:'todo',freq95,$('freq95'));
  const rangeBar=$('tot95R');
  rangeBar.querySelectorAll('button').forEach(b=>{
   b.hidden=!available.has(b.dataset.r);
@@ -6700,7 +6711,7 @@ body.priv #rAccount :is(article,section){filter:blur(9px);pointer-events:none}
 body.priv :is(#flowEditor,#flowNotice,#flowPreview,#flowRows,#flowStatus){filter:blur(8px);pointer-events:none}
 
 #tot95 #tot95R:not([hidden]){display:grid;grid-template-columns:repeat(7,minmax(0,1fr));width:100%;margin:8px 0;box-sizing:border-box}
-#tot95 #tot95R button[hidden]{display:none!important}
+#tot95 #freq95[hidden],#tot95 #freq95 button[hidden],#tot95 #tot95R button[hidden]{display:none!important}
 #tot95 #tot95R button{padding:5px 0;min-width:0;font-size:clamp(11px,3.3vw,14px);white-space:nowrap;min-height:39px}
 #tot95 #monthLevelNote:empty,#xpBody [hidden]{display:none!important}
 #tot95 #xpBody .xpScroll{overflow:auto;max-height:232px;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px}
