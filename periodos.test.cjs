@@ -83,3 +83,10 @@ test('Carga a medio ancho seguida de expansión de la tarjeta y rotación',()=>{
  for(const w of [420,840,840,0,840,320]){svg.clientWidth=w;resize();resize();frame()}
  assert.deepEqual(widths,[420,840,840,320]);
 });
+test('Velas mantienen extremos, apertura, cierre y doji',()=>{
+ const rows=ctx.periods95(points,'S');
+ ctx.calendar95('S',Date.parse(points[0].f),Date.parse(points[4].f),0,120).layout(rows);
+ const svg=ctx.bars95(rows,n=>100-n,true);
+ assert.match(svg,/M50 85V92/);assert.match(svg,/y="88" width="32" height="1"/);
+ assert.match(svg,/stroke-width="1.5"/);assert.doesNotMatch(svg,/data-ohlc|NaN/);
+});

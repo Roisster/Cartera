@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>xPerity</title>
 <meta name="claude:search" content="Aplicación personal de seguimiento patrimonial con resumen de carteras, simulaciones en sombra, recomendación de aportaciones y proyección de escenarios. Se usa para anotar valores liquidativos, revisar el reparto mensual y comparar estrategias. Diseño de panel financiero con barra lateral y tarjetas.">
-<meta name="claude:search" content="Panel personal de inversión de estilo sobrio de finanzas, con modo claro y oscuro. Inicio: PnL global, avisos, evolución con rango, margen sobre el suelo y resumen de carteras. Cartera: una tarjeta por cartera con su tipo; en el Núcleo, reparto frente al objetivo, mapa esquemático de regiones y las cinco empresas con más peso. Cada fondo tiene su pestaña para apuntar el VL con la fecha de su ficha. También Inversión, Shadow y Satélite.">
+<meta name="claude:search" content="Panel personal de inversión de estilo sobrio de finanzas, con modo claro y oscuro. Inicio: PnL global, avisos, evolución con rango y resumen de carteras. Cartera: una tarjeta por cartera con su tipo; en el Núcleo, reparto frente al objetivo, mapa esquemático de regiones y las cinco empresas con más peso. Cada fondo tiene su pestaña para apuntar el VL con la fecha de su ficha. También Inversión, Shadow y Satélite.">
 <meta name="color-scheme" content="light dark">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -2203,11 +2203,15 @@ function supportStart95(level,rows,xf){
  }
  return xf(level.a);
 }
-function bars95(rows,Y){
+function bars95(rows,Y,candles=false){
  return rows.map(p=>{
   const x=p.center,a=Y(p.open),b=Y(p.v),hi=Y(p.high),lo=Y(p.low);
   const w=(p.right-p.left)*.45;
   const color=p.v>=p.open?'#21966a':'#d24c40';
+  if(candles){
+   const width=Math.min(32,(p.right-p.left)*.62),top=Math.min(a,b),height=Math.abs(a-b);
+   return `<g data-candle="${p.f}" style="stroke:${color};fill:${color}"><path d="M${x} ${hi}V${lo}" stroke-width="1.4"/><rect x="${x-width/2}" y="${top}" width="${width}" height="${height}" stroke="none"/>${height<1?'<path d="M'+(x-width/2)+' '+b+'h'+width+'" stroke-width="1.5"/>':''}</g>`;
+  }
   return `<path data-ohlc="${p.f}" d="M${x} ${hi}V${lo}M${x-w} ${a}H${x}M${x} ${b}H${x+w}" style="stroke:${color};fill:none" stroke-width="1.8" stroke-linecap="round"/>`;
  }).join('');
 }
@@ -2313,7 +2317,7 @@ function draw106(s,W,H,Pw,C){C=C||{F:serie(),st:G106.nuc,rango:'eRango',tramo:'e
     g+=`<text x="${p.center}" y="${yb+14}" text-anchor="middle" font-size="10" fill="currentColor">${label}</text>`;
    }
   }
-  g+=bars95(plotted,Y);
+  g+=bars95(plotted,Y,C.candles);
  }
  else{
  const line=C.unified?plotted:pts;
@@ -3226,7 +3230,9 @@ function monthLevelsInput(MONTHLEVELMONTH){
  
  return result;
 }
-let freq95='D';let TOT95R='todo';
+let freq95='D',candle95=false;
+try{candle95=localStorage.getItem('xp.chart.candles')==='1'}catch{}
+let TOT95R='todo';
 try{const r=localStorage.getItem('motorPatrimonial.xperity.range');if(['1s','1m','3m','todo','1a','3a','5a','10a'].includes(r))TOT95R=r}catch(_){}
 const COL95=['#d4af37','#ffad72','#54d9c0','#6bbaff','#f592be','#f5d761'];
 function serieTot95(){return shared95(rawSeries95())}
@@ -3270,6 +3276,10 @@ function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)retu
   <p class="small" id="monthLevelNote"  role="status" hidden></p>
   <div class="chips" id="tot95M" role="group" aria-label="Unidad de la gráfica"><button type="button" data-m="pct" aria-pressed="true" title="Resultado sobre el capital neto invertido">%</button><button type="button" data-m="eur" aria-pressed="false" title="Patrimonio en euros por tramos entre aportaciones">€</button></div>
   <div class="chips" id="freq95" role="group" aria-label="Temporalidad"><button type="button" aria-label="Diaria" data-unit="D" aria-pressed="true">D</button><button type="button" aria-label="Semanal" data-unit="S" aria-pressed="false">S</button><button type="button" aria-label="Mensual" data-unit="M" aria-pressed="false">M</button></div>
+  <div class="chips" id="style95" role="group" aria-label="Tipo de gráfico" hidden>
+   <button type="button" data-kind="bars" aria-label="Barras OHLC" title="Barras OHLC" aria-pressed="true"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6V21M2 16H6M6 10H10M18 3V18M14 7H18M18 14H22"/></svg></button>
+   <button type="button" data-kind="candles" aria-label="Velas japonesas" title="Velas japonesas" aria-pressed="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7"><path d="M7 5V22M17 2V19"/><rect x="4" y="9" width="6" height="9" rx="1" fill="currentColor"/><rect x="14" y="6" width="6" height="8" rx="1" fill="currentColor"/></svg></button>
+  </div>
   <div class="chips" id="tot95R" role="group" aria-label="Rango">${[['1s','1S','1 semana'],['1m','Mes','Mes actual'],['3m','3M','3 meses'],['1a','1A','1 año'],['3a','3A','3 años'],['5a','5A','5 años'],['10a','10A','10 años'],['todo','Todo','Todo']].map(([key,title,label])=>`<button type="button" data-r="${key}" aria-label="${label}" aria-pressed="${key===TOT95R}">${title}</button>`).join('')}</div>
   <div class="chips" id="tot95T" role="group" aria-label="Tramo de inversión" hidden><button type="button" data-t="act" aria-pressed="true">Tramo actual</button><button type="button" data-t="ant" aria-pressed="false">Tramo anterior</button><button type="button" data-t="todo" aria-pressed="false">Todo</button></div>
   <div class="chartFrame"><div class="fig" id="figTot95" style="height:280px"><svg id="gTot95" role="img" aria-label="Evolución de todas tus carteras frente a lo invertido, con el mínimo y el máximo del periodo"></svg><div class="tip" id="tTot95" hidden></div></div></div>
@@ -3279,6 +3289,12 @@ function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)retu
   <div id="rep95"><h3>Dónde está tu dinero</h3><div class="rep95"><div id="rep95D"></div><div id="rep95L"></div></div></div>`;
   bal.after(c);
   watchPlot95($('gTot95'),drawTot95);
+  $('style95').addEventListener('click',ev=>{
+   const button=ev.target.closest('button[data-kind]');if(!button)return;
+   candle95=button.dataset.kind==='candles';
+   try{localStorage.setItem('xp.chart.candles',candle95?'1':'0')}catch{}
+   drawTot95();
+  });
   $('freq95').addEventListener('click',ev=>{
    const b=ev.target.closest('button[data-unit]');if(!b)return;
    freq95=b.dataset.unit;
@@ -3331,6 +3347,11 @@ function drawTot95(){const s=$('gTot95');if(!s||!s.clientWidth)return;
  const P=serieTot95(),{available,cuts}=ranges95(P,hoyM(),MONTHLEVELON);
  if(!available.has(TOT95R)&&P.length)TOT95R='todo';
  freq95=frequency95(available.has(TOT95R)?TOT95R:'todo',freq95,$('freq95'));
+ const styles=$('style95');
+ if(styles){
+  styles.hidden=freq95==='D';
+  styles.querySelectorAll('button[data-kind]').forEach(btn=>btn.setAttribute('aria-pressed',String((btn.dataset.kind==='candles')===candle95)));
+ }
  const rangeBar=$('tot95R');
  rangeBar.querySelectorAll('button').forEach(b=>{
   b.hidden=!available.has(b.dataset.r);
@@ -3379,7 +3400,7 @@ function drawTot95(){const s=$('gTot95');if(!s||!s.clientWidth)return;
  }
  if(Q.length)calendarStart=Q[0].f;
  s.setAttribute('aria-label','Evolución patrimonial · '+TOT95R+(layer?' con proyección':''));
- draw106(s,s.clientWidth,s.clientHeight,Q,{F:P,st:G106.tot,rango:'tot95R',tramo:'tot95T',fig:'figTot95',n:'tot95V',nt:'tot95N',leg:$('tot95L'),tip:'tTot95',suelo:false,ref:'Invertido',unified:true,frequency:freq95,layer,until,years,month,monthAnchor,calendarStart,projection:month});
+ draw106(s,s.clientWidth,s.clientHeight,Q,{F:P,st:G106.tot,rango:'tot95R',tramo:'tot95T',fig:'figTot95',n:'tot95V',nt:'tot95N',leg:$('tot95L'),tip:'tTot95',suelo:false,ref:'Invertido',unified:true,frequency:freq95,candles:candle95,layer,until,years,month,monthAnchor,calendarStart,projection:month});
  const L=resumenCarteras(),V=L.reduce((a,x)=>a+Math.max(0,x.V+(x.R||0)),0),box=$('rep95');if(!box)return;box.hidden=!(V>0&&L.length);if(box.hidden)return;
  const O108=L.map((x,i)=>[x,i]).sort((a,b)=>Math.max(0,b[0].V+(b[0].R||0))-Math.max(0,a[0].V+(a[0].R||0)));
  $('rep95D').innerHTML=donut95(L,V,O108);
@@ -5561,8 +5582,11 @@ id('balance').append(id('repC'))
 id('mpCarteras').querySelector('h2').textContent='Carteras'
 id('gPct').previousElementSibling.textContent='Retorno'
 id('gPnl').previousElementSibling.textContent='Resultado'
-let home=id('inicio');home.append(id('aten'),id('mpEvol'),id('mSuelo'),home.querySelector('.mpIntro'))
-fold([id('mpEvol'),id('mSuelo'),home.querySelector('.mpIntro')],'Detalles y datos')
+let home=id('inicio');home.append(id('aten'))
+// Conserva los nodos que actualiza el motor y la gráfica que se traslada al Núcleo.
+const legacyNodes=el('div');legacyNodes.hidden=true
+legacyNodes.append(id('mpEvol'),id('mSuelo'),home.querySelector('.mpIntro'))
+document.body.append(legacyNodes)
 let sh=id('shadow'),board=el('div','','card');board.id='board85'
 let cards=[...sh.children].slice(1);cards[0].before(board)
 board.before(document.getElementById('p1template88').content.cloneNode(true))
@@ -6642,7 +6666,9 @@ body.priv #rAccount :is(article,section){filter:blur(9px);pointer-events:none}
 body.priv :is(#flowEditor,#flowNotice,#flowPreview,#flowRows,#flowStatus){filter:blur(8px);pointer-events:none}
 
 #tot95 #tot95R:not([hidden]){display:grid;grid-template-columns:repeat(7,minmax(0,1fr));width:100%;margin:8px 0;box-sizing:border-box}
-#tot95 #freq95[hidden],#tot95 #freq95 button[hidden],#tot95 #tot95R button[hidden]{display:none!important}
+#tot95 #style95 button{padding:0;min-width:40px;min-height:40px;}
+#style95 svg{display:block;margin:auto}
+#tot95 #style95[hidden],#tot95 #freq95[hidden],#tot95 #freq95 button[hidden],#tot95 #tot95R button[hidden]{display:none!important}
 #tot95 #tot95R button{padding:5px 0;min-width:0;font-size:clamp(11px,3.3vw,14px);white-space:nowrap;min-height:39px}
 #tot95 #monthLevelNote:empty,#xpBody [hidden]{display:none!important}
 #tot95 #xpBody .xpScroll{overflow:auto;max-height:232px;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px}
