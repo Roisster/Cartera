@@ -150,8 +150,8 @@ async function fingerprint(body){
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(body)));
  return [...new Uint8Array(digest)].map(n=>n.toString(16).padStart(2,'0')).join('');
 }
-async function archive(entries,months,date){
- const body={format:'xperity-referencias-v1',date,entries,months};
+async function archive(entries,months,date,scope){
+ const body={...(scope==='nucleo'?{scope}:{}),format:'xperity-referencias-v1',date,entries,months};
  return {...body,sha256:await fingerprint(body)};
 }
 function validateEntries(entries,today,legacy=false){
@@ -262,9 +262,9 @@ function reportHTML(years,fmt,fd,table,row,fixed){
   return details(y.y,y.y+(y.complete?'':' · parcial'),result(y.close),body);
  }).join('');
 }
-function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download}){
- $('tot95L').insertAdjacentHTML('afterend',panel);
- const ns='motorPatrimonial.xperity.',catKey=ns+'cma.v1',fixedKey=ns+'month.',status=(s,id='xpStatus')=>{$(id).textContent=s};
+function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download,prefix='',scope='patrimonio'}){
+ $('tot95L').insertAdjacentHTML('afterend',prefix?panel.replace(/id="([^"]+)"/g,(_,id)=>'id="'+prefix+id+'"'):panel);
+ const ns='motorPatrimonial.xperity.'+(scope==='nucleo'?'nucleo.':''),catKey='motorPatrimonial.xperity.cma.v1',fixedKey=ns+'month.',status=(s,id='xpStatus')=>{$(id).textContent=s};
  const format=x=>x.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' %';
  const read=k=>{try{return localStorage.getItem(k)}catch(_){return null}};
  const write=(k,value,old)=>{
@@ -280,6 +280,7 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download}){
  const indexFixed=()=>{const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(fixedKey))out.push(getFixed(k.slice(fixedKey.length)))}}catch(_){}return out.filter(Boolean).sort((a,b)=>a.month.localeCompare(b.month))};
  // Referencias locales previas al archivo importable. Solo lectura, sin reconstruirlas.
  function legacyMonths(){
+  if(scope==='nucleo')return [];
   const prefix='motorPatrimonial.monthLevels.v1.',months=[];
   try{
    for(let i=0;i<localStorage.length;i++){
@@ -306,6 +307,7 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download}){
  }
  function append(c,manual){
   const cur=record(),a=cur.entries,old=a.at(-1),d=today();
+  check(!cur.p.coverageBlocked,cur.p.coverageBlocked);
   check(state&&state.raw===cur.raw&&state.key===cur.key,'Se han actualizado los datos. Abre otra vez la vista.');
   check(!old||c.revision>=old.c.revision,'No se puede volver a publicar un catálogo antiguo.');
   if(!old&&Object.keys(manual).length)a.push(make(cur.p,c,d,{},history));
@@ -360,6 +362,12 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download}){
    state=record();
    const {p,entries,key}=state;
    if(choice>=entries.length)choice=-1;
+   if(p.coverageBlocked){
+    list();$('xpPin').hidden=true;$('xpCurrent').hidden=true;
+    $('xpManual').disabled=$('xpReset').disabled=$('xpRefresh').disabled=$('xpApply').disabled=true;
+    $('xpProposed').hidden=true;$('monthLevelNote').textContent=p.coverageBlocked;return null;
+   }
+   $('xpApply').disabled=false;
    const a=entries[choice<0?entries.length-1:choice]||make(p,catalog(),today(),{},history);
    state.a=a;
    $('xpPin').textContent=entries.length?'Recalcular desde hoy':'Fijar referencia';
@@ -372,7 +380,7 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download}){
    }
    list();
    $('monthLevelNote').textContent=p.demo?'Ejemplo con 100 € · añade tu cartera para comparar.':choice>=0?'Referencia del '+fd(a.date):'';
-   return {origin:a.origin,ends:years.map(y=>a.points[12*y].d),demo:p.demo,build:view=>build(a,p,pct,view)};
+   return {origin:a.origin,ends:years.map(y=>a.points[12*y].d),demo:p.demo,personal:Object.keys(a.manual).length>0,build:view=>build(a,p,pct,view)};
   }catch(e){$('monthLevelNote').textContent=e.message;state=null;return null}
  }
  function build(a,p,pct,{F,vl,pts,end,range,month}){
@@ -511,6 +519,7 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download}){
  $('xpApply').onclick=()=>{
   try{
    const q=proposal,cur=record();
+   check(!cur.p.coverageBlocked,cur.p.coverageBlocked);
    check(q&&q.key===cur.key&&q.raw===cur.raw&&q.cat===read(catKey),'Vuelve a consultar las previsiones antes de aplicar.');
    const d=today(),a=cur.entries,c=validate(q.c,d);
    if(!a.length)a.push(make(cur.p,catalog(),d,{},history));
@@ -525,13 +534,14 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download}){
    const cur=record(),months=indexFixed().map(f=>f.original).filter(Boolean);
    const entries=cur.p.demo?[]:cur.entries;
    check(entries.length||months.length,'Fija una referencia de cartera o carga una referencia mensual antes de exportar.');
-   const doc=await archive(entries,months,today());
-   const ok=await download('xPerity_Referencias_'+today()+'.json',JSON.stringify(doc,null,2),'application/json');
+   const doc=await archive(entries,months,today(),scope);
+   const ok=await download('xPerity_Referencias_'+(scope==='nucleo'?'Nucleo_':'')+today()+'.json',JSON.stringify(doc,null,2),'application/json');
    status(ok?'Copia privada preparada. Consérvala con tus datos.':'No se pudo descargar la copia.','xpFileStatus');
   }catch(err){status(err.message,'xpFileStatus')}
  };
  async function restore(doc){
   const cur=record(),{sha256,...body}=doc;
+  check((doc.scope||"patrimonio")===scope,"La referencia pertenece a otro ámbito; no se ha importado.");
   check(validDate(doc.date)&&doc.date<=today()&&sha256===await fingerprint(body),'La fecha o la huella de la copia no es válida.');
   const saved=validateEntries(doc.entries,doc.date);
   check(saved.every(v=>v.track===2),'Esta copia usa el origen anterior. Se conserva sin recalcularla.');
@@ -553,6 +563,8 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download}){
   try{
    check(file.size<8388608,'Elige un archivo de referencias de menos de 8 MB.');
    const doc=JSON.parse(await file.text());if(doc.format==='xperity-referencias-v1'){await restore(doc);return}
+   check(scope==='patrimonio'||doc.scope==='nucleo'||doc.ambito==='nucleo','El archivo mensual no identifica explícitamente el Núcleo.');
+   check(scope==='nucleo'||(doc.scope!=='nucleo'&&doc.ambito!=='nucleo'),'El archivo mensual pertenece al Núcleo.');
    const f=await frozen(doc,today()),k=fixedKey+f.month,prev=getFixed(f.month);
    check(!prev||prev.digest===f.digest,'Ese mes ya tiene una referencia congelada. Se mantiene la anterior.');
    if(!prev)write(k,f,null);
@@ -562,7 +574,7 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download}){
  function fixedSeries(month){
   const f=getFixed(month);if(!f)return null;
   let p=null;try{p=get()}catch(_){}
-  const available=p&&!p.demo&&p.allow&&p.from<=f.anchor&&today()>=f.anchor;
+  const available=p&&!p.coverageBlocked&&!p.demo&&p.allow&&p.from<=f.anchor&&today()>=f.anchor;
   const start=available?p.real.find(q=>q.d===f.anchor&&!q.noClose&&!q.estimate&&q.v>0):null;
   const rows=start?p.real.filter(r=>r.d>f.anchor&&r.d<=f.end&&r.d<=today()):[];
   const series=rows.filter(r=>!r.noClose&&![0,6].includes(new Date(r.d).getUTCDay())).map(r=>({date:r.d,value:r.v,ret:r.v/start.v-1,oldest:r.d}));
