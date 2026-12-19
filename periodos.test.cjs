@@ -46,11 +46,11 @@ test('M ajusta diciembre al primer cierre común y asigna igual ancho a enero y 
  ctx.calendar95('M',Date.parse('2026-12-08'),Date.parse('2026-12-18'),0,300).layout(rows);
  assert.equal(rows[0].center,150);
 });
-test('1S y Mes solo línea, Todo D/M, resto D/S/M incluso tras cambios',()=>{
+test('1S y Mes solo línea, Todo D/S/M, resto D/S/M incluso tras cambios',()=>{
  const env={};vm.runInNewContext(source.slice(source.indexOf('function frequency95('),source.indexOf('function ranges95(')),env);
  const buttons=['D','S','M'].map(unit=>({dataset:{unit},setAttribute(k,v){this[k]=v}}));
  const bar={querySelectorAll:()=>buttons};
- for(const [range,choices] of [['1s','D'],['1m','D'],['todo','DM'],['3m','DSM'],['1a','DSM'],['3a','DSM'],['5a','DSM'],['10a','DSM']]){
+ for(const [range,choices] of [['1s','D'],['1m','D'],['todo','DSM'],['3m','DSM'],['1a','DSM'],['3a','DSM'],['5a','DSM'],['10a','DSM']]){
   for(const u of 'DSM'){
    const v=env.frequency95(range,u,bar);
    assert.equal(v,choices.includes(u)?u:'D');

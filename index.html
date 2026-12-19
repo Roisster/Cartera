@@ -3364,7 +3364,7 @@ function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)retu
   c.querySelector('#tot95T').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b||b.disabled)return;G106.tot.tramo=b.dataset.t;c.querySelectorAll('#tot95T button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));drawTot95()})}
  drawTot95()}
 function frequency95(range,current,bar){
- const choices=range==='1s'||range==='1m'?['D']:range==='todo'?['D','M']:['D','S','M'];
+ const choices=range==='1s'||range==='1m'?['D']:['D','S','M'];
  const selected=choices.includes(current)?current:'D';
  bar.hidden=choices.length===1;
  bar.querySelectorAll('button').forEach(b=>{
