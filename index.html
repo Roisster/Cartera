@@ -425,7 +425,7 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
 }
 </script>
 <script src="./movimientos.js?v=6"></script>
-<script src="./proyeccion.js?v=8"></script>
+<script src="./proyeccion.js?v=9"></script>
 <script src="./aporte-satelite.js?v=1"></script>
 <script type="application/json" id="copiaRecuperacion">{}</script>
 <div class="wrap">
@@ -2358,8 +2358,8 @@ function draw106(s,W,H,Pw,C){C=C||{F:serie(),st:G106.nuc,rango:'eRango',tramo:'e
   else if(plotted.some(q=>q.estimated))leg.insertAdjacentHTML('beforeend','<span>Incluye valoraciones estimadas.</span>');
  }
  // Toque
- s.insertAdjacentHTML('beforeend',`<line id="evX" x1="0" x2="0" y1="${T}" y2="${yb}" stroke="#566578" stroke-dasharray="3 3" visibility="hidden"/><circle id="evC" r="5.5" fill="none" stroke-width="2" visibility="hidden"/><rect x="0" y="0" width="${W}" height="${H}" fill="transparent" id="evHit" style="touch-action:pan-y"/>`);
- const cx=s.querySelector('#evX'),cc=s.querySelector('#evC'),hit=s.querySelector('#evHit');
+ s.insertAdjacentHTML('beforeend',`<line class="evX" x1="0" x2="0" y1="${T}" y2="${yb}" stroke="#566578" stroke-dasharray="3 3" visibility="hidden"/><circle class="evC" r="5.5" fill="none" stroke-width="2" visibility="hidden"/><rect x="0" y="0" width="${W}" height="${H}" fill="transparent" class="evHit" style="touch-action:pan-y"/>`);
+ const cx=s.querySelector('.evX'),cc=s.querySelector('.evC'),hit=s.querySelector('.evHit');
  const mv=ev=>{const bx=s.getBoundingClientRect(),x=(ev.touches?ev.touches[0].clientX:ev.clientX)-bx.left;if(!plotted.length||(!grouped&&C.unified&&C.layer&&x>xf(z.f)+18)){out();return}let p=plotted[0],bd=Infinity;
   if(grouped){p=plotted.find(q=>q.left<=x&&x<=q.right);if(!p){out();return}}
   else for(const q of plotted){const d=Math.abs(xf(q.f)-x);if(d<bd){bd=d;p=q}}
@@ -2392,6 +2392,7 @@ function draw106(s,W,H,Pw,C){C=C||{F:serie(),st:G106.nuc,rango:'eRango',tramo:'e
  if(hayV){const u=VX[VX.length-1],m30=VX.filter(x=>x.v>30).length;t+=` VIX: último ${u.v.toLocaleString('es-ES',{maximumFractionDigits:2})} (${fd(u.f)}, ${vniv(u.v)})${m30?`; ${m30} día${m30>1?'s':''} por encima de 30 en este periodo (fondo rojizo)`:''}. La regla del motor usa 30 (media del mes); 35 es solo alerta visual.`}
  else t+=' VIX: sin datos diarios en este periodo (se apunta en Precios).';
  if(n)n.innerHTML=t;
+ if(C.unified&&nt){nt.textContent=pc?"Resultado sobre el capital neto invertido (no rentabilidad ponderada por tiempo).":"Valor en euros, incluidas las aportaciones.";return}
  const QUE=C.suelo?'del Núcleo':'de todas tus carteras juntas';
  if(nt)nt.textContent=pc?`En %: rentabilidad ${QUE} como el valor liquidativo de un fondo. Cada día cuenta solo lo que suben o bajan los fondos, así que aportar no mueve la línea; las líneas verticales marcan tus aportaciones. Verde por encima del 0 %, rojo por debajo. ${C.suelo?' El suelo en % sube con cada aportación.':' Cuenta como aportación cualquier cambio de lo invertido (también una cartera nueva).'}`
   :`En €: cada tramo va de una aportación a la siguiente y se mira por separado, sin el salto del dinero nuevo. Resistencia y soporte de cada tramo terminan en la aportación siguiente. En el tramo actual, los teóricos (discontinuos) dicen cuánto valdría ${C.suelo?'el Núcleo':'todo tu dinero'} si los precios volvieran a sus extremos desde el inicio.`}
@@ -3057,11 +3058,11 @@ function p1_99(){const el=document.querySelector('#p1box88 .p1next88');if(!el)re
 // ── R95 · Inicio gráfico: evolución de todo el patrimonio y reparto. Solo lee datos; no escribe nada. ──
 // Pure local calculation; no network, orders or portfolio writes.
 // Adaptación de lectura. Las revisiones viven fuera de proyecciones, s70 y la sincronización.
-function xpInputs(){
+function xpInputs(core=false){
  const today=hoyM(),w=[0,0,0,0],alts=[],stocks=[],signature=[],hints=[];
  let cash=0,fees=0,from='0000-00-00',allow=true;
  const roll=f=>{if(f&&f<=today&&f>from)from=f};
- const total=pyHoy().V;
+ const total=core?(NOW?.W||0):pyHoy().V;
  if(!(total>0))return {demo:true,hold:'demo',total:100,cash:0,fees:0,w:[1,0,0,0],alts:[],real:[],hints:[]};
  if(NOW){
   if(NOW.f>today)throw Error('Revisa las fechas de los valores del Núcleo.');
@@ -3071,7 +3072,7 @@ function xpInputs(){
   roll(SM[0]?.mes+'-01');MU.forEach(m=>roll(m.fecha));
   SM.forEach(m=>{if((+m.aportacion||0)>0||Object.keys(m.hechos||{}).length||Object.keys(m.mov||{}).length)roll(m.mes+'-01')});
  }
- for(const c of CARTS){
+ for(const c of (core?[]:CARTS)){
   const x=valCart(c),h=c.heredado||{},rv=h.rv==null?1:Math.max(0,Math.min(1,+h.rv/100));
   cash+=x.Lq+x.R;roll(c.liquidez?.fecha);
   signature.push([c.id,x.Lq,x.R,x.I,x.fo.map(f=>[f.id,f.part,f.alt?f.val:null])]);
@@ -3155,7 +3156,11 @@ function flowSave(id,row,raw){
  return LDB.guardarFlujo(id,row,raw);
 }
 function ledgerProjection(){
- const p=xpInputs();let book;
+ let book;
+ const uncovered=resumenCarteras().filter(x=>x.id!=='s70'&&x.V+(x.R||0)>0);
+ const p=uncovered.length?{demo:false}:xpInputs();
+ if(uncovered.length)p.coverageBlocked="Sin proyección del patrimonio completo: falta cobertura de gestoras verificable para "+uncovered.map(x=>x.nombre).join(", ")+". Las referencias anteriores se conservan; no se extrapolan estos activos.";
+ if(p.coverageBlocked)return p;
  try{book=flowHistory()}catch(_){return p}
  if(!book||p.demo)return p;
  const F=shared95(book.series);
@@ -3165,24 +3170,32 @@ function ledgerProjection(){
  const opening={date:start.f,total:start.W,w:p.w,cash:p.cash,alts:p.alts,fees:p.fees};
  return {...p,opening,real,from:start.f,ledger:true,allow:true,original:p,estimated:book.provisional||!!book.warnings.length};
 }
-let xpApp;
+function coreProjection95(){
+ const p=xpInputs(true),F=serie().filter(q=>q.W>0&&q.B>0);
+ if(p.demo||!F.length)return p;
+ const start=F[0],D=base106(F);
+ return {...p,opening:{date:start.f,total:start.W,w:p.w,cash:p.cash,alts:p.alts,fees:p.fees},
+ real:F.map((q,i)=>({d:q.f,v:q.W,unit:D.vl[i],flow:i?q.B-F[i-1].B:0,noClose:!!q.noClose,estimate:!!q.estimated})),
+ from:start.f,ledger:true,allow:p.allow};
+}
+let xpApp,homeXpApp;
 function xpSetup(){
  if(!window.XpHorizons)return;
- xpApp=window.XpHorizons.init({$,esc,fd,fp,eur,e2,today:hoyM,history:RSK.R.filter((_,i)=>{const [yr,mo]=RSK.desde.split('-').map(Number);return new Date(Date.UTC(yr,mo-1+i,1)).toISOString().slice(0,7)<hoyM().slice(0,7)}),get:ledgerProjection,
+ xpApp=window.XpHorizons.init({$,esc,fd,fp,eur,e2,today:hoyM,history:RSK.R.filter((_,i)=>{const [yr,mo]=RSK.desde.split('-').map(Number);return new Date(Date.UTC(yr,mo-1+i,1)).toISOString().slice(0,7)<hoyM().slice(0,7)}),get:coreProjection95,scope:'nucleo',
   fallback:JSON.parse($('xpDefault').textContent),redraw:drawTot95,download:descargar});
 }
 
 // La vista de Inicio y sus referencias son independientes de S70.
-let MONTHLEVELON=false;try{MONTHLEVELON=localStorage.getItem('motorPatrimonial.monthLevels.on')==='1'}catch(_){}
+let MONTHLEVELON=false;try{MONTHLEVELON=localStorage.getItem('motorPatrimonial.coreChart.projection')==='1'}catch(_){}
 const xpDeep=new URLSearchParams(location.search).get('vista')==='proyecciones';
 if(xpDeep&&window.XpHorizons)MONTHLEVELON=true;
 let freq95='D',candle95=false,line95=false;
-try{const style=localStorage.getItem('xp.chart.candles');candle95=style==='1';line95=style==='line'}catch{}
-let HOME95='satelite';try{HOME95=localStorage.getItem('xp.home.view')||'satelite'}catch{}
-if(!['valor','satelite'].includes(HOME95))HOME95='satelite';
+try{const style=localStorage.getItem('xp.core.candles');candle95=style==='1';line95=style==='line'}catch{}
+let HOME95='valor';try{HOME95=localStorage.getItem('xp.core.view')||'valor'}catch{}
+if(!['valor','satelite'].includes(HOME95))HOME95='valor';
 if(xpDeep)HOME95='valor';
 let TOT95R='todo',page95=null;
-try{const r=localStorage.getItem('motorPatrimonial.xperity.range');if(['1s','1m','3m','todo','1a','3a','5a','10a'].includes(r))TOT95R=r}catch(_){}
+try{const r=localStorage.getItem('motorPatrimonial.coreChart.range');if(['1s','1m','3m','todo','1a','3a','5a','10a'].includes(r))TOT95R=r}catch(_){}
 const COL95=['#d4af37','#ffad72','#54d9c0','#6bbaff','#f592be','#f5d761'];
 function serieTot95(){return shared95(rawSeries95())}
 function rawSeries95(){try{const book=flowHistory();if(book?.series.length)return book.series}catch(_){}
@@ -3220,8 +3233,9 @@ function watchPlot95(svg,redraw){
  observer.observe(svg);
 }
 function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)return;let c=$('tot95');
+ renderHome114();
  if(!c){c=document.createElement('div');c.className='card';c.id='tot95';
-  c.innerHTML=`<div class="monthLevelHead"><h2>Evolución patrimonial</h2><div id="home95View" class="home95Toggles"><button type="button" id="monthLevelToggle" role="switch" aria-label="Proyección" aria-checked="false"><span>Proyección</span><span class="monthLevelTrack" aria-hidden="true"><span class="monthLevelState">OFF</span><span class="monthLevelThumb"></span></span></button><button type="button" id="satelliteToggle" role="switch" aria-label="Satélite" aria-checked="true"><span>Satélite</span><span class="monthLevelTrack" aria-hidden="true"><span class="monthLevelState">ON</span><span class="monthLevelThumb"></span></span></button></div></div>
+  c.innerHTML=`<div class="monthLevelHead"><h2>Evolución del Núcleo</h2><div id="home95View" class="home95Toggles"><button type="button" id="monthLevelToggle" role="switch" aria-label="Proyección" aria-checked="false"><span>Proyección</span><span class="monthLevelTrack" aria-hidden="true"><span class="monthLevelState">OFF</span><span class="monthLevelThumb"></span></span></button><button type="button" id="satelliteToggle" role="switch" aria-label="Satélite" aria-checked="true"><span>Satélite</span><span class="monthLevelTrack" aria-hidden="true"><span class="monthLevelState">ON</span><span class="monthLevelThumb"></span></span></button></div></div>
   <p class="small" id="monthLevelNote"  role="status" hidden></p>
   <div class="chips" id="tot95M" role="group" aria-label="Unidad de la gráfica"><button type="button" data-m="pct" aria-pressed="true" title="Resultado sobre el capital neto invertido">%</button><button type="button" data-m="eur" aria-pressed="false" title="Patrimonio en euros por tramos entre aportaciones">€</button></div>
   <div class="chips" id="freq95" role="group" aria-label="Temporalidad"><button type="button" aria-label="Diaria" data-unit="D" aria-pressed="true">D</button><button type="button" aria-label="Semanal" data-unit="S" aria-pressed="false">S</button><button type="button" aria-label="Mensual" data-unit="M" aria-pressed="false">M</button></div>
@@ -3242,14 +3256,20 @@ function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)retu
   <p class="small" id="tot95V" style="margin-top:6px;font-weight:600"></p>
   <p class="small" id="tot95N" style="margin-top:6px"></p>
   <div id="rep95"><h3>Dónde está tu dinero</h3><div class="rep95"><div id="rep95D"></div><div id="rep95L"></div></div></div>`;
-  bal.after(c);
+  const old=$('mpEvol');old.after(c);old.hidden=true;
+  const place=()=>{if(!$('cS70').contains(c)){const anchor=$('gEvo').closest('.card');(anchor.closest('details')||anchor).before(c)}};
+  place();
+  // R99 moves the previous graph asynchronously. Retain its controls for legacy callbacks, but not a duplicate chart.
+  setTimeout(()=>{place();old.hidden=true;drawTot95()},750);
+  const floor=document.createElement('button');floor.type='button';floor.textContent='Ver suelo';floor.id='coreFloor114';floor.setAttribute('aria-pressed','false');
+  $('tot95M').append(floor);floor.onclick=()=>{G106.tot.suelo=!G106.tot.suelo;floor.setAttribute('aria-pressed',String(G106.tot.suelo));drawTot95()};
   watchPlot95($('gTot95'),drawTot95);
-  $('home95View').addEventListener('click',ev=>{const b=ev.target.closest('#satelliteToggle');if(!b)return;HOME95=HOME95==='satelite'?'valor':'satelite';page95=null;try{localStorage.setItem('xp.home.view',HOME95)}catch{}drawTot95()});
+  $('home95View').addEventListener('click',ev=>{const b=ev.target.closest('#satelliteToggle');if(!b)return;HOME95=HOME95==='satelite'?'valor':'satelite';page95=null;try{localStorage.setItem('xp.core.view',HOME95)}catch{}drawTot95()});
   $('style95').addEventListener('click',ev=>{
    const button=ev.target.closest('button[data-kind]');if(!button)return;
    line95=button.dataset.kind==='line';
    candle95=button.dataset.kind==='candles';
-   try{localStorage.setItem('xp.chart.candles',line95?'line':candle95?'1':'0')}catch{}
+   try{localStorage.setItem('xp.core.candles',line95?'line':candle95?'1':'0')}catch{}
    drawTot95();
   });
   $('freq95').addEventListener('click',ev=>{
@@ -3260,18 +3280,55 @@ function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)retu
   });
   try{xpSetup()}catch(err){console.error('Proyecciones',err)}
   $('monthLevelToggle').addEventListener('click',()=>{MONTHLEVELON=!MONTHLEVELON;
-   if(!MONTHLEVELON&&!ranges95(serieTot95(),hoyM(),false).available.has(TOT95R)){
-    TOT95R='todo';try{localStorage.setItem('motorPatrimonial.xperity.range','todo')}catch(_){}
+   if(!MONTHLEVELON&&!ranges95(serie(),hoyM(),false).available.has(TOT95R)){
+    TOT95R='todo';try{localStorage.setItem('motorPatrimonial.coreChart.range','todo')}catch(_){}
    }
-   try{localStorage.setItem('motorPatrimonial.monthLevels.on',MONTHLEVELON?'1':'0')}catch(_){}drawTot95()});
+   try{localStorage.setItem('motorPatrimonial.coreChart.projection',MONTHLEVELON?'1':'0')}catch(_){}drawTot95()});
   for(const id of ['prev95','next95'])$(id).addEventListener('click',()=>{
    const date=$(id).value;if(!date)return;
    page95=date;drawTot95();
   });
-  c.querySelector('#tot95R').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;page95=null;TOT95R=b.dataset.r;try{localStorage.setItem('motorPatrimonial.xperity.range',TOT95R)}catch(_){}c.querySelectorAll('#tot95R button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));drawTot95()});
+  c.querySelector('#tot95R').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;page95=null;TOT95R=b.dataset.r;try{localStorage.setItem('motorPatrimonial.coreChart.range',TOT95R)}catch(_){}c.querySelectorAll('#tot95R button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));drawTot95()});
   c.querySelector('#tot95M').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;G106.tot.modo=b.dataset.m;c.querySelectorAll('#tot95M button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));drawTot95()});
   c.querySelector('#tot95T').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b||b.disabled)return;G106.tot.tramo=b.dataset.t;c.querySelectorAll('#tot95T button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));drawTot95()})}
- drawTot95()}
+ drawTot95();drawHome114()}
+
+let home114Mode=xpDeep?'projection':'value',home114Years=1;
+function renderHome114(){
+ if($('home114'))return;
+ const c=document.createElement('div');c.id='home114';c.className='card';
+ c.innerHTML=`<h2>Evolución patrimonial</h2><div class="chips" id="home114Modes" role="group" aria-label="Modo de gráfica"><button data-mode="value" aria-pressed="true">Evolución</button><button data-mode="projection" aria-pressed="false">Proyección gestoras</button></div><div class="chips" id="home114Years" role="group" aria-label="Horizonte" hidden>${[1,3,5,10].map(y=>'<button data-year="'+y+'" aria-pressed="'+(y===1)+'">'+y+'A</button>').join('')}</div><p id="h_monthLevelNote" class="small" role="status"></p><div class="fig" style="height:280px"><svg id="home114Graph" role="img" aria-label="Patrimonio total en euros"></svg><div class="tip" id="home114Tip" hidden></div></div><div class="legend" id="h_tot95L"></div><p class="small" id="home114Status"></p>`;
+ $('balance').after(c);watchPlot95($('home114Graph'),drawHome114);
+ c.querySelector('#home114Modes').onclick=e=>{const b=e.target.closest('button[data-mode]');if(b){home114Mode=b.dataset.mode;drawHome114()}};
+ c.querySelector('#home114Years').onclick=e=>{const b=e.target.closest('button[data-year]');if(b){home114Years=+b.dataset.year;drawHome114()}};
+ try{homeXpApp=window.XpHorizons.init({$:id=>$('h_'+id),prefix:'h_',esc,fd,fp,eur,e2,today:hoyM,history:RSK.R.filter((_,i)=>{const [yr,mo]=RSK.desde.split('-').map(Number);return new Date(Date.UTC(yr,mo-1+i,1)).toISOString().slice(0,7)<hoyM().slice(0,7)}),get:ledgerProjection,fallback:JSON.parse($('xpDefault').textContent),redraw:drawHome114,download:descargar})}catch(err){console.error('Proyección total',err)}
+}
+function drawHome114(){
+ const s=$('home114Graph');if(!s||!s.clientWidth)return;const project=home114Mode==='projection';
+ $('home114Modes').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===home114Mode)));
+ $('home114Years').hidden=!project;
+ $('home114Years').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.year===home114Years)));
+ $('home114Tip').hidden=true;$('h_monthLevelNote').textContent='';
+ const F=serieTot95().filter(q=>q.W>0&&Number.isFinite(q.W)),P=F.filter(q=>!q.noClose&&!q.ext&&weekday95(q.f));
+ const layer=project&&P.length?homeXpApp?.show(false):null;
+ if(!project||!P.length)homeXpApp?.hide();
+ if(!P.length){s.innerHTML='';$('h_tot95L').innerHTML='';$('home114Status').textContent='Falta una fecha con cierre común a todas las carteras.';return}
+ let Q=P,curve=[];
+ if(layer&&!layer.demo){const end=layer.ends[[1,3,5,10].indexOf(home114Years)];const rows=P.filter(q=>q.f>=layer.origin&&q.f<=end);
+ if(rows.length){try{const D=base106(F);const overlay=layer.build({F,vl:D.vl,pts:rows,end,range:home114Years});curve=overlay.curve||[];if(curve.length)Q=rows}catch(err){$('h_monthLevelNote').textContent='Comparación pendiente de conciliar.'}}}
+ const W=s.clientWidth,H=s.clientHeight,L=8,R=74,T=12,B=32,xr=W-R,yb=H-B;
+ const start=Q[0].f,end=curve.at(-1)?.f||Q.at(-1).f,X=tradingAxis95(Date.parse(start),Math.max(Date.parse(end),Date.parse(start)+864e5),L,xr),xf=f=>X(Date.parse(f));
+ let lo=Math.min(...Q.map(q=>q.W),...curve.map(q=>q.lo)),hi=Math.max(...Q.map(q=>q.W),...curve.map(q=>q.hi)),pad=Math.max((hi-lo)*.12,hi*.002,1);lo-=pad;hi+=pad;
+ const Y=v=>T+(yb-T)*(1-(v-lo)/(hi-lo)),path=(rows,key)=>rows.map(q=>xf(q.f).toFixed(2)+' '+Y(q[key]).toFixed(2)).join('L');
+ let g='';for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);g+='<path d="M'+L+' '+y+'H'+xr+'" stroke="currentColor" opacity=".12"/><text x="'+(xr+6)+'" y="'+(y+4)+'" fill="currentColor" opacity=".65" font-size="11">'+esc(grp(v))+'</text>'}
+ if(curve.length>1)g+='<path data-band="true" d="M'+path(curve,'hi')+'L'+path(curve.slice().reverse(),'lo')+'Z" fill="#5998df" fill-opacity=".09"/><path d="M'+path(curve,'mid')+'" fill="none" stroke="var(--xpBlue)" stroke-width="1.5"/>';
+ g+='<path d="M'+path(Q,'W')+'" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round"/>';const z=Q.at(-1);g+='<circle cx="'+xf(z.f)+'" cy="'+Y(z.W)+'" r="3" fill="var(--ink)"/><text x="'+L+'" y="'+(H-5)+'" font-size="11" fill="currentColor">'+esc(fd(start))+'</text><text x="'+xr+'" y="'+(H-5)+'" text-anchor="end" font-size="11" fill="currentColor">'+esc(fd(end))+'</text><rect data-home-hit width="'+W+'" height="'+H+'" fill="transparent" style="touch-action:pan-y"/>';
+ s.innerHTML=g;$('h_tot95L').innerHTML='<span><i class="lg" style="background:var(--ink)"></i>Patrimonio real</span>'+(curve.length?'<span><i class="lg" style="background:var(--xpBlue)"></i>'+(layer.personal?'Ajuste personal congelado':'Consenso gestoras')+'</span><span><i class="lg" style="background:#5998df25"></i>Banda P10–P90</span>':'');
+ $('home114Status').textContent=(project&&!curve.length?'Proyección no disponible para el patrimonio completo. ':'')+(Q.some(q=>q.estimated||q.provisional)?'Incluye valoraciones estimadas. ':'')+fd(z.f)+' · '+e2(z.W);
+ const tip=$('home114Tip'),hit=s.querySelector('[data-home-hit]'),move=e=>{const x=(e.touches?e.touches[0].clientX:e.clientX)-s.getBoundingClientRect().left;let q=Q[0];for(const r of Q)if(Math.abs(xf(r.f)-x)<Math.abs(xf(q.f)-x))q=r;if(x>xf(z.f)+14){tip.hidden=true;return}tip.innerHTML='<b>'+esc(fd(q.f))+'</b><br>'+esc(e2(q.W));tip.hidden=false;tip.style.left=Math.max(0,Math.min(W-tip.offsetWidth,x+8))+'px';tip.style.top='4px'};
+ hit.addEventListener('mousemove',move);hit.addEventListener('touchstart',move,{passive:true});hit.addEventListener('touchmove',move,{passive:true});hit.addEventListener('mouseleave',()=>tip.hidden=true);
+}
+
 function frequency95(range,current,bar){
  const choices=range==='1s'||range==='1m'?['D']:['D','S','M'];
  const selected=choices.includes(current)?current:'D';
@@ -3324,7 +3381,7 @@ function drawTot95(){const s=$('gTot95');if(!s||!s.clientWidth)return;
  $('satelliteToggle').querySelector('.monthLevelState').textContent=satellite?'ON':'OFF';
  $('monthLevelToggle').hidden=satellite;
  $('tot95M').hidden=satellite;
- $('tot95').querySelector('h2').textContent=satellite?'Núcleo y aporte satélite':'Evolución patrimonial';
+ $('tot95').querySelector('h2').textContent=satellite?'Núcleo y aporte satélite':'Evolución del Núcleo';
  if(satellite){xpApp?.hide();drawSatellite95(s);return}
  const toggle=$('monthLevelToggle');
  toggle.setAttribute('aria-checked',String(MONTHLEVELON));
@@ -3332,7 +3389,7 @@ function drawTot95(){const s=$('gTot95');if(!s||!s.clientWidth)return;
  $('monthLevelNote').hidden=!MONTHLEVELON;
  $('tTot95').hidden=true;
 
- const P=serieTot95(),{available,cuts}=ranges95(P,hoyM(),MONTHLEVELON);
+ const P=serie(),{available,cuts}=ranges95(P,hoyM(),MONTHLEVELON);
  if(!available.has(TOT95R)&&P.length){TOT95R='todo';page95=null}
  let page=pages95(P,TOT95R,page95);
  // Mantener el horizonte prospectivo de doce meses si aún no hay otro año.
@@ -3359,9 +3416,9 @@ function drawTot95(){const s=$('gTot95');if(!s||!s.clientWidth)return;
  rangeBar.style.gridTemplateColumns='repeat('+available.size+',minmax(0,1fr))';
  const mode=G106.tot.modo==='pct',cut=cuts[TOT95R],past=cut&&P[0]?.f<=cut;
  const years=MONTHLEVELON&&!page&&!past?Number(TOT95R.replace('a',''))||0:0;
- if(!P.length&&(NOW||CARTS.some(c=>c.fondos?.length))){
+ if(!P.length){
   xpApp?.hide();s.innerHTML='';$('tot95L').innerHTML='';$('monthLevelNote').hidden=false;
-  $('monthLevelNote').textContent='Falta una fecha con cierre común a todas las carteras.';return;
+  $('monthLevelNote').textContent='Faltan valoraciones del Núcleo.';return;
  }
  if(!MONTHLEVELON)xpApp?.hide();
  const layer=MONTHLEVELON&&xpApp?xpApp.show(mode):null;
@@ -3370,10 +3427,7 @@ function drawTot95(){const s=$('gTot95');if(!s||!s.clientWidth)return;
  let Q=page?page.rows:cut?P.filter(q=>q.f>=cut):P.slice(),until=null,calendarStart=null;
  if(page&&TOT95R==='1a'&&layer)until=page.end;
  if(TOT95R==='1m'&&page&&layer)until=page.end;
- if(layer?.demo&&!P.length){
-  P.push({f:layer.origin,W:100,B:100});
-  Q=P.slice();until=new Date(Date.parse(layer.origin)+(rg||31)*864e5).toISOString().slice(0,10);
- }
+ if(layer?.demo&&!P.length){xpApp?.hide();$('monthLevelNote').hidden=false;$('monthLevelNote').textContent='Sin valoraciones reales del Núcleo.';return}
  if(!Q.length)Q=P.slice();
  if(years){
   let origin=P[0]?.f;
@@ -3385,8 +3439,8 @@ function drawTot95(){const s=$('gTot95');if(!s||!s.clientWidth)return;
   }
  }
  if(Q.length)calendarStart=Q[0].f;
- s.setAttribute('aria-label','Evolución patrimonial · '+TOT95R+(layer?' con proyección':''));
- draw106(s,s.clientWidth,s.clientHeight,Q,{F:P,st:G106.tot,rango:'tot95R',tramo:'tot95T',fig:'figTot95',n:'tot95V',nt:'tot95N',leg:$('tot95L'),tip:'tTot95',suelo:false,ref:'Invertido',unified:true,frequency:freq95,candles:candle95,line:line95,layer,until,years,month:TOT95R==='1m'&&page?page.start.slice(0,7):null,calendarStart});
+ s.setAttribute('aria-label','Evolución del Núcleo · '+TOT95R+(layer?' con proyección':''));
+ draw106(s,s.clientWidth,s.clientHeight,Q,{F:P,st:G106.tot,rango:'tot95R',tramo:'tot95T',fig:'figTot95',n:'tot95V',nt:'tot95N',leg:$('tot95L'),tip:'tTot95',suelo:true,ref:'Aportado real',unified:true,frequency:freq95,candles:candle95,line:line95,layer,until,years,month:TOT95R==='1m'&&page?page.start.slice(0,7):null,calendarStart});
  const L=resumenCarteras(),V=L.reduce((a,x)=>a+Math.max(0,x.V+(x.R||0)),0),box=$('rep95');if(!box)return;box.hidden=!(V>0&&L.length);if(box.hidden)return;
  const O108=L.map((x,i)=>[x,i]).sort((a,b)=>Math.max(0,b[0].V+(b[0].R||0))-Math.max(0,a[0].V+(a[0].R||0)));
  $('rep95D').innerHTML=donut95(L,V,O108);
@@ -3412,7 +3466,7 @@ function drawSatellite95(s){
  if(history.blocked)$('tot95L').innerHTML='<span><i class="lg" style="background:var(--xpBlue)"></i>Núcleo · resultado externo pendiente</span>';
  const z=P.at(-1);
  $('tot95V').textContent=history.blocked&&z?'Núcleo '+e2(z.W)+' · Aporte satélite pendiente de conciliación':z?'Núcleo '+e2(z.W)+' · Aporte satélite '+(z.externalPnl>=0?'+':'')+e2(z.externalPnl)+' · Combinado '+e2(z.combined)+(history.provisional?' · provisional':''):'Sin datos suficientes para comparar.';
- $('tot95N').textContent=history.warning||'El sombreado suma o resta las ganancias y pérdidas de las demás carteras, incluido Urbanitae. Su capital aportado queda fuera. Esta comparación se expresa en euros; el patrimonio total está en «Valor».';
+ $('tot95N').textContent=history.warning||'El sombreado suma o resta las ganancias y pérdidas de las demás carteras, incluido Urbanitae. Su capital aportado queda fuera. Esta comparación se expresa en euros; el patrimonio total está en Inicio.';
  if(P.some(q=>q.estimated))$('tot95N').textContent+=' Incluye saldos arrastrados o estimados; toca un punto para ver la fecha.';
  if(history.reconstructed)$('tot95N').textContent+=' Parte del histórico se reconstruye con las aportaciones y posiciones guardadas.';
  const tip=$('tTot95'),hit=s.querySelector('[data-satellite-hit]');
@@ -3422,8 +3476,8 @@ function drawSatellite95(s){
  tip.hidden=false;tip.style.left=Math.max(0,Math.min(s.clientWidth-tip.offsetWidth,x+10))+'px';tip.style.top='4px';};hit.addEventListener('mousemove',move);hit.addEventListener('touchstart',move,{passive:true});hit.addEventListener('touchmove',move,{passive:true});hit.addEventListener('mouseleave',out);hit.addEventListener('touchend',()=>setTimeout(out,2500),{passive:true})}
  const L=resumenCarteras(),V=L.reduce((a,x)=>a+Math.max(0,x.V+(x.R||0)),0);$('rep95').hidden=!(V>0&&L.length);if(V>0){const O=L.map((x,i)=>[x,i]).sort((a,b)=>b[0].V-a[0].V);$('rep95D').innerHTML=donut95(L,V,O);$('rep95L').innerHTML=O.map(([x,i])=>'<div class="r95"><i style="background:'+COL95[i%6]+'"></i><span>'+esc(x.nombre)+'</span><b>'+esc(pc((x.V+(x.R||0))/V*100))+'</b></div>').join('')}
 }
-addEventListener('hashchange',()=>{if(location.hash===''||location.hash==='#inicio')setTimeout(()=>{try{drawTot95()}catch(_){}},60)});
-addEventListener('resize',()=>{try{drawTot95()}catch(_){}});
+addEventListener('hashchange',()=>{setTimeout(()=>{try{drawTot95();drawHome114()}catch(_){}},60)});
+addEventListener('resize',()=>{try{drawTot95();drawHome114()}catch(_){}});
 
 renderVForm();renderU();
 (async()=>{const tm=setTimeout(()=>{$('upd').textContent='Sin conexión con tus datos'},10000);
@@ -6626,32 +6680,32 @@ nav a[aria-current]{color:var(--acc)}
 .monthLevelHead [hidden]{display:none!important}#home95View{margin-bottom:10px}#home95View button{min-height:40px}#tTot95 small{display:block;max-width:260px;white-space:normal}.monthLevelHead{display:flex;align-items:center;justify-content:space-between;gap:12px}.monthLevelHead h2{flex:1;min-width:0;line-height:1.25}:is(#monthLevelToggle,#satelliteToggle){display:inline-flex;align-items:center;gap:9px;flex:none;min-height:44px;padding:0;background:transparent;color:var(--ink);border:0;border-radius:8px;font-size:13px;font-weight:650}:is(#monthLevelToggle,#satelliteToggle):hover{opacity:1}:is(#monthLevelToggle,#satelliteToggle):active{transform:none}.monthLevelTrack{position:relative;display:block;width:68px;height:32px;border-radius:99px;background:#d4d7db;box-shadow:inset 0 0 0 1px #0000000d}.monthLevelState{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:750;line-height:1;color:#202428}.monthLevelThumb{position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #00000026,inset 0 0 0 1px #00000012;transform:translateX(0)}:is(#monthLevelToggle,#satelliteToggle)[aria-checked="true"] .monthLevelTrack{background:#202428}:is(#monthLevelToggle,#satelliteToggle)[aria-checked="true"] .monthLevelState{left:10px;right:auto;color:#fff}:is(#monthLevelToggle,#satelliteToggle)[aria-checked="true"] .monthLevelThumb{transform:translateX(36px)}@media(prefers-reduced-motion:no-preference){.monthLevelThumb{transition:transform .18s ease}.monthLevelTrack{transition:background .18s ease}}.monthLevelControls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.monthLevelControls:has(label:not([hidden])){margin-top:8px}.monthLevelControls label{display:flex;align-items:center;gap:6px;color:var(--ink2);font-size:12px}.monthLevelControls input,.monthLevelControls select{width:150px;padding:8px;font-size:13px}#monthLevelNote{margin:8px 0;color:var(--ink2)}#monthLevelDetails{margin-top:8px}#monthLevelMethod{margin-top:8px;font-size:12px}
 body.priv #monthLevelNote,body.priv #monthLevelMethod,body.priv #tot95:has(:is(#monthLevelToggle,#satelliteToggle)[aria-checked="true"]) #gTot95{filter:blur(7px);user-select:none}
 #tot95{--xpBlue:light-dark(#2267a7,#82b9ff)}
-#xpBody{margin-top:14px;min-width:0;font-variant-numeric:tabular-nums}
-#xpBody p{margin:8px 0;line-height:1.55;font-size:13px;color:var(--ink2)}
-#xpBody p:empty{display:none}
-#xpBody details{border-top:1px solid var(--line);margin:0;padding:0}
-#xpBody summary{font-weight:600;font-size:14px;padding:14px 0;cursor:pointer}
-#xpBody details[open]{padding-bottom:14px}
-#xpBody .xpNumbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--bg);border-radius:14px;padding:13px 10px;text-align:center}
-#xpBody .xpNumbers span,#xpBody small{display:block;color:var(--ink2);font-size:12px}
-#xpBody .xpNumbers b{display:block;margin-top:3px;font-size:clamp(14px,3.8vw,20px);letter-spacing:-.03em;overflow-wrap:anywhere}
-#xpBody .xpNumbers>div:nth-child(2) b,#xpBody a{color:var(--xpBlue)}
-#xpBody .xpRow{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
-#xpBody button{background:var(--bg);color:var(--ink);border:0;box-shadow:none;padding:10px 12px;min-height:42px;border-radius:12px;font-size:13px;white-space:normal}
-#xpBody .xpRow button{flex:1 1 124px}
-#xpBody :is(#xpRefresh,#xpManual,#xpApply){background:var(--ink);color:var(--card)}
-#xpBody .xpFields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
-#xpBody label{font-size:12px}
-#xpBody input{min-width:0;width:100%;font-size:16px;padding:9px 5px}
-#xpBody input[type=file]{font-size:13px}
-#xpBody .xpTable{font-size:clamp(11px,3vw,13px);width:100%;border-collapse:collapse;line-height:1.4}
-#xpBody .xpTable :is(th,td){padding:8px 3px;text-align:right;border-bottom:1px solid var(--line);white-space:normal}
-#xpBody .xpTable :is(th,td):first-child{text-align:left;overflow-wrap:anywhere}
-#xpBody .xpTable :is(th,td) small{font-size:10px}
-#xpBody .xpMedian{background:var(--bg);font-weight:600}
-#xpBody #xpProposed{margin-bottom:14px}
-body.priv #xpBody{filter:blur(7px);user-select:none;pointer-events:none}
-@media(max-width:400px){#tot95 #xpRange button{min-width:35px;padding-inline:6px}#tot95 .monthLevelHead{gap:6px}#tot95 :is(#monthLevelToggle,#satelliteToggle){gap:5px;font-size:12px}#xpBody .xpTable{font-size:10.5px}#xpBody .xpTable :is(th,td){padding-inline:1px}}
+:is(#xpBody,#h_xpBody){margin-top:14px;min-width:0;font-variant-numeric:tabular-nums}
+:is(#xpBody,#h_xpBody) p{margin:8px 0;line-height:1.55;font-size:13px;color:var(--ink2)}
+:is(#xpBody,#h_xpBody) p:empty{display:none}
+:is(#xpBody,#h_xpBody) details{border-top:1px solid var(--line);margin:0;padding:0}
+:is(#xpBody,#h_xpBody) summary{font-weight:600;font-size:14px;padding:14px 0;cursor:pointer}
+:is(#xpBody,#h_xpBody) details[open]{padding-bottom:14px}
+:is(#xpBody,#h_xpBody) .xpNumbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--bg);border-radius:14px;padding:13px 10px;text-align:center}
+:is(#xpBody,#h_xpBody) .xpNumbers span,:is(#xpBody,#h_xpBody) small{display:block;color:var(--ink2);font-size:12px}
+:is(#xpBody,#h_xpBody) .xpNumbers b{display:block;margin-top:3px;font-size:clamp(14px,3.8vw,20px);letter-spacing:-.03em;overflow-wrap:anywhere}
+:is(#xpBody,#h_xpBody) .xpNumbers>div:nth-child(2) b,:is(#xpBody,#h_xpBody) a{color:var(--xpBlue)}
+:is(#xpBody,#h_xpBody) .xpRow{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
+:is(#xpBody,#h_xpBody) button{background:var(--bg);color:var(--ink);border:0;box-shadow:none;padding:10px 12px;min-height:42px;border-radius:12px;font-size:13px;white-space:normal}
+:is(#xpBody,#h_xpBody) .xpRow button{flex:1 1 124px}
+:is(#xpBody,#h_xpBody) :is(#xpRefresh,#xpManual,#xpApply,#h_xpRefresh,#h_xpManual,#h_xpApply){background:var(--ink);color:var(--card)}
+:is(#xpBody,#h_xpBody) .xpFields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+:is(#xpBody,#h_xpBody) label{font-size:12px}
+:is(#xpBody,#h_xpBody) input{min-width:0;width:100%;font-size:16px;padding:9px 5px}
+:is(#xpBody,#h_xpBody) input[type=file]{font-size:13px}
+:is(#xpBody,#h_xpBody) .xpTable{font-size:clamp(11px,3vw,13px);width:100%;border-collapse:collapse;line-height:1.4}
+:is(#xpBody,#h_xpBody) .xpTable :is(th,td){padding:8px 3px;text-align:right;border-bottom:1px solid var(--line);white-space:normal}
+:is(#xpBody,#h_xpBody) .xpTable :is(th,td):first-child{text-align:left;overflow-wrap:anywhere}
+:is(#xpBody,#h_xpBody) .xpTable :is(th,td) small{font-size:10px}
+:is(#xpBody,#h_xpBody) .xpMedian{background:var(--bg);font-weight:600}
+:is(#xpBody,#h_xpBody) #xpProposed{margin-bottom:14px}
+body.priv :is(#xpBody,#h_xpBody){filter:blur(7px);user-select:none;pointer-events:none}
+@media(max-width:400px){#tot95 #xpRange button{min-width:35px;padding-inline:6px}#tot95 .monthLevelHead{gap:6px}#tot95 :is(#monthLevelToggle,#satelliteToggle){gap:5px;font-size:12px}:is(#xpBody,#h_xpBody) .xpTable{font-size:10.5px}:is(#xpBody,#h_xpBody) .xpTable :is(th,td){padding-inline:1px}}
 #rAccount :is(article,section){display:block;border-top:1px solid var(--line);margin-top:20px;padding-top:16px}
 #rAccount .rGraph strong{font-size:24px;letter-spacing:-.03em}body.priv #rAccount .rGraph{filter:blur(9px);pointer-events:none}
 #rAccount h3{font-size:15px;margin:0 0 6px;color:var(--ink2)}
@@ -6692,32 +6746,32 @@ body.priv :is(#flowEditor,#flowNotice,#flowPreview,#flowRows,#flowStatus){filter
 #style95 svg{display:block;margin:auto}
 #tot95 #style95[hidden],#tot95 #freq95[hidden],#tot95 #freq95 button[hidden],#tot95 #tot95R button[hidden]{display:none!important}
 #tot95 #tot95R button{padding:5px 0;min-width:0;font-size:clamp(11px,3.3vw,14px);white-space:nowrap;min-height:39px}
-#tot95 #monthLevelNote:empty,#xpBody [hidden]{display:none!important}
-#tot95 #xpBody .xpScroll{overflow:auto;max-height:232px;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px}
-#xpTracking details[data-period]{border-top:1px solid var(--line);margin:0;padding:0}
-#xpTracking details[data-period] details{margin-left:10px}
-#xpTracking details[data-period]>summary{cursor:pointer;display:flex;align-items:center;gap:8px;font-size:13px;padding:13px 0}
-#xpTracking details[data-period]>summary:before{content:'▸'}
-#xpTracking details[data-period][open]>summary:before{content:'▾'}
-#xpTracking summary span{flex:1;text-align:right;font-size:12px}
-#xpTracking td small{display:block;color:var(--ink2)}
-#xpTracking h3{margin:18px 0 10px;font-size:16px}
-#xpTracking h4{margin:14px 0 8px;font-size:13px;font-weight:600}
-#xpTracking .xpTable{font-variant-numeric:tabular-nums;table-layout:fixed;margin:0}
-#xpTracking .xpTable th{position:sticky;top:0;background:var(--bg);color:var(--ink2);font-weight:600;z-index:1}
-#xpTracking .xpTable :is(th,td){overflow-wrap:anywhere;white-space:normal;padding:8px 3px;text-align:center}
-#xpTracking .xpTable :is(th,td):first-child{width:19%}
-#xpTracking .xpTable :is(th,td):nth-child(2){width:34%;color:var(--xpBlue)}
-#xpTracking .xpTable :is(th,td):nth-child(3){width:22%;font-weight:700}
-#xpTracking .xpTable small{font-weight:400;font-size:clamp(10px,2.7vw,12px);margin-top:2px}
-#xpTracking .inside{color:light-dark(#116744,#76dcac);font-weight:650}
-#xpTracking .outside{color:light-dark(#9a5112,#ffc587);font-weight:650}
-#xpTracking .pending{color:var(--ink2)}
+#tot95 #monthLevelNote:empty,:is(#xpBody,#h_xpBody) [hidden]{display:none!important}
+#tot95 :is(#xpBody,#h_xpBody) .xpScroll{overflow:auto;max-height:232px;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px}
+:is(#xpTracking,#h_xpTracking) details[data-period]{border-top:1px solid var(--line);margin:0;padding:0}
+:is(#xpTracking,#h_xpTracking) details[data-period] details{margin-left:10px}
+:is(#xpTracking,#h_xpTracking) details[data-period]>summary{cursor:pointer;display:flex;align-items:center;gap:8px;font-size:13px;padding:13px 0}
+:is(#xpTracking,#h_xpTracking) details[data-period]>summary:before{content:'▸'}
+:is(#xpTracking,#h_xpTracking) details[data-period][open]>summary:before{content:'▾'}
+:is(#xpTracking,#h_xpTracking) summary span{flex:1;text-align:right;font-size:12px}
+:is(#xpTracking,#h_xpTracking) td small{display:block;color:var(--ink2)}
+:is(#xpTracking,#h_xpTracking) h3{margin:18px 0 10px;font-size:16px}
+:is(#xpTracking,#h_xpTracking) h4{margin:14px 0 8px;font-size:13px;font-weight:600}
+:is(#xpTracking,#h_xpTracking) .xpTable{font-variant-numeric:tabular-nums;table-layout:fixed;margin:0}
+:is(#xpTracking,#h_xpTracking) .xpTable th{position:sticky;top:0;background:var(--bg);color:var(--ink2);font-weight:600;z-index:1}
+:is(#xpTracking,#h_xpTracking) .xpTable :is(th,td){overflow-wrap:anywhere;white-space:normal;padding:8px 3px;text-align:center}
+:is(#xpTracking,#h_xpTracking) .xpTable :is(th,td):first-child{width:19%}
+:is(#xpTracking,#h_xpTracking) .xpTable :is(th,td):nth-child(2){width:34%;color:var(--xpBlue)}
+:is(#xpTracking,#h_xpTracking) .xpTable :is(th,td):nth-child(3){width:22%;font-weight:700}
+:is(#xpTracking,#h_xpTracking) .xpTable small{font-weight:400;font-size:clamp(10px,2.7vw,12px);margin-top:2px}
+:is(#xpTracking,#h_xpTracking) .inside{color:light-dark(#116744,#76dcac);font-weight:650}
+:is(#xpTracking,#h_xpTracking) .outside{color:light-dark(#9a5112,#ffc587);font-weight:650}
+:is(#xpTracking,#h_xpTracking) .pending{color:var(--ink2)}
 #xpList .xpRef{padding:10px 0;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;justify-content:space-between;font-size:13px;flex-wrap:wrap}
 #xpList .xpRef small{margin-top:4px}
 #xpList .xpRef button{margin-right:5px}
 #xpList [data-remove]{color:light-dark(#a72728,#ff9797)}
-#xpBody #xpExport{margin-top:12px}
+:is(#xpBody,#h_xpBody) #xpExport{margin-top:12px}
 /* Inicio: ocultar comentarios duplicados y distribución bajo Evolución. */
 #inicio #tot95 :is(#tot95V,#tot95N,#rep95){display:none!important}
 #lCart:not(:has(.crow)),#mpCarteras:not(:has(.crow)) #tiC,#mpCarteras:has(.crow) .startCart{display:none}
@@ -6786,6 +6840,17 @@ body.priv :is(#flowEditor,#flowNotice,#flowPreview,#flowRows,#flowStatus){filter
 </script>
 <style>#inicio #tot95[data-home-view="satelite"] :is(#tot95V,#tot95N){display:block!important}#inicio #tot95[data-home-view="satelite"] #tot95N{font-size:11px;line-height:1.55}</style>
 <style>#tot95 #home95View.home95Toggles{display:flex;flex-direction:column;align-items:flex-end;gap:4px;margin:0 0 10px}#tot95 #home95View.home95Toggles button{justify-content:space-between;width:155px}</style>
-</body>
+<style>
+#inicio>#home114{order:-5;padding:20px 24px;min-width:0;--xpBlue:light-dark(#2267a7,#82b9ff)}
+#home114 h2{font-size:18px;letter-spacing:-.03em;margin:0}
+#home114 .chips:not([hidden]){display:flex;flex-wrap:wrap;gap:3px;margin:10px 0}
+#home114 .chips button{font-size:13px;border:0;background:var(--bg);color:var(--ink2);box-shadow:none;padding:9px 12px;border-radius:9px;min-height:40px}
+#home114 .chips button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+#home114 #h_monthLevelNote:empty,#home114 #home114Status:empty,#tot95 #rep95,#mpEvol{display:none!important}
+#home114 #h_monthLevelNote{color:var(--ink2)}
+#tot95{min-width:0}#tot95 #tot95V,#tot95 #tot95N{display:block}
+body.priv :is(#home114Graph,#home114Status,#h_monthLevelNote,#gTot95,#tot95V,#tot95N){filter:blur(7px);user-select:none;pointer-events:none}
+@media(max-width:620px){#inicio>#home114{padding:17px}#home114 .chips button{flex:1}#tot95 .monthLevelHead{flex-wrap:wrap}}
+</style></body>
 </html>
 
