@@ -107,3 +107,14 @@ test('Navegación por mes y año con huecos y febrero bisiesto',()=>{
   assert.equal(a.next,undefined);assert.equal(b.rows.length,1);
  }
 });
+test('D une viernes y lunes con el mismo paso que jueves y viernes',()=>{
+ const dates=['2026-12-10','2026-12-11','2026-12-12','2026-12-13','2026-12-14','2026-12-15'];
+ const rows=ctx.periods95(dates.map((f,v)=>({f,v})),'D');
+ const axis=ctx.tradingAxis95(Date.parse(dates[0]),Date.parse(dates.at(-1)),10,310);
+ assert.deepEqual(Array.from(rows,r=>axis(Date.parse(r.f))),[10,110,210,310]);
+ assert.equal(axis((Date.parse(dates[1])+Date.parse(dates[4]))/2),160);
+});
+test('La escala diaria es uniforme al cambiar la hora y al cruzar el año',()=>{
+ for(const [a,b] of [['2026-03-27','2026-03-30'],['2026-10-23','2026-10-26'],['2027-12-31','2028-01-03']])
+  assert.equal(ctx.session95(Date.parse(b))-ctx.session95(Date.parse(a)),1);
+});

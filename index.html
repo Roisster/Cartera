@@ -2160,7 +2160,7 @@ function periods95(rows,unit){
  const groups=[];
  for(const p of rows){
   if(p.ext||p.noClose)continue;
-  if(unit==='S'&&[0,6].includes(new Date(p.f).getUTCDay()))continue;
+  if((unit==='S'||unit==='D')&&[0,6].includes(new Date(p.f).getUTCDay()))continue;
   const d=new Date(p.f+'T00:00:00Z');
   d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);
   const key=unit==='S'?d.toISOString().slice(0,10):unit==='M'?p.f.slice(0,7):p.f;
@@ -2203,6 +2203,16 @@ function supportStart95(level,rows,xf){
  }
  return xf(level.a);
 }
+// Eje en días laborables UTC. Interpolar cruces del cero entre viernes y lunes.
+function weekday95(f){return ![0,6].includes(new Date(f).getUTCDay())}
+function session95(t){
+ const days=t/864e5+3,week=Math.floor(days/7),d=days-week*7;
+ return week*5+(d<=4?d:4+(d-4)/3);
+}
+function tradingAxis95(start,end,left,right){
+ const a=session95(start),span=Math.max(1,session95(end)-a);
+ return t=>left+(right-left)*(session95(t)-a)/span;
+}
 function bars95(rows,Y,candles=false){
  return rows.map(p=>{
   const x=p.center,a=Y(p.open),b=Y(p.v),hi=Y(p.high),lo=Y(p.low);
@@ -2219,6 +2229,11 @@ function draw106(s,W,H,Pw,C){C=C||{F:serie(),st:G106.nuc,rango:'eRango',tramo:'e
  const D=base106(C.F),n=$(C.n),nt=$(C.nt),leg=C.leg,tip=$(C.tip),S=C.st;
  const pc=S.modo==='pct';$(C.rango).hidden=!pc&&!C.unified;$(C.tramo).hidden=pc||!!C.unified;$(C.fig).style.height='280px';
  if(!D||!Pw.length){s.innerHTML='';if(leg)leg.innerHTML='';if(n)n.textContent='';if(nt)nt.textContent='Aparecerá con tu primer dato.';return}
+ const daily=C.unified&&C.frequency==='D';
+ if(daily){
+  Pw=Pw.filter(q=>weekday95(q.f));
+  if(!Pw.length){s.innerHTML='';leg.textContent='Sin cierres de lunes a viernes.';n.textContent=nt.textContent='';return}
+ }
  const {F,ap,st,ult}=D,idx={};F.forEach((p,i)=>idx[p.f]=i);
  const refIndex=idx[C.monthAnchor||Pw[0].f];
  const vl=C.unified?F.map(q=>q.B>0?q.W/q.B:null):(C.years||C.monthAnchor)&&D.vl[refIndex]?D.vl.map(v=>v/D.vl[refIndex]):D.vl;
@@ -2244,7 +2259,10 @@ function draw106(s,W,H,Pw,C){C=C||{F:serie(),st:G106.nuc,rango:'eRango',tramo:'e
  const R0=pts.filter(q=>!q.ext),z=plotted.at(-1)||R0.at(-1),fin=C.until||pts[pts.length-1].f;
  let overlay=null;
  if(C.layer)try{overlay=C.layer.build({F,vl,pts,end:fin,range:C.years,month:C.month})}catch(err){$('monthLevelNote').textContent='Revisa los datos de la proyección.';console.error(err)}
- const curve=overlay?.curve||[];
+ const curve=(overlay?.curve||[]).filter(q=>!daily||weekday95(q.f));
+ let axisEnd=fin;
+ if(daily)while(!weekday95(axisEnd))axisEnd=new Date(Date.parse(axisEnd)-864e5).toISOString().slice(0,10);
+ const axisStart=daily?pts[0].f:(C.calendarStart||pts[0].f);
  if(C.layer?.demo||C.years&&C.layer)lv=[];
  // Tras una aportación, expresar los extremos anteriores con el capital del nuevo tramo.
  if(C.unified&&ult>0&&!C.layer?.demo){
@@ -2265,14 +2283,14 @@ function draw106(s,W,H,Pw,C){C=C||{F:serie(),st:G106.nuc,rango:'eRango',tramo:'e
  // Proyección mensual sobre la escala original del histórico.
  const monthly=C.projection||overlay?.monthly,PJ0=monthly&&projectionChartLevels(monthly,F,vl,pc),PJ=PJ0&&PJ0.anchor<=fin&&PJ0.end>=pts[0].f?PJ0:null;
  // ── Escala ──
- const VX=(typeof VIXD!=='undefined'&&VIXD.c||[]).filter(x=>x.f>=pts[0].f&&x.f<=fin),hayV=VX.length>0,vxm={};VX.forEach(x=>vxm[x.f]=x.v);
- const L=grouped?14:8,Rr=grouped?76:66,T=12,Bm=hayV?56:40,t0=Date.parse(C.calendarStart||pts[0].f),t1=Math.max(Date.parse(fin),t0+864e5);
+ const VX=(typeof VIXD!=='undefined'&&VIXD.c||[]).filter(x=>x.f>=pts[0].f&&x.f<=fin&&(!daily||weekday95(x.f))),hayV=VX.length>0,vxm={};VX.forEach(x=>vxm[x.f]=x.v);
+ const L=grouped?14:8,Rr=grouped?76:66,T=12,Bm=hayV?56:40,t0=Date.parse(axisStart),t1=Math.max(Date.parse(axisEnd),t0+864e5);
  let lo=Math.min(...pts.map(q=>Math.min(q.v,q.ref)),...lv.map(l=>l.v),...(PJ?[PJ.low,PJ.high]:[])),hi=Math.max(...pts.map(q=>Math.max(q.v,q.ref)),...lv.map(l=>l.v),...(PJ?[PJ.low,PJ.high]:[]));
  for(const q of curve){lo=Math.min(lo,q.lo,q.mid);hi=Math.max(hi,q.hi,q.mid)}
  if(C.suelo&&S.suelo)lo=Math.min(lo,...pts.map(q=>q.su));const pd=Math.max((hi-lo)*.12,pc?.25:hi*.002);lo-=pd;hi+=pd;
  const axis=grouped?calendar95(C.frequency,t0,Date.parse(fin),L,W-Rr):null;
  if(axis)axis.layout(plotted);
- const X=axis?axis.point:t=>L+(W-L-Rr)*(t-t0)/(t1-t0),xf=f=>X(Date.parse(f)),Y=v=>T+(H-T-Bm)*(1-(v-lo)/(hi-lo)),yb=H-Bm,xr=W-Rr;
+ const X=axis?axis.point:daily?tradingAxis95(t0,t1,L,W-Rr):t=>L+(W-L-Rr)*(t-t0)/(t1-t0),xf=f=>X(Date.parse(f)),Y=v=>T+(H-T-Bm)*(1-(v-lo)/(hi-lo)),yb=H-Bm,xr=W-Rr;
  let g='';const gl=[];for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;gl.push(v);g+=`<line x1="${L}" x2="${xr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#D5DCE3"/>`}
  if(curve.length>1){
   const path=(arr,key)=>arr.map(q=>xf(q.f).toFixed(2)+' '+Y(q[key]).toFixed(2)).join('L');
@@ -2280,10 +2298,10 @@ function draw106(s,W,H,Pw,C){C=C||{F:serie(),st:G106.nuc,rango:'eRango',tramo:'e
   g+=`<path data-band="true" d="M${upper}L${path(curve.slice().reverse(),'lo')}Z" style="fill:#5998df;fill-opacity:.075;stroke:none"/><path d="M${path(curve,'mid')}" style="stroke:var(--xpBlue);stroke-width:1.25;opacity:.65;fill:none"/>`;
  }
  // Bandas de cierre: distintas de los extremos observados; no límites diarios.
- if(PJ){const a=PJ.anchor>pts[0].f?PJ.anchor:pts[0].f,b=PJ.end<fin?PJ.end:fin,xa=xf(a),xb=xf(b);
+ if(PJ){const a=PJ.anchor>pts[0].f?PJ.anchor:pts[0].f,b=PJ.end<axisEnd?PJ.end:axisEnd,xa=xf(a),xb=xf(b);
   if(!C.month||curve.length<2)g+=`<rect x="${xa}" y="${Y(PJ.high)}" width="${Math.max(0,xb-xa)}" height="${Y(PJ.low)-Y(PJ.high)}" fill="#53759e" opacity=".05"/>`;
   const ds=Array.from({length:31},(_,i)=>new Date(Date.parse(a)+(Date.parse(b)-Date.parse(a))*i/30).toISOString().slice(0,10));
-  if(!C.month||curve.length<2)g+=`<path d="${ds.map((f,i)=>(i?'L':'M')+xf(f).toFixed(1)+' '+Y(PJ.central(f)).toFixed(1)).join('')}" stroke="#aa821f" stroke-width="1.2" opacity=".65" fill="none"/>`;
+  if(!C.month||curve.length<2)g+=`<path d="${ds.filter(f=>!daily||weekday95(f)).map((f,i)=>(i?'L':'M')+xf(f).toFixed(1)+' '+Y(PJ.central(f)).toFixed(1)).join('')}" stroke="#aa821f" stroke-width="1.2" opacity=".65" fill="none"/>`;
  }
  // Aportaciones: línea vertical sutil
  for(const q of grouped?[]:R0)if(ap[q.f]&&q.f>pts[0].f||ap[q.f]&&!pc&&q.f===pts[0].f&&k0>0){const x=xf(q.f);g+=`<path d="M${x.toFixed(1)} ${T}V${yb}" style="stroke:#8B95A7" stroke-width="1" opacity=".45"/><text x="${x.toFixed(1)}" y="${yb+14}" text-anchor="${x<L+30?'start':x>xr-30?'end':'middle'}" font-size="10" fill="#566578">${ap[q.f]>0?'+':''}${grp(ap[q.f])} €</text>`}
@@ -2307,7 +2325,7 @@ function draw106(s,W,H,Pw,C){C=C||{F:serie(),st:G106.nuc,rango:'eRango',tramo:'e
    :`<rect x="${xa.toFixed(1)}" y="${(y-3).toFixed?(+y-3).toFixed(1):y}" width="${Math.max(0,xb-xa).toFixed(1)}" height="6" style="fill:${c}" opacity=".16"/><path d="M${xa.toFixed(1)} ${y}H${xb.toFixed(1)}" fill="none" style="stroke:${c}" stroke-width="2.2"/>`;
   if(l.b!==fin)g+=`<path d="M${xb.toFixed(1)} ${(+y-5).toFixed(1)}V${(+y+5).toFixed(1)}" style="stroke:${c}" stroke-width="1.5"/>`}
  // Fechas
- g+=`<text x="${L}" y="${H-4}" font-size="11" fill="#566578">${fd(C.calendarStart||pts[0].f)}</text><text x="${xr}" y="${H-4}" text-anchor="end" font-size="11" fill="#566578">${fd(fin)}</text>`;
+ g+=`<text x="${L}" y="${H-4}" font-size="11" fill="#566578">${fd(axisStart)}</text><text x="${xr}" y="${H-4}" text-anchor="end" font-size="11" fill="#566578">${fd(axisEnd)}</text>`;
  // Línea del valor: verde por encima de la referencia, roja por debajo
  if(grouped){
   for(const p of plotted){
