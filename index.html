@@ -6060,7 +6060,6 @@ setTimeout(()=>{const R=$('pz94R');if(!R)return;new MutationObserver(()=>pinta(R
 <style id="r108">
 /* R105.8 · Menú inferior opaco: una franja del color de fondo tapa lo que pasa por detrás de la barra y bajo ella. */
 @media(max-width:620px){
- body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(96px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,transparent 0,var(--bg) 14px,var(--bg) 100%);z-index:19;pointer-events:none}
  body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:var(--bg);z-index:19;pointer-events:none}
  nav{background:var(--card)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;z-index:20}
  #pcC .tbl2 th,#pcC .tbl2 td:not(:nth-child(2)){white-space:normal!important}#pcC .tbl2 th,#pcC .tbl2 td{padding-inline:5px}
@@ -6079,5 +6078,33 @@ setTimeout(()=>{const R=$('pz94R');if(!R)return;new MutationObserver(()=>pinta(R
 @media(min-width:1050px){nav{background:#0d0d0d!important}nav a{color:#d8cfbd}nav a:hover{background:#3a312088}nav a[aria-current]{background:#3a3120!important;color:#fff!important}}
 nav a[aria-current]{color:var(--acc)}
 </style>
+<style id="r110">
+/* R113 · En el móvil el menú inferior se recoge en el logo mientras no estás al final de la página; al pulsar el logo se despliega. */
+#navX110{display:none}
+@media(max-width:620px){
+ nav{transition:width .28s ease,height .28s ease,border-radius .28s ease,padding .28s ease,box-shadow .28s ease}
+ body.nm110 nav{left:auto!important;right:calc(12px + env(safe-area-inset-right))!important;transform:none!important;width:46px!important;height:46px;opacity:.92;padding:0!important;border-radius:50%!important;overflow:hidden;box-shadow:0 8px 24px -6px rgba(0,0,0,.55)!important;background:#0d0d0d!important;border:1px solid color-mix(in srgb,var(--acc) 45%,transparent)!important}
+ body.nm110 nav>a{opacity:0;pointer-events:none;width:0;flex:0 0 0;padding:0;margin:0;overflow:hidden}
+ nav>a{transition:opacity .2s ease}
+ body.nm110 #navX110{display:grid;place-items:center;position:absolute;inset:0;width:100%;height:100%;border:0;margin:0;padding:0;background:none;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+ #navX110 svg{width:32px;height:32px}
+ #navX110 .c112{stroke:var(--acc)}#navX110 .d112{fill:var(--acc)}
+ nav .mpRailHead{display:none!important}
+}
+</style>
+<script>
+/* R113 · menú que se recoge en el logo (solo móvil). No toca datos. */
+(()=>{const mq=matchMedia('(max-width:620px)'),nav=document.querySelector('nav');if(!nav)return;
+ const b=document.createElement('button');b.type='button';b.id='navX110';b.setAttribute('aria-label','Abrir el menú');
+ b.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><circle class="c112" cx="24" cy="24" r="15" fill="none" stroke="#bef264" stroke-width="4"/><circle class="d112" cx="34.6" cy="13.4" r="4.2" fill="#bef264"/><path d="M18.5 18.5l11 11M29.5 18.5l-11 11" stroke="#fff" stroke-width="4.4" stroke-linecap="round"/></svg>';
+ nav.append(b);let abierto=false,y0=0;
+ const alFinal=()=>{const h=document.documentElement.scrollHeight;return h<=innerHeight+8||scrollY+innerHeight>=h-8};
+ const pon=()=>{const min=mq.matches&&!abierto&&!alFinal();document.body.classList.toggle('nm110',min);b.setAttribute('aria-expanded',min?'false':'true')};
+ b.addEventListener('click',e=>{e.preventDefault();abierto=true;y0=scrollY;pon()});
+ addEventListener('scroll',()=>{if(abierto&&Math.abs(scrollY-y0)>40)abierto=false;pon()},{passive:true});
+ nav.addEventListener('click',e=>{if(e.target.closest('a')){abierto=false;setTimeout(pon,80)}});
+ addEventListener('hashchange',()=>setTimeout(pon,80));addEventListener('resize',pon);mq.addEventListener?.('change',pon);
+ new ResizeObserver(pon).observe(document.body);pon()})();
+</script>
 </body>
 </html>
