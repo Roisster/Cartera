@@ -1,0 +1,49 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const api=require('./movimientos.js'),html=fs.readFileSync(__dirname+'/index.html','utf8');
+const take=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
+const ctx={setTimeout,localStorage:new class extends Map{getItem(k){return this.get(k)??null}setItem(k,v){this.set(k,v)}removeItem(k){this.delete(k)}},window:{XpFlows:api},hoyM:()=>today,navigator:{},addEventListener(){}};
+vm.createContext(ctx);
+vm.runInContext(take('function base106(F)','// Transform monthly references')+take("const LSK='motorPatrimonial.personal.",'const copiaRecuperacion='),ctx);
+const today='2026-10-25',d=n=>'2026-10-'+String(n).padStart(2,'0');
+const acc=(id,cost,flows=[],prices=[])=>({id,name:id,cost,flows,marks:new Map(prices)});
+const r=(day,account,money,kind='in',balance=null,to='')=>({date:d(day),account,money,kind,balance,to});
+const assets=[acc('A',80000,[[d(10),80000]]),acc('B',60000,[[d(11),60000]])];
+const events=[r(1,'A',80000),r(2,'B',40000),r(3,'B',20000)];
+test('Entradas retroactivas sustituyen el coste de cada cuenta sin duplicarlo',()=>{
+ const log=api.compute(assets,[...events].reverse(),today);
+ assert.deepEqual(log.series.map(q=>q.W),[800,1200,1400]);assert.deepEqual(log.series.map(q=>q.B),[800,1200,1400]);assert.equal(log.warnings.length,0);
+ assert.deepEqual([...ctx.base106(log.series).vl],[1,1,1]);assert.ok(log.provisional);
+});
+test('Cierres, retirada y traspaso entre cuentas conservan el rendimiento',()=>{
+ const log=api.compute(assets,[...events,r(4,'A',88000,'mark'),r(5,'B',10000,'out'),r(6,'A',15000,'move',null,'B')],today);
+ assert.deepEqual(log.series.slice(-2).map(q=>[q.W,q.B]),[[1380,1300],[1380,1300]]);
+ const {vl}=ctx.base106(log.series);assert.equal(vl[3],vl[4]);assert.equal(vl[4],vl[5]);
+ assert.ok(Math.abs(vl[3]-1480/1400)<1e-10);
+});
+test('Mismo día, céntimos, saldo opcional y correcciones',()=>{
+ const log=api.compute(assets,[r(1,'A',80000,'in',80100),r(1,'B',60000,'in',60000)],today);
+ assert.equal(log.series.length,1);assert.equal(log.series[0].W,1401);assert.equal(log.series[0].B,1400);
+ assert.equal(api.amount('1.234,56 €'),123456);assert.equal(api.amount('1234.56'),123456);assert.throws(()=>api.amount('1,001'));
+});
+test('Rechaza duplicados, fechas incorrectas, saldos negativos y traspasos a la misma cuenta',()=>{
+ for(const bad of [events[0],r(32,'A',100),r(28,'A',100),r(1,'B',-10),r(3,'A',90000,'out'),r(3,'B',100,'move',null,'B'),r(4,'Z',10)])assert.throws(()=>api.compute(assets,[...events,bad],today));
+});
+test('Saldos importados vigentes, otros activos y movimientos en almacenamiento local',async()=>{
+ const seed={carteras:{A:{nombre:'A'}},s70meses:{},vl:{}},db=ctx.localDb(seed),id='m'+'a'.repeat(32);
+ await db.guardarFlujo(id,{...events[0],ts:1},'{}');
+ const copy=db.todo();assert.equal(copy.movimientos[id].money,80000);assert.equal(copy.carteras.A.nombre,'A');
+ assert.equal(ctx.localDb({}).todo().movimientos[id].money,80000);
+ await assert.rejects(db.guardarFlujo(id,{deleted:true,ts:2},'{}'));
+ await db.guardarFlujo(id,{deleted:true,ts:2},JSON.stringify(copy.movimientos));assert.equal(api.live(db.todo().movimientos).length,0);
+});
+test('Formulario de alta, vista previa, edición y eliminación con confirmación',async()=>{
+ const nodes={},docs={},$=id=>nodes[id]??={value:'',textContent:'',focus(){}};
+ $('flowKind').value='in';$('flowAccount').value='A';
+ api.mount({$,esc:String,fd:String,e2:String,today:()=>today,read:()=>docs,accounts:()=>assets,save:(id,row)=>{docs[id]=row},redraw(){}});
+ $('flowDate').value=d(1);$('flowMoney').value='800';$('flowMoney').oninput();assert.match($('flowPreview').textContent,/800/);assert.equal(Object.keys(docs).length,0);
+ await $('flowSave').onclick();assert.equal(api.live(docs).length,1);
+ const event=dataset=>({target:{closest:()=>({dataset})}});
+ await $('flowRows').onclick(event({edit:0}));$('flowMoney').value='799,99';$('flowMoney').oninput();await $('flowSave').onclick();assert.equal(api.live(docs)[0].money,79999);
+ global.confirm=()=>false;await $('flowRows').onclick(event({del:0}));assert.equal(api.live(docs).length,1);
+ global.confirm=()=>true;await $('flowRows').onclick(event({del:0}));assert.equal(api.live(docs).length,0);delete global.confirm;
+});
