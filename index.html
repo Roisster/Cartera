@@ -1285,7 +1285,7 @@ function renderInicio(){const L=resumenCarteras();estadoCopiaLocal();try{renderT
  const dd=D.reduce((s,x)=>s+x.dia,0);$('gDia').textContent=D.length?dif(dd):'—';$('gDia').className=D.length?cl(dd):'';
  $('gDiaL').textContent=NOW&&NOW.fPrev?'Desde el '+fd(NOW.fPrev):'Último día';
  $('gNota').textContent=L.length?(L.length>1?'Suma de tus '+L.length+' carteras. ':'')+(NOW?'Cada fondo valorado con su último VL ('+N.map((x,i)=>{const o=OWN[i][OWN[i].length-1];return NL[i]+' '+(o?fd(o.fecha).slice(0,5):'—')}).join(' · ')+'). ':'')+'PnL = último valor registrado + cobros recibidos − lo invertido.':(MODO==='local'?'Sin datos todavía. Usa Importar copia o abre Sombra → Tus datos.':'Sin datos todavía.');
- $('lCart').innerHTML=L.map((x,i)=>`<button type="button" class="crow" data-c="${esc(x.id)}"><span class="badge86" style="--tile:${colors86[i%6]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="${icons86[i%6]}"/></svg></span><b>${esc(x.nombre==='Satelite'?'Satélite':x.nombre.replace('Robo Rock (MyInvestor)','Rock · MyInvestor').replace('Robo Revolut','Revolut'))}</b><span class="r">${esc(e2(x.V))}</span><span class="s">${esc(x.sub)}</span><span class="s ${cl(x.pnl)}" style="text-align:right">${esc(dif(x.pnl))} · ${x.I>0?esc(fp(x.pnl/x.I*100)):'—'}</span></button>`).join('')||'<p class="small">Aún no hay carteras.</p>'}
+ $('lCart').innerHTML=L.map((x,i)=>[x,i]).sort((a,b)=>(b[0].V||0)-(a[0].V||0)).map(([x,i])=>`<button type="button" class="crow" data-c="${esc(x.id)}"><span class="badge86" style="--tile:${colors86[i%6]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="${icons86[i%6]}"/></svg></span><b>${esc(x.nombre==='Satelite'?'Satélite':x.nombre.replace('Robo Rock (MyInvestor)','Rock · MyInvestor').replace('Robo Revolut','Revolut'))}</b><span class="r">${esc(e2(x.V))}</span><span class="s">${esc(x.sub)}</span><span class="s ${cl(x.pnl)}" style="text-align:right">${esc(dif(x.pnl))} · ${x.I>0?esc(fp(x.pnl/x.I*100)):'—'}</span></button>`).join('')||'<p class="small">Aún no hay carteras.</p>'}
 $('lCart').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;SEL=b.dataset.c;renderCartera();renderExtra();location.hash='#cartera'});
 
 // Fondos de todas las carteras (para el selector de la pestaña de fondo).
@@ -2385,7 +2385,7 @@ function renderExtra(){
  const L=resumenCarteras(),V=L.reduce((s,x)=>s+x.V,0),I=L.reduce((s,x)=>s+x.I,0);const PG=L.reduce((s,x)=>s+x.pnl,0);if(L.length)$('gPnl').textContent=dif(PG);
  const tipoDe=id=>id==='s70'?'Gestión propia · motor':((CARTS.find(c=>c.id===id)||{}).tipo||'');
  const sub=x=>[tipoDe(x.id),x.sub].filter(Boolean).join(' · ');
- $('lCart').innerHTML=L.map((x,i)=>`<button type="button" class="crow" data-c="${esc(x.id)}"><span class="badge86" style="--tile:${colors86[i%6]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="${icons86[i%6]}"/></svg></span><b>${esc(x.nombre==='Satelite'?'Satélite':x.nombre.replace('Robo Rock (MyInvestor)','Rock · MyInvestor').replace('Robo Revolut','Revolut'))}</b><span class="r">${esc(e2(x.V))}</span><span class="weight86">${V>0?esc(pc(x.V/V*100)):"—"}</span><span class="s ${cl(x.pnl)}" style="text-align:right">${esc(pn(x.pnl,x.Ip??x.I))}</span></button>`).join('')||'<p class="small">Aún no hay carteras.</p>';
+ $('lCart').innerHTML=L.map((x,i)=>[x,i]).sort((a,b)=>(b[0].V||0)-(a[0].V||0)).map(([x,i])=>`<button type="button" class="crow" data-c="${esc(x.id)}"><span class="badge86" style="--tile:${colors86[i%6]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="${icons86[i%6]}"/></svg></span><b>${esc(x.nombre==='Satelite'?'Satélite':x.nombre.replace('Robo Rock (MyInvestor)','Rock · MyInvestor').replace('Robo Revolut','Revolut'))}</b><span class="r">${esc(e2(x.V))}</span><span class="weight86">${V>0?esc(pc(x.V/V*100)):"—"}</span><span class="s ${cl(x.pnl)}" style="text-align:right">${esc(pn(x.pnl,x.Ip??x.I))}</span></button>`).join('')||'<p class="small">Aún no hay carteras.</p>';
  // Reparto del patrimonio entre carteras
  if(L.length>1&&V>0){const col=colors86;$('repC').hidden=false;$('repC').innerHTML='<div class="sbar">'+L.map((x,i)=>`<i style="width:${(x.V/V*100).toFixed(2)}%;background:${col[i%col.length]}" title="${esc(x.nombre)}"></i>`).join('')+'</div><div class="slg">'+L.map((x,i)=>`<span><i style="background:${col[i%col.length]}"></i>${esc(x.nombre)} ${esc(pc(x.V/V*100))}</span>`).join('')+'</div>'}else $('repC').hidden=true;
  // Atención
@@ -2803,8 +2803,8 @@ function serieTot95(){const SN=serie(),hoy=hoyM();if(!SN.length&&!CARTS.length)r
  const d0=SN.length?SN[0].f:(VLD[0]&&VLD[0].fecha);if(!d0)return[];
  const fs=[...new Set([...SN.map(q=>q.f),...VLD.map(v=>v.fecha)])].filter(f=>f>=d0&&f<=hoy).sort();
  return fs.map(f=>{const r=pcRealEn('total',f,SN);return{f,W:r.V,B:(r.Bn||0)+r.I}}).filter(p=>p.W>0)}
-function donut95(L,V){const R=54,r=34,c=64;let a=-Math.PI/2,g='';const pt=(rad,t)=>(c+rad*Math.cos(t)).toFixed(2)+' '+(c+rad*Math.sin(t)).toFixed(2);
- L.forEach((x,i)=>{const v=Math.max(0,x.V+(x.R||0));if(!(v>0))return;const da=v/V*Math.PI*2-.0001,b=a+da,lg=da>Math.PI?1:0;
+function donut95(L,V,O){O=O||L.map((x,i)=>[x,i]);const R=54,r=34,c=64;let a=-Math.PI/2,g='';const pt=(rad,t)=>(c+rad*Math.cos(t)).toFixed(2)+' '+(c+rad*Math.sin(t)).toFixed(2);
+ O.forEach(([x,i])=>{const v=Math.max(0,x.V+(x.R||0));if(!(v>0))return;const da=v/V*Math.PI*2-.0001,b=a+da,lg=da>Math.PI?1:0;
   g+=`<path d="M${pt(R,a)}A${R} ${R} 0 ${lg} 1 ${pt(R,b)}L${pt(r,b)}A${r} ${r} 0 ${lg} 0 ${pt(r,a)}Z" fill="${COL95[i%6]}"/>`;a=b});
  return `<svg viewBox="0 0 128 128" width="128" height="128" aria-hidden="true">${g}<text x="64" y="61" text-anchor="middle" font-size="10" fill="#566578">${L.length} carteras</text><text x="64" y="76" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">${esc(Math.round(V).toLocaleString('es-ES'))} €</text></svg>`}
 function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)return;let c=$('tot95');
@@ -2822,8 +2822,9 @@ function drawTot95(){const s=$('gTot95');if(!s||!s.clientWidth)return;const P=se
  if(z)n.textContent=`Último dato ${fd(z.f)}: ${eur(z.W)} frente a ${eur(z.B)} invertidos (${fp((z.W/z.B-1)*100)}). Suma todas tus carteras con el VL de cierre de cada día. Lo invertido del Núcleo sigue tus aportaciones; el de las demás carteras es el de hoy.`;
  else n.textContent='Aparecerá con tu primer precio.';
  const L=resumenCarteras(),V=L.reduce((a,x)=>a+Math.max(0,x.V+(x.R||0)),0),box=$('rep95');if(!box)return;box.hidden=!(V>0&&L.length);if(box.hidden)return;
- $('rep95D').innerHTML=donut95(L,V);
- $('rep95L').innerHTML=L.map((x,i)=>{const v=x.V+(x.R||0),p=v-x.I;return `<div class="r95"><i style="background:${COL95[i%6]}"></i><span>${esc(x.nombre)}</span><b>${esc(pc(v/V*100))}</b></div>`}).join('')}
+ const O108=L.map((x,i)=>[x,i]).sort((a,b)=>Math.max(0,b[0].V+(b[0].R||0))-Math.max(0,a[0].V+(a[0].R||0)));
+ $('rep95D').innerHTML=donut95(L,V,O108);
+ $('rep95L').innerHTML=O108.map(([x,i])=>{const v=x.V+(x.R||0),p=v-x.I;return `<div class="r95"><i style="background:${COL95[i%6]}"></i><span>${esc(x.nombre)}</span><b>${esc(pc(v/V*100))}</b></div>`}).join('')}
 addEventListener('hashchange',()=>{if(location.hash===''||location.hash==='#inicio')setTimeout(()=>{try{drawTot95()}catch(_){}},60)});
 addEventListener('resize',()=>{try{drawTot95()}catch(_){}});
 
@@ -5312,7 +5313,8 @@ card.innerHTML='<span class="k91">Este mes</span><h2 id="mes91T">Tu aportación<
 home.prepend(card);
 // Inicio: menos ruido. Proyección y «¿se cumple?» en un desplegable; P1 tras las carteras.
 const p1=id('p1link88');if(p1)id('mpCarteras').after(p1);
-fold91([id('pyC'),id('pcC')],'Proyección y evolución real','info');
+// R105.8: la proyección queda visible en Inicio (sin desplegable).
+id('pyC')?.classList.add('py108');id('pcC')?.classList.add('py108');
 mark(id('balance').querySelector('h2'),'info');
 mark(id('mpCarteras').querySelector('h2'),'info');
 mark(id('mpEvol')?.querySelector('h2'),'info');
@@ -5963,5 +5965,15 @@ setTimeout(()=>{const R=$('pz94R');if(!R)return;new MutationObserver(()=>pinta(R
 })();
 </script>
 
+<style id="r108">
+/* R105.8 · Menú inferior opaco: una franja del color de fondo tapa lo que pasa por detrás de la barra y bajo ella. */
+@media(max-width:620px){
+ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(96px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,transparent 0,var(--bg) 14px,var(--bg) 100%);z-index:19;pointer-events:none}
+ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:var(--bg);z-index:19;pointer-events:none}
+ nav{background:var(--card)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;z-index:20}
+ #pcC .tbl2 th,#pcC .tbl2 td:not(:nth-child(2)){white-space:normal!important}#pcC .tbl2 th,#pcC .tbl2 td{padding-inline:5px}
+ .wrap{padding-bottom:calc(150px + env(safe-area-inset-bottom))!important}
+}
+</style>
 </body>
 </html>
