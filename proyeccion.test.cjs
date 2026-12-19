@@ -75,3 +75,24 @@ t('seguimiento en el rango visible, cambio de unidad y borrado individual confir
   global.confirm=()=>true;remove();a.equal(JSON.parse(data.get(k)).length,0);
  }finally{if(oldStore===undefined)delete global.localStorage;else global.localStorage=oldStore;if(oldConfirm===undefined)delete global.confirm;else global.confirm=oldConfirm}
 });
+t('OFF limita los plazos al histórico y amplía la selección al acumular datos',()=>{
+ const html=require('node:fs').readFileSync(__dirname+'/index.html','utf8');
+ const fn=require('node:vm').runInNewContext(html.slice(html.indexOf('function ranges95('),html.indexOf('function drawTot95('))+';ranges95');
+ const options=(first,on=false)=>[...fn([first,'2026-12-15','2026-12-18'].map(f=>({f})),date,on).available];
+ a.deepEqual(options('2026-12-04'),['todo','1m','1s']);
+ for(const [first,n] of [['2025-12-19',0],['2025-12-18',1],['2023-12-18',3],['2021-12-18',5],['2016-12-18',10]]){
+  for(const years of [1,3,5,10])a.equal(options(first).includes(years+'a'),years<=n);
+ }
+ a.ok(options('2026-12-04',true).includes('10a'));
+});
+t('extremos teóricos en el tramo posterior a una aportación',()=>{
+ const html=require('node:fs').readFileSync(__dirname+'/index.html','utf8');
+ const node=()=>({style:{},querySelector:node,querySelectorAll:()=>[],addEventListener(){},setAttribute(){},insertAdjacentHTML(pos,s){this.innerHTML+=s}});
+ const draw=require('node:vm').runInNewContext(html.slice(html.indexOf('function base106('),html.indexOf('function drawEvo('))+';draw106',{$:node,fd:String,fp:String,e2:x=>x.toFixed(2),grp:String,segVR:()=>''});
+ const F=[100,110,90,100,150,152].map((W,i)=>({W,B:i<4?100:150,f:'2026-12-0'+(i+1)}));
+ for(const modo of ['eur','pct']){
+  const s=node(),leg=node();draw(s,320,280,F,{F,st:{modo},leg,unified:true});
+  a.match(s.innerHTML,/data-teorico="max"/);a.match(s.innerHTML,/data-teorico="min"/);
+  a.match(leg.innerHTML,/165.00/);a.match(leg.innerHTML,/135.00/);
+ }
+});

@@ -307,7 +307,7 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download}){
    return {origin:a.origin,ends:years.map(y=>a.points[12*y].d),demo:p.demo,build:view=>build(a,p,pct,view)};
   }catch(e){$('monthLevelNote').textContent=e.message;state=null;return null}
  }
- function build(a,p,pct,{F,vl,pts,end,range}){
+ function build(a,p,pct,{F,vl,pts,end,range,month}){
   const first=pts[0].f,start=a.origin,stop=a.points.at(-1).d;
   const index=F.findIndex(x=>x.f===start),base=index>=0?vl[index]:null;
   const ok=p.demo||p.hold===a.hold&&p.allow&&p.from<=start&&index>=0&&finite(base)&&Math.abs(F[index].W-a.base)<.02;
@@ -318,9 +318,14 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download}){
   const dates=new Set([from,until,...close.map(q=>q.f)]);
   for(const q of knots(a))if(q.d>=from&&q.d<=until)dates.add(q.d);
   for(let t=Date.parse(from)+day;t<Math.min(Date.parse(until),Date.parse(a.points[1].d));t+=day)dates.add(new Date(t).toISOString().slice(0,10));
-  const curve=ok&&from<=until?[...dates].sort().map(f=>{
+  let curve=ok&&from<=until?[...dates].sort().map(f=>{
    const q=level(a,f);return {f,lo:scale(q.lo),mid:scale(q.v),hi:scale(q.hi)};
   }):[];
+  if(month){
+   const convert=x=>pct?x*100:month.base*(1+x);
+   const times=new Set([month.anchor,end,...pts.map(q=>q.f)]);
+   curve=[...times].sort().map(f=>({f,lo:convert(month.low),hi:convert(month.high),mid:convert(Math.expm1(Math.log1p(month.annual)*(Date.parse(f)-Date.parse(month.anchor))/day/365.25))}));
+  }
   const byDay=new Map(curve.map(q=>[q.f,q]));
   const z=curve.at(-1);
   if(z){
@@ -328,6 +333,7 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download}){
    $('xpNumbers').innerHTML=[['Inferior',z.lo],['Central',z.mid],['Superior',z.hi]].map(([k,v])=>'<div><span>'+k+'</span><b>'+display(v)+'</b></div>').join('');
    $('xpChange').textContent='Proyección al '+fd(z.f)+(years.includes(range)?' · '+format(annual(a,range))+' anualizado':'')+(state.entries.length?'':' · sin fijar');
   }else $('xpChange').textContent=ok?'Sin proyección para estas fechas.':'Comparación pendiente de conciliar fechas, importes o movimientos.';
+  if(month)$('xpChange').textContent='Cierre del '+fd(month.end)+' · desde el '+fd(month.anchor)+(month.retrospective?' · retrospectivo':month.original?' · congelado':' · orientativo');
   const row=(name,date,projected,actual,fmt,wait='Pendiente')=>{
    const result=actual==null?wait:actual<projected.lo?'Por debajo':actual>projected.hi?'Por encima':'Dentro';
    const style=actual==null?'pending':result==='Dentro'?'inside':'outside';
@@ -335,9 +341,9 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download}){
   };
   const table=(title,rows)=>rows.length?`<div class="xpScroll"><table class="xpTable" aria-label="${title}"><thead><tr><th>Fecha</th><th>Proyección<small>Inferior a superior</small></th><th>Real</th><th>Estado</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`:'';
   const realDates=new Set(p.real.map(q=>q.d));
-  const daily=ok&&!p.demo?close.filter(q=>q.f>start&&realDates.has(q.f)).reverse().map(q=>row(fd(q.f).slice(0,5),q.f.slice(0,4),byDay.get(q.f),q.v,display)):[];
+  const daily=(ok||month)&&!p.demo?(month?pts.filter(q=>!q.ext):close).filter(q=>q.f>(month?.anchor||start)&&realDates.has(q.f)).reverse().map(q=>row(fd(q.f).slice(0,5),q.f.slice(0,4),byDay.get(q.f),q.v,display)):[];
   let html=table('Seguimiento por fecha',daily);
-  if(daily.length&&from<a.created)html+='<p>Antes del '+fd(a.created)+' · comparación retrospectiva.</p>';
+  if(month&&daily.length)html+='<p>Los cruces diarios son orientativos. El resultado se evalúa al cierre del mes.</p>';else if(daily.length&&from<a.created)html+='<p>Antes del '+fd(a.created)+' · comparación retrospectiva.</p>';
   let monthly=null;
   const months=indexFixed().map(f=>{
    const r=fixedSeries(f.month),last=r.series.at(-1),due=today()>=f.end;
@@ -353,7 +359,7 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download}){
   if(months.length)html+='<h4>Cierres mensuales congelados · % del mes</h4>'+table('Cierres mensuales',months);
   if(range||!daily.length)html+='<h4>Objetivos desde el '+fd(start)+'</h4>'+table('Cierres por plazo',targets);
   $('xpTracking').innerHTML=html?'<h3>Seguimiento de la proyección</h3>'+html:'';
-  return {curve,byDay,monthly};
+  return {curve:month?[]:curve,byDay,monthly};
  }
  $('xpPin').onclick=()=>{try{status(append(state.a.c,state.a.manual))}catch(e){status(e.message)}};
  $('xpManual').onclick=()=>{try{
@@ -445,7 +451,11 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download}){
  function origin(){
   const cur=record();return (cur.entries[choice]||cur.entries.at(-1))?.origin||cur.p.opening?.date;
  }
- return {show,hide,getFixed,indexFixed,fixedSeries,origin};
+ function annualBase(){
+  const cur=record(),v=cur.entries.at(-1)||make(cur.p,catalog(),today(),{},history);
+  return {date:v.date,annual:annual(v,1)/100};
+ }
+ return {show,hide,getFixed,indexFixed,fixedSeries,origin,annualBase};
 }
 host.XpHorizons={init,step};
 if(typeof module!=='undefined'&&module.exports)module.exports={validate,consensus,central,risk,make,at,step,level,timeline,annual,parseRate,frozen,archive,validateEntries,init};

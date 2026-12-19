@@ -424,7 +424,7 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
   }
 }
 </script>
-<script src="./proyeccion.js?v=4"></script>
+<script src="./proyeccion.js?v=5"></script>
 <script type="application/json" id="copiaRecuperacion">{}</script>
 <div class="wrap">
 <header><h1 class="h109 x109" aria-label="xPerity"><span class="xw109"><i>x</i>Per<span class="id109">ı</span>ty</span></h1><div class="hbar"><button type="button" class="ic" id="bPct" aria-pressed="false" title="Mostrar el PnL en euros o en porcentaje">€ / %</button><button type="button" class="ic" id="bPriv" aria-pressed="false" title="Ocultar los importes">Ocultar</button><span id="upd" aria-live="polite">Cargando…</span></div></header>
@@ -2147,7 +2147,8 @@ function draw106(s,W,H,Pw,C){C=C||{F:serie(),st:G106.nuc,rango:'eRango',tramo:'e
  const pc=S.modo==='pct';$(C.rango).hidden=!pc&&!C.unified;$(C.tramo).hidden=pc||!!C.unified;$(C.fig).style.height='280px';
  if(!D||!Pw.length){s.innerHTML='';if(leg)leg.innerHTML='';if(n)n.textContent='';if(nt)nt.textContent='Aparecerá con tu primer dato.';return}
  const {F,ap,st,ult}=D,idx={};F.forEach((p,i)=>idx[p.f]=i);
- const vl=C.years&&D.vl[idx[Pw[0].f]]?D.vl.map(v=>v/D.vl[idx[Pw[0].f]]):D.vl;
+ const refIndex=idx[C.monthAnchor||Pw[0].f];
+ const vl=(C.years||C.monthAnchor)&&D.vl[refIndex]?D.vl.map(v=>v/D.vl[refIndex]):D.vl;
  const bA=$(C.tramo).querySelector('[data-t="ant"]');bA.disabled=ult<1;bA.style.opacity=ult<1?.4:'';if(ult<1&&S.tramo==='ant')S.tramo='act';
  $(C.tramo).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.t===S.tramo));
  const fmtP=v=>(v>0.05?'+':'')+v.toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1})+' %',fmt=pc?fmtP:v=>grp(v);
@@ -2167,15 +2168,30 @@ function draw106(s,W,H,Pw,C){C=C||{F:serie(),st:G106.nuc,rango:'eRango',tramo:'e
     lv.push({tipo:'max',teo:true,a:F[s0].f,b:sM?sM.f:fin,v:tM,ref:F[iM].f,roto:!!sM},{tipo:'min',teo:true,a:F[s0].f,b:sm?sm.f:fin,v:tm,ref:F[im].f,roto:!!sm})}}}
  const R0=pts.filter(q=>!q.ext),z=R0[R0.length-1],fin=C.until||pts[pts.length-1].f;
  let overlay=null;
- if(C.layer)try{overlay=C.layer.build({F,vl,pts,end:fin,range:C.years})}catch(err){$('monthLevelNote').textContent='Revisa los datos de la proyección.';console.error(err)}
+ if(C.layer)try{overlay=C.layer.build({F,vl,pts,end:fin,range:C.years,month:C.month})}catch(err){$('monthLevelNote').textContent='Revisa los datos de la proyección.';console.error(err)}
  const curve=overlay?.curve||[];
  if(C.layer?.demo||C.years&&C.layer)lv=[];
+ // Tras una aportación, expresar los extremos anteriores con el capital del nuevo tramo.
+ if(C.unified&&ult>0&&!C.layer?.demo){
+  const k=st[ult],anchor=F[k],left=pts[0].f,right=R0.at(-1).f;
+  if(anchor.f<=right&&vl[k]>0){
+   const prior=vl.slice(0,k).filter(Number.isFinite);
+   for(const tipo of ['max','min']){
+    const factor=prior.reduce((a,b)=>tipo==='max'?Math.max(a,b):Math.min(a,b),prior[0]);
+    const amount=anchor.W*factor/vl[k],v=pc?(factor-1)*100:amount;
+    if(!Number.isFinite(v))continue;
+    const cross=F.slice(k).find(q=>q.f<=right&&(tipo==='max'?q.W>amount:q.W<amount));
+    if(cross&&cross.f<left)continue;
+    lv.push({tipo,teo:true,a:anchor.f<left?left:anchor.f,b:cross?.f||fin,v,ref:F[vl.indexOf(factor)].f,roto:!!cross,amount});
+   }
+  }
+ }
  lv.forEach(l=>{if(!l.b)l.b=fin});
  // Proyección mensual sobre la escala original del histórico.
  const monthly=C.projection||overlay?.monthly,PJ0=monthly&&projectionChartLevels(monthly,F,vl,pc),PJ=PJ0&&PJ0.anchor<=fin&&PJ0.end>=pts[0].f?PJ0:null;
  // ── Escala ──
  const VX=(typeof VIXD!=='undefined'&&VIXD.c||[]).filter(x=>x.f>=pts[0].f&&x.f<=fin),hayV=VX.length>0,vxm={};VX.forEach(x=>vxm[x.f]=x.v);
- const L=8,Rr=66,T=12,Bm=hayV?56:40,t0=Date.parse(pts[0].f),t1=Math.max(Date.parse(fin),t0+864e5);
+ const L=8,Rr=66,T=12,Bm=hayV?56:40,t0=Date.parse(C.calendarStart||pts[0].f),t1=Math.max(Date.parse(fin),t0+864e5);
  let lo=Math.min(...pts.map(q=>Math.min(q.v,q.ref)),...lv.map(l=>l.v),...(PJ?[PJ.low,PJ.high]:[])),hi=Math.max(...pts.map(q=>Math.max(q.v,q.ref)),...lv.map(l=>l.v),...(PJ?[PJ.low,PJ.high]:[]));
  for(const q of curve){lo=Math.min(lo,q.lo,q.mid);hi=Math.max(hi,q.hi,q.mid)}
  if(C.suelo&&S.suelo)lo=Math.min(lo,...pts.map(q=>q.su));const pd=Math.max((hi-lo)*.12,pc?.25:hi*.002);lo-=pd;hi+=pd;
@@ -2211,11 +2227,11 @@ function draw106(s,W,H,Pw,C){C=C||{F:serie(),st:G106.nuc,rango:'eRango',tramo:'e
  // Resistencias y soportes
  const CM='#4F8FE8',Cm='#D99A2B';
  for(const l of lv){const c=l.tipo==='max'?CM:Cm,xa=xf(l.a),xb=l.b===fin?xr:xf(l.b),y=Y(l.v).toFixed(1);
-  g+=l.teo?`<path d="M${xa.toFixed(1)} ${y}H${xb.toFixed(1)}" fill="none" style="stroke:${c}" stroke-width="1.6" stroke-dasharray="6 4" opacity="${l.roto?.5:.95}"/>`
+  g+=l.teo?`<path data-teorico="${l.tipo}" d="M${xa.toFixed(1)} ${y}H${xb.toFixed(1)}" fill="none" style="stroke:${c}" stroke-width="1.6" stroke-dasharray="6 4" opacity="${l.roto?.5:.95}"/>`
    :`<rect x="${xa.toFixed(1)}" y="${(y-3).toFixed?(+y-3).toFixed(1):y}" width="${Math.max(0,xb-xa).toFixed(1)}" height="6" style="fill:${c}" opacity=".16"/><path d="M${xa.toFixed(1)} ${y}H${xb.toFixed(1)}" fill="none" style="stroke:${c}" stroke-width="2.2"/>`;
   if(l.b!==fin)g+=`<path d="M${xb.toFixed(1)} ${(+y-5).toFixed(1)}V${(+y+5).toFixed(1)}" style="stroke:${c}" stroke-width="1.5"/>`}
  // Fechas
- g+=`<text x="${L}" y="${H-4}" font-size="11" fill="#566578">${fd(pts[0].f)}</text><text x="${xr}" y="${H-4}" text-anchor="end" font-size="11" fill="#566578">${fd(fin)}</text>`;
+ g+=`<text x="${L}" y="${H-4}" font-size="11" fill="#566578">${fd(C.calendarStart||pts[0].f)}</text><text x="${xr}" y="${H-4}" text-anchor="end" font-size="11" fill="#566578">${fd(fin)}</text>`;
  // Línea del valor: verde por encima de la referencia, roja por debajo
  g+=segVR(pts.map(q=>({f:q.f,W:q.v,B:q.ref})),t=>X(t),Y);
  g+=R0.map(q=>`<circle cx="${xf(q.f).toFixed(1)}" cy="${Y(q.v).toFixed(1)}" r="${ap[q.f]?3.6:2.2}" fill="${q.v>=q.ref?'#1F7A4D':'#B42318'}"/>`).join('');
@@ -2223,6 +2239,7 @@ function draw106(s,W,H,Pw,C){C=C||{F:serie(),st:G106.nuc,rango:'eRango',tramo:'e
  const tags=lv.filter(l=>l.b===fin).map(l=>({y:Y(l.v),t:fmt(l.v),c:l.tipo==='max'?CM:Cm,teo:l.teo&&!l.roto,hide:l.teo&&l.roto}));tags.push({y:Y(z.v),t:fmt(z.v),c:z.v>=z.ref?'#1F7A4D':'#B42318',fill:true});
  if(PJ&&PJ.end>=fin){tags.push({y:Y(PJ.high),t:fmt(PJ.high),c:'#648c7a'},{y:Y(PJ.low),t:fmt(PJ.low),c:'#b2767a'});}
  const tg=tags.filter(t=>!t.hide).sort((a,b)=>a.y-b.y);for(let i=1;i<tg.length;i++)if(tg[i].y-tg[i-1].y<17)tg[i].y=tg[i-1].y+17;
+ if(C.unified&&tg.length){tg.at(-1).y=Math.min(yb,tg.at(-1).y);for(let i=tg.length-2;i>=0;i--)tg[i].y=Math.min(tg[i].y,tg[i+1].y-17)}
  for(const v of gl)if(tg.every(t=>Math.abs(t.y-Y(v))>13))g+=`<text x="${xr+6}" y="${(Y(v)+4).toFixed(1)}" font-size="11" fill="#566578">${fmt(v)}</text>`;
  // Valores en el eje: solo el número en su color (sin recuadro). Teóricos en cursiva.
  for(const t of tg)g+=`<text x="${xr+6}" y="${(t.y+4).toFixed(1)}" font-size="11.5" font-weight="700"${t.teo?' font-style="italic"':''} style="fill:${t.c==='#1F7A4D'?'#4CC38A':t.c==='#B42318'?'#FF7A70':t.c}">${t.t}</text>`;
@@ -2230,7 +2247,8 @@ function draw106(s,W,H,Pw,C){C=C||{F:serie(),st:G106.nuc,rango:'eRango',tramo:'e
  // Leyenda
  if(leg){leg.hidden=false;leg.innerHTML=`<span><i class="lg" style="background:${CM}"></i>Resistencia (máximo)</span><span><i class="lg" style="background:${Cm}"></i>Soporte (mínimo)</span>${!pc&&!C.unified&&k1===ult&&ult>0?'<span><i class="lg" style="background:repeating-linear-gradient(90deg,#8B95A7 0 5px,transparent 5px 8px)"></i>Teóricos desde el inicio</span>':''}<span><i class="lg" style="background:#8B95A7"></i>${pc?'0 % = ni ganas ni pierdes':C.ref}</span>${C.suelo?'<span><i class="lg" style="background:#B42318;height:8px"></i>Suelo 70 %</span>':''}${hayV?'<span><i class="lg" style="background:linear-gradient(90deg,#2E8B57 0 25%,#D99A2B 25% 50%,#E0533F 50% 75%,#9B1C1C 75%);height:8px"></i>VIX: calma &lt;20 · tensión 20–30 · miedo &gt;30 · alerta &gt;35</span>':''}`}
  if(curve.length&&leg)leg.insertAdjacentHTML('beforeend','<span><i class="lg" style="background:var(--xpBlue)"></i>Proyección</span><span><i class="lg" style="background:#5998df55;height:9px"></i>Banda estimada</span>');
- if(PJ&&leg)leg.insertAdjacentHTML('beforeend',overlay?.monthly?'<span><i class="lg" style="background:linear-gradient(90deg,#648c7a,#b2767a)"></i>Cierre mensual congelado</span>':'<span><i class="lg" style="background:#648c7a"></i>Máx. proyección</span><span><i class="lg" style="background:#b2767a"></i>Mín. proyección</span><span><i class="lg" style="background:#aa821f"></i>Referencia proyectada</span>');
+ if(C.unified&&leg)for(const l of lv.filter(q=>q.teo))leg.insertAdjacentHTML('beforeend',`<span><i class="lg" style="border-top:2px dashed ${l.tipo==='max'?CM:Cm};height:0"></i>${l.tipo==='max'?'Máx.':'Mín.'} teórico ${e2(l.amount)}${l.roto?' · cruzado':''}</span>`);
+ if(PJ&&leg)leg.insertAdjacentHTML('beforeend',C.month?'<span>Máximo y mínimo al cierre de mes</span>':overlay?.monthly?'<span><i class="lg" style="background:linear-gradient(90deg,#648c7a,#b2767a)"></i>Cierre mensual congelado</span>':'<span><i class="lg" style="background:#648c7a"></i>Máx. proyección</span><span><i class="lg" style="background:#b2767a"></i>Mín. proyección</span><span><i class="lg" style="background:#aa821f"></i>Referencia proyectada</span>');
  // Toque
  s.insertAdjacentHTML('beforeend',`<line id="evX" x1="0" x2="0" y1="${T}" y2="${yb}" stroke="#566578" stroke-dasharray="3 3" visibility="hidden"/><circle id="evC" r="5.5" fill="none" stroke-width="2" visibility="hidden"/><rect x="0" y="0" width="${W}" height="${H}" fill="transparent" id="evHit" style="touch-action:pan-y"/>`);
  const cx=s.querySelector('#evX'),cc=s.querySelector('#evC'),hit=s.querySelector('#evHit');
@@ -3114,13 +3132,39 @@ function xpSetup(){
 let MONTHLEVELON=false;try{MONTHLEVELON=localStorage.getItem('motorPatrimonial.monthLevels.on')==='1'}catch(_){}
 const xpDeep=new URLSearchParams(location.search).get('vista')==='proyecciones';
 if(xpDeep&&window.XpHorizons)MONTHLEVELON=true;
+function monthLevelsInput(MONTHLEVELMONTH){
+ const fixed=xpApp?.fixedSeries(MONTHLEVELMONTH);if(fixed)return fixed;
+ const plan=SM.filter(m=>m.mes<=MONTHLEVELMONTH).slice().sort((a,b)=>a.mes.localeCompare(b.mes)).pop();
+ const saved=PYS.filter(p=>p.fecha<=hoyM()).slice().sort((a,b)=>a.fecha.localeCompare(b.fecha));
+ const before=saved.filter(p=>p.fecha<=MONTHLEVELMONTH+'-01');const p=before.pop()||saved[0];
+ const annual=p?.esc?.find(e=>e.k==='base')?.r;
+ const key='motorPatrimonial.monthLevels.v1.'+MONTHLEVELMONTH;
+ let frozen;try{const v=JSON.parse(localStorage.getItem(key));if(v?.version===1&&v.month===MONTHLEVELMONTH)frozen=v}catch(_){}
+ // Existing executed orders and manual movements need cash-flow reconciliation.
+ const hasMoves=MU.some(m=>m.fecha?.startsWith(MONTHLEVELMONTH))||SM.some(m=>m.mes===MONTHLEVELMONTH&&(Object.keys(m.hechos||{}).length||Object.keys(m.mov||{}).length||(+m.aportacion||0)>0));
+ if(hasMoves)return{ok:false,message:'Este mes tiene operaciones o aportaciones. Requiere reconciliar sus fechas para no contarlas como rentabilidad.'};
+ const result=monthLevelsModel({raw:RAW,carts:CARTS,parts:plan?partIni(plan):null,history:RSK.R,historyStart:RSK.desde,
+  forecast:Number.isFinite(annual)?{annual:annual/100,date:p.fecha}:xpApp?.annualBase(),month:MONTHLEVELMONTH,today:hoyM(),frozen});
+ 
+ return result;
+}
 let TOT95R='todo';
-try{const r=localStorage.getItem('motorPatrimonial.xperity.range');if(['1m','3m','todo','1a','3a','5a','10a'].includes(r))TOT95R=r}catch(_){}
+try{const r=localStorage.getItem('motorPatrimonial.xperity.range');if(['1s','1m','3m','todo','1a','3a','5a','10a'].includes(r))TOT95R=r}catch(_){}
 const COL95=['#d4af37','#ffad72','#54d9c0','#6bbaff','#f592be','#f5d761'];
 function serieTot95(){const SN=serie(),hoy=hoyM();if(!SN.length&&!CARTS.length)return[];
  const d0=SN.length?SN[0].f:(VLD[0]&&VLD[0].fecha);if(!d0)return[];
  const fs=[...new Set([...SN.map(q=>q.f),...VLD.map(v=>v.fecha)])].filter(f=>f>=d0&&f<=hoy).sort();
- return fs.map(f=>{const r=pcRealEn('total',f,SN);const cash=CARTS.reduce((n,c)=>n+(c.liquidez?.fecha&&c.liquidez.fecha>f?0:Math.max(0,+c.liquidez?.importe||0)),0);return{f,W:r.V+cash,B:(r.Bn||0)+r.I+cash}}).filter(p=>p.W>0)}
+ // Solo compras fechadas con saldo total. Una corrección de coste no prueba una aportación.
+ const balances=CARTS.flatMap(c=>c.fondos||[]).filter(f=>+f.part===1&&!f.alt&&f.aportes?.length);
+ return fs.map(f=>{const r=pcRealEn('total',f,SN);const cash=CARTS.reduce((n,c)=>n+(c.liquidez?.fecha&&c.liquidez.fecha>f?0:Math.max(0,+c.liquidez?.importe||0)),0);let value=r.V+cash,invested=(r.Bn||0)+r.I+cash;
+  for(const fund of balances){
+   const paid=d=>fund.aportes.reduce((sum,a)=>sum+(a.fecha<=d?Number(a.importe):0),0);
+   if(Math.abs(paid(hoy)-Number(fund.coste))>.01)continue;
+   const mark=vlOtro(fund.id,f),paidNow=paid(f);
+   invested+=paidNow-Number(fund.coste);
+   value+=mark?paidNow-paid(mark.fecha):paidNow-Number(fund.coste);
+  }
+  return{f,W:value,B:invested}}).filter(p=>p.W>0)}
 function donut95(L,V,O){O=O||L.map((x,i)=>[x,i]);const R=54,r=34,c=64;let a=-Math.PI/2,g='';const pt=(rad,t)=>(c+rad*Math.cos(t)).toFixed(2)+' '+(c+rad*Math.sin(t)).toFixed(2);
  O.forEach(([x,i])=>{const v=Math.max(0,x.V+(x.R||0));if(!(v>0))return;const da=v/V*Math.PI*2-.0001,b=a+da,lg=da>Math.PI?1:0;
   g+=`<path d="M${pt(R,a)}A${R} ${R} 0 ${lg} 1 ${pt(R,b)}L${pt(r,b)}A${r} ${r} 0 ${lg} 0 ${pt(r,a)}Z" fill="${COL95[i%6]}"/>`;a=b});
@@ -3130,7 +3174,7 @@ function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)retu
   c.innerHTML=`<div class="monthLevelHead"><h2>Evolución patrimonial</h2><button type="button" id="monthLevelToggle" role="switch" aria-label="Proyección" aria-checked="false"><span>Proyección</span><span class="monthLevelTrack" aria-hidden="true"><span class="monthLevelState">OFF</span><span class="monthLevelThumb"></span></span></button></div>
   <p class="small" id="monthLevelNote" role="status" hidden></p>
   <div class="chips" id="tot95M" role="group" aria-label="Unidad de la gráfica"><button type="button" data-m="pct" aria-pressed="true" title="Rentabilidad en %, como el VL de un fondo: aportar no mueve la línea">%</button><button type="button" data-m="eur" aria-pressed="false" title="Patrimonio en euros por tramos entre aportaciones">€</button></div>
-  <div class="chips" id="tot95R" role="group" aria-label="Rango">${[['1m','1M','1 mes'],['3m','3M','3 meses'],['1a','1A','1 año'],['3a','3A','3 años'],['5a','5A','5 años'],['10a','10A','10 años'],['todo','Todo','Todo']].map(([key,title,label])=>`<button type="button" data-r="${key}" aria-label="${label}" aria-pressed="${key===TOT95R}">${title}</button>`).join('')}</div>
+  <div class="chips" id="tot95R" role="group" aria-label="Rango">${[['1s','1S','1 semana'],['1m','Mes','Mes actual'],['3m','3M','3 meses'],['1a','1A','1 año'],['3a','3A','3 años'],['5a','5A','5 años'],['10a','10A','10 años'],['todo','Todo','Todo']].map(([key,title,label])=>`<button type="button" data-r="${key}" aria-label="${label}" aria-pressed="${key===TOT95R}">${title}</button>`).join('')}</div>
   <div class="chips" id="tot95T" role="group" aria-label="Tramo de inversión" hidden><button type="button" data-t="act" aria-pressed="true">Tramo actual</button><button type="button" data-t="ant" aria-pressed="false">Tramo anterior</button><button type="button" data-t="todo" aria-pressed="false">Todo</button></div>
   <div class="chartFrame"><div class="fig" id="figTot95" style="height:280px"><svg id="gTot95" role="img" aria-label="Evolución de todas tus carteras frente a lo invertido, con el mínimo y el máximo del periodo"></svg><div class="tip" id="tTot95" hidden></div></div></div>
   <div class="legend" id="tot95L"></div>
@@ -3139,27 +3183,72 @@ function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)retu
   <div id="rep95"><h3>Dónde está tu dinero</h3><div class="rep95"><div id="rep95D"></div><div id="rep95L"></div></div></div>`;
   bal.after(c);
   try{xpSetup()}catch(err){console.error('Proyecciones',err)}
-  $('monthLevelToggle').addEventListener('click',()=>{MONTHLEVELON=!MONTHLEVELON;try{localStorage.setItem('motorPatrimonial.monthLevels.on',MONTHLEVELON?'1':'0')}catch(_){}drawTot95()});
+  $('monthLevelToggle').addEventListener('click',()=>{MONTHLEVELON=!MONTHLEVELON;
+   if(!MONTHLEVELON&&!ranges95(serieTot95(),hoyM(),false).available.has(TOT95R)){
+    TOT95R='todo';try{localStorage.setItem('motorPatrimonial.xperity.range','todo')}catch(_){}
+   }
+   try{localStorage.setItem('motorPatrimonial.monthLevels.on',MONTHLEVELON?'1':'0')}catch(_){}drawTot95()});
   c.querySelector('#tot95R').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;TOT95R=b.dataset.r;try{localStorage.setItem('motorPatrimonial.xperity.range',TOT95R)}catch(_){}c.querySelectorAll('#tot95R button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));drawTot95()});
   c.querySelector('#tot95M').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;G106.tot.modo=b.dataset.m;c.querySelectorAll('#tot95M button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));drawTot95()});
   c.querySelector('#tot95T').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b||b.disabled)return;G106.tot.tramo=b.dataset.t;c.querySelectorAll('#tot95T button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));drawTot95()})}
  drawTot95()}
+function ranges95(P,today,on){
+ const last=P.at(-1)?.f,first=P[0]?.f,available=new Set(['todo']),cuts={};
+ if(last){
+  const month=today.slice(0,7);
+  if(last.startsWith(month))available.add('1m');
+  cuts['1s']=new Date(Date.parse(last)-7*864e5).toISOString().slice(0,10);
+  for(const [key,n] of Object.entries({'3m':3,'1a':12,'3a':36,'5a':60,'10a':120})){
+   const d=new Date(last);d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-n);
+   const max=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();
+   d.setUTCDate(Math.min(+last.slice(8),max));cuts[key]=d.toISOString().slice(0,10);
+  }
+  for(const [key,cut] of Object.entries(cuts))if(first<=cut&&P.some(q=>q.f>=cut&&q.f<last))available.add(key);
+ }
+ if(on)for(const key of ['1m','3m','1a','3a','5a','10a'])available.add(key);
+ return {available,cuts};
+}
 function drawTot95(){const s=$('gTot95');if(!s||!s.clientWidth)return;
  const toggle=$('monthLevelToggle');
  toggle.setAttribute('aria-checked',String(MONTHLEVELON));
  toggle.querySelector('.monthLevelState').textContent=MONTHLEVELON?'ON':'OFF';
  $('monthLevelNote').hidden=!MONTHLEVELON;
  $('tTot95').hidden=true;
- const mode=G106.tot.modo==='pct',years=Number(TOT95R.replace('a',''))||0;
+ const P=serieTot95(),{available,cuts}=ranges95(P,hoyM(),MONTHLEVELON);
+ if(!available.has(TOT95R)&&P.length)TOT95R='todo';
+ const rangeBar=$('tot95R');
+ rangeBar.querySelectorAll('button').forEach(b=>{
+  b.hidden=!available.has(b.dataset.r);
+  b.setAttribute('aria-pressed',String(b.dataset.r===(available.has(TOT95R)?TOT95R:'todo')));
+  if(b.dataset.r==='1m')b.textContent=available.size<=4?'Mes actual':'Mes';
+ });
+ rangeBar.style.gridTemplateColumns='repeat('+available.size+',minmax(0,1fr))';
+ const mode=G106.tot.modo==='pct',cut=cuts[TOT95R],past=cut&&P[0]?.f<=cut;
+ const years=MONTHLEVELON&&!past?Number(TOT95R.replace('a',''))||0:0;
  if(!MONTHLEVELON)xpApp?.hide();
  const layer=MONTHLEVELON&&xpApp?xpApp.show(mode):null;
  if(MONTHLEVELON&&!xpApp)$('monthLevelNote').textContent='Recarga la página para activar la proyección.';
- const P=serieTot95(),rg=TOT95R==='1m'?31:TOT95R==='3m'?92:null;
- let Q=win106(P,rg),until=null;
+ const rg=TOT95R==='1m'?31:TOT95R==='3m'?92:null;
+ let Q=cut?P.filter(q=>q.f>=cut):P.slice(),until=null,month=null,monthAnchor=null,calendarStart=null;
+ if(TOT95R==='1m'&&P.length){
+  const ym=hoyM().slice(0,7),first=ym+'-01',rows=P.filter(q=>q.f>=first);
+  if(rows.length){
+   calendarStart=first;if(layer)until=new Date(Date.UTC(+ym.slice(0,4),+ym.slice(5),0)).toISOString().slice(0,10);
+   Q=rows;
+   try{
+    const result=monthLevelsInput(ym),m=result.ok&&result.model;
+    if(m&&m.base&&P.some(q=>q.f===m.anchor&&Math.abs(q.W-m.base)<.02)){
+     monthAnchor=m.anchor;Q=rows.filter(q=>q.f>=monthAnchor);
+     if(layer)month=m;
+    }else if(layer&&result.locked)$('monthLevelNote').textContent='Referencia mensual pendiente de cierre inicial.';
+   }catch(err){console.warn('Referencia mensual',err)}
+  }
+ }
  if(layer?.demo&&!P.length){
   P.push({f:layer.origin,W:100,B:100});
   Q=P.slice();until=new Date(Date.parse(layer.origin)+(rg||31)*864e5).toISOString().slice(0,10);
  }
+ if(!Q.length)Q=P.slice();
  if(years){
   let origin=P[0]?.f;
   try{origin=layer?.origin||xpApp?.origin()||origin}catch(_){}
@@ -3170,7 +3259,7 @@ function drawTot95(){const s=$('gTot95');if(!s||!s.clientWidth)return;
   }
  }
  s.setAttribute('aria-label','Evolución patrimonial · '+TOT95R+(layer?' con proyección':''));
- draw106(s,s.clientWidth,s.clientHeight,Q,{F:P,st:G106.tot,rango:'tot95R',tramo:'tot95T',fig:'figTot95',n:'tot95V',nt:'tot95N',leg:$('tot95L'),tip:'tTot95',suelo:false,ref:'Invertido',unified:true,layer,until,years});
+ draw106(s,s.clientWidth,s.clientHeight,Q,{F:P,st:G106.tot,rango:'tot95R',tramo:'tot95T',fig:'figTot95',n:'tot95V',nt:'tot95N',leg:$('tot95L'),tip:'tTot95',suelo:false,ref:'Invertido',unified:true,layer,until,years,month,monthAnchor,calendarStart,projection:month});
  const L=resumenCarteras(),V=L.reduce((a,x)=>a+Math.max(0,x.V+(x.R||0)),0),box=$('rep95');if(!box)return;box.hidden=!(V>0&&L.length);if(box.hidden)return;
  const O108=L.map((x,i)=>[x,i]).sort((a,b)=>Math.max(0,b[0].V+(b[0].R||0))-Math.max(0,a[0].V+(a[0].R||0)));
  $('rep95D').innerHTML=donut95(L,V,O108);
@@ -6403,6 +6492,7 @@ body.priv #monthLevelNote,body.priv #monthLevelMethod,body.priv #tot95:has(#mont
 body.priv #xpBody{filter:blur(7px);user-select:none;pointer-events:none}
 @media(max-width:400px){#tot95 #xpRange button{min-width:35px;padding-inline:6px}#tot95 .monthLevelHead{gap:6px}#tot95 #monthLevelToggle{gap:5px;font-size:12px}#xpBody .xpTable{font-size:10.5px}#xpBody .xpTable :is(th,td){padding-inline:1px}}
 #tot95 #tot95R:not([hidden]){display:grid;grid-template-columns:repeat(7,minmax(0,1fr));width:100%;margin:8px 0;box-sizing:border-box}
+#tot95 #tot95R button[hidden]{display:none!important}
 #tot95 #tot95R button{padding:5px 0;min-width:0;font-size:clamp(11px,3.3vw,14px);white-space:nowrap;min-height:39px}
 #tot95 #monthLevelNote:empty,#xpBody [hidden]{display:none!important}
 #tot95 #xpBody .xpScroll{overflow:auto;max-height:232px;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px}
