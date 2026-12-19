@@ -2888,6 +2888,112 @@ function p1_99(){const el=document.querySelector('#p1box88 .p1next88');if(!el)re
  el.innerHTML='<b>Valor al '+esc(fd(L.fecha))+': '+esc(e2(V))+' por cartera</b> ('+(d>=0?'+':'−')+esc(e2(Math.abs(d)).replace('−',''))+', '+esc((d>=0?'+':'−')+Math.abs(d/C*100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}))+' %). Comprado con el VL del '+esc(fd(b.fecha))+'. S70 y la pasiva van iguales hasta la próxima aportación, cuando S70 empezará a repartir según el riesgo.';
  const st=document.querySelector('#p1box88 .p1state88');if(st)st.textContent='En marcha'}
 // ── R95 · Inicio gráfico: evolución de todo el patrimonio y reparto. Solo lee datos; no escribe nada. ──
+// Pure local calculation; no network, orders or portfolio writes.
+function monthLevelsModel(input){
+ const {raw,carts,parts,history,historyStart,forecast,month,today,frozen}=input;
+ const fail=message=>({ok:false,message});
+ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||month>today.slice(0,7))return fail('Selecciona un mes iniciado.');
+ if(!Array.isArray(parts)||parts.length!==4||!parts.every(x=>Number.isFinite(x)&&x>=0))return fail('Faltan las participaciones de apertura del Núcleo.');
+ const lastDay=new Date(Date.UTC(+month.slice(0,4),+month.slice(5,7),0)).getUTCDate();
+ const end=month+'-'+lastDay, dayMs=86400000;
+ const portfolios=carts.filter(c=>(c.fondos||[]).length);
+ const fingerprint=JSON.stringify({parts,carts:portfolios.map(c=>({id:c.id,fondos:c.fondos,liquidez:c.liquidez,heredado:c.heredado}))});
+ if(frozen&&frozen.fingerprint!==fingerprint)return fail('La composición ha cambiado desde la referencia guardada. Hace falta reconciliar los movimientos antes de comparar rentabilidades.');
+ const dates=Object.keys(raw).filter(f=>f<=today).sort();
+ const quote=(id,d)=>{let q=null;for(const f of dates){if(f>d)break;const v=raw[f];if(Number.isFinite(v.otros?.[id])&&v.otros[id]>0)q={value:v.otros[id],date:f};}return q;};
+ const coreQuote=(i,d)=>{let q=null;for(const f of dates){if(f>d)break;const v=raw[f];if(v.vl&&Number.isFinite(v.vl[i])&&v.vl[i]>0&&!(v.repetido||[]).includes(i))q={value:v.vl[i],date:f};}return q;};
+ function valueAt(d){
+  const expo=[0,0,0,0];let total=0,cash=0;const marks=[];
+  for(let i=0;i<4;i++){if(!parts[i])continue;const q=coreQuote(i,d);if(!q)return null;expo[i]=parts[i]*q.value;total+=expo[i];marks.push(q.date);}
+  for(const c of portfolios){
+   let val=0;
+   for(const f of c.fondos){
+    if(f.alt){if(f.alt.inicio&&f.alt.inicio>d)return null;if((f.alt.cobros||[]).length)return null;val+=+f.coste||0;cash+=+f.coste||0;continue;}
+    const q=quote(f.id,d);if(!q)return null;val+=(+f.part||0)*q.value;marks.push(q.date);
+   }
+   total+=val;
+   const liq=c.liquidez?.fecha<=d?(+c.liquidez.importe||0):0;total+=liq;cash+=liq;
+   if(!c.fondos.some(f=>f.alt)){
+    if(c.tipo==='Cuenta remunerada'){cash+=val;continue;}
+    const h=c.heredado||{},rv=h.rv==null?1:Math.max(0,Math.min(1,+h.rv/100));
+    expo[h.comp==='em'?1:0]+=val*rv;expo[3]+=val*(1-rv);
+   }
+  }
+  return total>0?{total,expo,cash,oldest:marks.sort()[0]}:null;
+ }
+ const candidates=dates.filter(f=>f.startsWith(month));
+ const anchor=frozen?.anchor||candidates.find(f=>valueAt(f));
+ if(!anchor)return fail('No hay valoraciones completas de todas las carteras para este mes.');
+ // Cost records can be corrections or flows; do not silently count either as performance.
+ if(portfolios.some(c=>(c.fondos||[]).some(f=>(f.costeHist||[]).some(h=>h.fecha>anchor&&h.fecha<=today))))return fail('Hay cambios de lo invertido posteriores al inicio de la referencia. Reconcílialos antes de calcular la rentabilidad.');
+ let model=frozen;
+ if(!model){
+  const start=valueAt(anchor);if(!start)return fail('Falta la valoración de apertura.');
+  if(!forecast||!Number.isFinite(forecast.annual)||forecast.annual<=-1)return fail('Guarda primero una proyección en «Proyección de tus ganancias».');
+  const hs=historyStart.split('-').map(Number);
+  const past=history.filter((r,i)=>{const d=new Date(Date.UTC(hs[0],hs[1]-1+i,1)).toISOString().slice(0,7);return d<month&&r.length===4&&r.every(Number.isFinite);});
+  if(past.length<24)return fail('Faltan al menos 24 meses históricos anteriores al mes seleccionado.');
+  const weights=start.expo.map(v=>v/start.total),logs=past.map(r=>Math.log1p(r.reduce((s,v,i)=>s+v*weights[i],0)));
+  if(!logs.every(Number.isFinite))return fail('El histórico contiene datos no válidos.');
+  const mean=logs.reduce((s,v)=>s+v,0)/logs.length,dev=logs.map(v=>v-mean).sort((a,b)=>a-b);
+  const quantile=q=>{const k=(dev.length-1)*q,i=Math.floor(k);return dev[i]+(dev[Math.min(i+1,dev.length-1)]-dev[i])*(k-i);};
+  const days=(Date.parse(end)-Date.parse(anchor))/dayMs,scale=Math.sqrt(days/(365.25/12)),drift=Math.log1p(forecast.annual)*days/365.25;
+  model={version:1,month,anchor,end,base:start.total,weights,annual:forecast.annual,forecastDate:forecast.date,n:past.length,
+   low:Math.expm1(drift+quantile(.1)*scale),high:Math.expm1(drift+quantile(.9)*scale),central:Math.expm1(drift),
+   fingerprint,created:today,retrospective:today>anchor||forecast.date>anchor};
+ }
+ const series=candidates.filter(f=>f>=anchor).map(f=>{const v=valueAt(f);return v?{date:f,value:v.total,ret:v.total/model.base-1,oldest:v.oldest}:null;}).filter(Boolean);
+ return{ok:true,model,series,lastDay};
+}
+
+// Monthly projection is indicative, locally frozen and independent of S70 decisions.
+let MONTHLEVELON=false;try{MONTHLEVELON=localStorage.getItem('motorPatrimonial.monthLevels.on')==='1'}catch(_){}
+let MONTHLEVELMONTH=hoyM().slice(0,7);
+const MONTHLEVELCACHE=new Map();
+function monthLevelsInput(){
+ const plan=SM.filter(m=>m.mes<=MONTHLEVELMONTH).slice().sort((a,b)=>a.mes.localeCompare(b.mes)).pop();
+ const saved=PYS.filter(p=>p.fecha<=hoyM()).slice().sort((a,b)=>a.fecha.localeCompare(b.fecha));
+ const before=saved.filter(p=>p.fecha<=MONTHLEVELMONTH+'-01');const p=before.pop()||saved[0];
+ const annual=p?.esc?.find(e=>e.k==='base')?.r;
+ const key='motorPatrimonial.monthLevels.v1.'+MONTHLEVELMONTH;
+ let frozen=MONTHLEVELCACHE.get(key);if(!frozen)try{const v=JSON.parse(localStorage.getItem(key));if(v?.version===1&&v.month===MONTHLEVELMONTH)frozen=v}catch(_){}
+ // Existing executed orders and manual movements need cash-flow reconciliation.
+ const hasMoves=MU.some(m=>m.fecha?.startsWith(MONTHLEVELMONTH))||SM.some(m=>m.mes===MONTHLEVELMONTH&&(Object.keys(m.hechos||{}).length||Object.keys(m.mov||{}).length||(+m.aportacion||0)>0));
+ if(hasMoves)return{ok:false,message:'Este mes tiene operaciones o aportaciones. Requiere reconciliar sus fechas para no contarlas como rentabilidad.'};
+ const result=monthLevelsModel({raw:RAW,carts:CARTS,parts:plan?partIni(plan):null,history:RSK.R,historyStart:RSK.desde,
+  forecast:p&&{annual:annual/100,date:p.fecha},month:MONTHLEVELMONTH,today:hoyM(),frozen});
+ if(result.ok&&!frozen){MONTHLEVELCACHE.set(key,result.model);try{localStorage.setItem(key,JSON.stringify(result.model))}catch(_){}}
+ return result;
+}
+function drawMonthLevels(){
+ const svg=$('gTot95'),legend=$('tot95L'),tip=$('tTot95'),note=$('monthLevelNote'),box=$('monthLevelDetails');
+ if(tip)tip.hidden=true;legend.hidden=false;
+ $('tot95M').hidden=true;$('tot95R').hidden=true;$('tot95T').hidden=true;
+ const data=monthLevelsInput();svg.setAttribute('aria-label','Rentabilidad del mes con niveles superior e inferior estimados');
+ if(!data.ok){svg.innerHTML='';legend.innerHTML='';note.textContent=data.message;box.hidden=true;return;}
+ const {model:m,series,lastDay}=data,W=svg.clientWidth,H=280,L=44,R=12,T=32,B=35;
+ if(!W)return;
+ const pct=v=>(v>0?'+':'')+(v*100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' %';
+ const day=f=>+f.slice(-2),d0=day(m.anchor),values=[0,m.low,m.high,m.central,...series.map(p=>p.ret)];
+ let lo=Math.min(...values),hi=Math.max(...values);const pad=Math.max((hi-lo)*.15,.004);lo-=pad;hi+=pad;
+ const X=d=>L+(W-L-R)*(d-1)/(lastDay-1),Y=v=>T+(H-T-B)*(hi-v)/(hi-lo),pt=(d,v)=>X(d).toFixed(2)+' '+Y(v).toFixed(2);
+ let g='';
+ if(d0>1)g+=`<rect x="${L}" y="${T}" width="${X(d0)-L}" height="${H-T-B}" fill="var(--line)" opacity=".55"/>`;
+ g+=`<rect x="${X(d0)}" y="${Y(m.high)}" width="${X(lastDay)-X(d0)}" height="${Y(m.low)-Y(m.high)}" fill="#53759e" opacity=".10"/>`;
+ for(let i=0;i<5;i++){const v=lo+(hi-lo)*i/4;g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-5}" y="${Y(v)+3}" text-anchor="end" font-size="9" fill="var(--ink2)">${(v*100).toFixed(1)}%</text>`;}
+ for(const [v,c,label] of [[m.high,'#50856c','Superior'],[m.low,'#b2767a','Inferior']])g+=`<path d="M${pt(d0,v)}L${pt(lastDay,v)}" stroke="${c}" stroke-width="1.7" stroke-dasharray="6 4" fill="none"/><text x="${X(d0)+4}" y="${Y(v)+(v===m.high?-6:14)}" fill="${c}" font-size="11" font-weight="600">${label} ${pct(v)}</text>`;
+ const future=Array.from({length:lastDay-d0+1},(_,i)=>{const d=d0+i,v=Math.expm1(Math.log1p(m.annual)*(d-d0)/365.25);return pt(d,v);});
+ g+=`<path d="M${future.join('L')}" fill="none" stroke="#aa821f" stroke-width="2" stroke-dasharray="5 4"/>`;
+ if(series.length){g+=`<path d="M${series.map(p=>pt(day(p.date),p.ret)).join('L')}" fill="none" stroke="var(--ink)" stroke-width="2.4"/>`;for(const p of series)g+=`<circle cx="${X(day(p.date))}" cy="${Y(p.ret)}" r="3" fill="var(--ink)"><title>${p.date}: ${pct(p.ret)}; dato más antiguo ${p.oldest}</title></circle>`;}
+ const now=hoyM();if(now.startsWith(MONTHLEVELMONTH))g+=`<line x1="${X(day(now))}" x2="${X(day(now))}" y1="${T}" y2="${H-B}" stroke="var(--ink2)" stroke-dasharray="2 4"/><text x="${Math.min(W-R-22,X(day(now))+3)}" y="${T-12}" font-size="10" fill="var(--ink2)">Hoy</text>`;
+ const ticks=W<500?[1,5,10,15,20,25,lastDay]:Array.from({length:lastDay},(_,i)=>i+1);
+ for(const d of ticks)g+=`<text x="${X(d)}" y="${H-10}" text-anchor="middle" font-size="9" fill="var(--ink2)">${d}</text>`;
+ svg.style.height=H+'px';svg.innerHTML=g;
+ legend.innerHTML='<span><i class="lg" style="background:var(--ink)"></i>Tu evolución</span><span><i class="lg" style="background:#aa821f"></i>Referencia guardada</span><span><i class="lg" style="background:#53759e;opacity:.3"></i>Niveles del cierre de mes</span>';
+ const last=series[series.length-1];note.textContent='Provisional · desde '+fd(m.anchor)+(last?' · al '+fd(last.date)+': '+pct(last.ret):'')+'.';
+ box.hidden=false;$('monthLevelMethod').textContent='Referencia '+(m.retrospective?'retrospectiva':'prospectiva')+' guardada el '+fd(m.created)+'. Base: '+e2(m.base)+'. Tasa central: '+pc(m.annual*100)+' anual, de la proyección del '+fd(m.forecastDate)+'; no es un consenso actualizado de gestoras. '+m.n+' rendimientos mensuales anteriores al mes seleccionado. Cuantiles 10/90 de residuos logarítmicos, reescalados por raíz del tiempo hasta '+fd(m.end)+'. Niveles orientativos del cierre: no límites diarios ni cobertura probabilística validada. Histórico sin cotejo externo; robos aproximados. Sin ajustes CPPI ni impagos de Urbanitae. Composición fija; se conserva el último precio disponible de cada activo. Aportaciones y cambios de composición requieren reconciliación. Datos y referencia se guardan solo en este dispositivo.';
+}
+
 let TOT95R='todo';
 const COL95=['#d4af37','#ffad72','#54d9c0','#6bbaff','#f592be','#f5d761'];
 function serieTot95(){const SN=serie(),hoy=hoyM();if(!SN.length&&!CARTS.length)return[];
@@ -2901,6 +3007,8 @@ function donut95(L,V,O){O=O||L.map((x,i)=>[x,i]);const R=54,r=34,c=64;let a=-Mat
 function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)return;let c=$('tot95');
  if(!c){c=document.createElement('div');c.className='card';c.id='tot95';
   c.innerHTML=`<h2>Evolución patrimonial</h2>
+  <div class="monthLevelControls"><button type="button" id="monthLevelToggle" role="switch" aria-checked="false">Proyección OFF</button><label id="monthLevelMonthLabel" hidden>Mes <input type="month" id="monthLevelMonth" aria-label="Mes de la proyección"></label></div>
+  <p class="small" id="monthLevelNote" role="status" hidden></p>
   <div class="chips" id="tot95M" role="group" aria-label="Unidad de la gráfica"><button type="button" data-m="pct" aria-pressed="true" title="Rentabilidad en %, como el VL de un fondo: aportar no mueve la línea">%</button><button type="button" data-m="eur" aria-pressed="false" title="Patrimonio en euros por tramos entre aportaciones">€</button></div>
   <div class="chips" id="tot95R" role="group" aria-label="Rango"><button type="button" data-r="1m" aria-pressed="false">1 mes</button><button type="button" data-r="3m" aria-pressed="false">3 meses</button><button type="button" data-r="todo" aria-pressed="true">Todo</button></div>
   <div class="chips" id="tot95T" role="group" aria-label="Tramo de inversión" hidden><button type="button" data-t="act" aria-pressed="true">Tramo actual</button><button type="button" data-t="ant" aria-pressed="false">Tramo anterior</button><button type="button" data-t="todo" aria-pressed="false">Todo</button></div>
@@ -2908,13 +3016,21 @@ function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)retu
   <div class="legend" id="tot95L"></div>
   <p class="small" id="tot95V" style="margin-top:6px;font-weight:600"></p>
   <p class="small" id="tot95N" style="margin-top:6px"></p>
+  <details id="monthLevelDetails" hidden><summary class="small">Cómo se calcula</summary><p class="small" id="monthLevelMethod"></p></details>
   <div id="rep95"><h3>Dónde está tu dinero</h3><div class="rep95"><div id="rep95D"></div><div id="rep95L"></div></div></div>`;
   bal.after(c);
+  $('monthLevelToggle').addEventListener('click',()=>{MONTHLEVELON=!MONTHLEVELON;try{localStorage.setItem('motorPatrimonial.monthLevels.on',MONTHLEVELON?'1':'0')}catch(_){}drawTot95()});
+  $('monthLevelMonth').value=MONTHLEVELMONTH;$('monthLevelMonth').max=hoyM().slice(0,7);
+  $('monthLevelMonth').addEventListener('change',()=>{if($('monthLevelMonth').value)MONTHLEVELMONTH=$('monthLevelMonth').value;drawTot95()});
   c.querySelector('#tot95R').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;TOT95R=b.dataset.r;c.querySelectorAll('#tot95R button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));drawTot95()});
   c.querySelector('#tot95M').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;G106.tot.modo=b.dataset.m;c.querySelectorAll('#tot95M button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));drawTot95()});
   c.querySelector('#tot95T').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b||b.disabled)return;G106.tot.tramo=b.dataset.t;c.querySelectorAll('#tot95T button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));drawTot95()})}
  drawTot95()}
-function drawTot95(){const s=$('gTot95');if(!s||!s.clientWidth)return;const P=serieTot95(),rg=TOT95R==='1m'?31:TOT95R==='3m'?92:null;
+function drawTot95(){const s=$('gTot95');if(!s||!s.clientWidth)return;
+ const toggle=$('monthLevelToggle');if(toggle){toggle.setAttribute('aria-checked',String(MONTHLEVELON));toggle.textContent='Proyección '+(MONTHLEVELON?'ON':'OFF');$('monthLevelMonthLabel').hidden=!MONTHLEVELON;$('monthLevelNote').hidden=!MONTHLEVELON;}
+ if(MONTHLEVELON){try{drawMonthLevels()}catch(e){s.innerHTML='';$('monthLevelNote').textContent='No se pueden calcular niveles con estos datos.';console.error('monthLevels',e)}return;}
+ if($('monthLevelDetails'))$('monthLevelDetails').hidden=true;s.setAttribute('aria-label','Evolución de todas tus carteras frente a lo invertido, con el mínimo y el máximo del periodo');
+ const P=serieTot95(),rg=TOT95R==='1m'?31:TOT95R==='3m'?92:null;
  // R111 · Misma gráfica que «Evolución del Núcleo» (en %, tramos en €, resistencia/soporte, VIX), sin suelo: el suelo del 70 % es del Núcleo.
  draw106(s,s.clientWidth,s.clientHeight,win106(P,rg),{F:P,st:G106.tot,rango:'tot95R',tramo:'tot95T',fig:'figTot95',n:'tot95V',nt:'tot95N',leg:$('tot95L'),tip:'tTot95',suelo:false,ref:'Invertido'});
  const L=resumenCarteras(),V=L.reduce((a,x)=>a+Math.max(0,x.V+(x.R||0)),0),box=$('rep95');if(!box)return;box.hidden=!(V>0&&L.length);if(box.hidden)return;
@@ -6119,6 +6235,8 @@ nav a[aria-current]{color:var(--acc)}
 .chartFrame:has(#gTot95:empty),.chartFrame:has(#gEvoO:empty){height:0;overflow:hidden;visibility:hidden}
 #tot95:has(#gTot95:empty) :is(.chips,#tot95L,#tot95V){display:none}
 #tot95 #tot95N{margin:10px 0 0;color:var(--ink2)}
+.monthLevelControls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}.monthLevelControls button{background:var(--bg);color:var(--ink);border:1px solid var(--line);min-height:40px}.monthLevelControls button[aria-checked="true"]{background:var(--ink);color:var(--card)}.monthLevelControls label{display:flex;align-items:center;gap:6px;color:var(--ink2);font-size:12px}.monthLevelControls input{width:150px;padding:8px;font-size:13px}#monthLevelNote{margin:8px 0;color:var(--ink2)}#monthLevelDetails{margin-top:8px}#monthLevelMethod{margin-top:8px;font-size:12px}
+body.priv #monthLevelNote,body.priv #monthLevelMethod,body.priv #tot95:has(#monthLevelToggle[aria-checked="true"]) #gTot95{filter:blur(7px);user-select:none}
 /* Inicio: ocultar comentarios duplicados y distribución bajo Evolución. */
 #inicio #tot95 :is(#tot95V,#tot95N,#rep95){display:none!important}
 #lCart:not(:has(.crow)),#mpCarteras:not(:has(.crow)) #tiC,#mpCarteras:has(.crow) .startCart{display:none}
