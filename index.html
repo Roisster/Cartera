@@ -358,11 +358,7 @@ details.pzs70>summary{cursor:pointer;padding:4px 0}
   </div>
   <p class="small" id="gNota" style="margin-top:8px"></p>
  </div>
- <a id="p1link88" class="card" href="#shadow">
-   <span class="p1seal88" aria-hidden="true">P1</span>
-   <span><strong>Seguimiento en sombra</strong><small>Inicio registrado el 14/12/2026</small></span>
-   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
- </a>
+ <!-- R105.7: «Seguimiento en sombra» quitado del Inicio (está en la pestaña Shadow) -->
  <div class="card" id="aten" hidden><h2>Atención</h2><div class="list" id="atenL"></div></div>
  <div class="card" id="mpEvol">
   <h2>Evolución del Núcleo</h2>
@@ -1242,6 +1238,8 @@ function her99(c,r){const box=$('hVis99');if(!r||r.v0==null||!r.base){box.innerH
  const lab=(k,txt,st,dy)=>`<text x="${(X(t1)+6).toFixed(1)}" y="${(Y(z[k])+4+dy).toFixed(1)}" font-size="11" style="fill:${st}" font-weight="650">${txt}</text>`;
  const sep=Math.abs(Y(z.a)-Y(z.b))<14?(z.a>=z.b?[-7,7]:[7,-7]):[0,0];
  box.innerHTML=`<div class="big" style="font-size:30px" class="${df>=0?'pos':'neg'}"><span class="${df>=0?'pos':'neg'}">${esc((df>=0?'+':'−')+e2(Math.abs(df)).replace('−',''))}</span></div><p class="small" style="margin:2px 0 8px">a favor ${df>=0?(r.comp==='em'?'de Robeco':'del robo'):(r.comp==='em'?'de Emergentes':'del Núcleo')} desde el ${esc(fd(r.base))}, con el mismo dinero (${esc(e2(r.v0))}).</p>`+
+ // R105.7 · Aclara que la comparación mide solo el tramo desde el inicio elegido; las tarjetas de Inicio miden desde cada compra sobre lo invertido
+ `<p class="small" style="margin:-4px 0 8px">Del ${esc(fd(r.base))} al ${esc(fd(z.f))}: ${esc(rn)} ${esc(fp((z.a/r.v0-1)*100))} · ${esc(cn)} ${esc(fp((z.b/r.v0-1)*100))}. Las cifras de Inicio cuentan desde cada compra, sobre todo lo invertido.</p>`+
  `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="${esc(rn)} frente a ${esc(cn)}">`+
  `<line x1="${L}" x2="${W-Rr}" y1="${Y(r.v0)}" y2="${Y(r.v0)}" style="stroke:var(--line)" stroke-dasharray="4 4"/>`+ln('b','var(--ink2)')+ln('a','var(--navy)')+
  
@@ -1268,7 +1266,9 @@ function metHtml105(P,R){const m=met105(P);if(!m.n)return'';const q=x=>(x*100).t
  const vo=m.n<10?'—':(m.n<60?'≈':'')+q(m.vol);
  // R105.5 · ▲ = máx(0, mayor PnL) y ▼ = mín(0, menor PnL), con PnL = mayor y menor (valor ÷ aportado − 1) en los días de la gráfica; la línea sigue siendo el VL virtual
  const G=P.filter(p=>+p.B>0&&Number.isFinite(p.W)).map(p=>p.W/p.B-1),mx=G.length?Math.max(...G):null,mn=G.length?Math.min(...G):null,sg2=x=>x==null?"—":(x>0?"+":x<0?"−":"")+q(Math.abs(x));
- return `<span class="m105" title="Días que dibuja la gráfica. Vol.: volatilidad anualizada sin contar aportaciones (— con menos de 10 días; ≈ orientativa hasta 60). ▲ lo más que ha estado por encima de lo invertido (— si nunca); ▼ la mayor pérdida sobre lo invertido (— si nunca), en los días de la gráfica. La línea es el VL virtual de la cartera (aportar no la mueve).">Vol. ${esc(vo)}<br>▲ ${esc(mx!=null&&mx>0?sg2(mx):'—')}<br>▼ ${esc(mn!=null&&mn<0?sg2(mn):'—')}</span>`}
+ // R105.7 · Color: ▲ en verde solo si lo que se ve es mayor que 0,0 %; ▼ en rojo solo si es menor que 0,0 %; si redondea a 0,0 % sale «—» sin color
+ const r1=x=>Math.round(x*1000)/1000,up7=mx!=null&&r1(mx)>0?`<span class="pos">${esc(sg2(mx))}</span>`:'—',dn7=mn!=null&&r1(mn)<0?`<span class="neg">${esc(sg2(mn))}</span>`:'—';
+ return `<span class="m105" title="Días que dibuja la gráfica. Vol.: volatilidad anualizada sin contar aportaciones (— con menos de 10 días; ≈ orientativa hasta 60). ▲ lo más que ha estado por encima de lo invertido (— si nunca); ▼ la mayor pérdida sobre lo invertido (— si nunca), en los días de la gráfica. La línea es el VL virtual de la cartera (aportar no la mueve).">Vol. ${esc(vo)}<br>▲ ${up7}<br>▼ ${dn7}</span>`}
 // R105.3 · La línea es tu rentabilidad como un VL: arranca en tu ganancia/pérdida del primer día (valor ÷ invertido − 1) y desde ahí encadena las rentabilidades diarias sin aportaciones, así que aportar no la hace subir. Verde si acaba en ganancia, roja si en pérdida.
 function perf105(P){const a=P[0],o=[{f:a.f,W:+a.B>0?a.W/a.B-1:0}];let ix=1+o[0].W;for(let i=1;i<P.length;i++){const x=P[i-1],y=P[i];if(x.W>0&&Number.isFinite(y.W)){const r=(y.W-((+y.B||0)-(+x.B||0)))/x.W-1;if(Number.isFinite(r))ix*=1+r}o.push({f:y.f,W:ix-1})}return o}
 function spark(P){if(!P||P.length<2)return'';P=ventana105(P);const R=perf105(P);return spark0(R,R[R.length-1].W>=0)+metHtml105(P,R)}
