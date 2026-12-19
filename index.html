@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Motor Patrimonial · R90.2</title>
+<title>xPerity</title>
 <meta name="claude:search" content="Aplicación personal de seguimiento patrimonial con resumen de carteras, simulaciones en sombra, recomendación de aportaciones y proyección de escenarios. Se usa para anotar valores liquidativos, revisar el reparto mensual y comparar estrategias. Diseño de panel financiero con barra lateral y tarjetas.">
 <meta name="claude:search" content="Panel personal de inversión de estilo sobrio de finanzas, con modo claro y oscuro. Inicio: PnL global, avisos, evolución con rango, margen sobre el suelo y resumen de carteras. Cartera: una tarjeta por cartera con su tipo; en el Núcleo, reparto frente al objetivo, mapa esquemático de regiones y las cinco empresas con más peso. Cada fondo tiene su pestaña para apuntar el VL con la fecha de su ficha. También Inversión, Shadow y Satélite.">
 <meta name="color-scheme" content="light dark">
@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Motor">
+<meta name="apple-mobile-web-app-title" content="xPerity">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#6551e4">
 <style>
@@ -332,12 +332,25 @@ details.pzs70>summary{cursor:pointer;padding:4px 0}
 #tot95 .r95 small{color:var(--ink2,#566578);margin-left:6px}
 
 </style>
+<style id="r109h">
+/* R109 · encabezado nuevo (xPerity) y aviso de copia solo cuando hace falta */
+header .r66mark.m109,.mpRailHead .r66mark.m109{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#0a0a0a,#1f2937);box-shadow:0 6px 18px -6px #0a0a0a,inset 0 1px 0 rgba(255,255,255,.18);padding:0}
+.r66mark.m109 svg{width:31px;height:31px}
+header h1.h109{gap:11px;align-items:center}
+.t109,header .t109{background:none;padding:0;box-shadow:none;border-radius:0;color:inherit;display:flex;flex-direction:column;line-height:1.05}
+.t109 b{font-size:23px;font-weight:800;letter-spacing:-.04em;background:linear-gradient(90deg,light-dark(#4d7c0f,#bef264),light-dark(#15803d,#4ade80));-webkit-background-clip:text;background-clip:text;color:transparent}
+.t109 b{white-space:nowrap}.t109 small{font-size:11.5px;font-weight:500;letter-spacing:0;color:var(--ink2);margin-top:3px}
+@media (max-width:700px){header h1.h109{font-size:inherit}.hbar #upd{padding:0 0 0 53px!important}}
+#upd::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#22c55e;margin-right:6px;vertical-align:1px}
+header .t109.pun b{background:none;color:light-dark(#0f172a,#f8fafc)}.t109.pun b i{font-style:normal;background:linear-gradient(90deg,light-dark(#4d7c0f,#bef264),light-dark(#15803d,#4ade80));-webkit-background-clip:text;background-clip:text;color:transparent}
+#sync93[data-t=ok],#sync93[data-t=wait]{display:none}
+</style>
 </head>
 <body>
 <p id="mpAbrirNavegador" class="card" role="status">Abre el archivo HTML descargado en un navegador que ejecute JavaScript para cargar la copia local. Si ves este mensaje en una vista previa, descarga el archivo y ábrelo en el navegador.</p>
 <script type="application/json" id="copiaRecuperacion">{}</script>
 <div class="wrap">
-<header><h1><span class="r66mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18V6l8 9 8-9v12 M12 6v2"/></svg></span>Motor Patrimonial</h1><div class="hbar"><button type="button" class="ic" id="bPct" aria-pressed="false" title="Mostrar el PnL en euros o en porcentaje">€ / %</button><button type="button" class="ic" id="bPriv" aria-pressed="false" title="Ocultar los importes">Ocultar</button><span id="upd" aria-live="polite">Cargando…</span></div></header>
+<header><h1 class="h109"><span class="r66mark m109"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 5.5 18.5 18.5" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="M5.5 18.5 18.5 5.5" stroke="#bef264" stroke-width="3.2" stroke-linecap="round"/><path d="M12.5 5h6.5v6.5" fill="none" stroke="#bef264" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="t109 pun"><b><i>x</i>Perity</b><small>Multiplica tu prosperidad</small></span></h1><div class="hbar"><button type="button" class="ic" id="bPct" aria-pressed="false" title="Mostrar el PnL en euros o en porcentaje">€ / %</button><button type="button" class="ic" id="bPriv" aria-pressed="false" title="Ocultar los importes">Ocultar</button><span id="upd" aria-live="polite">Cargando…</span></div></header>
 
 <section id="noticias">
 <div class="mpSectionHead"><span class="mpKicker">Noticias</span><h2>La semana en los mercados</h2></div>
@@ -880,7 +893,7 @@ details.pzs70>summary{cursor:pointer;padding:4px 0}
  </div>
 </section>
 </div>
-<nav aria-label="Secciones"><div class="mpRailHead"><span class="r66mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18V6l8 9 8-9v12 M12 6v2"/></svg></span><div>Motor Patrimonial<small>Gestión personal</small></div></div><a href="#inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg><span class="mpNavText">Inicio</span></a><a href="#cartera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v13H3z M9 7V4h6v3 M3 12c6 4 12 4 18 0"/></svg><span class="mpNavText">Carteras</span></a><a href="#inversion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5 M4 19h16 M8 14l4-4 3 2 5-6 M16 6h4v4"/></svg><span class="mpNavText">Recomendar</span></a><a href="#precios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/></svg><span class="mpNavText">Precios</span></a><a href="#shadow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="mpNavText">Shadow</span></a><a href="#mas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><span class="mpNavText">Más</span></a><div class="mpRailFoot">R104 · Versión móvil<br>Sin conexión bancaria</div></nav>
+<nav aria-label="Secciones"><div class="mpRailHead"><span class="r66mark m109"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 5.5 18.5 18.5" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="M5.5 18.5 18.5 5.5" stroke="#bef264" stroke-width="3.2" stroke-linecap="round"/><path d="M12.5 5h6.5v6.5" fill="none" stroke="#bef264" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><span style="color:#a3e635">x</span>Perity<small>Multiplica tu prosperidad</small></div></div><a href="#inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg><span class="mpNavText">Inicio</span></a><a href="#cartera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v13H3z M9 7V4h6v3 M3 12c6 4 12 4 18 0"/></svg><span class="mpNavText">Carteras</span></a><a href="#inversion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5 M4 19h16 M8 14l4-4 3 2 5-6 M16 6h4v4"/></svg><span class="mpNavText">Recomendar</span></a><a href="#precios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/></svg><span class="mpNavText">Precios</span></a><a href="#shadow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="mpNavText">Shadow</span></a><a href="#mas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><span class="mpNavText">Más</span></a><div class="mpRailFoot">R104 · Versión móvil<br>Sin conexión bancaria</div></nav>
 
 <script>
 // Réplica mensual de motor_r34.py (8bf75a92…): alloc, target, route_flow y reajuste con prioridad switch y mínimo de 1 € en Vanguard.
