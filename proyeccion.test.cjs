@@ -24,10 +24,10 @@ t('revisión de 6 a 4 sin reescribir lo ya publicado, incluso el mismo día',()=
  const rates=x=>({1:x,3:x,5:x,10:x});
  const first=xp.make(p,cat,date,rates(6),history),before=JSON.stringify(first);
  const second=xp.make(p,cat,'2027-12-19',rates(4),history,first);
- near(second.points[0].v,1.06);near(second.points[12].v,1.06*1.04);
- a.deepEqual(xp.past([first,second],1),first.points.slice(0,12));
+ near(second.points[12].v,1.06);near(second.points[24].v,1.06*1.04);
+ a.deepEqual(second.points.slice(0,13),first.points.slice(0,13));
  const third=xp.make(p,cat,second.date,rates(3),history,second);
- near(third.points[0].v,1.06);a.equal(JSON.stringify(first),before);
+ near(third.points[12].v,1.06);a.equal(JSON.stringify(first),before);
  a.throws(()=>xp.make(p,cat,'2026-12-01',{},history,first));
  a.throws(()=>xp.make(p,cat,'2037-01-01',{},history,first));
 });
@@ -37,4 +37,19 @@ t('efectivo, gastos, préstamo y cambio a bonos al vencimiento',()=>{
  near(xp.make({...p,fees:1},cat,date,{},history).points[12].v,1.064*.99);
  const y=xp.make({...x,cash:0,alts:[{rate:8,weight:1,end:date}]},cat,date,{},history);
  near(y.points[12].v,1.031);a.throws(()=>xp.make({...x,cash:1.02},cat,date,{},history));
+});
+t('origen común y revisiones entre dos cierres sin mover ni recortar la línea real',()=>{
+ const opening={...p,date:'2026-11-30'},obs={...p,total:68,opening,real:[{d:opening.date,v:100},{d:'2026-12-10',v:68}],allow:true,from:opening.date};
+ const first=xp.make(obs,cat,date,{},history);
+ a.equal(first.origin,opening.date);a.equal(first.date,date);a.equal(first.base,100);
+ for(const h of [1,3,5,10])for(const zoom of [true,false]){
+  const {F,real}=xp.timeline(first,obs,h,zoom);a.equal(F[0].d,real[0].d);a.equal(F[0].v,real[0].v);
+  a.equal(real[1].v,.68);a.ok(real[1].v<F.find(q=>q.d===real[1].d).lo);
+  a.equal(F.at(-1).d,zoom?real[1].d:xp.step(opening.date,12*h));
+ }
+ const second=xp.make(obs,cat,date,{1:4},history,first);
+ for(const d of [opening.date,'2026-12-10',date])for(const k of ['lo','hi','v'])near(xp.level(first,d)[k],xp.level(second,d)[k]);
+ a.ok(xp.level(second,'2026-12-22').hi>xp.level(second,'2026-12-22').v);
+ a.equal(xp.timeline(second,{...obs,hold:'cambio'},5,true).real.length,0);
+ xp.validateEntries([first,second],date);
 });

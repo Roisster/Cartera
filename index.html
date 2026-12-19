@@ -424,7 +424,7 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
   }
 }
 </script>
-<script src="./proyeccion.js?v=2"></script>
+<script src="./proyeccion.js?v=3"></script>
 <script type="application/json" id="copiaRecuperacion">{}</script>
 <div class="wrap">
 <header><h1 class="h109 x109" aria-label="xPerity"><span class="xw109"><i>x</i>Per<span class="id109">ı</span>ty</span></h1><div class="hbar"><button type="button" class="ic" id="bPct" aria-pressed="false" title="Mostrar el PnL en euros o en porcentaje">€ / %</button><button type="button" class="ic" id="bPriv" aria-pressed="false" title="Ocultar los importes">Ocultar</button><span id="upd" aria-live="polite">Cargando…</span></div></header>
@@ -3057,13 +3057,13 @@ function xpInputs(){
    if(c.tipo==='Cuenta remunerada'){cash+=f.val;continue}
    (f.costeHist||[]).forEach(a=>roll(a.fecha));(f.aportes||[]).forEach(a=>roll(a.fecha));
    w[h.comp==='em'?1:0]+=f.val*rv;w[3]+=f.val*(1-rv);fees+=f.val*(+h.com||0);
-   if(f.val>0)stocks.push([f.id,f.part]);
+   if(f.val>0)stocks.push([f.id,f.part,h.comp==='em'?1:0,rv,+h.com||0]);
   }
  }
  if(!Number.isFinite(total)||w.some(v=>!Number.isFinite(v)||v<0))throw Error('Falta conciliar el valor de las carteras.');
  // Precios y unidades de la misma composición. Se corta ante movimientos.
  const fixed=total-(NOW?NOW.v.reduce((s,v)=>s+v,0):0)-stocks.reduce((s,[id,n])=>s+n*(vlOtro(id,today)?.vl||0),0);
- const real=[];
+ const real=[];let opening=null;
  if(allow){
   const q=[0,0,0,0],prices=new Map();
   for(const d of VLD){
@@ -3073,11 +3073,20 @@ function xpInputs(){
    for(const [id] of stocks)if(d.otros?.[id]>0){prices.set(id,+d.otros[id]);changed=true}
    if(!changed||d.fecha<from||NOW?.un.some((n,i)=>n>0&&!q[i])||stocks.some(([id])=>!prices.has(id)))continue;
    const v=fixed+(NOW?NOW.un.reduce((s,n,i)=>s+n*q[i],0):0)+stocks.reduce((s,[id,n])=>s+n*prices.get(id),0);
-   if(v>0&&Number.isFinite(v))real.push({d:d.fecha,v});
+   if(!(v>0&&Number.isFinite(v)))continue;
+   if(!opening){
+    const assets=NOW?NOW.un.map((n,i)=>n*q[i]):[0,0,0,0];
+    let expense=assets.reduce((s,z,i)=>s+z*NUC_TER[i],0);
+    for(const [id,n,index,rv,com] of stocks){
+     const worth=n*prices.get(id);assets[index]+=worth*rv;assets[3]+=worth*(1-rv);expense+=worth*com;
+    }
+    opening={date:d.fecha,total:v,w:assets.map(x=>x/v),cash:cash/v,fees:expense/v,alts:alts.map(a=>({...a,weight:a.weight*total/v}))};
+   }
+   real.push({d:d.fecha,v});
   }
  }
- if(real.length&&Math.abs(real.at(-1).v-total)>.015){real.length=0;hints.push('La última valoración requiere conciliación.')}
- return {total,hold:JSON.stringify(signature.sort((a,b)=>a[0].localeCompare(b[0]))),cash:cash/total,w:w.map(x=>x/total),alts,fees:fees/total,real,hints,from,allow};
+ if(real.length&&Math.abs(real.at(-1).v-total)>.015){real.length=0;opening=null;hints.push('La última valoración requiere conciliación.')}
+ return {historyStart:RSK.desde,opening,total,hold:JSON.stringify(signature.sort((a,b)=>a[0].localeCompare(b[0]))),cash:cash/total,w:w.map(x=>x/total),alts,fees:fees/total,real,hints,from,allow};
 }
 let xpApp;
 function xpSetup(){
@@ -6427,6 +6436,10 @@ body.priv #monthLevelNote,body.priv #monthLevelMethod,body.priv #tot95:has(#mont
 #xpBody #xpProposed{margin-bottom:14px}
 body.priv :is(#xpBody,#xpTop){filter:blur(7px);user-select:none;pointer-events:none}
 @media(max-width:400px){#tot95 #xpRange button{min-width:35px;padding-inline:6px}#tot95 .monthLevelHead{gap:6px}#tot95 #monthLevelToggle{gap:5px;font-size:12px}#xpBody .xpTable{font-size:10.5px}#xpBody .xpTable :is(th,td){padding-inline:1px}}
+#tot95 #xpRange:has(#xpZoom:not([hidden])){max-width:100%;display:flex;flex-wrap:wrap}
+#tot95 #xpRange:not([hidden]) button{padding-inline:clamp(7px,2.1vw,12px);min-width:34px}
+#tot95 #xpZoom:not([hidden]){min-width:78px}
+@media(max-width:480px){#tot95 #xpTop:not([hidden]):has(#xpZoom:not([hidden])){display:flex}#tot95 #xpTop:has(#xpZoom:not([hidden])) #xpRange{width:100%;margin-top:7px}#tot95 #xpRange button{flex:1 0 auto}#tot95 #xpRange #xpZoom{flex:1 0 auto}}
 
 /* Inicio: ocultar comentarios duplicados y distribución bajo Evolución. */
 #inicio #tot95 :is(#tot95V,#tot95N,#rep95){display:none!important}
