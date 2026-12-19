@@ -424,7 +424,7 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
   }
 }
 </script>
-<script src="./proyeccion.js"></script>
+<script src="./proyeccion.js?v=2"></script>
 <script type="application/json" id="copiaRecuperacion">{}</script>
 <div class="wrap">
 <header><h1 class="h109 x109" aria-label="xPerity"><span class="xw109"><i>x</i>Per<span class="id109">ı</span>ty</span></h1><div class="hbar"><button type="button" class="ic" id="bPct" aria-pressed="false" title="Mostrar el PnL en euros o en porcentaje">€ / %</button><button type="button" class="ic" id="bPriv" aria-pressed="false" title="Ocultar los importes">Ocultar</button><span id="upd" aria-live="polite">Cargando…</span></div></header>
@@ -3083,7 +3083,7 @@ let xpApp;
 function xpSetup(){
  if(!window.XpHorizons){$('monthLevelView').querySelector('[value="years"]').disabled=true;return}
  xpApp=window.XpHorizons.init({$,esc,fd,fp,eur,e2,today:hoyM,history:RSK.R.filter((_,i)=>{const [yr,mo]=RSK.desde.split('-').map(Number);return new Date(Date.UTC(yr,mo-1+i,1)).toISOString().slice(0,7)<hoyM().slice(0,7)}),get:xpInputs,
-  fallback:JSON.parse($('xpDefault').textContent),redraw:drawTot95,
+  fallback:JSON.parse($('xpDefault').textContent),redraw:drawTot95,download:descargar,
   openMonth:month=>{MONTHLEVELMONTH=month;MONTHLEVELVIEW='calendar';$('monthLevelView').value='calendar';$('monthLevelMonth').value=month;drawTot95()}});
 }
 
