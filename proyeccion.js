@@ -363,9 +363,14 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download,pre
    const {p,entries,key}=state;
    if(choice>=entries.length)choice=-1;
    if(p.coverageBlocked){
-    list();$('xpPin').hidden=true;$('xpCurrent').hidden=true;
+    list();$('xpPin').hidden=true;$('xpCurrent').hidden=choice<0;
     $('xpManual').disabled=$('xpReset').disabled=$('xpRefresh').disabled=$('xpApply').disabled=true;
-    $('xpProposed').hidden=true;$('monthLevelNote').textContent=p.coverageBlocked;return null;
+    $('xpProposed').hidden=true;
+    const a=entries[choice<0?entries.length-1:choice]||state.legacy.at(-1);
+    $('monthLevelNote').textContent=a&&pct==='twr'?'Referencia previa congelada, sin recalcular. Cobertura actual no acreditada: comparación orientativa.':p.coverageBlocked;
+    if(pct!=='twr'||!a)return null;
+    state.a=a;
+    return {origin:a.origin,ends:years.map(y=>a.points[12*y].d),demo:false,personal:Object.keys(a.manual).length>0,build:view=>build(a,p,pct,view)};
    }
    $('xpApply').disabled=false;
    const a=entries[choice<0?entries.length-1:choice]||make(p,catalog(),today(),{},history);
@@ -385,25 +390,30 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download,pre
  }
  function build(a,p,pct,{F,vl,pts,end,range,month}){
   const first=pts[0].f,start=a.origin,stop=a.points.at(-1).d;
-  const index=F.findIndex(x=>x.f===start),locked=state.entries.length>0;
+  // TWR is a display transform only. No frozen node, input or reference is modified.
+  const twr=pct==='twr',anchor=F.findIndex(x=>x.f===first),unitBase=vl[anchor];
+  const refBase=twr&&first>=start&&first<=stop?level(a,first).v:1;
+  const index=F.findIndex(x=>x.f===start),locked=state.entries.length>0||!!(twr&&state.legacy.length);
   const compatible=p.hold===a.hold&&p.allow&&p.from<=start&&index>=0&&finite(vl[index])&&Math.abs(F[index].W-a.base)<.02;
   // La referencia conserva su base en euros. Un histórico recortado solo admite contraste orientativo.
   const indicative=locked&&!compatible&&p.ledger&&p.allow&&F.length&&F[0].f>=start&&F[0].W>0&&finite(vl[0]);
   
-  const ok=p.demo||compatible||indicative;
+  const ok=twr?!!(anchor>=0&&finite(unitBase)&&unitBase>0&&first>=start&&first<=stop&&(!p.coverageBlocked||state.entries.length||state.legacy.length)):p.demo||compatible||indicative;
   // Cada flujo externo entra al cierre y solo participa en el rendimiento posterior.
-  const flows=p.ledger?p.real.filter(r=>r.d>start&&r.d<=stop&&r.flow).map(r=>({...r,at:level(a,r.d)})):[];
+  const flows=p.ledger&&!twr?p.real.filter(r=>r.d>start&&r.d<=stop&&r.flow).map(r=>({...r,at:level(a,r.d)})):[];
   function invested(date){
    let l=0,h=F.length;
    while(l<h){const mid=(l+h)>>1;if(F[mid].f<=date)l=mid+1;else h=mid}
    return F[Math.max(0,l-1)]?.B;
   }
   function metric(value,date){
+   if(twr){const i=F.findIndex(x=>x.f===date);return i>=anchor&&finite(vl[i])?(vl[i]/unitBase-1)*100:null}
    if(!pct)return value;
    const capital=invested(date);
    return capital>0?(value/capital-1)*100:null;
   }
   function projected(q,k){
+   if(twr)return (q[k]/refBase-1)*100;
    let value=a.base*q[k];
    for(const r of flows){if(r.d>q.d)break;value+=r.flow*q[k]/r.at[k]}
    return metric(value,q.d);
@@ -436,7 +446,8 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download,pre
    const source=Object.keys(a.manual).length?'Ajuste personal':'Consenso en EUR · v'+a.c.revision;
    $('xpChange').textContent=source+' · '+(target?'Cierre del ':'Proyección al ')+fd(z.f)+(years.includes(range)?' · '+format(annual(a,range))+' anualizado':'')+(locked?'':' · sin fijar');
   }else $('xpChange').textContent=ok?'Sin proyección para estas fechas.':'Comparación pendiente de conciliar fechas, importes o movimientos.';
-  if(z&&p.ledger)$('xpChange').textContent+=a.origin===p.from?' · simulación retrospectiva con el reparto actual y los flujos registrados.':' · se conserva el origen de la referencia fijada.';
+  if(z&&twr)$('xpChange').textContent+=' · escala porcentual desde '+fd(first)+'; referencia original intacta.';
+  else if(z&&p.ledger)$('xpChange').textContent+=a.origin===p.from?' · simulación retrospectiva con el reparto actual y los flujos registrados.':' · se conserva el origen de la referencia fijada.';
   const row=(name,date,projected,actual,fmt,wait='Pendiente',estimate=false,retro=false)=>{
    const result=actual==null?wait:verdict(actual,projected);
    const style=actual==null?'pending':result==='Dentro'?'inside':'outside';
@@ -447,14 +458,15 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download,pre
   const realDates=new Map(p.real.map(q=>[q.d,q]));
   // El seguimiento usa el histórico completo, independientemente del rango mostrado.
   const daily=[];
-  if(ok&&!p.demo)for(let i=0;i<F.length;i++){
+  if(ok&&!p.demo&&!p.coverageBlocked)for(let i=0;i<F.length;i++){
    const point=F[i],date=point.f,real=realDates.get(date);
-   if(!real||point.ext||point.noClose||date<=start||date>stop||date>today()||(pct&&!(point.B>0)))continue;
+   if(!real||point.ext||point.noClose||date<=(twr?first:start)||date>stop||date>today()||(pct&&!(point.B>0)))continue;
    const band=bandAt(date);if(!usable(band))continue;
    daily.push({date,band,actual:metric(point.W,date),estimate:!!(indicative||real.estimate||point.estimated),retro:!locked||date<=a.created});
   }
   let html='';
-  if(ok&&!p.demo){
+  if(p.coverageBlocked&&twr)html='<p>Referencia histórica congelada. No acredita cobertura de los activos actuales; no se emiten estados dentro/fuera.</p>';
+  else if(ok&&!p.demo){
    const report=calendarReport(daily,start,a.created,today(),stop);
    html='<p>Origen '+fd(start)+(locked?' · Fijada el '+fd(a.created):' · Sin fijar')+'</p>';
    if(target)html+='<p>Los niveles de cierre corresponden al fin de mes. Cada día se compara con su propia banda.</p>';
@@ -474,14 +486,14 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download,pre
    months.push(row(m.month.slice(5)+'/'+m.month.slice(0,4),'Local',{lo:m.low,mid:m.central,hi:m.high},null,v=>fp(v*100),'Guardada'));
   }
   const targets=years.filter(y=>!range||range===y).map(y=>{
-   const q=a.points[y*12],r=ok&&!p.demo&&p.real.find(x=>x.d===lastSession(q.d));
+   const q=a.points[y*12],r=ok&&!p.demo&&!p.coverageBlocked&&p.real.find(x=>x.d===lastSession(q.d));
    const actual=r&&!r.noClose&&today()>=q.d?metric(r.v,r.d):null;
    const band=bandAt(q.d);if(!usable(band))return '';
    return row(y+'A',fd(q.d),band,actual,display,!ok?'Conciliar':q.d<=today()?'Falta cierre':'Pendiente',!!(r?.estimate||indicative));
   });
-  if(!daily.length&&!p.demo&&ok)html+='<p>Pendiente de valoraciones comparables.</p>';
+  if(!daily.length&&!p.demo&&ok&&!p.coverageBlocked)html+='<p>Pendiente de valoraciones comparables.</p>';
   if(months.length)html+='<h4>Cierres mensuales congelados · % del mes</h4>'+table('Cierres mensuales',months);
-  if(range||!daily.length)html+='<h4>Objetivos desde el '+fd(start)+'</h4>'+table('Cierres por plazo',targets);
+  if(!p.coverageBlocked&&(range||!daily.length))html+='<h4>Objetivos desde el '+fd(start)+'</h4>'+table('Cierres por plazo',targets);
   const panel=$('xpTracking');
   const opened=new Set(Array.from(panel.querySelectorAll('details[open]'),el=>el.dataset.period));
   panel.innerHTML=html?'<h3>Seguimiento de la proyección</h3>'+html:'';
