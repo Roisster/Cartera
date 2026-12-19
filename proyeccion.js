@@ -212,6 +212,11 @@ const panel=`
 function verdict(actual,band){
  return actual<band.lo?'Por debajo':actual>band.hi?'Por encima':'Dentro';
 }
+function lastSession(end){
+ const d=new Date(end);
+ while([0,6].includes(d.getUTCDay()))d.setUTCDate(d.getUTCDate()-1);
+ return d.toISOString().slice(0,10);
+}
 function calendarReport(records,origin,created,now,stop){
  const groups=new Map(),current=now.slice(0,7);
  for(const r of records){
@@ -224,9 +229,7 @@ function calendarReport(records,origin,created,now,stop){
  for(let d=origin.slice(0,7)+'-01';d<=now&&d<=stop;d=step(d,1)){
   const key=d.slice(0,7),y=key.slice(0,4);
   const rows=(groups.get(key)||[]).sort((a,b)=>b.date.localeCompare(a.date));
-  const last=new Date(Date.parse(step(d,1))-day);
-  while([0,6].includes(last.getUTCDay()))last.setUTCDate(last.getUTCDate()-1);
-  const due=last.toISOString().slice(0,10);
+  const due=lastSession(Date.parse(step(d,1))-day);
   const close=rows.length&&rows[0].date>=due?rows[0]:null;
   if(!years.has(y))years.set(y,{y,months:[]});
   years.get(y).months.unshift({key,rows,close,due,current:key===current,partial:d<created});
@@ -275,6 +278,21 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download}){
   check(f.month===m&&validDate(f.anchor)&&validDate(f.end)&&validDate(f.created)&&[f.low,f.central,f.high].every(finite),'Revisa la referencia mensual guardada.');return f;
  };
  const indexFixed=()=>{const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(fixedKey))out.push(getFixed(k.slice(fixedKey.length)))}}catch(_){}return out.filter(Boolean).sort((a,b)=>a.month.localeCompare(b.month))};
+ // Referencias locales previas al archivo importable. Solo lectura, sin reconstruirlas.
+ function legacyMonths(){
+  const prefix='motorPatrimonial.monthLevels.v1.',months=[];
+  try{
+   for(let i=0;i<localStorage.length;i++){
+    const key=localStorage.key(i);if(!key?.startsWith(prefix))continue;
+    try{
+     const m=JSON.parse(read(key));
+     if(m?.version===1&&key===prefix+m.month&&validDate(m.month+'-01')&&validDate(m.anchor)&&
+       [m.low,m.central,m.high].every(finite)&&m.low<=m.central&&m.central<=m.high)months.push(m);
+    }catch(_){}
+   }
+  }catch(_){}
+  return months.sort((a,b)=>a.month.localeCompare(b.month));
+ }
  const catalog=()=>{const raw=read(catKey);return validate(raw?JSON.parse(raw):fallback,today())};
  let choice=-1,state=null,proposal=null,editing='';
 
@@ -383,68 +401,75 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download}){
    return metric(value,q.d);
   }
 
+  // Un único cálculo por fecha y versión para el trazo, el toque, los objetivos y la tabla.
   const display=v=>pct?fp(v):e2(v);
-  const close=pts.filter(q=>!q.ext&&!q.noClose&&q.f>=start&&q.f<=stop);
-  const from=first>start?first:start,until=end<stop?end:stop;
-  const dates=new Set([from,until,...close.map(q=>q.f)]);
-  for(const q of knots(a))if(q.d>=from&&q.d<=until)dates.add(q.d);
-  for(let t=Date.parse(from)+day;t<Math.min(Date.parse(until),Date.parse(a.points[1].d));t+=day)dates.add(new Date(t).toISOString().slice(0,10));
-  let curve=ok&&from<=until?[...dates].sort().map(f=>{
-   const q=level(a,f);return {f,lo:projected(q,'lo'),mid:projected(q,'v'),hi:projected(q,'hi')};
-  }):[];
-  if(month){
-   const convert=x=>metric(month.base*(1+x),month.anchor);
-   const times=new Set([month.anchor,end,...pts.map(q=>q.f)]);
-   curve=[...times].sort().map(f=>({f,lo:convert(month.low),hi:convert(month.high),mid:convert(Math.expm1(Math.log1p(month.annual)*(Date.parse(f)-Date.parse(month.anchor))/day/365.25))}));
+  const byDay=new Map();
+  function bandAt(f){
+   if(!byDay.has(f)){
+    const q=level(a,f);
+    byDay.set(f,{f,lo:projected(q,'lo'),mid:projected(q,'v'),hi:projected(q,'hi')});
+   }
+   return byDay.get(f);
   }
-  const byDay=new Map(curve.map(q=>[q.f,q]));
-  const z=curve.at(-1);
+  const from=first>start?first:start,until=end<stop?end:stop;
+  const dates=new Set([from,until]);
+  // Con fines de semana ocultos, el eje termina el viernes. La meta conserva la fecha natural.
+  const session=lastSession(until);
+  if(session>=from)dates.add(session);
+  for(const q of pts)if(!q.ext&&q.f>=from&&q.f<=until)dates.add(q.f);
+  for(const q of [...knots(a),...flows])if(q.d>=from&&q.d<=until)dates.add(q.d);
+  for(let t=Date.parse(from)+day;t<Math.min(Date.parse(until),Date.parse(a.points[1].d));t+=day)dates.add(new Date(t).toISOString().slice(0,10));
+  const usable=q=>[q.lo,q.mid,q.hi].every(finite);
+  const curve=ok&&from<=until?[...dates].sort().map(bandAt).filter(usable):[];
+  const z=curve.at(-1),target=month&&z?.f===end?z:null;
   if(z){
    $('xpNumbers').hidden=false;
-   $('xpNumbers').innerHTML=[['Inferior',z.lo],['Central',z.mid],['Superior',z.hi]].map(([k,v])=>'<div><span>'+k+'</span><b>'+display(v)+'</b></div>').join('');
-   $('xpChange').textContent='Proyección al '+fd(z.f)+(years.includes(range)?' · '+format(annual(a,range))+' anualizado':'')+(state.entries.length?'':' · sin fijar');
+   $('xpNumbers').innerHTML=[['P10 · Inferior',z.lo],['Central',z.mid],['P90 · Superior',z.hi]].map(([k,v])=>'<div><span>'+k+'</span><b>'+display(v)+'</b></div>').join('');
+   const source=Object.keys(a.manual).length?'Ajuste personal':'Consenso en EUR · v'+a.c.revision;
+   $('xpChange').textContent=source+' · '+(target?'Cierre del ':'Proyección al ')+fd(z.f)+(years.includes(range)?' · '+format(annual(a,range))+' anualizado':'')+(locked?'':' · sin fijar');
   }else $('xpChange').textContent=ok?'Sin proyección para estas fechas.':'Comparación pendiente de conciliar fechas, importes o movimientos.';
-  if(month&&pct)$('xpNumbers').innerHTML+='<small style="grid-column:1/-1">Banda del mes desde el '+fd(month.anchor)+' · '+fp(month.low*100)+' a '+fp(month.high*100)+'</small>';
-  if(month)$('xpChange').textContent='Cierre del '+fd(month.end)+' · desde el '+fd(month.anchor)+(month.retrospective?' · retrospectivo':month.original?' · congelado':' · orientativo');
-  if(p.ledger&&!month)$('xpChange').textContent+=a.origin===p.from?' · simulación retrospectiva con el reparto actual y los flujos registrados.':' · se conserva el origen de la referencia fijada.';
+  if(z&&p.ledger)$('xpChange').textContent+=a.origin===p.from?' · simulación retrospectiva con el reparto actual y los flujos registrados.':' · se conserva el origen de la referencia fijada.';
   const row=(name,date,projected,actual,fmt,wait='Pendiente',estimate=false,retro=false)=>{
    const result=actual==null?wait:verdict(actual,projected);
    const style=actual==null?'pending':result==='Dentro'?'inside':'outside';
    const quality=actual!=null&&(estimate||wait==='Estimado')?'<small>Estimado</small>':'';
    return `<tr><td>${name}${date?'<small>'+date+'</small>':''}</td><td>${fmt(projected.mid)}<small>${fmt(projected.lo)} a ${fmt(projected.hi)}</small></td><td>${actual==null?'—':fmt(actual)}${quality}</td><td><span class="${style}">${result}</span>${retro?'<small>Previo</small>':''}</td></tr>`;
   };
-  const table=(title,rows)=>rows.length?`<div class="xpScroll"><table class="xpTable" aria-label="${title}"><thead><tr><th>Fecha</th><th>Proyección<small>Inferior a superior</small></th><th>Real</th><th>Estado</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`:'';
+  const table=(title,rows)=>rows.length?`<div class="xpScroll"><table class="xpTable" aria-label="${title}"><thead><tr><th>Fecha</th><th>Proyección<small>P10 a P90</small></th><th>Real</th><th>Estado</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`:'';
   const realDates=new Map(p.real.map(q=>[q.d,q]));
   // El seguimiento usa el histórico completo, independientemente del rango mostrado.
   const daily=[];
   if(ok&&!p.demo)for(let i=0;i<F.length;i++){
    const point=F[i],date=point.f,real=realDates.get(date);
    if(!real||point.ext||point.noClose||date<=start||date>stop||date>today()||(pct&&!(point.B>0)))continue;
-   const q=level(a,date);
-   const band={lo:projected(q,'lo'),mid:projected(q,'v'),hi:projected(q,'hi')};
+   const band=bandAt(date);if(!usable(band))continue;
    daily.push({date,band,actual:metric(point.W,date),estimate:!!(indicative||real.estimate||point.estimated),retro:!locked||date<=a.created});
   }
   let html='';
   if(ok&&!p.demo){
    const report=calendarReport(daily,start,a.created,today(),stop);
    html='<p>Origen '+fd(start)+(locked?' · Fijada el '+fd(a.created):' · Sin fijar')+'</p>';
-   if(month)html+='<p>Seguimiento acumulado desde el origen. La banda mensual de la gráfica se evalúa por separado.</p>';
+   if(target)html+='<p>Los niveles de cierre corresponden al fin de mes. Cada día se compara con su propia banda.</p>';
    if(indicative)html+='<p>Comparación estimada. El histórico actual no coincide con la base original.</p>';
    html+=reportHTML(report,display,fd,table,row,locked);
    html+='<p>Se compara el último cierre del periodo con la banda acumulada. El año se evalúa al cierre de diciembre.</p>';
    if(!locked||daily.some(r=>r.retro))html+='<p>'+(locked?'Previo · hasta el '+fd(a.created)+' inclusive.':'Sin referencia fijada.')+' Comparación retrospectiva.</p>';
   }else if(!p.demo)html='<p>Faltan datos comparables para la referencia del '+fd(start)+'.</p>';
-  let monthly=null;
+  // Las referencias mensuales usan rentabilidad del mes, no la escala acumulada de la cartera.
   const months=indexFixed().map(f=>{
    const r=fixedSeries(f.month),last=r.series.at(-1),due=today()>=f.end;
-   if(!range&&!r.pending&&r.model.base&&r.series.length&&f.anchor<=end&&f.end>=end&&f.anchor>=first)monthly=r.model;
-   const val=due&&last?.date===f.end&&!r.pending?last.ret:null;
-   return row(f.month.slice(5)+'/'+f.month.slice(0,4),'Mes',{lo:f.low,mid:f.central,hi:f.high},val,v=>fp(v*100),due?'Falta cierre':'Pendiente');
+   const val=due&&last?.date===lastSession(f.end)&&!r.pending?last.ret:null;
+   const wait=!due?'Pendiente':r.pending?'Por conciliar':'Falta cierre';
+   return row(f.month.slice(5)+'/'+f.month.slice(0,4),'Mes',{lo:f.low,mid:f.central,hi:f.high},val,v=>fp(v*100),wait);
   });
+  for(const m of legacyMonths()){
+   months.push(row(m.month.slice(5)+'/'+m.month.slice(0,4),'Local',{lo:m.low,mid:m.central,hi:m.high},null,v=>fp(v*100),'Guardada'));
+  }
   const targets=years.filter(y=>!range||range===y).map(y=>{
-   const q=a.points[y*12],r=ok&&!p.demo&&p.real.find(x=>x.d===q.d);
-   const actual=r&&!r.noClose?metric(r.v,q.d):null;
-   return row(y+'A',fd(q.d),{lo:projected(q,'lo'),mid:projected(q,'v'),hi:projected(q,'hi')},actual,display,!ok?'Conciliar':q.d<=today()?'Falta cierre':'Pendiente',!!(r?.estimate||indicative));
+   const q=a.points[y*12],r=ok&&!p.demo&&p.real.find(x=>x.d===lastSession(q.d));
+   const actual=r&&!r.noClose&&today()>=q.d?metric(r.v,r.d):null;
+   const band=bandAt(q.d);if(!usable(band))return '';
+   return row(y+'A',fd(q.d),band,actual,display,!ok?'Conciliar':q.d<=today()?'Falta cierre':'Pendiente',!!(r?.estimate||indicative));
   });
   if(!daily.length&&!p.demo&&ok)html+='<p>Pendiente de valoraciones comparables.</p>';
   if(months.length)html+='<h4>Cierres mensuales congelados · % del mes</h4>'+table('Cierres mensuales',months);
@@ -453,7 +478,7 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download}){
   const opened=new Set(Array.from(panel.querySelectorAll('details[open]'),el=>el.dataset.period));
   panel.innerHTML=html?'<h3>Seguimiento de la proyección</h3>'+html:'';
   for(const el of panel.querySelectorAll('details[data-period]'))el.open=opened.has(el.dataset.period);
-  return {curve:month?[]:curve,byDay,monthly};
+  return {curve,byDay,target};
  }
  $('xpPin').onclick=()=>{try{status(append(state.a.c,state.a.manual))}catch(e){status(e.message)}};
  $('xpManual').onclick=()=>{try{
@@ -538,19 +563,16 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download}){
   const f=getFixed(month);if(!f)return null;
   let p=null;try{p=get()}catch(_){}
   const available=p&&!p.demo&&p.allow&&p.from<=f.anchor&&today()>=f.anchor;
-  const start=available?p.real.find(q=>q.d===f.anchor):null;
-  const series=start?p.real.filter(r=>!r.noClose&&r.d>f.anchor&&r.d<=f.end).map(r=>({date:r.d,value:r.v,ret:r.v/start.v-1,oldest:r.d})):[];
-  const pending=p?.ledger&&p.real.some(q=>q.d>f.anchor&&q.d<=f.end&&(q.flow||q.estimate));
-  return {ok:true,locked:true,pending,model:{...f,base:start?.v||null,annual:Math.expm1(Math.log1p(f.central)*365.25/(+f.end.slice(-2)))},series,lastDay:+f.end.slice(-2)};
+  const start=available?p.real.find(q=>q.d===f.anchor&&!q.noClose&&!q.estimate&&q.v>0):null;
+  const rows=start?p.real.filter(r=>r.d>f.anchor&&r.d<=f.end&&r.d<=today()):[];
+  const series=rows.filter(r=>!r.noClose&&![0,6].includes(new Date(r.d).getUTCDay())).map(r=>({date:r.d,value:r.v,ret:r.v/start.v-1,oldest:r.d}));
+  const pending=!!(rows.some(q=>q.flow)||rows.find(q=>q.d===series.at(-1)?.date)?.estimate);
+  return {ok:true,locked:true,pending,model:{...f,base:start?.v||null},series,lastDay:+f.end.slice(-2)};
  }
  function origin(){
   const cur=record();return (cur.entries[choice]||cur.entries.at(-1))?.origin||cur.p.opening?.date;
  }
- function annualBase(){
-  const cur=record(),v=cur.entries.at(-1)||make(cur.p,catalog(),today(),{},history);
-  return {date:v.date,annual:annual(v,1)/100};
- }
- return {show,hide,getFixed,indexFixed,fixedSeries,origin,annualBase};
+ return {show,hide,getFixed,indexFixed,fixedSeries,origin};
 }
 host.XpHorizons={init,step};
 if(typeof module!=='undefined'&&module.exports)module.exports={verdict,calendarReport,reportHTML,validate,consensus,central,risk,make,at,step,level,timeline,annual,parseRate,frozen,archive,validateEntries,init};

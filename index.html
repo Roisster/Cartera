@@ -425,7 +425,7 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
 }
 </script>
 <script src="./movimientos.js?v=5"></script>
-<script src="./proyeccion.js?v=7"></script>
+<script src="./proyeccion.js?v=8"></script>
 <script type="application/json" id="copiaRecuperacion">{}</script>
 <div class="wrap">
 <header><h1 class="h109 x109" aria-label="xPerity"><span class="xw109"><i>x</i>Per<span class="id109">ı</span>ty</span></h1><div class="hbar"><button type="button" class="ic" id="bPct" aria-pressed="false" title="Mostrar el PnL en euros o en porcentaje">€ / %</button><button type="button" class="ic" id="bPriv" aria-pressed="false" title="Ocultar los importes">Ocultar</button><span id="upd" aria-live="polite">Cargando…</span></div></header>
@@ -836,7 +836,7 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
   <h2>Estado del proyecto</h2>
   <dl>
    <dt>Maestro de referencia</dt><dd>R92 · 14/12/2026 · 217 pp.</dd>
-   <dt>App</dt><dd>R92 · La proyección incluye el riesgo: rango de 9 de cada 10 casos, volatilidad, beta y caídas por cartera</dd>
+   <dt>App</dt><dd>R92 · Proyección patrimonial con consenso en euros y banda histórica P10–P90</dd>
    <dt>Motor sellado</dt><dd>motor_r34.py 8bf75a92…</dd>
    <dt>Capital real</dt><dd>S70 desde dic. 2026</dd>
    <dt>Equilibrado inicial</dt><dd>Solo aportaciones hasta ene. 2027</dd>
@@ -2109,8 +2109,6 @@ function drawSha(){const s=$('gSha'),W=s.clientWidth,H=s.clientHeight;if(!W||!RR
   cx.setAttribute('x1',xx);cx.setAttribute('x2',xx);cx.setAttribute('visibility','visible');
   const it=vis.map(j=>[j,val(p,j)]).sort((a,b)=>b[1]-a[1]);
   tip.innerHTML=`<b>${fd(p.f)}</b><br>`+it.map(([j,v])=>`<i style="background:${j<0?'var(--ink)':COLB[j]}"></i>${esc(j<0?'S70 real':nomB(S70.BRAZOS[j][0]))}: ${esc(dif0&&j>=0?dif(v):e2(v))}`).join('<br>');
-  const forecast=overlay?.byDay.get(p.f);
-  if(forecast){const f=pc?fp:e2;tip.innerHTML+='<br>Proyección '+f(forecast.mid)+'<br>'+f(forecast.lo)+' a '+f(forecast.hi)}
   tip.hidden=false;const tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(W-tw,xx+(xx>W/2?-tw-10:10)))+'px';tip.style.top='4px'};
  const out=()=>{tip.hidden=true;cx.setAttribute('visibility','hidden')};
  hit.addEventListener('mousemove',mv);hit.addEventListener('touchstart',mv,{passive:true});hit.addEventListener('touchmove',mv,{passive:true});hit.addEventListener('mouseleave',out);
@@ -2149,13 +2147,6 @@ function win106(P,rg){if(rg){const lim=new Date(Date.now()-rg*864e5).toISOString
 function base106(F){if(!F.length)return null;const hoy=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'});
  const vl=[F[0].W/F[0].B],ap={},st=[0];for(let i=1;i<F.length;i++){const a=F[i-1],b=F[i],dB=b.B-a.B;vl.push(a.W>0?vl[i-1]*Math.max(0,b.W-dB)/a.W:vl[i-1]);if(Math.abs(dB)>(b.ledger?.004:.5)){ap[b.f]=dB;st.push(i)}}
  return {F,vl,ap,st,hoy,ult:st.length-1}}
-// Transform monthly references to the original chart's own cumulative-return scale.
-function projectionChartLevels(model,F,vl,percent){
- const i=F.findIndex(p=>p.f===model.anchor);if(i<0)return null;
- const convert=r=>percent?(vl[i]*(1+r)-1)*100:F[i].W*(1+r);
- return{anchor:model.anchor,end:model.end,high:convert(model.high),low:convert(model.low),central:f=>convert(Math.expm1(Math.log1p(model.annual)*Math.max(0,(Date.parse(f)-Date.parse(model.anchor))/864e5)/365.25))};
-}
-
 function periods95(rows,unit){
  const groups=[];
  for(const p of rows){
@@ -2236,8 +2227,8 @@ function draw106(s,W,H,Pw,C){C=C||{F:serie(),st:G106.nuc,rango:'eRango',tramo:'e
   if(!Pw.length){s.innerHTML='';leg.textContent='Sin cierres de lunes a viernes.';n.textContent=nt.textContent='';return}
  }
  const {F,ap,st,ult}=D,idx={};F.forEach((p,i)=>idx[p.f]=i);
- const refIndex=idx[C.monthAnchor||Pw[0].f];
- const vl=C.unified?F.map(q=>q.B>0?q.W/q.B:null):(C.years||C.monthAnchor)&&D.vl[refIndex]?D.vl.map(v=>v/D.vl[refIndex]):D.vl;
+ const refIndex=idx[Pw[0].f];
+ const vl=C.unified?F.map(q=>q.B>0?q.W/q.B:null):C.years&&D.vl[refIndex]?D.vl.map(v=>v/D.vl[refIndex]):D.vl;
  const bA=$(C.tramo).querySelector('[data-t="ant"]');bA.disabled=ult<1;bA.style.opacity=ult<1?.4:'';if(ult<1&&S.tramo==='ant')S.tramo='act';
  $(C.tramo).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.t===S.tramo));
  const fmtP=v=>(v>0.05?'+':'')+v.toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1})+' %',fmt=pc?fmtP:v=>grp(v);
@@ -2281,12 +2272,12 @@ function draw106(s,W,H,Pw,C){C=C||{F:serie(),st:G106.nuc,rango:'eRango',tramo:'e
   }
  }
  lv.forEach(l=>{if(!l.b)l.b=fin});
- // Proyección mensual sobre la escala original del histórico.
- const monthly=C.projection||overlay?.monthly,PJ0=monthly&&projectionChartLevels(monthly,F,vl,pc),PJ=PJ0&&PJ0.anchor<=fin&&PJ0.end>=pts[0].f?PJ0:null;
+ // La meta de cierre y el trazo diario proceden de la misma curva en euros o en %.
+ const PJ=overlay?.target;
  // ── Escala ──
  const VX=(typeof VIXD!=='undefined'&&VIXD.c||[]).filter(x=>x.f>=pts[0].f&&x.f<=fin&&(!daily||weekday95(x.f))),hayV=VX.length>0,vxm={};VX.forEach(x=>vxm[x.f]=x.v);
  const L=grouped?14:8,Rr=grouped?76:66,T=12,Bm=hayV?56:40,t0=Date.parse(axisStart),t1=Math.max(Date.parse(axisEnd),t0+864e5);
- let lo=Math.min(...pts.map(q=>Math.min(q.v,q.ref)),...lv.map(l=>l.v),...(PJ?[PJ.low,PJ.high]:[])),hi=Math.max(...pts.map(q=>Math.max(q.v,q.ref)),...lv.map(l=>l.v),...(PJ?[PJ.low,PJ.high]:[]));
+ let lo=Math.min(...pts.map(q=>Math.min(q.v,q.ref)),...lv.map(l=>l.v),...(PJ?[PJ.lo,PJ.hi]:[])),hi=Math.max(...pts.map(q=>Math.max(q.v,q.ref)),...lv.map(l=>l.v),...(PJ?[PJ.lo,PJ.hi]:[]));
  for(const q of curve){lo=Math.min(lo,q.lo,q.mid);hi=Math.max(hi,q.hi,q.mid)}
  if(C.suelo&&S.suelo)lo=Math.min(lo,...pts.map(q=>q.su));const pd=Math.max((hi-lo)*.12,pc?.25:hi*.002);lo-=pd;hi+=pd;
  const axis=grouped?calendar95(C.frequency,t0,Date.parse(fin),L,W-Rr):null;
@@ -2298,11 +2289,13 @@ function draw106(s,W,H,Pw,C){C=C||{F:serie(),st:G106.nuc,rango:'eRango',tramo:'e
   const upper=path(curve,'hi');
   g+=`<path data-band="true" d="M${upper}L${path(curve.slice().reverse(),'lo')}Z" style="fill:#5998df;fill-opacity:.075;stroke:none"/><path d="M${path(curve,'mid')}" style="stroke:var(--xpBlue);stroke-width:1.25;opacity:.65;fill:none"/>`;
  }
- // Bandas de cierre: distintas de los extremos observados; no límites diarios.
- if(PJ){const a=PJ.anchor>pts[0].f?PJ.anchor:pts[0].f,b=PJ.end<axisEnd?PJ.end:axisEnd,xa=xf(a),xb=xf(b);
-  if(!C.month||curve.length<2)g+=`<rect x="${xa}" y="${Y(PJ.high)}" width="${Math.max(0,xb-xa)}" height="${Y(PJ.low)-Y(PJ.high)}" fill="#53759e" opacity=".05"/>`;
-  const ds=Array.from({length:31},(_,i)=>new Date(Date.parse(a)+(Date.parse(b)-Date.parse(a))*i/30).toISOString().slice(0,10));
-  if(!C.month||curve.length<2)g+=`<path d="${ds.filter(f=>!daily||weekday95(f)).map((f,i)=>(i?'L':'M')+xf(f).toFixed(1)+' '+Y(PJ.central(f)).toFixed(1)).join('')}" stroke="#aa821f" stroke-width="1.2" opacity=".65" fill="none"/>`;
+ // Niveles del último día del mes, separados del intervalo de cada día.
+ if(PJ){
+  const xa=xf(curve[0]?.f||pts[0].f);
+  for(const [key,color] of [['hi','#648c7a'],['lo','#b2767a']]){
+   const y=Y(PJ[key]).toFixed(2);
+   g+=`<path data-target="${key}" d="M${xa} ${y}H${xr}" stroke="${color}" stroke-width="1" opacity=".32"/>`;
+  }
  }
  // Aportaciones: línea vertical sutil
  for(const q of grouped?[]:R0)if(ap[q.f]&&q.f>pts[0].f||ap[q.f]&&!pc&&q.f===pts[0].f&&k0>0){const x=xf(q.f);g+=`<path d="M${x.toFixed(1)} ${T}V${yb}" style="stroke:#8B95A7" stroke-width="1" opacity=".45"/><text x="${x.toFixed(1)}" y="${yb+14}" text-anchor="${x<L+30?'start':x>xr-30?'end':'middle'}" font-size="10" fill="#566578">${ap[q.f]>0?'+':''}${grp(ap[q.f])} €</text>`}
@@ -2345,7 +2338,7 @@ function draw106(s,W,H,Pw,C){C=C||{F:serie(),st:G106.nuc,rango:'eRango',tramo:'e
  }
  // Etiquetas en el eje derecho (solo niveles que llegan al eje y la referencia), separadas para no pisarse
  const tags=lv.filter(l=>l.b===fin).map(l=>({y:Y(l.v),t:fmt(l.v),c:l.tipo==='max'?CM:Cm,teo:l.teo&&!l.roto,hide:l.teo&&l.roto}));if(plotted.length)tags.push({y:Y(z.v),t:fmt(z.v),c:z.v>=z.ref?'#1F7A4D':'#B42318',fill:true});
- if(PJ&&PJ.end>=fin){tags.push({y:Y(PJ.high),t:fmt(PJ.high),c:'#648c7a'},{y:Y(PJ.low),t:fmt(PJ.low),c:'#b2767a'});}
+ if(PJ){tags.push({y:Y(PJ.hi),t:fmt(PJ.hi),c:'#648c7a'},{y:Y(PJ.lo),t:fmt(PJ.lo),c:'#b2767a'});}
  const tg=tags.filter(t=>!t.hide).sort((a,b)=>a.y-b.y);for(let i=1;i<tg.length;i++)if(tg[i].y-tg[i-1].y<17)tg[i].y=tg[i-1].y+17;
  if(C.unified&&tg.length){tg.at(-1).y=Math.min(yb,tg.at(-1).y);for(let i=tg.length-2;i>=0;i--)tg[i].y=Math.min(tg[i].y,tg[i+1].y-17)}
  for(const v of gl)if(tg.every(t=>Math.abs(t.y-Y(v))>13))g+=`<text x="${xr+(grouped?16:6)}" y="${(Y(v)+4).toFixed(1)}" font-size="11" fill="#566578">${fmt(v)}</text>`;
@@ -2354,9 +2347,9 @@ function draw106(s,W,H,Pw,C){C=C||{F:serie(),st:G106.nuc,rango:'eRango',tramo:'e
  s.innerHTML=g;
  // Leyenda
  if(leg){leg.hidden=false;leg.innerHTML=`<span><i class="lg" style="background:${CM}"></i>Resistencia (máximo)</span><span><i class="lg" style="background:${Cm}"></i>Soporte (mínimo)</span>${!pc&&!C.unified&&k1===ult&&ult>0?'<span><i class="lg" style="background:repeating-linear-gradient(90deg,#8B95A7 0 5px,transparent 5px 8px)"></i>Teóricos desde el inicio</span>':''}<span><i class="lg" style="background:#8B95A7"></i>${pc?(C.unified?'0 % = capital neto invertido':'0 % = ni ganas ni pierdes'):C.ref}</span>${C.suelo?'<span><i class="lg" style="background:#B42318;height:8px"></i>Suelo 70 %</span>':''}${hayV?'<span><i class="lg" style="background:linear-gradient(90deg,#2E8B57 0 25%,#D99A2B 25% 50%,#E0533F 50% 75%,#9B1C1C 75%);height:8px"></i>VIX: calma &lt;20 · tensión 20–30 · miedo &gt;30 · alerta &gt;35</span>':''}`}
- if(curve.length&&leg)leg.insertAdjacentHTML('beforeend','<span><i class="lg" style="background:var(--xpBlue)"></i>Proyección</span><span><i class="lg" style="background:#5998df25;height:9px"></i>Banda estimada</span>');
+ if(curve.length&&leg)leg.insertAdjacentHTML('beforeend','<span><i class="lg" style="background:var(--xpBlue)"></i>Proyección</span><span><i class="lg" style="background:#5998df25;height:9px"></i>Banda P10–P90</span>');
  if(C.unified&&leg)for(const l of lv.filter(q=>q.teo))leg.insertAdjacentHTML('beforeend',`<span><i class="lg" style="border-top:2px dashed ${l.tipo==='max'?CM:Cm};height:0"></i>${l.tipo==='max'?'Máx.':'Mín.'} teórico ${e2(l.amount)}${l.roto?' · cruzado':''}</span>`);
- if(PJ&&leg)leg.insertAdjacentHTML('beforeend',C.month?'<span>Máximo y mínimo al cierre de mes</span>':overlay?.monthly?'<span><i class="lg" style="background:linear-gradient(90deg,#648c7a,#b2767a)"></i>Cierre mensual congelado</span>':'<span><i class="lg" style="background:#648c7a"></i>Máx. proyección</span><span><i class="lg" style="background:#b2767a"></i>Mín. proyección</span><span><i class="lg" style="background:#aa821f"></i>Referencia proyectada</span>');
+ if(PJ&&leg)leg.insertAdjacentHTML('beforeend','<span><i class="lg" style="background:linear-gradient(90deg,#648c7a,#b2767a)"></i>Niveles al cierre del mes</span>');
  if(C.unified&&leg){
   if(closeLine)leg.insertAdjacentHTML('beforeend',C.frequency==='S'?'<span>Último cierre de cada semana</span>':'<span>Último cierre de cada mes</span>');
   if(grouped&&!C.candles)leg.insertAdjacentHTML('beforeend','<span>Izquierda · primer cierre &nbsp; Derecha · último cierre</span>');
@@ -2378,6 +2371,11 @@ function draw106(s,W,H,Pw,C){C=C||{F:serie(),st:G106.nuc,rango:'eRango',tramo:'e
   if(C.unified&&pc&&!grouped&&!closeLine){
    const first=F.findIndex(q=>!q.noClose&&q.f.slice(0,7)===p.f.slice(0,7));
    if(first>=0&&D.vl[first]>0)tip.innerHTML+='<br><small>Desde el '+fd(F[first].f)+' · '+fp((D.vl[idx[p.f]]/D.vl[first]-1)*100)+'</small>';
+  }
+  const forecast=overlay?.byDay?.get(p.f);
+  if(forecast){
+   const f=v=>esc(pc?fp(v):e2(v));
+   tip.innerHTML+='<br>Central '+f(forecast.mid)+'<br>P10 '+f(forecast.lo)+' · P90 '+f(forecast.hi);
   }
   if(p.estimated)tip.innerHTML+='<br>Estimación';
   tip.hidden=false;const tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(W-tw,xx+(xx>W/2?-tw-10:10)))+'px';tip.style.top=(yy<H/2?Math.max(4,yb-tip.offsetHeight-4):4)+'px'};
@@ -3057,63 +3055,6 @@ function p1_99(){const el=document.querySelector('#p1box88 .p1next88');if(!el)re
  const st=document.querySelector('#p1box88 .p1state88');if(st)st.textContent='En marcha'}
 // ── R95 · Inicio gráfico: evolución de todo el patrimonio y reparto. Solo lee datos; no escribe nada. ──
 // Pure local calculation; no network, orders or portfolio writes.
-function monthLevelsModel(input){
- const {raw,carts,parts,history,historyStart,forecast,month,today,frozen}=input;
- const fail=message=>({ok:false,message});
- if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||month>today.slice(0,7))return fail('Selecciona un mes iniciado.');
- if(!Array.isArray(parts)||parts.length!==4||!parts.every(x=>Number.isFinite(x)&&x>=0))return fail('Faltan las participaciones de apertura del Núcleo.');
- const lastDay=new Date(Date.UTC(+month.slice(0,4),+month.slice(5,7),0)).getUTCDate();
- const end=month+'-'+lastDay, dayMs=86400000;
- const portfolios=carts.filter(c=>(c.fondos||[]).length);
- const fingerprint=JSON.stringify({parts,carts:portfolios.map(c=>({id:c.id,fondos:c.fondos,liquidez:c.liquidez,heredado:c.heredado}))});
- if(frozen&&frozen.fingerprint!==fingerprint)return fail('La composición ha cambiado desde la referencia guardada. Hace falta reconciliar los movimientos antes de comparar rentabilidades.');
- const dates=Object.keys(raw).filter(f=>f<=today).sort();
- const quote=(id,d)=>{let q=null;for(const f of dates){if(f>d)break;const v=raw[f];if(Number.isFinite(v.otros?.[id])&&v.otros[id]>0)q={value:v.otros[id],date:f};}return q;};
- const coreQuote=(i,d)=>{let q=null;for(const f of dates){if(f>d)break;const v=raw[f];if(v.vl&&Number.isFinite(v.vl[i])&&v.vl[i]>0&&!(v.repetido||[]).includes(i))q={value:v.vl[i],date:f};}return q;};
- function valueAt(d){
-  const expo=[0,0,0,0];let total=0,cash=0;const marks=[];
-  for(let i=0;i<4;i++){if(!parts[i])continue;const q=coreQuote(i,d);if(!q)return null;expo[i]=parts[i]*q.value;total+=expo[i];marks.push(q.date);}
-  for(const c of portfolios){
-   let val=0;
-   for(const f of c.fondos){
-    if(f.alt){if(f.alt.inicio&&f.alt.inicio>d)return null;if((f.alt.cobros||[]).length)return null;val+=+f.coste||0;cash+=+f.coste||0;continue;}
-    const q=quote(f.id,d);if(!q)return null;val+=(+f.part||0)*q.value;marks.push(q.date);
-   }
-   total+=val;
-   const liq=c.liquidez?.fecha<=d?(+c.liquidez.importe||0):0;total+=liq;cash+=liq;
-   if(!c.fondos.some(f=>f.alt)){
-    if(c.tipo==='Cuenta remunerada'){cash+=val;continue;}
-    const h=c.heredado||{},rv=h.rv==null?1:Math.max(0,Math.min(1,+h.rv/100));
-    expo[h.comp==='em'?1:0]+=val*rv;expo[3]+=val*(1-rv);
-   }
-  }
-  return total>0?{total,expo,cash,oldest:marks.sort()[0]}:null;
- }
- const candidates=dates.filter(f=>f.startsWith(month));
- const anchor=frozen?.anchor||candidates.find(f=>valueAt(f));
- if(!anchor)return fail('No hay valoraciones completas de todas las carteras para este mes.');
- // Cost records can be corrections or flows; do not silently count either as performance.
- if(portfolios.some(c=>(c.fondos||[]).some(f=>(f.costeHist||[]).some(h=>h.fecha>anchor&&h.fecha<=today))))return fail('Hay cambios de lo invertido posteriores al inicio de la referencia. Reconcílialos antes de calcular la rentabilidad.');
- let model=frozen;
- if(!model){
-  const start=valueAt(anchor);if(!start)return fail('Falta la valoración de apertura.');
-  if(!forecast||!Number.isFinite(forecast.annual)||forecast.annual<=-1)return fail('Guarda primero una proyección en «Proyección de tus ganancias».');
-  const hs=historyStart.split('-').map(Number);
-  const past=history.filter((r,i)=>{const d=new Date(Date.UTC(hs[0],hs[1]-1+i,1)).toISOString().slice(0,7);return d<month&&r.length===4&&r.every(Number.isFinite);});
-  if(past.length<24)return fail('Faltan al menos 24 meses históricos anteriores al mes seleccionado.');
-  const weights=start.expo.map(v=>v/start.total),logs=past.map(r=>Math.log1p(r.reduce((s,v,i)=>s+v*weights[i],0)));
-  if(!logs.every(Number.isFinite))return fail('El histórico contiene datos no válidos.');
-  const mean=logs.reduce((s,v)=>s+v,0)/logs.length,dev=logs.map(v=>v-mean).sort((a,b)=>a-b);
-  const quantile=q=>{const k=(dev.length-1)*q,i=Math.floor(k);return dev[i]+(dev[Math.min(i+1,dev.length-1)]-dev[i])*(k-i);};
-  const days=(Date.parse(end)-Date.parse(anchor))/dayMs,scale=Math.sqrt(days/(365.25/12)),drift=Math.log1p(forecast.annual)*days/365.25;
-  model={version:1,month,anchor,end,base:start.total,weights,annual:forecast.annual,forecastDate:forecast.date,n:past.length,
-   low:Math.expm1(drift+quantile(.1)*scale),high:Math.expm1(drift+quantile(.9)*scale),central:Math.expm1(drift),
-   fingerprint,created:today,retrospective:today>anchor||forecast.date>anchor};
- }
- const series=candidates.filter(f=>f>=anchor).map(f=>{const v=valueAt(f);return v?{date:f,value:v.total,ret:v.total/model.base-1,oldest:v.oldest}:null;}).filter(Boolean);
- return{ok:true,model,series,lastDay};
-}
-
 // Adaptación de lectura. Las revisiones viven fuera de proyecciones, s70 y la sincronización.
 function xpInputs(){
  const today=hoyM(),w=[0,0,0,0],alts=[],stocks=[],signature=[],hints=[];
@@ -3230,26 +3171,10 @@ function xpSetup(){
   fallback:JSON.parse($('xpDefault').textContent),redraw:drawTot95,download:descargar});
 }
 
-// Monthly projection is indicative, locally frozen and independent of S70 decisions.
+// La vista de Inicio y sus referencias son independientes de S70.
 let MONTHLEVELON=false;try{MONTHLEVELON=localStorage.getItem('motorPatrimonial.monthLevels.on')==='1'}catch(_){}
 const xpDeep=new URLSearchParams(location.search).get('vista')==='proyecciones';
 if(xpDeep&&window.XpHorizons)MONTHLEVELON=true;
-function monthLevelsInput(MONTHLEVELMONTH){
- const fixed=xpApp?.fixedSeries(MONTHLEVELMONTH);if(fixed)return fixed;
- const plan=SM.filter(m=>m.mes<=MONTHLEVELMONTH).slice().sort((a,b)=>a.mes.localeCompare(b.mes)).pop();
- const saved=PYS.filter(p=>p.fecha<=hoyM()).slice().sort((a,b)=>a.fecha.localeCompare(b.fecha));
- const before=saved.filter(p=>p.fecha<=MONTHLEVELMONTH+'-01');const p=before.pop()||saved[0];
- const annual=p?.esc?.find(e=>e.k==='base')?.r;
- const key='motorPatrimonial.monthLevels.v1.'+MONTHLEVELMONTH;
- let frozen;try{const v=JSON.parse(localStorage.getItem(key));if(v?.version===1&&v.month===MONTHLEVELMONTH)frozen=v}catch(_){}
- // Existing executed orders and manual movements need cash-flow reconciliation.
- const hasMoves=MU.some(m=>m.fecha?.startsWith(MONTHLEVELMONTH))||SM.some(m=>m.mes===MONTHLEVELMONTH&&(Object.keys(m.hechos||{}).length||Object.keys(m.mov||{}).length||(+m.aportacion||0)>0));
- if(hasMoves)return{ok:false,message:'Este mes tiene operaciones o aportaciones. Requiere reconciliar sus fechas para no contarlas como rentabilidad.'};
- const result=monthLevelsModel({raw:RAW,carts:CARTS,parts:plan?partIni(plan):null,history:RSK.R,historyStart:RSK.desde,
-  forecast:Number.isFinite(annual)?{annual:annual/100,date:p.fecha}:xpApp?.annualBase(),month:MONTHLEVELMONTH,today:hoyM(),frozen});
- 
- return result;
-}
 let freq95='D',candle95=false,line95=false;
 try{const style=localStorage.getItem('xp.chart.candles');candle95=style==='1';line95=style==='line'}catch{}
 let TOT95R='todo',page95=null;
@@ -3429,22 +3354,9 @@ function drawTot95(){const s=$('gTot95');if(!s||!s.clientWidth)return;
  const layer=MONTHLEVELON&&xpApp?xpApp.show(mode):null;
  if(MONTHLEVELON&&!xpApp)$('monthLevelNote').textContent='Recarga la página para activar la proyección.';
  const rg=TOT95R==='1m'?31:TOT95R==='3m'?92:null;
- let Q=page?page.rows:cut?P.filter(q=>q.f>=cut):P.slice(),until=null,month=null,monthAnchor=null,calendarStart=null;
+ let Q=page?page.rows:cut?P.filter(q=>q.f>=cut):P.slice(),until=null,calendarStart=null;
  if(page&&TOT95R==='1a'&&layer)until=page.end;
- if(TOT95R==='1m'&&page){
-  const ym=page.start.slice(0,7),rows=page.rows;
-  if(rows.length){
-   calendarStart=rows[0].f;if(layer)until=new Date(Date.UTC(+ym.slice(0,4),+ym.slice(5),0)).toISOString().slice(0,10);
-   Q=rows;
-   try{
-    const result=monthLevelsInput(ym),m=result.ok&&result.model;
-    if(m&&m.base&&!P.some((q,i)=>q.ledger&&i>0&&q.f>m.anchor&&q.f<=page.end&&Math.abs(q.B-P[i-1].B)>.004)&&P.some(q=>q.f===m.anchor&&Math.abs(q.W-m.base)<.02)){
-     monthAnchor=m.anchor;
-     if(layer)month=m;
-    }else if(layer&&result.locked)$('monthLevelNote').textContent='Referencia mensual pendiente de cierre inicial.';
-   }catch(err){console.warn('Referencia mensual',err)}
-  }
- }
+ if(TOT95R==='1m'&&page&&layer)until=page.end;
  if(layer?.demo&&!P.length){
   P.push({f:layer.origin,W:100,B:100});
   Q=P.slice();until=new Date(Date.parse(layer.origin)+(rg||31)*864e5).toISOString().slice(0,10);
@@ -3461,7 +3373,7 @@ function drawTot95(){const s=$('gTot95');if(!s||!s.clientWidth)return;
  }
  if(Q.length)calendarStart=Q[0].f;
  s.setAttribute('aria-label','Evolución patrimonial · '+TOT95R+(layer?' con proyección':''));
- draw106(s,s.clientWidth,s.clientHeight,Q,{F:P,st:G106.tot,rango:'tot95R',tramo:'tot95T',fig:'figTot95',n:'tot95V',nt:'tot95N',leg:$('tot95L'),tip:'tTot95',suelo:false,ref:'Invertido',unified:true,frequency:freq95,candles:candle95,line:line95,layer,until,years,month,monthAnchor,calendarStart,projection:month});
+ draw106(s,s.clientWidth,s.clientHeight,Q,{F:P,st:G106.tot,rango:'tot95R',tramo:'tot95T',fig:'figTot95',n:'tot95V',nt:'tot95N',leg:$('tot95L'),tip:'tTot95',suelo:false,ref:'Invertido',unified:true,frequency:freq95,candles:candle95,line:line95,layer,until,years,month:TOT95R==='1m'&&page?page.start.slice(0,7):null,calendarStart});
  const L=resumenCarteras(),V=L.reduce((a,x)=>a+Math.max(0,x.V+(x.R||0)),0),box=$('rep95');if(!box)return;box.hidden=!(V>0&&L.length);if(box.hidden)return;
  const O108=L.map((x,i)=>[x,i]).sort((a,b)=>Math.max(0,b[0].V+(b[0].R||0))-Math.max(0,a[0].V+(a[0].R||0)));
  $('rep95D').innerHTML=donut95(L,V,O108);

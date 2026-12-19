@@ -135,3 +135,99 @@ t('Inicio conserva seguimiento unificado y lectura de referencias sin la ficha d
  a.match(html,/db.collection\('proyecciones'\).onSnapshot/);
  a.match(html,/function xpSetup\(/);
 });
+
+// El plan elegido, las referencias mensuales y la gráfica comparten navegador, pero no se sobrescriben.
+function session24(t,portfolio,now=()=>date){
+ const data=new Map(),nodes={},$=id=>nodes[id]??={insertAdjacentHTML(){},querySelectorAll(){return []}};
+ const prev=global.localStorage;
+ global.localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),get length(){return data.size},key:i=>[...data.keys()][i]};
+ t.after(()=>{if(prev===undefined)delete global.localStorage;else global.localStorage=prev});
+ const ui=xp.init({$,esc:String,fd:String,fp:n=>n.toFixed(5)+'%',e2:n=>n.toFixed(5),today:now,history,get:()=>portfolio,fallback:cat,redraw:()=>ui.show(false)});
+ const F=portfolio.real.map(r=>({f:r.d,W:r.v,B:r.b||100}));
+ const draw=(end,month,pct=false,rows=F,range=0)=>ui.show(pct).build({F,vl:F.map(q=>q.W/q.B),pts:rows,end,month,range});
+ return {data,$,ui,draw,F};
+}
+const first24='2026-12-07',last24='2026-12-31',key24='motorPatrimonial.xperity.portfolio.v1.desdeInicio';
+function portfolio24(){return {...p,allow:true,from:first24,opening:{...p,date:first24},real:[{d:first24,v:100},{d:'2026-12-14',v:99},{d:'2026-12-18',v:101}],total:101}}
+t('Un plan para semana, mes, 3M, todo y los cuatro horizontes, con igual banda en la misma fecha',t=>{
+ const portfolio=portfolio24(),{draw,$,F,data}=session24(t,portfolio);
+ const s=xp.make(portfolio,cat,date,{},history),d=F.at(-1).f;
+ const m=draw(last24,'2026-12');
+ a.equal(m.target,m.curve.at(-1));a.equal(m.target.f,last24);
+ a.match($('xpNumbers').innerHTML,/P10.*Central.*P90/);
+ a.match($('xpChange').textContent,/Consenso/);
+ const day=m.byDay.get(d);
+ a.match($('xpTracking').innerHTML,new RegExp(day.mid.toFixed(5)));
+ for(const h of [1,3,5,10]){
+  const end=xp.step(first24,12*h),view=draw(end,null,false,F,h);
+  a.deepEqual(view.byDay.get(d),day);
+  near(view.curve.at(-1).hi,s.points[h*12].hi*100);
+  near(view.curve.at(-1).lo,s.points[h*12].lo*100);
+ }
+ for(const rows of [F,F.slice(1)])a.deepEqual(draw(d,null,false,rows).curve.at(-1),day);
+ const target=xp.level(s,last24);
+ near(m.target.mid,100*target.v);near(m.target.lo,100*target.lo);near(m.target.hi,100*target.hi);
+ const legacy={version:1,month:'2026-12',anchor:first24,low:-.2,central:.3,high:.4};
+ const key='motorPatrimonial.monthLevels.v1.2026-12';data.set(key,JSON.stringify(legacy));
+ a.deepEqual(draw(last24,'2026-12').curve,m.curve);a.equal(data.get(key),JSON.stringify(legacy));
+ a.match($('xpTracking').innerHTML,/40.00000%/);
+});
+t('La revisión mueve solo el tramo futuro y Ver recupera también el mes de la versión elegida',t=>{
+ const portfolio=portfolio24(),{draw,$,data}=session24(t,portfolio);
+ const original=xp.make(portfolio,cat,date,{},history),newCat=copy(cat);
+ newCat.revision++;newCat.equities[0].world-=3;
+ const rev=xp.make(portfolio,newCat,date,{},history,original),raw=JSON.stringify([original,rev]);
+ data.set(key24,raw);
+ const month=()=>draw(last24,'2026-12'),now=month();
+ $('xpList').onclick({target:{closest:()=>({dataset:{see:'0'}})}});
+ const old=month();
+ a.ok(old.target.mid>now.target.mid);
+ for(const d of [first24,'2026-12-14',date])for(const k of ['lo','mid','hi'])near(now.byDay.get(d)[k],old.byDay.get(d)[k]);
+ $('xpCurrent').onclick();a.deepEqual(month().target,now.target);a.equal(data.get(key24),raw);
+});
+t('Las aportaciones se incorporan al cierre sin inflar la rentabilidad',t=>{
+ const portfolio=portfolio24();portfolio.ledger=true;
+ portfolio.real[1]={d:'2026-12-14',v:149,flow:50,b:150};portfolio.real[2]={d:'2026-12-18',v:151,b:150};
+ const {draw}=session24(t,portfolio),s=xp.make(portfolio,cat,date,{},history);
+ const cash=draw(last24,'2026-12').target,pct=draw(last24,'2026-12',true).target;
+ const end=xp.level(s,last24),flow=xp.level(s,portfolio.real[1].d);
+ for(const [k,q] of [['mid','v'],['lo','lo'],['hi','hi']]){
+  near(cash[k],100*end[q]+50*end[q]/flow[q]);near(pct[k],(cash[k]/150-1)*100);
+ }
+});
+t('Enero congelado se evalúa aparte y respeta el viernes si el mes termina en domingo',t=>{
+ const portfolio=portfolio24(),anchor='2026-12-31',end='2027-01-31',month='2027-01';
+ portfolio.real.push({d:anchor,v:100},{d:'2027-01-29',v:101},{d:'2027-02-01',v:130});
+ const {$,data,draw,F}=session24(t,portfolio,()=>'2027-02-02');
+ const view=()=>draw(end,month,false,F.slice(-2,-1)),old=view();
+ const k='motorPatrimonial.xperity.month.'+month,raw=JSON.stringify({month,anchor,created:date,end,low:-.04,central:.01,high:.04});
+ data.set(k,raw);a.deepEqual(view().curve,old.curve);
+ const result=()=>$('xpTracking').innerHTML.split('Cierres mensuales congelados').at(-1);
+ a.match(result(),/1.00000%.*Dentro/);
+ portfolio.real.at(-2).estimate=true;view();a.match(result(),/Por conciliar/);
+ portfolio.real.at(-2).estimate=false;portfolio.real.at(-3).noClose=true;view();a.match(result(),/Falta cierre/);
+ a.equal(data.get(k),raw);
+});
+t('Inicio ya no calcula una segunda banda basada en la proyección antigua',()=>{
+ const html=require('node:fs').readFileSync(__dirname+'/index.html','utf8');
+ a.doesNotMatch(html,/monthLevelsModel\(|monthLevelsInput\(|annualBase\(|PYS\.filter\(/);
+ a.match(html,/data-target=/);a.match(html,/overlay\?\.byDay\?\.get\(p.f\)/);
+});
+t('El cierre de un mes en domingo conserva la meta de calendario y el último viernes visible',t=>{
+ const portfolio=portfolio24(),{draw}=session24(t,portfolio);
+ const end='2027-01-31',view=draw(end,'2027-01');
+ a.equal(view.target.f,end);a.equal(view.curve.at(-2).f,'2027-01-29');
+});
+t('Un ajuste explícito se identifica y Volver al modelo recupera el consenso en Mes',t=>{
+ const portfolio=portfolio24(),{$,draw,data}=session24(t,portfolio);
+ const show=()=>draw(last24,'2026-12');
+ const initial=show();
+ $('xpR1').value='2';$('xpManual').onclick();
+ const changed=show();a.ok(initial.target.mid>changed.target.mid);
+ a.match($('xpChange').textContent,/Ajuste personal/);
+ $('xpReset').onclick();const restored=show();
+ a.match($('xpChange').textContent,/Consenso en EUR/);
+ a.ok(restored.target.mid>changed.target.mid);
+ const saved=JSON.parse(data.get(key24));a.equal(saved.length,3);
+ a.deepEqual(saved[0],xp.make(portfolio,cat,date,{},history));
+});
