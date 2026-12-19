@@ -154,7 +154,7 @@ async function archive(entries,months,date){
  const body={format:'xperity-referencias-v1',date,entries,months};
  return {...body,sha256:await fingerprint(body)};
 }
-function validateEntries(entries,today){
+function validateEntries(entries,today,legacy=false){
  check(Array.isArray(entries),'No se pudo leer el archivo de referencias.');
  let prev;
  for(const a of entries){
@@ -168,12 +168,14 @@ function validateEntries(entries,today){
    check(validDate(a.origin)&&validDate(a.created)&&a.origin<=a.created&&a.created<=a.date&&Array.isArray(a.cuts)&&a.cuts.every(q=>validDate(q.d)&&q.d<=a.date&&q.d>a.origin&&[q.v,q.lo,q.hi].every(v=>finite(v)&&v>0)));
    check(Math.abs(a.points[0].v-1)<1e-8);
    if(prev){
-    check(a.date>=prev.date&&Math.abs(at(prev,a.date)-at(a,a.date))<1e-8,'La serie no enlaza con la versión anterior.');
-    for(const q of knots(prev))if(q.d<=a.date&&q.d>=prev.points[0].d){
+    // Al eliminar una revisión intermedia, comprobar el tramo común hasta la anterior conservada.
+    const joint=prev.date;
+    check(a.date>=prev.date&&Math.abs(at(prev,joint)-at(a,joint))<1e-8,'La serie no enlaza con la versión anterior.');
+    for(const q of [...knots(prev),...a.cuts.map(r=>level(prev,r.d))])if(q.d<=joint&&q.d>=prev.points[0].d){
      const z=level(a,q.d);check(['v','lo','hi'].every(k=>Math.abs(q[k]-z[k])<1e-8),'La revisión cambia el tramo anterior.');
     }
    }
-  }else check(Math.abs(a.points[0].v-(prev?at(prev,a.date):1))<1e-8,'La serie no enlaza con la versión anterior.');
+  }else if(!legacy)check(Math.abs(a.points[0].v-(prev?at(prev,a.date):1))<1e-8,'La serie no enlaza con la versión anterior.');
   prev=a;
  }
  return entries;
@@ -187,22 +189,13 @@ async function frozen(doc,today){
  check(validDate(doc.fecha_congelacion)&&doc.fecha_congelacion<=today&&doc.fecha_congelacion<per.desde&&[r.inferior,r.central,r.superior].every(x=>finite(x)&&x> -1)&&r.inferior<=r.central&&r.central<=r.superior);
  return {original:doc,id:doc.id,month,created:doc.fecha_congelacion,anchor:per.baseline_fecha,end:per.hasta,low:r.inferior,central:r.central,high:r.superior,digest:integridad.sha256};
 }
-const markup=`
-<div id="xpTop" hidden>
- <div id="xpRange" class="chips" role="group" aria-label="Horizonte de proyección">
-  <button type="button" data-yr="0" id="xpZoom" hidden>Hasta hoy</button>
-  ${years.map(y=>`<button type="button" data-yr="${y}" aria-label="${y} ${y===1?'año':'años'}">${y}A</button>`).join('')}
- </div>
- <label id="xpPickWrap" hidden>Referencia <select id="xpPick"></select></label>
-</div>`;
 const panel=`
 <div id="xpBody" hidden>
  <div id="xpNumbers" class="xpNumbers"></div>
- <p class="small" id="xpChange"></p>
+ <p class="small" id="xpChange"></p><button id="xpCurrent" type="button" hidden>Volver a vigente</button><div id="xpTracking"></div>
  <div class="xpRow"><button type="button" id="xpRefresh">Actualizar previsiones</button><button type="button" id="xpPin">Fijar referencia</button></div>
  <p class="small" id="xpStatus" role="status" aria-live="polite"></p>
  <div id="xpProposed" hidden><div id="xpProposal"></div><button type="button" id="xpApply">Aplicar desde hoy</button></div>
- <details><summary>Gestoras y cálculo</summary><div id="xpSources"></div></details>
  <details><summary>Ajustar proyección</summary>
   <p class="small">Indica tasas anuales netas de costes para el tramo futuro. La tasa total desde el inicio combina los tramos anteriores con el nuevo. Deja en blanco los plazos que deban seguir el modelo. Se guarda como ajuste personal desde hoy.</p>
   <div class="xpFields">${years.map(y=>`<label>${y}A · %<input id="xpR${y}" type="text" inputmode="decimal" autocomplete="off" maxlength="10" placeholder="Auto"></label>`).join('')}</div>
@@ -216,8 +209,8 @@ const panel=`
   <p class="small" id="xpFileStatus" role="status"></p>
  </details>
 </div>`;
-function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,openMonth,download}){
- $('tot95M').insertAdjacentHTML('afterend',markup);$('tot95L').insertAdjacentHTML('afterend',panel);
+function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download}){
+ $('tot95L').insertAdjacentHTML('afterend',panel);
  const ns='motorPatrimonial.xperity.',catKey=ns+'cma.v1',fixedKey=ns+'month.',status=(s,id='xpStatus')=>{$(id).textContent=s};
  const format=x=>x.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' %';
  const read=k=>{try{return localStorage.getItem(k)}catch(_){return null}};
@@ -233,15 +226,15 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,openMonth,do
  };
  const indexFixed=()=>{const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(fixedKey))out.push(getFixed(k.slice(fixedKey.length)))}}catch(_){}return out.filter(Boolean).sort((a,b)=>a.month.localeCompare(b.month))};
  const catalog=()=>{const raw=read(catKey);return validate(raw?JSON.parse(raw):fallback,today())};
- let h=Number(read(ns+'h')),choice=-1,state=null,proposal=null,editing='';
- if(!years.includes(h))h=5;let zoom=true;
+ let choice=-1,state=null,proposal=null,editing='';
+
  function record(){
   const p=get(),priorKey=ns+(p.demo?'example':'portfolio')+'.v1',key=priorKey+'.desdeInicio',raw=read(key),entries=raw?JSON.parse(raw):[];
   // Mantener las series que ya estaban guardadas con origen en el último cierre.
-  const legacy=JSON.parse(read(priorKey)||'[]');
-  validateEntries(legacy,today());
+  const legacyRaw=read(priorKey),legacy=JSON.parse(legacyRaw||'[]');
+  validateEntries(legacy,today(),true);
   validateEntries(entries,today());
-  return {p,key,raw,entries,legacy};
+  return {p,key,raw,entries,legacy,priorKey,legacyRaw};
  }
  function append(c,manual){
   const cur=record(),a=cur.entries,old=a.at(-1),d=today();
@@ -253,149 +246,115 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,openMonth,do
   a.push(next);write(cur.key,a,cur.raw);choice=-1;editing='';redraw();
   return 'V'+a.length+' guardada desde el '+fd(d)+'. '+(a.length>1?'Se mantienen las versiones anteriores.':'Puedes compararla con la evolución real.');
  }
- const srcTable=c=>{
-  const s=consensus(c),b=c.bonds;
-  const link=a=>`<a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer" title="${esc(a.source)}">${esc(a.manager)} ↗</a><small>${fd(a.asOf)}</small>`;
-  return `<p class="small">Catálogo ${c.revision} · revisado el ${fd(c.verified)}. Mediana de las previsiones anuales en euros por mercado y plazo.</p>
-  <table class="xpTable"><thead><tr><th>Gestora</th><th>Plazo</th><th>Desarr.</th><th>Emerg.</th></tr></thead><tbody>${years.map(y=>{
-   const rows=c.equities.filter(a=>a.years===y);
-   return !rows.length?'':rows.map(a=>`<tr><td>${link(a)}</td><td>${y}A</td><td>${format(a.world)}</td><td>${format(a.em)}</td></tr>`).join('')+
-    `<tr class="xpMedian"><td>Consenso</td><td>${y}A</td><td>${format(s[y].world)}</td><td>${format(s[y].em)}</td></tr>`;
-  }).join('')}</tbody></table>
-  <p class="small">Bonos globales con cobertura en euros · ${link(b)}. El modelo usa el punto medio del intervalo a 10 años (${format(b.low)} a ${format(b.high)}), ${format(s[10].bond)} anual, para todos los plazos. Una sola fuente${today()>step(b.asOf,12)?' con más de un año de antigüedad':''}.</p>
-  <p class="small">Los plazos sin dos previsiones comparables usan la tasa de bolsa a 5 años. La curva enlaza los importes acumulados de cada plazo con crecimiento compuesto. Un ajuste personal solo sustituye los objetivos que indiques.</p>`;
- };
- function sources(a,p){
-  const x=a.allocation;
-  $('xpSources').innerHTML=srcTable(a.c)+
-   (p.demo?'<p class="small">Ejemplo con 100 € en bolsa desarrollada, sin gastos.</p>':
-    `<p class="small">Pesos al calcular la versión · Desarrollada ${format(x.w[0]*100)}, emergente ${format(x.w[1]*100)}, pequeñas empresas ${format(x.w[2]*100)}, bonos ${format(x.w[3]*100)}, préstamos ${format(x.alts.reduce((s,b)=>s+b.weight,0)*100)} y efectivo ${format(x.cash*100)}. Gastos anuales ponderados ${format(x.fees)}.</p>
-     <p class="small">Las pequeñas empresas usan la tasa de desarrolladas. Los robos se aproximan con su reparto de bolsa y bonos. El préstamo usa su objetivo hasta el vencimiento y luego la tasa de bonos. Efectivo y cobros al 0 %. Sin nuevas aportaciones, impuestos, impagos ni cambios automáticos del CPPI.</p>`)+
-   `<p class="small">Banda orientativa · 2.000 simulaciones con bloques de 12 meses de la serie histórica de la app (${a.n??history.length} meses anteriores al origen). En cada fecha se omite el 10 % más alto y el 10 % más bajo de los resultados. Son escenarios simulados con pesos iniciales y rendimientos logarítmicos centrados. No son límites de pérdidas ni probabilidades validadas.</p>
-    <p class="small">El origen es la primera valoración completa que se puede reconstruir sin flujos pendientes. La serie real y la proyección usan la misma base y las mismas fechas. Para el primer mes se aproxima la dispersión por la raíz del tiempo. Cada revisión conserva el recorrido previo y la amplitud relativa de la banda desde el origen. Los plazos se cuentan desde ese origen.</p>`;
- }
- function comparison(a,p){
-  if(p.demo||p.hold!==a.hold||!p.allow||p.from>a.origin)return '';
-  const row=years.map(y=>{
-   const end=a.points[12*y],due=end.d<=today(),close=due&&p.real.find(v=>v.d===end.d);
-   const v=close?close.v/a.base:null;
-   const result=!close?(due?'Falta cierre':'Pendiente'):v<end.lo?'Por debajo':v>end.hi?'Por encima':'Dentro';
-   return `<tr><td>${y}A<small>${fd(end.d)}</small></td><td>${fp((end.v-1)*100)}</td><td>${close?fp((v-1)*100):'—'}</td><td>${result}</td></tr>`;
-  }).join('');
-  return `<p class="small">Versión seleccionada · rentabilidad acumulada desde el ${fd(a.origin)}. Se compara con la banda solo si hay valoración para la fecha exacta.</p><table class="xpTable"><thead><tr><th>Plazo</th><th>Central</th><th>Real</th><th>Banda</th></tr></thead><tbody>${row}</tbody></table>`;
- }
- function list(a,entries,p){
-  $('xpList').innerHTML='<p class="small">Las versiones anuales y las referencias mensuales importadas se guardan en este navegador. Las proyecciones anteriores de la cartera se conservan en su tabla original.</p>'+
-   (entries.length?`<table class="xpTable"><thead><tr><th>Versión</th><th>1A</th><th>3A</th><th>5A</th><th>10A</th></tr></thead><tbody>${entries.map((v,i)=>`<tr><td>V${i+1}<small>${fd(v.date)}</small></td>${years.map(y=>'<td>'+format(annual(v,y))+'</td>').join('')}</tr>`).join('')}</tbody></table><p class="small">Tasas anuales para cada plazo. Selecciona la versión sobre la gráfica para consultarla.</p>`:'')+
-   (entries.length?comparison(a,p):'')+
-   state.legacy.map((v,j)=>'<p class="small">Referencia anterior desde el '+fd(v.date)+' · '+years.map(y=>y+'A '+format(annual(v,y))).join(' · ')+'</p>').join('')+indexFixed().map(f=>`<p class="small"><b>${esc(f.id)}</b> · ${fd(f.created)}<br>Inferior ${fp(f.low*100)} · central ${fp(f.central*100)} · superior ${fp(f.high*100)}.</p><button type="button" data-fixed="${esc(f.month)}">Ver ${esc(f.month.slice(5)+'/'+f.month.slice(0,4))}</button>`).join('');
- }
- function paint(a,p,pct){
-  const svg=$('gTot95'),W=svg.clientWidth,H=250,T=19,B=32;
-  const {F,real,canZoom,detail,ok,begin,end}=timeline(a,p,h,zoom);
-  $('xpZoom').hidden=!canZoom;
-  $('xpRange').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.yr===(detail?0:h))));
-  const last=F.at(-1),start=Date.parse(begin),stop=Date.parse(end);
-  const relevant=real;
-  const all=[...F,...real];
-  const value=x=>pct?(x-1)*100:x*a.base;
-  const show=x=>pct?fp(value(x)):Math.abs(value(x))<1000?e2(value(x)):eur(value(x));
-  const axis=x=>pct?x.toLocaleString('es-ES',{maximumFractionDigits:1})+'%':Math.abs(x)>=100000?(x/1000).toLocaleString('es-ES',{maximumFractionDigits:1})+'k':Math.round(x).toLocaleString('es-ES');
-  let low=value(Math.min(1,...all.map(r=>Math.min(r.v,r.lo??r.v)))),high=value(Math.max(1,...all.map(r=>Math.max(r.v,r.hi??r.v))));
-  const pad=Math.max((high-low)*.08,pct ? 0.2 : 1);low-=pad;high+=pad;
-  const L=Math.max(40,6*Math.max(axis(low).length,axis(high).length)+7),R=7;
-  const split=L,X=d=>L+(W-L-R)*(Date.parse(d)-start)/(stop-start);
-  const Y=x=>T+(H-T-B)*(high-value(x))/(high-low);
-  const path=(arr,k)=>arr.map(r=>X(r.d).toFixed(2)+' '+Y(r[k]).toFixed(2)).join('L');
-  const label=(x,y,s,align='middle')=>`<text x="${x}" y="${y}" text-anchor="${align}" fill="var(--ink2)" font-size="10">${esc(s)}</text>`;
-  let g='';
-  for(let i=0;i<=4;i++){const v=low+(high-low)*i/4,y=H-B-(H-B-T)*i/4;g+=`<path d="M${L} ${y}H${W-R}" stroke="var(--line)"/>`+label(L-6,y+3,axis(v),'end')}
-  g+=`<path data-band="true" d="M${path(F,'hi')}L${path(F.slice().reverse(),'lo')}Z" fill="#5795d4" opacity=".14"/>
-    <path d="M${path(F,'hi')}M${path(F,'lo')}" stroke="#669bd2" stroke-width="1.25" fill="none" stroke-dasharray="4 4"/>
-    <path d="M${L} ${Y(1)}H${W-R}" stroke="var(--ink2)" opacity=".55"/>
-
-    <path d="M${path(F,'v')}" stroke="var(--xpBlue)" stroke-width="2.4" stroke-dasharray="6 4" fill="none"/>`;
-  for(const v of ['lo','v','hi'])g+=`<circle cx="${W-R}" cy="${Y(last[v])}" r="3" fill="var(--xpBlue)"><title>${show(last[v])}</title></circle>`;
-  if(real.length){
-   const z=real.at(-1),xx=X(z.d);
-   if(!detail)g+=`<path d="M${xx} ${T}V${H-B}" stroke="var(--ink2)" stroke-dasharray="2 4"/>`+label(Math.max(L+26,Math.min(W-R-27,xx)),T-4,'Último VL');
-   g+=`<path data-real="true" d="M${path(real,'v')}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
-   if(detail&&real.length<=64)for(const r of real)g+=`<circle cx="${X(r.d)}" cy="${Y(r.v)}" r="2.35" fill="var(--ink)"/>`;
-   g+=`<circle cx="${X(z.d)}" cy="${Y(z.v)}" r="3.6" fill="var(--ink)" stroke="var(--card)" stroke-width="1"/>`;
-  }
-  if(detail){
-   const short=d=>fd(d).slice(0,stop-start>360*day?10:5);
-   g+=label(L,H-10,short(begin),'start')+label(W-R,H-10,short(end),'end');
-   if(stop-start>=day*3){const m=new Date(start+Math.floor((stop-start)/day/2)*day).toISOString().slice(0,10);g+=label(X(m),H-10,short(m))}
-  }else{
-   g+=label(L,H-10,'Inicio','start');
-   for(const m of [h*6,h*12])g+=label(X(a.points[m].d),H-10,m<12?'+'+m+' meses':'+'+(m/12).toLocaleString('es-ES')+'A',m===12*h?'end':'middle');
-  }
-  svg.setAttribute('aria-label',(detail?'Proyección y rentabilidad real hasta el '+fd(end):'Proyección a '+h+(h===1?' año':' años'))+'. Central '+show(last.v)+', inferior '+show(last.lo)+', superior '+show(last.hi));
-  svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.style.height=H+'px';svg.innerHTML=g;$('figTot95').style.height=H+'px';
-  // Inspección al tocar o señalar. El elemento se renueva con cada cambio de vista.
-  const tip=$('tTot95');
-  if(svg.querySelector){
-   svg.insertAdjacentHTML('beforeend',`<line data-guide x1="0" x2="0" y1="${T}" y2="${H-B}" stroke="var(--ink2)" stroke-dasharray="3 3" visibility="hidden"/><rect data-scan x="${split}" y="${T}" width="${Math.max(0,W-R-split)}" height="${H-B-T}" fill="transparent" style="touch-action:pan-y"/>`);
-   const hit=svg.querySelector('[data-scan]'),guide=svg.querySelector('[data-guide]');
-   const inspect=e=>{
-    const box=svg.getBoundingClientRect(),atX=(e.clientX-box.left)*W/box.width;
-    const q=F.reduce((a,b)=>Math.abs(X(a.d)-atX)<Math.abs(X(b.d)-atX)?a:b);
-    const x=X(q.d);
-    guide.setAttribute('x1',x);guide.setAttribute('x2',x);guide.setAttribute('visibility','visible');
-    const observed=real.find(r=>r.d===q.d);
-    tip.innerHTML='<b>'+fd(q.d)+'</b>'+(observed?'<br>Real '+show(observed.v):'')+'<br>Superior '+show(q.hi)+'<br>Central '+show(q.v)+'<br>Inferior '+show(q.lo);
-    tip.hidden=false;tip.style.top='4px';tip.style.left=Math.max(0,Math.min(W-tip.offsetWidth,x+(x>W/2?-tip.offsetWidth-9:9)))+'px';
-   };
-   const end=()=>{if(hit.isConnected){tip.hidden=true;guide.setAttribute('visibility','hidden')}};
-   hit.onpointerdown=hit.onpointermove=inspect;hit.onpointerleave=e=>{if(e.pointerType!=='touch')end()};
-   hit.onpointerup=e=>{if(e.pointerType==='touch')setTimeout(end,2400)};hit.onpointercancel=end;
-  }
-  $('tot95L').innerHTML=(real.length?'<span><i class="lg" style="background:var(--ink)"></i>Real</span>':'')+'<span><i class="lg" style="background:var(--xpBlue)"></i>Proyección</span><span><i class="lg" style="height:9px;background:#5795d455"></i>Banda simulada</span>';
-  $('xpNumbers').innerHTML=[['Inferior',last.lo],['Central',last.v],['Superior',last.hi]].map(([k,v])=>`<div><span>${k}</span><b>${show(v)}</b></div>`).join('');
-  const q=relevant.at(-1);
-  let change=p.demo?'Ejemplo con 100 € en bolsa desarrollada. Añade tu cartera para ver tu proyección.':!ok?'Comparación pendiente de conciliar movimientos o cambios de composición.':q?'Real al '+fd(q.d)+' · '+show(q.v)+' desde el inicio.':'Pendiente de la primera valoración posterior a la referencia.';
-  if(a.track===2&&a.origin<a.created)change+=' Tramo retrospectivo hasta el '+fd(a.created)+'.';
-  if(!state.entries.length&&!p.demo)change+=' Pulsa «Fijar referencia» para conservar los niveles de hoy.';
-  if(detail)$('monthLevelNote').textContent=fd(begin)+' – '+fd(end)+' · Real '+show(real.at(-1).v)+' · Central '+show(last.v);
-  else if(!p.demo)$('monthLevelNote').textContent=fd(begin)+' – '+fd(end)+' · '+format(annual(a,h))+' anualizado · '+(a.manual[h]!=null?'Ajuste personal':consensus(a.c)[h].source===h?'Consenso de bolsa a '+h+'A':'Escenario derivado de 5A');
-  if(detail)change=(pct?'Rentabilidad':'Patrimonio')+' desde la primera valoración completa del '+fd(begin)+'.'+(a.origin<a.created?' El tramo anterior al '+fd(a.created)+' es retrospectivo.':'')+(!state.entries.length?' Puedes fijar esta referencia.':'');
-  $('xpChange').textContent=change+' '+[...new Set(p.hints)].join(' ');
- }
  function hide(){
-  $('xpBody').hidden=$('xpTop').hidden=true;$('gTot95').removeAttribute('viewBox');$('gTot95').style.height='';$('figTot95').style.height='280px';
+  $('xpBody').hidden=true;$('monthLevelNote').textContent='';
  }
+ function invalidate(){
+  proposal=null;$('xpProposed').hidden=true;editing='';choice=-1;
+  status('');status('','xpFeedback');
+ }
+ function list(){
+  const {entries,legacy,raw,priorKey,legacyRaw}=state;
+  const items=[];
+  function item(label,info,key,snapshot,index,select=false){
+   const id=items.length;
+   items.push({key,snapshot,index,label});
+   return `<div class="xpRef"><div><b>${esc(label)}</b><small>${esc(info)}</small></div><div>${select?'<button type="button" data-see="'+index+'">'+(choice===index?'Volver a vigente':'Ver')+'</button>':''}<button type="button" data-remove="${id}" aria-label="Eliminar ${esc(label)}">Eliminar</button></div></div>`;
+  }
+  const rows=(arr,key,snapshot,legacyFlag)=>arr.map((v,i)=>item((legacyFlag?'Anterior · ':'')+'V'+(i+1)+' · '+fd(v.date)+(i===arr.length-1&&!legacyFlag?' · vigente':''),years.map(y=>y+'A '+format(annual(v,y))).join(' · '),key,snapshot,i,!legacyFlag&&i<arr.length-1)).reverse().join('');
+  const html=rows(entries,state.key,raw,false)+rows(legacy,priorKey,legacyRaw,true)+indexFixed().map(f=>item('Mes '+f.month.slice(5)+'/'+f.month.slice(0,4),[f.low,f.central,f.high].map(v=>fp(v*100)).join(' · '),fixedKey+f.month,read(fixedKey+f.month),null)).join('');
+  state.items=items;
+  $('xpList').innerHTML=html||'<p>Aún no hay referencias guardadas.</p>';
+ }
+ $('xpList').onclick=e=>{
+  const b=e.target.closest('button');if(!b||!state)return;
+  if(b.dataset.see!=null){const i=+b.dataset.see,back=i===choice;invalidate();choice=back?-1:i;redraw();return}
+  const item=state.items[+b.dataset.remove];if(!item)return;
+  try{
+   const {key,snapshot,index,label}=item;
+   if(!host.confirm('¿Eliminar «'+label+'» de este navegador? Solo podrás recuperarla si tienes una copia exportada. Tus inversiones no cambiarán.'))return;
+   check(snapshot&&read(key)===snapshot,'La referencia cambió. Vuelve a abrir la vista.');
+   if(index==null){localStorage.removeItem(key);check(read(key)===null,'No se pudo eliminar el mes.')}
+   else{
+    const rest=JSON.parse(snapshot);rest.splice(index,1);
+    if(key===state.key)validateEntries(rest,today());
+    write(key,rest,snapshot);
+   }
+   invalidate();redraw();status('Referencia eliminada de este navegador.','xpFileStatus');
+  }catch(err){status(err.message,'xpFileStatus')}
+ };
+ $('xpCurrent').onclick=()=>{invalidate();redraw()};
  function show(pct){
-  $('xpTop').hidden=$('xpBody').hidden=$('tot95M').hidden=false;
-  for(const id of ['monthLevelMonthLabel','tot95T','tot95R','monthLevelDetails','tTot95'])$(id).hidden=true;
-  const svg=$('gTot95');
+  $('xpBody').hidden=false;
+  for(const id of ['xpNumbers','xpTracking','xpList'])$(id).innerHTML='';
+  $('xpChange').textContent='';$('xpNumbers').hidden=true;
   try{
    state=record();
    const {p,entries,key}=state;
    if(choice>=entries.length)choice=-1;
-   const i=choice<0?entries.length-1:choice;
-   const a=entries[i]||make(p,catalog(),today(),{},history);
+   const a=entries[choice<0?entries.length-1:choice]||make(p,catalog(),today(),{},history);
    state.a=a;
-   $('xpPickWrap').hidden=!entries.length;
-   $('xpPick').innerHTML='<option value="-1">Vigente · V'+entries.length+'</option>'+entries.map((v,j)=>`<option value="${j}">V${j+1} · ${fd(v.date)}${Object.keys(v.manual).length?' · personal':''}</option>`).join('');
-   $('xpPick').value=String(choice);
-   $('xpRange').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.yr===h)));
-   const model=consensus(a.c)[h],custom=a.manual[h]!=null;
-   const kind=custom?'Ajuste personal':(model.source===h?'Bolsa · consenso de '+model.n+' gestoras':'Escenario derivado de '+model.source+'A')+(Object.keys(a.manual).length?' · curva personalizada':'');
-   $('monthLevelNote').textContent=(p.demo?'Ejemplo · ':'')+format(annual(a,h))+' anualizado · '+kind+' · hasta el '+fd(a.points[12*h].d);
    $('xpPin').textContent=entries.length?'Recalcular desde hoy':'Fijar referencia';
-   $('xpPin').hidden=choice>=0;
+   $('xpCurrent').hidden=choice<0;
+   $('xpPin').hidden=choice>=0||p.demo;
+   $('xpManual').disabled=$('xpReset').disabled=$('xpRefresh').disabled=choice>=0;
    const formKey=key+'-'+entries.length+'-'+choice;
    if(editing!==formKey){
     years.forEach(y=>{$('xpR'+y).value=a.manual[y]==null?'':String(a.manual[y]).replace('.',',')});editing=formKey;
    }
-   $('xpManual').disabled=$('xpReset').disabled=choice>=0;
-   if(choice>=0)status('Versión congelada. Selecciona «Vigente» para hacer cambios.','xpFeedback');
-   paint(a,p,pct);sources(a,p);list(a,entries,p);
-  }catch(e){svg.innerHTML='';$('tot95L').innerHTML='';$('xpNumbers').innerHTML='';$('xpSources').innerHTML='';$('xpChange').textContent='';$('monthLevelNote').textContent=e.message;state=null}
+   list();
+   $('monthLevelNote').textContent=p.demo?'Ejemplo con 100 € · añade tu cartera para comparar.':choice>=0?'Referencia del '+fd(a.date):'';
+   return {origin:a.origin,ends:years.map(y=>a.points[12*y].d),demo:p.demo,build:view=>build(a,p,pct,view)};
+  }catch(e){$('monthLevelNote').textContent=e.message;state=null;return null}
  }
- $('xpRange').addEventListener('click',e=>{const b=e.target.closest('button[data-yr]');if(!b)return;zoom=+b.dataset.yr===0;if(zoom){redraw();return}h=+b.dataset.yr;try{localStorage.setItem(ns+'h',String(h))}catch(_){}redraw()});
- $('xpPick').onchange=()=>{choice=+$('xpPick').value;status('','xpFeedback');status('');proposal=null;$('xpProposed').hidden=true;redraw()};
+ function build(a,p,pct,{F,vl,pts,end,range}){
+  const first=pts[0].f,start=a.origin,stop=a.points.at(-1).d;
+  const index=F.findIndex(x=>x.f===start),base=index>=0?vl[index]:null;
+  const ok=p.demo||p.hold===a.hold&&p.allow&&p.from<=start&&index>=0&&finite(base)&&Math.abs(F[index].W-a.base)<.02;
+  const scale=v=>pct?(base*v-1)*100:v*a.base;
+  const display=v=>pct?fp(v):e2(v);
+  const close=pts.filter(q=>!q.ext&&q.f>=start&&q.f<=stop);
+  const from=first>start?first:start,until=end<stop?end:stop;
+  const dates=new Set([from,until,...close.map(q=>q.f)]);
+  for(const q of knots(a))if(q.d>=from&&q.d<=until)dates.add(q.d);
+  for(let t=Date.parse(from)+day;t<Math.min(Date.parse(until),Date.parse(a.points[1].d));t+=day)dates.add(new Date(t).toISOString().slice(0,10));
+  const curve=ok&&from<=until?[...dates].sort().map(f=>{
+   const q=level(a,f);return {f,lo:scale(q.lo),mid:scale(q.v),hi:scale(q.hi)};
+  }):[];
+  const byDay=new Map(curve.map(q=>[q.f,q]));
+  const z=curve.at(-1);
+  if(z){
+   $('xpNumbers').hidden=false;
+   $('xpNumbers').innerHTML=[['Inferior',z.lo],['Central',z.mid],['Superior',z.hi]].map(([k,v])=>'<div><span>'+k+'</span><b>'+display(v)+'</b></div>').join('');
+   $('xpChange').textContent='Proyección al '+fd(z.f)+(years.includes(range)?' · '+format(annual(a,range))+' anualizado':'')+(state.entries.length?'':' · sin fijar');
+  }else $('xpChange').textContent=ok?'Sin proyección para estas fechas.':'Comparación pendiente de conciliar fechas, importes o movimientos.';
+  const row=(name,date,projected,actual,fmt,wait='Pendiente')=>{
+   const result=actual==null?wait:actual<projected.lo?'Por debajo':actual>projected.hi?'Por encima':'Dentro';
+   const style=actual==null?'pending':result==='Dentro'?'inside':'outside';
+   return `<tr><td>${name}${date?'<small>'+date+'</small>':''}</td><td>${fmt(projected.mid)}<small>${fmt(projected.lo)} a ${fmt(projected.hi)}</small></td><td>${actual==null?'—':fmt(actual)}</td><td><span class="${style}">${result}</span></td></tr>`;
+  };
+  const table=(title,rows)=>rows.length?`<div class="xpScroll"><table class="xpTable" aria-label="${title}"><thead><tr><th>Fecha</th><th>Proyección<small>Inferior a superior</small></th><th>Real</th><th>Estado</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`:'';
+  const realDates=new Set(p.real.map(q=>q.d));
+  const daily=ok&&!p.demo?close.filter(q=>q.f>start&&realDates.has(q.f)).reverse().map(q=>row(fd(q.f).slice(0,5),q.f.slice(0,4),byDay.get(q.f),q.v,display)):[];
+  let html=table('Seguimiento por fecha',daily);
+  if(daily.length&&from<a.created)html+='<p>Antes del '+fd(a.created)+' · comparación retrospectiva.</p>';
+  let monthly=null;
+  const months=indexFixed().map(f=>{
+   const r=fixedSeries(f.month),last=r.series.at(-1),due=today()>=f.end;
+   if(!range&&r.model.base&&r.series.length&&f.anchor<=end&&f.end>=end&&f.anchor>=first)monthly=r.model;
+   const val=due&&last?.date===f.end?last.ret:null;
+   return row(f.month.slice(5)+'/'+f.month.slice(0,4),'Mes',{lo:f.low,mid:f.central,hi:f.high},val,v=>fp(v*100),due?'Falta cierre':'Pendiente');
+  });
+  const targets=years.filter(y=>!range||range===y).map(y=>{
+   const q=a.points[y*12],r=ok&&!p.demo&&p.real.find(x=>x.d===q.d);
+   return row(y+'A',fd(q.d),{lo:q.lo,v:q.v,mid:q.v,hi:q.hi},r?r.v/a.base:null,v=>pct?fp((v-1)*100):e2(v*a.base),!ok?'Conciliar':q.d<=today()?'Falta cierre':'Pendiente');
+  });
+  if(!daily.length&&!p.demo&&ok)html+='<p>Pendiente de valoraciones comparables.</p>';
+  if(months.length)html+='<h4>Cierres mensuales congelados · % del mes</h4>'+table('Cierres mensuales',months);
+  if(range||!daily.length)html+='<h4>Objetivos desde el '+fd(start)+'</h4>'+table('Cierres por plazo',targets);
+  $('xpTracking').innerHTML=html?'<h3>Seguimiento de la proyección</h3>'+html:'';
+  return {curve,byDay,monthly};
+ }
  $('xpPin').onclick=()=>{try{status(append(state.a.c,state.a.manual))}catch(e){status(e.message)}};
  $('xpManual').onclick=()=>{try{
   const manual={};for(const y of years){const x=parseRate($('xpR'+y).value);if(x!=null)manual[y]=x}
@@ -419,7 +378,7 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,openMonth,do
    }
    const next=consensus(c),prev=consensus(prior);
    proposal={c,raw:cur.raw,key:cur.key,cat:read(catKey)};
-   $('xpProposal').innerHTML='<b>Revisión '+c.revision+' · '+fd(c.verified)+'</b>'+years.map(y=>`<p class="small">${y}A · Desarrolladas ${format(prev[y].world)} → ${format(next[y].world)} · Emergentes ${format(prev[y].em)} → ${format(next[y].em)}</p>`).join('')+srcTable(c);
+   $('xpProposal').innerHTML='<b>Revisión '+c.revision+' · '+fd(c.verified)+'</b>'+years.map(y=>`<p class="small">${y}A · Desarrolladas ${format(prev[y].world)} → ${format(next[y].world)} · Emergentes ${format(prev[y].em)} → ${format(next[y].em)}</p>`).join('');
    $('xpProposed').hidden=false;status('Al aplicar se crea una nueva versión con las tasas del modelo. Los ajustes anteriores se conservan.');
   }catch(e){status('No se pudo verificar el catálogo. Las referencias siguen intactas. Revisa la conexión o la versión publicada.')}
   finally{clearTimeout(timeout);b.disabled=false}
@@ -472,10 +431,9 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,openMonth,do
    const f=await frozen(doc,today()),k=fixedKey+f.month,prev=getFixed(f.month);
    check(!prev||prev.digest===f.digest,'Ese mes ya tiene una referencia congelada. Se mantiene la anterior.');
    if(!prev)write(k,f,null);
-   status('Referencia de '+f.month+' conservada en este navegador.','xpFileStatus');redraw();openMonth(f.month);
+   status('Referencia de '+f.month+' conservada en este navegador.','xpFileStatus');redraw();
   }catch(err){status(err.message||'No se pudo leer el archivo.','xpFileStatus')}finally{e.target.value=''}
  };
- $('xpList').onclick=e=>{const m=e.target.closest('button[data-fixed]')?.dataset.fixed;if(m)openMonth(m)};
  function fixedSeries(month){
   const f=getFixed(month);if(!f)return null;
   let p=null;try{p=get()}catch(_){}
@@ -484,8 +442,11 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,openMonth,do
   const series=start?p.real.filter(r=>r.d>f.anchor&&r.d<=f.end).map(r=>({date:r.d,value:r.v,ret:r.v/start.v-1,oldest:r.d})):[];
   return {ok:true,locked:true,model:{...f,base:start?.v||null,annual:Math.expm1(Math.log1p(f.central)*365.25/(+f.end.slice(-2)))},series,lastDay:+f.end.slice(-2)};
  }
- return {show,hide,getFixed,indexFixed,fixedSeries};
+ function origin(){
+  const cur=record();return (cur.entries[choice]||cur.entries.at(-1))?.origin||cur.p.opening?.date;
+ }
+ return {show,hide,getFixed,indexFixed,fixedSeries,origin};
 }
-host.XpHorizons={init};
+host.XpHorizons={init,step};
 if(typeof module!=='undefined'&&module.exports)module.exports={validate,consensus,central,risk,make,at,step,level,timeline,annual,parseRate,frozen,archive,validateEntries,init};
 })(typeof window==='undefined'?globalThis:window);

@@ -53,3 +53,25 @@ t('origen común y revisiones entre dos cierres sin mover ni recortar la línea 
  a.equal(xp.timeline(second,{...obs,hold:'cambio'},5,true).real.length,0);
  xp.validateEntries([first,second],date);
 });
+t('seguimiento en el rango visible, cambio de unidad y borrado individual confirmado',()=>{
+ const nodes={},data=new Map(),$=id=>nodes[id]??={insertAdjacentHTML(){}};
+ const oldStore=global.localStorage,oldConfirm=global.confirm;
+ global.localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),get length(){return data.size},key:i=>[...data.keys()][i]};
+ try{
+  const d='2026-12-01',portfolio={...p,allow:true,from:d,opening:{...p,date:d},real:[{d,v:100},{d:date,v:60}],total:60};
+  let view;
+  const ui=xp.init({$,esc:String,fd:d=>d.split('-').reverse().join('/'),fp:String,e2:String,today:()=>date,history,get:()=>portfolio,fallback:cat,redraw:()=>view=ui.show(true)});
+  const F=[{f:d,W:100},{f:date,W:60}],pts=F.map(q=>({...q,v:q.W-100}));
+  for(const pct of [true,false]){
+   view=ui.show(pct);
+   const v=view.build({F,vl:[1,.6],pts:pct?pts:F.map(x=>({...x,v:x.W})),end:date,range:0});
+   a.equal(v.curve[0].f,d);a.equal(v.curve.at(-1).f,date);a.equal(v.curve[0].mid,pct?0:100);
+   a.match($('xpTracking').innerHTML,/Por debajo/);
+   a.equal(view.build({F,vl:[1,.6],pts:pts.slice(1),end:date,range:0}).curve[0].f,date);
+  }
+  $('xpPin').onclick();const k=[...data.keys()].find(k=>k.endsWith('desdeInicio'));a.ok(k);
+  const remove=()=>$('xpList').onclick({target:{closest:()=>({dataset:{remove:0}})}});
+  global.confirm=()=>false;remove();a.equal(JSON.parse(data.get(k)).length,1);
+  global.confirm=()=>true;remove();a.equal(JSON.parse(data.get(k)).length,0);
+ }finally{if(oldStore===undefined)delete global.localStorage;else global.localStorage=oldStore;if(oldConfirm===undefined)delete global.confirm;else global.confirm=oldConfirm}
+});
