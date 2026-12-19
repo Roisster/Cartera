@@ -2076,10 +2076,10 @@ function draw106(s,W,H,Pw){const D=base106(),n=$('evoNivI'),nt=$('evoNotaI'),leg
  const fmtP=v=>(v>0.05?'+':'')+v.toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1})+' %',fmt=pc?fmtP:v=>grp(v);
  // ── Puntos, referencia (0 % o aportado), suelo y niveles según la vista ──
  let pts=[],lv=[],k0=0,k1=ult;
- if(pc){pts=Pw.map(p=>{const i=idx[p.f]??F.length-1,v=(vl[i]-1)*100;return {f:p.f,ext:!!p.ext,W:p.W,B:p.B,v,ref:0,su:(vl[i]*.7*p.B/p.W-1)*100}});
+ if(pc){pts=Pw.map(p=>{const i=idx[p.f]??F.length-1,v=(vl[i]-1)*100;return {f:p.f,ext:!!p.ext,W:p.W,B:p.B,v,ref:0,su:(vl[i]*.7*p.B/p.W-1)*100,s35:(vl[i]*.65*p.B/p.W-1)*100}});
   const R0=pts.filter(q=>!q.ext);if(R0.length>1){let mx=R0[0],mn=R0[0];for(const q of R0){if(q.v>mx.v)mx=q;if(q.v<mn.v)mn=q}lv.push({tipo:'max',a:mx.f,v:mx.v},{tipo:'min',a:mn.f,v:mn.v})}}
  else{if(TRAMO106==='act')k0=k1=ult;else if(TRAMO106==='ant')k0=k1=ult-1;
-  const i0=st[k0],i1=k1+1<st.length?st[k1+1]:F.length;pts=F.slice(i0,i1).map(p=>({f:p.f,W:p.W,B:p.B,v:p.W,ref:p.B,su:.7*p.B}));
+  const i0=st[k0],i1=k1+1<st.length?st[k1+1]:F.length;pts=F.slice(i0,i1).map(p=>({f:p.f,W:p.W,B:p.B,v:p.W,ref:p.B,su:.7*p.B,s35:.65*p.B}));
   if(k1===ult){const z=F[F.length-1];if(z.f<D.hoy)pts.push({...pts[pts.length-1],f:D.hoy,ext:true})}
   else pts.push({...pts[pts.length-1],f:F[st[k1+1]].f,ext:true,corte:true}); // el tramo termina el día de la aportación siguiente
   for(let k=k0;k<=k1;k++){const s0=st[k],e=k+1<st.length?st[k+1]:F.length,fin=k+1<st.length?F[st[k+1]].f:pts[pts.length-1].f,T=F.slice(s0,e);
@@ -2093,7 +2093,7 @@ function draw106(s,W,H,Pw){const D=base106(),n=$('evoNivI'),nt=$('evoNotaI'),leg
  const VX=(typeof VIXD!=='undefined'&&VIXD.c||[]).filter(x=>x.f>=pts[0].f&&x.f<=fin),hayV=VX.length>0,vxm={};VX.forEach(x=>vxm[x.f]=x.v);
  const L=8,Rr=66,T=12,Bm=hayV?56:40,t0=Date.parse(pts[0].f),t1=Math.max(Date.parse(fin),t0+864e5);
  let lo=Math.min(...pts.map(q=>Math.min(q.v,q.ref)),...lv.map(l=>l.v)),hi=Math.max(...pts.map(q=>Math.max(q.v,q.ref)),...lv.map(l=>l.v));
- if(SUELO106)lo=Math.min(lo,...pts.map(q=>q.su));const pd=Math.max((hi-lo)*.12,pc?.25:hi*.002);lo-=pd;hi+=pd;
+ if(SUELO106)lo=Math.min(lo,...pts.map(q=>q.s35));const pd=Math.max((hi-lo)*.12,pc?.25:hi*.002);lo-=pd;hi+=pd;
  const X=t=>L+(W-L-Rr)*(t-t0)/(t1-t0),xf=f=>X(Date.parse(f)),Y=v=>T+(H-T-Bm)*(1-(v-lo)/(hi-lo)),yb=H-Bm,xr=W-Rr;
  let g='';const gl=[];for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;gl.push(v);g+=`<line x1="${L}" x2="${xr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#D5DCE3"/>`}
  // Aportaciones: línea vertical sutil
@@ -2107,7 +2107,10 @@ function draw106(s,W,H,Pw){const D=base106(),n=$('evoNivI'),nt=$('evoNotaI'),leg
  // Suelo: bloque sólido
  const suV=pts.some(q=>q.su>=lo);
  if(suV){const top=pts.map((q,i)=>(i?'L':'M')+xf(q.f).toFixed(1)+' '+Math.max(T,Y(q.su)).toFixed(1)).join('');g+=`<path d="${top}L${xf(fin).toFixed(1)} ${yb}L${xf(pts[0].f).toFixed(1)} ${yb}Z" style="fill:#B42318" opacity=".78"/><path d="${top}" fill="none" style="stroke:#FF5A4E" stroke-width="2"/>`;
-  const ys=Y(z.su);if(yb-ys>16)g+=`<text x="${((L+xr)/2).toFixed(1)}" y="${Math.min(yb-5,(ys+yb)/2+4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" style="fill:#fff">SUELO 70 % · ${grp(.7*z.B)} €</text>`}
+  // Niveles de pérdida del motor sobre lo aportado (euros de hoy): −30 % = alerta (coincide con el suelo del 70 %); −35 % = revisión personal (nunca vende solo).
+  const ys=Y(z.su);if(yb-ys>15)g+=`<text x="${L+6}" y="${Math.min(yb-4,ys+13).toFixed(1)}" font-size="10.5" font-weight="700" style="fill:#fff">SUELO 70 % · ALERTA −30 % · ${grp(.7*z.B)} €</text>`;
+  if(pts.some(q=>q.s35>=lo)){const p35=pts.map((q,i)=>(i?'L':'M')+xf(q.f).toFixed(1)+' '+Math.max(T,Y(q.s35)).toFixed(1)).join(''),y35=Y(z.s35);g+=`<path d="${p35}" fill="none" style="stroke:#FFD2CC" stroke-width="1.6" stroke-dasharray="6 4"/>`;
+   if(yb-y35>15&&y35-ys>15)g+=`<text x="${L+6}" y="${Math.min(yb-4,y35+13).toFixed(1)}" font-size="10.5" font-weight="700" style="fill:#FFD2CC">REVISIÓN −35 % · ${grp(.65*z.B)} €</text>`}}
 
  // Referencia: 0 % o aportado
  const rp=pts.map((q,i)=>(i?'L':'M')+xf(q.f).toFixed(1)+' '+Y(q.ref).toFixed(1)).join('');g+=`<path d="${rp}" fill="none" stroke="#566578" stroke-width="1.5"/>`;
@@ -2123,20 +2126,20 @@ function draw106(s,W,H,Pw){const D=base106(),n=$('evoNivI'),nt=$('evoNotaI'),leg
  g+=segVR(pts.map(q=>({f:q.f,W:q.v,B:q.ref})),t=>X(t),Y);
  g+=R0.map(q=>`<circle cx="${xf(q.f).toFixed(1)}" cy="${Y(q.v).toFixed(1)}" r="${ap[q.f]?3.6:2.2}" fill="${q.v>=q.ref?'#1F7A4D':'#B42318'}"/>`).join('');
  // Etiquetas en el eje derecho (solo niveles que llegan al eje y la referencia), separadas para no pisarse
- const tags=lv.filter(l=>l.b===fin).map(l=>({y:Y(l.v),t:fmt(l.v),c:l.tipo==='max'?CM:Cm,teo:l.teo&&!l.roto,hide:l.teo&&l.roto}));tags.push({y:Y(z.v),t:fmt(z.v),c:z.v>=z.ref?'#1F7A4D':'#B42318',fill:true});
+ const tags=lv.filter(l=>l.b===fin).map(l=>({y:Y(l.v),t:fmt(l.v),c:l.tipo==='max'?CM:Cm,teo:l.teo&&!l.roto,hide:l.teo&&l.roto}));tags.push({y:Y(z.v),t:fmt(z.v),c:z.v>=z.ref?'#1F7A4D':'#B42318',fill:true});if(z.su>=lo)tags.push({y:Y(z.su),t:fmt(z.su),c:'#FF5A4E'});if(z.s35>=lo)tags.push({y:Y(z.s35),t:fmt(z.s35),c:'#FFB4AC'});
  const tg=tags.filter(t=>!t.hide).sort((a,b)=>a.y-b.y);for(let i=1;i<tg.length;i++)if(tg[i].y-tg[i-1].y<17)tg[i].y=tg[i-1].y+17;
  for(const v of gl)if(tg.every(t=>Math.abs(t.y-Y(v))>13))g+=`<text x="${xr+6}" y="${(Y(v)+4).toFixed(1)}" font-size="11" fill="#566578">${fmt(v)}</text>`;
  // Valores en el eje: solo el número en su color (sin recuadro). Teóricos en cursiva.
  for(const t of tg)g+=`<text x="${xr+6}" y="${(t.y+4).toFixed(1)}" font-size="11.5" font-weight="700"${t.teo?' font-style="italic"':''} style="fill:${t.c==='#1F7A4D'?'#4CC38A':t.c==='#B42318'?'#FF7A70':t.c}">${t.t}</text>`;
  s.innerHTML=g;
  // Leyenda
- if(leg){leg.hidden=false;leg.innerHTML=`<span><i class="lg" style="background:${CM}"></i>Resistencia (máximo)</span><span><i class="lg" style="background:${Cm}"></i>Soporte (mínimo)</span>${!pc&&k1===ult&&ult>0?'<span><i class="lg" style="background:repeating-linear-gradient(90deg,#8B95A7 0 5px,transparent 5px 8px)"></i>Teóricos desde el inicio</span>':''}<span><i class="lg" style="background:#8B95A7"></i>${pc?'0 % = ni ganas ni pierdes':'Aportado real'}</span><span><i class="lg" style="background:#B42318;height:8px"></i>Suelo 70 %</span>${hayV?'<span><i class="lg" style="background:linear-gradient(90deg,#2E8B57 0 25%,#D99A2B 25% 50%,#E0533F 50% 75%,#9B1C1C 75%);height:8px"></i>VIX: calma &lt;20 · tensión 20–30 · miedo &gt;30 · alerta &gt;35</span>':''}`}
+ if(leg){leg.hidden=false;leg.innerHTML=`<span><i class="lg" style="background:${CM}"></i>Resistencia (máximo)</span><span><i class="lg" style="background:${Cm}"></i>Soporte (mínimo)</span>${!pc&&k1===ult&&ult>0?'<span><i class="lg" style="background:repeating-linear-gradient(90deg,#8B95A7 0 5px,transparent 5px 8px)"></i>Teóricos desde el inicio</span>':''}<span><i class="lg" style="background:#8B95A7"></i>${pc?'0 % = ni ganas ni pierdes':'Aportado real'}</span><span><i class="lg" style="background:#B42318;height:8px"></i>Suelo 70 % = alerta −30 %</span><span><i class="lg" style="background:repeating-linear-gradient(90deg,#FFB4AC 0 5px,transparent 5px 8px)"></i>Revisión −35 %</span>${hayV?'<span><i class="lg" style="background:linear-gradient(90deg,#2E8B57 0 25%,#D99A2B 25% 50%,#E0533F 50% 75%,#9B1C1C 75%);height:8px"></i>VIX: calma &lt;20 · tensión 20–30 · miedo &gt;30 · alerta &gt;35</span>':''}`}
  // Toque
  s.insertAdjacentHTML('beforeend',`<line id="evX" x1="0" x2="0" y1="${T}" y2="${yb}" stroke="#566578" stroke-dasharray="3 3" visibility="hidden"/><circle id="evC" r="5.5" fill="none" stroke-width="2" visibility="hidden"/><rect x="0" y="0" width="${W}" height="${H}" fill="transparent" id="evHit" style="touch-action:pan-y"/>`);
  const cx=s.querySelector('#evX'),cc=s.querySelector('#evC'),hit=s.querySelector('#evHit');
  const mv=ev=>{const bx=s.getBoundingClientRect(),x=(ev.touches?ev.touches[0].clientX:ev.clientX)-bx.left;let p=R0[0],bd=Infinity;for(const q of R0){const d=Math.abs(xf(q.f)-x);if(d<bd){bd=d;p=q}}
   const xx=xf(p.f),yy=Y(p.v),d=p.W-p.B,col=p.v>=p.ref?'#1F7A4D':'#B42318';cx.setAttribute('x1',xx);cx.setAttribute('x2',xx);cx.setAttribute('visibility','visible');cc.setAttribute('cx',xx);cc.setAttribute('cy',yy);cc.setAttribute('stroke',col);cc.setAttribute('visibility','visible');
-  tip.innerHTML=`<b>${fd(p.f)}</b>${ap[p.f]?` · aportas ${esc(e2(ap[p.f]))}`:''}<br>${pc?`Rentabilidad: <b style="color:${col}">${fp(p.v)}</b><br>Patrimonio: ${esc(e2(p.W))}`:`Patrimonio: <b>${esc(e2(p.W))}</b>`}<br>Aportado: ${esc(e2(p.B))} (<span style="color:${col}">${d>=0?'+':''}${esc(e2(d))}</span>)<br><span style="color:#FF7A70">Suelo: ${pc?fp(p.su)+' · ':''}${esc(e2(.7*p.B))}</span>`+(vxm[p.f]!=null?`<br><span style="color:${vcol(vxm[p.f])}">VIX: ${vxm[p.f].toLocaleString('es-ES',{maximumFractionDigits:2})} (${vniv(vxm[p.f])})</span>`:'');
+  tip.innerHTML=`<b>${fd(p.f)}</b>${ap[p.f]?` · aportas ${esc(e2(ap[p.f]))}`:''}<br>${pc?`Rentabilidad: <b style="color:${col}">${fp(p.v)}</b><br>Patrimonio: ${esc(e2(p.W))}`:`Patrimonio: <b>${esc(e2(p.W))}</b>`}<br>Aportado: ${esc(e2(p.B))} (<span style="color:${col}">${d>=0?'+':''}${esc(e2(d))}</span>)<br><span style="color:#FF7A70">Alerta −30 %: ${pc?fp(p.su)+' · ':''}${esc(e2(.7*p.B))}</span><br><span style="color:#FFB4AC">Revisión −35 %: ${pc?fp(p.s35)+' · ':''}${esc(e2(.65*p.B))}</span>`+(vxm[p.f]!=null?`<br><span style="color:${vcol(vxm[p.f])}">VIX: ${vxm[p.f].toLocaleString('es-ES',{maximumFractionDigits:2})} (${vniv(vxm[p.f])})</span>`:'');
   tip.hidden=false;const tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(W-tw,xx+(xx>W/2?-tw-10:10)))+'px';tip.style.top=(yy<H/2?Math.max(4,yb-tip.offsetHeight-4):4)+'px'};
  const out=()=>{tip.hidden=true;cx.setAttribute('visibility','hidden');cc.setAttribute('visibility','hidden')};
  hit.addEventListener('mousemove',mv);hit.addEventListener('touchstart',mv,{passive:true});hit.addEventListener('touchmove',mv,{passive:true});hit.addEventListener('mouseleave',out);hit.addEventListener('touchend',()=>setTimeout(out,2500),{passive:true});
@@ -2146,7 +2149,7 @@ function draw106(s,W,H,Pw){const D=base106(),n=$('evoNivI'),nt=$('evoNotaI'),leg
  if(rM)t+=`Resistencia <span style="color:${CM}">${fv(rM.v)}</span> (${fd(rM.a)})`;if(rm)t+=` · soporte <span style="color:${Cm}">${fv(rm.v)}</span> (${fd(rm.a)})`;if(t)t+='. ';
  if(tMx)t+=`Teóricos del tramo, si los fondos volvieran a su precio más alto (${fd(tMx.ref)}) o más bajo (${fd(tMn.ref)}) desde el inicio: <span style="color:${CM}">${e2(tMx.v)}</span>${tMx.roto?' (ya superado)':''} y <span style="color:${Cm}">${e2(tMn.v)}</span>${tMn.roto?' (ya perforado)':''}. `;
  if(!pc&&ult<1&&TRAMO106!=='todo')t+='Aún no hay una segunda aportación: el tramo actual es todo el periodo y no hay teóricos. ';
- t+=`Suelo: ${e2(.7*Z.B)}; margen ${e2(mrg)} (el Núcleo tendría que caer un ${caida.toLocaleString('es-ES',{maximumFractionDigits:1})} % para tocarlo).`;
+ t+=`Pérdida sobre lo aportado: alerta al −30 % (${e2(.7*Z.B)}, es el suelo del 70 %; margen ${e2(mrg)}, una caída del ${caida.toLocaleString('es-ES',{maximumFractionDigits:1})} % desde hoy) y revisión personal al −35 % (${e2(.65*Z.B)}; caída del ${((1-.65*Z.B/Z.W)*100).toLocaleString('es-ES',{maximumFractionDigits:1})} %). Ninguno vende solo.`;
  if(hayV){const u=VX[VX.length-1],m30=VX.filter(x=>x.v>30).length;t+=` VIX: último ${u.v.toLocaleString('es-ES',{maximumFractionDigits:2})} (${fd(u.f)}, ${vniv(u.v)})${m30?`; ${m30} día${m30>1?'s':''} por encima de 30 en este periodo (fondo rojizo)`:''}. La regla del motor usa 30 (media del mes); 35 es solo alerta visual.`}
  else t+=' VIX: sin datos diarios en este periodo (se apunta en Precios).';
  if(n)n.innerHTML=t;
