@@ -3232,7 +3232,7 @@ function monthLevelsInput(MONTHLEVELMONTH){
 }
 let freq95='D',candle95=false;
 try{candle95=localStorage.getItem('xp.chart.candles')==='1'}catch{}
-let TOT95R='todo';
+let TOT95R='todo',page95=null;
 try{const r=localStorage.getItem('motorPatrimonial.xperity.range');if(['1s','1m','3m','todo','1a','3a','5a','10a'].includes(r))TOT95R=r}catch(_){}
 const COL95=['#d4af37','#ffad72','#54d9c0','#6bbaff','#f592be','#f5d761'];
 function serieTot95(){return shared95(rawSeries95())}
@@ -3281,6 +3281,11 @@ function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)retu
    <button type="button" data-kind="candles" aria-label="Velas japonesas" title="Velas japonesas" aria-pressed="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7"><path d="M7 5V22M17 2V19"/><rect x="4" y="9" width="6" height="9" rx="1" fill="currentColor"/><rect x="14" y="6" width="6" height="8" rx="1" fill="currentColor"/></svg></button>
   </div>
   <div class="chips" id="tot95R" role="group" aria-label="Rango">${[['1s','1S','1 semana'],['1m','Mes','Mes actual'],['3m','3M','3 meses'],['1a','1A','1 año'],['3a','3A','3 años'],['5a','5A','5 años'],['10a','10A','10 años'],['todo','Todo','Todo']].map(([key,title,label])=>`<button type="button" data-r="${key}" aria-label="${label}" aria-pressed="${key===TOT95R}">${title}</button>`).join('')}</div>
+  <div id="pager95" role="group" aria-label="Navegar por períodos" hidden>
+   <button id="prev95" type="button" aria-label="Período anterior"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"><path d="M13 4l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+   <span id="dates95" aria-live="polite"></span>
+   <button id="next95" type="button" aria-label="Período siguiente"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"><path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+  </div>
   <div class="chips" id="tot95T" role="group" aria-label="Tramo de inversión" hidden><button type="button" data-t="act" aria-pressed="true">Tramo actual</button><button type="button" data-t="ant" aria-pressed="false">Tramo anterior</button><button type="button" data-t="todo" aria-pressed="false">Todo</button></div>
   <div class="chartFrame"><div class="fig" id="figTot95" style="height:280px"><svg id="gTot95" role="img" aria-label="Evolución de todas tus carteras frente a lo invertido, con el mínimo y el máximo del periodo"></svg><div class="tip" id="tTot95" hidden></div></div></div>
   <div class="legend" id="tot95L"></div>
@@ -3307,7 +3312,11 @@ function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)retu
     TOT95R='todo';try{localStorage.setItem('motorPatrimonial.xperity.range','todo')}catch(_){}
    }
    try{localStorage.setItem('motorPatrimonial.monthLevels.on',MONTHLEVELON?'1':'0')}catch(_){}drawTot95()});
-  c.querySelector('#tot95R').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;TOT95R=b.dataset.r;try{localStorage.setItem('motorPatrimonial.xperity.range',TOT95R)}catch(_){}c.querySelectorAll('#tot95R button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));drawTot95()});
+  for(const id of ['prev95','next95'])$(id).addEventListener('click',()=>{
+   const date=$(id).value;if(!date)return;
+   page95=date;drawTot95();
+  });
+  c.querySelector('#tot95R').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;page95=null;TOT95R=b.dataset.r;try{localStorage.setItem('motorPatrimonial.xperity.range',TOT95R)}catch(_){}c.querySelectorAll('#tot95R button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));drawTot95()});
   c.querySelector('#tot95M').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;G106.tot.modo=b.dataset.m;c.querySelectorAll('#tot95M button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));drawTot95()});
   c.querySelector('#tot95T').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b||b.disabled)return;G106.tot.tramo=b.dataset.t;c.querySelectorAll('#tot95T button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));drawTot95()})}
  drawTot95()}
@@ -3321,12 +3330,31 @@ function frequency95(range,current,bar){
  });
  return selected;
 }
+function pages95(P,key,selected){
+ if(!['1s','1m','1a'].includes(key))return null;
+ const groups=new Map();
+ for(const q of P){
+  if(q.ext||q.noClose)continue;
+  const t=Date.parse(q.f),day=new Date(t).getUTCDay();
+  if(key==='1s'&&(day===0||day===6))continue;
+  const start=key==='1s'?new Date(t-(day-1)*864e5).toISOString().slice(0,10):key==='1m'?q.f.slice(0,7)+'-01':q.f.slice(0,4)+'-01-01';
+  if(!groups.has(start))groups.set(start,[]);
+  groups.get(start).push(q);
+ }
+ if(!groups.size)return null;
+ const dates=[...groups.keys()].sort(),start=groups.has(selected)?selected:dates.at(-1),i=dates.indexOf(start);
+ const end=key==='1s'?new Date(Date.parse(start)+4*864e5).toISOString().slice(0,10):key==='1a'?start.slice(0,4)+'-12-31':new Date(Date.UTC(+start.slice(0,4),+start.slice(5,7),0)).toISOString().slice(0,10);
+ const fmt=d=>d.slice(8)+'/'+d.slice(5,7);
+ const label=key==='1s'?fmt(start)+' – '+fmt(end)+'/'+end.slice(0,4):key==='1a'?start.slice(0,4):new Date(start).toLocaleDateString('es-ES',{month:'long',year:'numeric',timeZone:'UTC'});
+ return {start,end,label,rows:groups.get(start),prev:dates[i-1],next:dates[i+1],count:dates.length};
+}
 function ranges95(P,today,on){
  const last=P.at(-1)?.f,first=P[0]?.f,available=new Set(['todo']),cuts={};
  if(last){
-  const month=today.slice(0,7);
-  if(last.startsWith(month))available.add('1m');
-  cuts['1s']=new Date(Date.parse(last)-7*864e5).toISOString().slice(0,10);
+  available.add('1m');
+  const weeks=pages95(P,'1s');
+  if(weeks&&(weeks.count>1||weeks.rows.length>1))available.add('1s');
+  if(first.slice(0,4)!==last.slice(0,4))available.add('1a');
   for(const [key,n] of Object.entries({'3m':3,'1a':12,'3a':36,'5a':60,'10a':120})){
    const d=new Date(last);d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-n);
    const max=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();
@@ -3345,7 +3373,17 @@ function drawTot95(){const s=$('gTot95');if(!s||!s.clientWidth)return;
  $('tTot95').hidden=true;
 
  const P=serieTot95(),{available,cuts}=ranges95(P,hoyM(),MONTHLEVELON);
- if(!available.has(TOT95R)&&P.length)TOT95R='todo';
+ if(!available.has(TOT95R)&&P.length){TOT95R='todo';page95=null}
+ let page=pages95(P,TOT95R,page95);
+ // Mantener el horizonte prospectivo de doce meses si aún no hay otro año.
+ if(TOT95R==='1a'&&page?.count===1&&MONTHLEVELON)page=null;
+ $('pager95').hidden=!page;
+ if(page){
+  $('dates95').textContent=page.label;
+  for(const [id,date] of [['prev95',page.prev],['next95',page.next]]){
+   $(id).disabled=!date;$(id).value=date||'';
+  }
+ }
  freq95=frequency95(available.has(TOT95R)?TOT95R:'todo',freq95,$('freq95'));
  const styles=$('style95');
  if(styles){
@@ -3356,11 +3394,11 @@ function drawTot95(){const s=$('gTot95');if(!s||!s.clientWidth)return;
  rangeBar.querySelectorAll('button').forEach(b=>{
   b.hidden=!available.has(b.dataset.r);
   b.setAttribute('aria-pressed',String(b.dataset.r===(available.has(TOT95R)?TOT95R:'todo')));
-  if(b.dataset.r==='1m')b.textContent=available.size<=4?'Mes actual':'Mes';
+  if(b.dataset.r==='1m')b.textContent='Mes';
  });
  rangeBar.style.gridTemplateColumns='repeat('+available.size+',minmax(0,1fr))';
  const mode=G106.tot.modo==='pct',cut=cuts[TOT95R],past=cut&&P[0]?.f<=cut;
- const years=MONTHLEVELON&&!past?Number(TOT95R.replace('a',''))||0:0;
+ const years=MONTHLEVELON&&!page&&!past?Number(TOT95R.replace('a',''))||0:0;
  if(!P.length&&(NOW||CARTS.some(c=>c.fondos?.length))){
   xpApp?.hide();s.innerHTML='';$('tot95L').innerHTML='';$('monthLevelNote').hidden=false;
   $('monthLevelNote').textContent='Falta una fecha con cierre común a todas las carteras.';return;
@@ -3369,15 +3407,16 @@ function drawTot95(){const s=$('gTot95');if(!s||!s.clientWidth)return;
  const layer=MONTHLEVELON&&xpApp?xpApp.show(mode):null;
  if(MONTHLEVELON&&!xpApp)$('monthLevelNote').textContent='Recarga la página para activar la proyección.';
  const rg=TOT95R==='1m'?31:TOT95R==='3m'?92:null;
- let Q=cut?P.filter(q=>q.f>=cut):P.slice(),until=null,month=null,monthAnchor=null,calendarStart=null;
- if(TOT95R==='1m'&&P.length){
-  const ym=hoyM().slice(0,7),first=ym+'-01',rows=P.filter(q=>q.f>=first);
+ let Q=page?page.rows:cut?P.filter(q=>q.f>=cut):P.slice(),until=null,month=null,monthAnchor=null,calendarStart=null;
+ if(page&&TOT95R==='1a'&&layer)until=page.end;
+ if(TOT95R==='1m'&&page){
+  const ym=page.start.slice(0,7),rows=page.rows;
   if(rows.length){
    calendarStart=rows[0].f;if(layer)until=new Date(Date.UTC(+ym.slice(0,4),+ym.slice(5),0)).toISOString().slice(0,10);
    Q=rows;
    try{
     const result=monthLevelsInput(ym),m=result.ok&&result.model;
-    if(m&&m.base&&!P.some((q,i)=>q.ledger&&i>0&&q.f>m.anchor&&Math.abs(q.B-P[i-1].B)>.004)&&P.some(q=>q.f===m.anchor&&Math.abs(q.W-m.base)<.02)){
+    if(m&&m.base&&!P.some((q,i)=>q.ledger&&i>0&&q.f>m.anchor&&q.f<=page.end&&Math.abs(q.B-P[i-1].B)>.004)&&P.some(q=>q.f===m.anchor&&Math.abs(q.W-m.base)<.02)){
      monthAnchor=m.anchor;
      if(layer)month=m;
     }else if(layer&&result.locked)$('monthLevelNote').textContent='Referencia mensual pendiente de cierre inicial.';
@@ -6666,6 +6705,11 @@ body.priv #rAccount :is(article,section){filter:blur(9px);pointer-events:none}
 body.priv :is(#flowEditor,#flowNotice,#flowPreview,#flowRows,#flowStatus){filter:blur(8px);pointer-events:none}
 
 #tot95 #tot95R:not([hidden]){display:grid;grid-template-columns:repeat(7,minmax(0,1fr));width:100%;margin:8px 0;box-sizing:border-box}
+#pager95:not([hidden]){display:flex;align-items:center;justify-content:center;gap:12px;font-size:14px;font-weight:650}
+#pager95 button{display:grid;place-items:center;background:var(--bg);color:var(--ink);box-shadow:none;padding:0;width:42px;height:42px;border-radius:12px}
+#pager95 button:disabled{opacity:.3;cursor:default}
+#dates95{min-width:145px;text-align:center;font-variant-numeric:tabular-nums}
+#dates95::first-letter{text-transform:uppercase}
 #tot95 #style95 button{padding:0;min-width:40px;min-height:40px;}
 #style95 svg{display:block;margin:auto}
 #tot95 #style95[hidden],#tot95 #freq95[hidden],#tot95 #freq95 button[hidden],#tot95 #tot95R button[hidden]{display:none!important}

@@ -77,10 +77,10 @@ t('seguimiento en el rango visible, cambio de unidad y borrado individual confir
 });
 t('OFF limita los plazos al histórico y amplía la selección al acumular datos',()=>{
  const html=require('node:fs').readFileSync(__dirname+'/index.html','utf8');
- const fn=require('node:vm').runInNewContext(html.slice(html.indexOf('function ranges95('),html.indexOf('function drawTot95('))+';ranges95');
+ const fn=require('node:vm').runInNewContext(html.slice(html.indexOf('function pages95('),html.indexOf('function drawTot95('))+';ranges95');
  const options=(first,on=false)=>[...fn([first,'2026-12-15','2026-12-18'].map(f=>({f})),date,on).available];
  a.deepEqual(options('2026-12-04'),['todo','1m','1s']);
- for(const [first,n] of [['2025-12-19',0],['2025-12-18',1],['2023-12-18',3],['2021-12-18',5],['2016-12-18',10]]){
+ for(const [first,n] of [['2025-12-19',1],['2025-12-18',1],['2023-12-18',3],['2021-12-18',5],['2016-12-18',10]]){
   for(const years of [1,3,5,10])a.equal(options(first).includes(years+'a'),years<=n);
  }
  a.ok(options('2026-12-04',true).includes('10a'));

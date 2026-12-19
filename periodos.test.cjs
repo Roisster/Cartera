@@ -90,3 +90,20 @@ test('Velas mantienen extremos, apertura, cierre y doji',()=>{
  assert.match(svg,/M50 85V92/);assert.match(svg,/y="88" width="32" height="1"/);
  assert.match(svg,/stroke-width="1.5"/);assert.doesNotMatch(svg,/data-ohlc|NaN/);
 });
+const nav95={};
+vm.runInNewContext(source.slice(source.indexOf('function pages95('),source.indexOf('function drawTot95(')),nav95);
+test('Semana de lunes a viernes sin el viernes anterior, con ida y vuelta',()=>{
+ const data=['2026-12-11','2026-12-12','2026-12-14','2026-12-18','2026-12-19'].map(f=>({f}));
+ const a=nav95.pages95(data,'1s');
+ assert.equal(a.start,'2026-12-14');assert.equal(a.end,'2026-12-18');assert.equal(a.rows.length,2);
+ const b=nav95.pages95(data,'1s',a.prev);
+ assert.equal(b.rows[0].f,'2026-12-11');assert.equal(b.next,a.start);assert.equal(b.prev,undefined);
+});
+test('Navegación por mes y año con huecos y febrero bisiesto',()=>{
+ const data=[{f:'2024-02-29'},{f:'2025-01-03',noClose:true},{f:'2026-12-01'}];
+ for(const key of ['1m','1a']){
+  const a=nav95.pages95(data,key),b=nav95.pages95(data,key,a.prev);
+  assert.equal(b.end,key==='1m'?'2024-02-29':'2024-12-31');assert.equal(b.next,a.start);
+  assert.equal(a.next,undefined);assert.equal(b.rows.length,1);
+ }
+});
