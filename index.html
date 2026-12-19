@@ -364,7 +364,7 @@ details.pzs70>summary{cursor:pointer;padding:4px 0}
   <h2>Evolución del Núcleo</h2>
   <div class="chips" id="eRango" role="group" aria-label="Rango de la gráfica"><button type="button" data-r="1m" aria-pressed="false">1 mes</button><button type="button" data-r="3m" aria-pressed="false">3 meses</button><button type="button" data-r="todo" aria-pressed="true">Todo</button><button type="button" id="eZoom" aria-pressed="false" title="Ajusta el eje a tus precios para ver mejor los mínimos y máximos">Ampliar</button></div>
   <div class="fig" style="height:220px"><svg id="gEvoI" role="img" aria-label="Evolución del patrimonio del Núcleo frente a lo aportado, con el mínimo y el máximo del periodo"></svg><div class="tip" id="tEvoI" hidden></div></div>
-  <div class="legend"><span><i class="lg lgv"></i>Patrimonio (verde por encima de lo aportado, rojo por debajo)</span><span><i class="lg" style="background:var(--ink2)"></i>Aportado real</span><span><i class="lg" style="background:var(--bad)"></i>Suelo 70 %</span><span><i class="lg" style="background:#4F8FE8"></i>Máximo del periodo</span><span><i class="lg" style="background:#D99A2B"></i>Mínimo del periodo</span></div>
+  <div class="legend"><span><i class="lg lgv"></i>Patrimonio (verde por encima de lo aportado, rojo por debajo)</span><span><i class="lg" style="background:var(--ink2)"></i>Aportado real</span><span><i class="lg" style="background:var(--bad)"></i>Suelo 70 %</span><span><i class="lg" style="background:#4F8FE8"></i>Máximo (real o teórico)</span><span><i class="lg" style="background:#D99A2B"></i>Mínimo (real o teórico)</span></div>
   <p class="small" id="evoNivI" style="margin-top:6px;font-weight:600"></p>
   <p class="small" id="evoNotaI" style="margin-top:6px"></p>
  </div>
@@ -2021,24 +2021,52 @@ function segVR(P,X,Y){const pt=(t,w)=>X(t).toFixed(1)+' '+Y(w).toFixed(1);let gv
 // toque/ratón con fecha, patrimonio y diferencia frente a lo aportado, y botón «Ampliar» que ajusta el eje a tus precios.
 // Solo dibuja: no cambia participaciones, precios ni datos guardados. «Aportado real» y «Suelo 70 %» se dibujan igual que antes.
 let ZOOM106=false;
-function niv106(P,X,Y,L,W,R,T,H,Bm){const Q=P.filter(p=>!p.ext),n=$('evoNivI');if(Q.length<2){if(n)n.textContent='';return ''}
- // Los niveles se miden como rentabilidad frente a lo aportado (patrimonio ÷ aportado), no en euros: así una aportación nueva no cuenta como subida.
- const r=p=>p.W/p.B;let mx=Q[0],mn=Q[0];for(const p of Q){if(r(p)>r(mx))mx=p;if(r(p)<r(mn))mn=p}const z=Q[Q.length-1];
- // La línea empieza el día en que se alcanzó el nivel (no antes) y sigue hasta el final del periodo. Si después aportas más, sube en la misma proporción (mismo % sobre lo aportado).
- const hl=(p,c)=>{const k=r(p),t0=p.f,x=X(Date.parse(t0));let d=`M${x.toFixed(1)} ${Y(k*p.B).toFixed(1)}`;for(const q of P)if(q.f>t0)d+=`H${X(Date.parse(q.f)).toFixed(1)}V${Y(k*q.B).toFixed(1)}`;
-  return `<path d="${d}" fill="none" style="stroke:${c}" stroke-width="1.4" stroke-dasharray="5 3"/><circle cx="${x.toFixed(1)}" cy="${Y(p.W).toFixed(1)}" r="4.5" fill="none" style="stroke:${c}" stroke-width="2"/>`};
- const ln=(p,c,t,up)=>{const x=X(Date.parse(p.f)),y=Y(p.W),dch=x>(L+W-R)/2;return hl(p,c)+`<text x="${(dch?x-7:x+7).toFixed(1)}" text-anchor="${dch?'end':'start'}" y="${(up?y-6:y+14).toFixed(1)}" font-size="10" font-weight="700" style="fill:${c}">${t} ${fp((r(p)-1)*100)} · ${fd(p.f).slice(0,5)}</text>`};
- const sep=Math.abs(Y(mx.W)-Y(mn.W))>=14;let g=ln(mx,'#4F8FE8','Máx',true);if(mx!==mn)g+=sep?ln(mn,'#D99A2B','Mín',false):hl(mn,'#D99A2B');
- const pp=x=>{x=Math.round(x*100)/100||0;return Math.abs(x).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' puntos'};
- const cam=Q.some(q=>Math.abs(q.B-Q[0].B)>0.5);
- if(n)n.innerHTML=`En este periodo, frente a lo aportado: máximo <span style="color:#4F8FE8">${fp((r(mx)-1)*100)}</span> el ${fd(mx.f)} (${esc(e2(mx.W))}) y mínimo <span style="color:#D99A2B">${fp((r(mn)-1)*100)}</span> el ${fd(mn.f)} (${esc(e2(mn.W))}). Con el último dato (${fd(z.f)}) estás en ${fp((r(z)-1)*100)}: ${z===mx?'en el máximo':pp((r(mx)-r(z))*100)+' por debajo del máximo'} y ${z===mn?'en el mínimo':pp((r(z)-r(mn))*100)+' por encima del mínimo'}.${cam?' En el periodo hay aportaciones: las líneas suben con lo aportado para que el dinero nuevo no cuente como subida.':''}${ZOOM106?` Vista ampliada: el suelo del 70 % (${grp(.7*z.B)} €) queda por debajo y no se ve; pulsa «Ampliar» otra vez para verlo.`:''}`;
- return g}
-function tip106(s,P,X,Y,W,H,T,Bm){const tip=$('tEvoI');if(!tip)return;const Q=P.filter(p=>!p.ext);if(!Q.length)return;
+// R106 · Niveles por tramos entre aportaciones (pedido del titular 19/12):
+// · En cada tramo, el máximo y el mínimo reales (en €) van desde el día en que se alcanzan hasta la siguiente aportación, donde terminan.
+// · Desde cada aportación nueva salen un máximo y un mínimo TEÓRICOS: lo que valdría el Núcleo, con el dinero nuevo, si los fondos volvieran
+//   a su precio más alto o más bajo de todo lo anterior (VL virtual del Núcleo, que no cambia al aportar). Se mide con todos los datos guardados.
+// · Si el patrimonio supera el teórico, este termina y manda el máximo (o mínimo) real del tramo.
+function lv106(){const F=serie();if(F.length<2)return null;const hoy=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'});
+ const vl=[1];for(let i=1;i<F.length;i++){const a=F[i-1],b=F[i];vl.push(vl[i-1]*(b.W-(b.B-a.B))/a.W)}
+ const st=[0];for(let i=1;i<F.length;i++)if(Math.abs(F[i].B-F[i-1].B)>0.5)st.push(i);
+ const S=[];st.forEach((s,k)=>{const e=k+1<st.length?st[k+1]:F.length,fin=k+1<st.length?F[st[k+1]].f:(F[F.length-1].f>hoy?F[F.length-1].f:hoy),T=F.slice(s,e);
+  let mx=T[0],mn=T[0];for(const q of T){if(q.W>mx.W)mx=q;if(q.W<mn.W)mn=q}
+  if(k===0){S.push({k,tipo:'max',teo:false,a:mx.f,b:fin,v:mx.W});if(mn!==mx)S.push({k,tipo:'min',teo:false,a:mn.f,b:fin,v:mn.W});return}
+  let iM=0,im=0;for(let j=0;j<s;j++){if(vl[j]>vl[iM])iM=j;if(vl[j]<vl[im])im=j}
+  const tM=F[s].W*vl[iM]/vl[s],tm=F[s].W*vl[im]/vl[s];
+  if(mx.W>tM){if(mx.f>F[s].f)S.push({k,tipo:'max',teo:true,a:F[s].f,b:mx.f,v:tM,ref:F[iM].f});S.push({k,tipo:'max',teo:false,a:mx.f,b:fin,v:mx.W,sup:true})}
+  else S.push({k,tipo:'max',teo:true,a:F[s].f,b:fin,v:tM,ref:F[iM].f});
+  if(mn.W<tm){if(mn.f>F[s].f)S.push({k,tipo:'min',teo:true,a:F[s].f,b:mn.f,v:tm,ref:F[im].f});S.push({k,tipo:'min',teo:false,a:mn.f,b:fin,v:mn.W,sup:true})}
+  else S.push({k,tipo:'min',teo:true,a:F[s].f,b:fin,v:tm,ref:F[im].f})});
+ return {S,F,st,ult:st.length-1}}
+function vis106(LV,P){if(!LV)return [];const a0=P[0].f,b0=P[P.length-1].f;return LV.S.map(g=>({...g,a:g.a<a0?a0:g.a,b:g.b>b0?b0:g.b})).filter(g=>g.a<g.b||(!g.teo&&g.a===g.b&&g.a===b0))}
+function niv106(P,X,Y,L,W,R,T,H,Bm,LV){const n=$('evoNivI');if(!LV){if(n)n.textContent='';return ''}
+ const CM='#4F8FE8',Cm='#D99A2B',V=vis106(LV,P);let g='';const lab=[];
+ for(const s of V){const c=s.tipo==='max'?CM:Cm,xa=X(Date.parse(s.a)),xb=X(Date.parse(s.b)),y=Y(s.v);
+  g+=`<path d="M${xa.toFixed(1)} ${y.toFixed(1)}H${xb.toFixed(1)}" fill="none" style="stroke:${c}" stroke-width="${s.teo?1.3:1.6}" stroke-dasharray="${s.teo?'1.5 3':'5 3'}" stroke-linecap="round"${s.teo?' opacity=".9"':''}/>`;
+  if(!s.teo)g+=`<circle cx="${xa.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="none" style="stroke:${c}" stroke-width="2"/>`;
+  if(s.b!==P[P.length-1].f&&!s.teo||s.teo&&s.b!==P[P.length-1].f)g+=`<path d="M${xb.toFixed(1)} ${(y-4).toFixed(1)}V${(y+4).toFixed(1)}" style="stroke:${c}" stroke-width="1.5"/>`;
+  if(s.b===P[P.length-1].f)lab.push({x:xa,y,up:s.tipo==='max',c,t:(s.teo?(s.tipo==='max'?'Máx teórico ':'Mín teórico '):(s.tipo==='max'?'Máx ':'Mín '))+grp(s.v)+' €'+(s.teo?'':' · '+fd(s.a).slice(0,5)),w:xb-xa})}
+ for(const l of lab){const iz=l.x>(L+W-R)*.45;g+=`<text x="${(iz?L+4:l.x+6).toFixed(1)}" text-anchor="start" y="${(l.up?l.y-6:l.y+13).toFixed(1)}" font-size="10" font-weight="700" style="fill:${l.c}">${l.t}</text>`}
+ // Texto: el tramo actual (desde la última aportación), con todos los datos guardados.
+ const F=LV.F,z=F[F.length-1],act=LV.S.filter(s=>s.k===LV.ult),M=act.filter(s=>s.tipo==='max'),m=act.filter(s=>s.tipo==='min'),Mv=M[M.length-1],mv=m.length?m[m.length-1]:null;
+ const pc=(a,b)=>fp((a/b-1)*100);let t='';
+ if(LV.ult===0)t=`Máximo ${e2(Mv.v)} el ${fd(Mv.a)}${mv?` y mínimo ${e2(mv.v)} el ${fd(mv.a)}`:''}. `;
+ else{const f0=F[LV.st[LV.ult]].f,tM=M[0],tm=m[0];t=`Desde tu última aportación (${fd(f0)}): máximo teórico <span style="color:${CM}">${e2(tM.teo?tM.v:Mv.v)}</span> y mínimo teórico <span style="color:${Cm}">${e2(tm.teo?tm.v:mv.v)}</span>, lo que valdría tu Núcleo con el dinero nuevo si los fondos volvieran a su precio más alto (${fd(tM.ref||'')}) o más bajo (${fd(tm.ref||'')}) de todo lo anterior. `;
+  if(!M[0].teo||M.length>1)t+=`Máximo teórico superado: nuevo máximo real <span style="color:${CM}">${e2(Mv.v)}</span> el ${fd(Mv.a)}. `;
+  if(mv&&(!m[0].teo||m.length>1))t+=`Mínimo teórico perforado: nuevo mínimo real <span style="color:${Cm}">${e2(mv.v)}</span> el ${fd(mv.a)}. `}
+ t+=`Último dato ${fd(z.f)}: ${e2(z.W)}, ${pc(z.W,Mv.v)} frente al máximo vigente${mv?` y ${pc(z.W,mv.v)} frente al mínimo vigente`:''}.`;
+ if(LV.ult>0)t+=' Las líneas de cada tramo terminan en la aportación siguiente (marca vertical). Punteado fino = teórico; discontinuo con círculo = real.';
+ if(ZOOM106)t+=` Vista ampliada: el suelo del 70 % (${grp(.7*z.B)} €) queda fuera de la vista; pulsa «Ampliar» otra vez para verlo.`;
+ if(n)n.innerHTML=t;return g}
+function tip106(s,P,X,Y,W,H,T,Bm,LV){const tip=$('tEvoI');if(!tip)return;const Q=P.filter(p=>!p.ext);if(!Q.length)return;
  s.insertAdjacentHTML('beforeend',`<line id="evX" x1="0" x2="0" y1="${T}" y2="${H-Bm}" stroke="#566578" stroke-dasharray="3 3" visibility="hidden"/><circle id="evC" r="5" fill="none" stroke-width="2" visibility="hidden"/><rect x="0" y="0" width="${W}" height="${H}" fill="transparent" id="evHit" style="touch-action:pan-y"/>`);
  const cx=s.querySelector('#evX'),cc=s.querySelector('#evC'),hit=s.querySelector('#evHit');
  const mv=ev=>{const bx=s.getBoundingClientRect(),x=(ev.touches?ev.touches[0].clientX:ev.clientX)-bx.left;let p=Q[0],bd=Infinity;for(const q of Q){const d=Math.abs(X(Date.parse(q.f))-x);if(d<bd){bd=d;p=q}}
-  const xx=X(Date.parse(p.f)),yy=Y(p.W),d=p.W-p.B,col=d>=0?'#1F7A4D':'#B42318';cx.setAttribute('x1',xx);cx.setAttribute('x2',xx);cx.setAttribute('visibility','visible');cc.setAttribute('cx',xx);cc.setAttribute('cy',yy);cc.setAttribute('stroke',col);cc.setAttribute('visibility','visible');
-  tip.innerHTML=`<b>${fd(p.f)}</b>${p.dia?'':' · plan mensual'}<br>Patrimonio: <b>${esc(e2(p.W))}</b><br>Aportado: ${esc(e2(p.B))}<br>Diferencia: <b style="color:${col}">${d>=0?'+':''}${esc(e2(d))} (${fp((p.W/p.B-1)*100)})</b>`;
+  const xx=X(Date.parse(p.f)),yy=Y(p.W),d=p.W-p.B,col=d>=0?'#1F7A4D':'#B42318';
+  // Niveles vigentes ese día (el último que empieza en o antes de esa fecha y sigue vivo)
+  const vg=tp=>{const c=(LV?LV.S:[]).filter(g=>g.tipo===tp&&g.a<=p.f&&p.f<=g.b);return c[c.length-1]},gM=vg('max'),gm=vg('min');cx.setAttribute('x1',xx);cx.setAttribute('x2',xx);cx.setAttribute('visibility','visible');cc.setAttribute('cx',xx);cc.setAttribute('cy',yy);cc.setAttribute('stroke',col);cc.setAttribute('visibility','visible');
+  tip.innerHTML=`<b>${fd(p.f)}</b>${p.dia?'':' · plan mensual'}<br>Patrimonio: <b>${esc(e2(p.W))}</b><br>Aportado: ${esc(e2(p.B))}<br>Diferencia: <b style="color:${col}">${d>=0?'+':''}${esc(e2(d))} (${fp((p.W/p.B-1)*100)})</b>`+(gM?`<br><span style="color:#4F8FE8">${gM.teo?'Máx teórico':'Máx'}: ${esc(e2(gM.v))} (${fp((p.W/gM.v-1)*100)})</span>`:'')+(gm?`<br><span style="color:#D99A2B">${gm.teo?'Mín teórico':'Mín'}: ${esc(e2(gm.v))} (${fp((p.W/gm.v-1)*100)})</span>`:'');
   tip.hidden=false;const tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(W-tw,xx+(xx>W/2?-tw-10:10)))+'px';tip.style.top=(yy<H/2?Math.max(4,H-Bm-tip.offsetHeight-4):4)+'px'};
  const out=()=>{tip.hidden=true;cx.setAttribute('visibility','hidden');cc.setAttribute('visibility','hidden')};
  hit.addEventListener('mousemove',mv);hit.addEventListener('touchstart',mv,{passive:true});hit.addEventListener('touchmove',mv,{passive:true});hit.addEventListener('mouseleave',out);hit.addEventListener('touchend',()=>setTimeout(out,2500),{passive:true})}
@@ -2047,15 +2075,17 @@ function drawEvo(sid='gEvo',nid='evoNota',rg=null,P0=null){const s=$(sid);if(!s)
  const hoyD=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}),zz=P[P.length-1],m30=new Date(Date.parse(P[0].f)+30*864e5).toISOString().slice(0,10),fin=hoyD;if(zz.f<fin)P.push({f:fin,W:zz.W,B:zz.B,ext:true});
  const L=48,R=10,T=10,Bm=22,t=P.map(p=>Date.parse(p.f)),t0=Math.min(...t),t1=Math.max(...t,t0+864e5);
  const zm=sid==='gEvoI'&&ZOOM106;let lo=Math.min(...P.map(p=>Math.min(p.W,ot||zm?p.B:.7*p.B)))*.97,hi=Math.max(...P.map(p=>Math.max(p.W,p.B)))*1.03;
- if(zm){const a=Math.min(...P.map(p=>Math.min(p.W,p.B))),b=Math.max(...P.map(p=>Math.max(p.W,p.B))),pd=Math.max((b-a)*.12,b*.002);lo=a-pd;hi=b+pd}
+ const LV=sid==='gEvoI'?lv106():null,lvv=vis106(LV,P).map(g=>g.v);
+ if(zm){const a=Math.min(...P.map(p=>Math.min(p.W,p.B)),...lvv),b=Math.max(...P.map(p=>Math.max(p.W,p.B)),...lvv),pd=Math.max((b-a)*.12,b*.002);lo=a-pd;hi=b+pd}
+ else if(lvv.length){lo=Math.min(lo,Math.min(...lvv)*.97);hi=Math.max(hi,Math.max(...lvv)*1.03)}
  const X=v=>L+(W-L-R)*(v-t0)/(t1-t0),Y=v=>T+(H-T-Bm)*(1-(v-lo)/(hi-lo)),pth=f=>P.map((p,i)=>(i?'L':'M')+X(Date.parse(p.f)).toFixed(1)+' '+Y(f(p)).toFixed(1)).join('');
  let g='';for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#D5DCE3"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="10" fill="#566578">${grp(v)}</text>`}
  g+=`<text x="${L}" y="${H-6}" font-size="10" fill="#566578">${fd(P[0].f)}</text><text x="${W-R}" y="${H-6}" text-anchor="end" font-size="10" fill="#566578">${P.length>1?fd(P[P.length-1].f):''}</text>`;
  g+=`${ot||zm?'':`<path d="${pth(p=>.7*p.B)}" fill="none" stroke="#B42318" stroke-width="1.5" stroke-dasharray="4 3"/>`}<path d="${pth(p=>p.B)}" fill="none" stroke="#566578" stroke-width="1.5"/>${segVR(P,X,Y)}`;
  g+=P.filter(p=>!p.ext).map(p=>`<circle cx="${X(Date.parse(p.f)).toFixed(1)}" cy="${Y(p.W).toFixed(1)}" r="${p.dia?2.2:3.8}" fill="${p.W>=p.B?'#1F7A4D':'#B42318'}"/>`).join('');
- if(sid==='gEvoI')g+=niv106(P,X,Y,L,W,R,T,H,Bm);
+ if(sid==='gEvoI')g+=niv106(P,X,Y,L,W,R,T,H,Bm,LV);
  g+=`${ot||zm?'':`<text x="${W-R}" y="${Y(.7*zz.B)-5}" text-anchor="end" font-size="10" fill="#B42318">Suelo ${grp(.7*zz.B)} €</text>`}<text x="${W-R}" y="${Y(zz.B)+(zz.W>=zz.B?14:-5)}" text-anchor="end" font-size="10" fill="#566578">${ot?'Invertido':'Aportado'} ${grp(zz.B)} €</text>`;
- s.innerHTML=g;if(sid==='gEvoI')tip106(s,P,X,Y,W,H,T,Bm);const z=zz;if(ot){$(nid).textContent=`Último dato ${fd(P.filter(p=>!p.ext).slice(-1)[0].f)}: ${eur(z.W)} frente a ${eur(z.B)} invertidos (${fp((z.W/z.B-1)*100)}). Cada punto = participaciones de hoy × el VL de cierre apuntado ese día (fecha de ficha). Lo invertido es el de hoy: esta cartera no guarda la fecha de cada aportación.`;return}$(nid).textContent=`Último dato ${fd(P.filter(p=>!p.ext).slice(-1)[0].f)}: ${eur(z.W)} frente a ${eur(z.B)} aportados en euros de hoy (${fp((z.W/z.B-1)*100)}). Línea y puntos en verde cuando el patrimonio supera lo aportado y en rojo cuando está por debajo. Puntos grandes: planes mensuales; pequeños: precios al cierre.`}
+ s.innerHTML=g;if(sid==='gEvoI')tip106(s,P,X,Y,W,H,T,Bm,LV);const z=zz;if(ot){$(nid).textContent=`Último dato ${fd(P.filter(p=>!p.ext).slice(-1)[0].f)}: ${eur(z.W)} frente a ${eur(z.B)} invertidos (${fp((z.W/z.B-1)*100)}). Cada punto = participaciones de hoy × el VL de cierre apuntado ese día (fecha de ficha). Lo invertido es el de hoy: esta cartera no guarda la fecha de cada aportación.`;return}$(nid).textContent=`Último dato ${fd(P.filter(p=>!p.ext).slice(-1)[0].f)}: ${eur(z.W)} frente a ${eur(z.B)} aportados en euros de hoy (${fp((z.W/z.B-1)*100)}). Línea y puntos en verde cuando el patrimonio supera lo aportado y en rojo cuando está por debajo. Puntos grandes: planes mensuales; pequeños: precios al cierre.`}
 // R99.2 · Frontera viva: rentabilidades mensuales del panel (relevo, hasta FR99.hasta) + cada mes ya cerrado con tus VL.
 // Un mes cuenta cuando termina: rentabilidad = VL de cierre ÷ VL del cierre anterior (último VL apuntado en los 6 días antes de fin de mes;
 // si falta el cierre anterior, el primer VL del mes, marcado como aproximado). El mes en curso no cuenta (mezclaría un trozo de mes con meses enteros).
