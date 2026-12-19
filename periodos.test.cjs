@@ -18,3 +18,17 @@ test('M calcula extremos diarios y admite meses en curso y cierre único',()=>{
  const rows=ctx.periods95(points,'M');assert.equal(rows.length,2);const p=rows[1];
  assert.deepEqual([p.open,p.high,p.low,p.v,p.count],[15,17,8,17,4]);assert.equal(rows[0].count,1);
 });
+test('Inicio común exige cierres coincidentes y conserva los días siguientes',()=>{
+ const env={propios:q=>q.propios};
+ vm.runInNewContext(source.slice(source.indexOf('function common95('),source.indexOf('function shared95(')),env);
+ const rows=['01','02','03','04'].map(f=>({f,W:100,B:100}));
+ const quotes=rows.map(({f})=>({fecha:f,otros:f==='02'?{b:30}:{a:20},vl:[1],propios:['01','03'].includes(f)?[0]:[]}));
+ const carts=['a','b'].map(id=>({id,fondos:[{id,part:1}]}));
+ const run=marks=>env.common95(rows,carts,quotes,[1],marks);
+ assert.equal(run([]).length,0);
+ const m={kind:'mark',account:'b',date:'03'};
+ assert.deepEqual(run([m]),rows.slice(2));
+ assert.deepEqual(run([m,{...m,date:'01'}]),rows);
+ assert.equal(run([{...m,date:'04'}]).length,0);
+ assert.equal(rows.length,4);
+});
