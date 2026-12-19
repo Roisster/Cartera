@@ -362,9 +362,10 @@ details.pzs70>summary{cursor:pointer;padding:4px 0}
  <div class="card" id="aten" hidden><h2>Atención</h2><div class="list" id="atenL"></div></div>
  <div class="card" id="mpEvol">
   <h2>Evolución del Núcleo</h2>
-  <div class="chips" id="eRango" role="group" aria-label="Rango de la gráfica"><button type="button" data-r="1m" aria-pressed="false">1 mes</button><button type="button" data-r="3m" aria-pressed="false">3 meses</button><button type="button" data-r="todo" aria-pressed="true">Todo</button></div>
-  <div class="fig" style="height:200px"><svg id="gEvoI" role="img" aria-label="Evolución del patrimonio del Núcleo frente a lo aportado"></svg></div>
-  <div class="legend"><span><i class="lg lgv"></i>Patrimonio (verde por encima de lo aportado, rojo por debajo)</span><span><i class="lg" style="background:var(--ink2)"></i>Aportado real</span><span><i class="lg" style="background:var(--bad)"></i>Suelo 70 %</span></div>
+  <div class="chips" id="eRango" role="group" aria-label="Rango de la gráfica"><button type="button" data-r="1m" aria-pressed="false">1 mes</button><button type="button" data-r="3m" aria-pressed="false">3 meses</button><button type="button" data-r="todo" aria-pressed="true">Todo</button><button type="button" id="eZoom" aria-pressed="false" title="Ajusta el eje a tus precios para ver mejor los mínimos y máximos">Ampliar</button></div>
+  <div class="fig" style="height:220px"><svg id="gEvoI" role="img" aria-label="Evolución del patrimonio del Núcleo frente a lo aportado, con el mínimo y el máximo del periodo"></svg><div class="tip" id="tEvoI" hidden></div></div>
+  <div class="legend"><span><i class="lg lgv"></i>Patrimonio (verde por encima de lo aportado, rojo por debajo)</span><span><i class="lg" style="background:var(--ink2)"></i>Aportado real</span><span><i class="lg" style="background:var(--bad)"></i>Suelo 70 %</span><span><i class="lg" style="background:#4F8FE8"></i>Máximo del periodo</span><span><i class="lg" style="background:#D99A2B"></i>Mínimo del periodo</span></div>
+  <p class="small" id="evoNivI" style="margin-top:6px;font-weight:600"></p>
   <p class="small" id="evoNotaI" style="margin-top:6px"></p>
  </div>
  <div class="card" id="mSuelo" hidden>
@@ -2016,18 +2017,41 @@ function segVR(P,X,Y){const pt=(t,w)=>X(t).toFixed(1)+' '+Y(w).toFixed(1);let gv
   if((da>=0)===(db>=0))add(da>=0,ta,a.W,tb,b.W);else{const u=da/(da-db),tc=ta+u*(tb-ta),wc=a.W+u*(b.W-a.W);add(da>=0,ta,a.W,tc,wc);add(db>=0,tc,wc,tb,b.W)}}
  if(P.length===1){const t=Date.parse(P[0].f);add(P[0].W>=P[0].B,t,P[0].W,t,P[0].W)}
  return (gv?`<path d="${gv}" fill="none" stroke="#1F7A4D" stroke-width="2.5" stroke-linecap="round"/>`:'')+(rv?`<path d="${rv}" fill="none" stroke="#B42318" stroke-width="2.5" stroke-linecap="round"/>`:'')}
+// R106 · Gráfica «Evolución del Núcleo»: mínimo y máximo del periodo visto (sobre tus datos guardados, sin inventar niveles),
+// toque/ratón con fecha, patrimonio y diferencia frente a lo aportado, y botón «Ampliar» que ajusta el eje a tus precios.
+// Solo dibuja: no cambia participaciones, precios ni datos guardados. «Aportado real» y «Suelo 70 %» se dibujan igual que antes.
+let ZOOM106=false;
+function niv106(P,X,Y,L,W,R,T,H,Bm){const Q=P.filter(p=>!p.ext),n=$('evoNivI');if(Q.length<2){if(n)n.textContent='';return ''}
+ let mx=Q[0],mn=Q[0];for(const p of Q){if(p.W>mx.W)mx=p;if(p.W<mn.W)mn=p}const z=Q[Q.length-1];
+ const hl=(y,c)=>`<path d="M${L} ${y.toFixed(1)}H${W-R}" fill="none" style="stroke:${c}" stroke-width="1.4" stroke-dasharray="5 3"/>`;
+ const ln=(p,c,t,up)=>{const y=Y(p.W);return hl(y,c)+`<text x="${L+4}" y="${(up?y-4:y+12).toFixed(1)}" font-size="10" font-weight="700" style="fill:${c}">${t} ${grp(p.W)} € · ${fd(p.f).slice(0,5)}</text>`};
+ const sep=Math.abs(Y(mx.W)-Y(mn.W))>=14;let g=ln(mx,'#4F8FE8','Máx',true);if(mx!==mn)g+=sep?ln(mn,'#D99A2B','Mín',false):hl(Y(mn.W),'#D99A2B');
+ const dMx=(z.W/mx.W-1)*100,dMn=(z.W/mn.W-1)*100;
+ if(n)n.innerHTML=`En este periodo: máximo <span style="color:#4F8FE8">${esc(e2(mx.W))}</span> el ${fd(mx.f)} y mínimo <span style="color:#D99A2B">${esc(e2(mn.W))}</span> el ${fd(mn.f)}. Con el último dato (${fd(z.f)}) estás ${z===mx?'en el máximo':'a '+fp(dMx)+' del máximo'} y ${z===mn?'en el mínimo':fp(dMn)+' sobre el mínimo'}.${ZOOM106?` Vista ampliada: el suelo del 70 % (${grp(.7*z.B)} €) queda por debajo y no se ve; pulsa «Ampliar» otra vez para verlo.`:''}`;
+ return g}
+function tip106(s,P,X,Y,W,H,T,Bm){const tip=$('tEvoI');if(!tip)return;const Q=P.filter(p=>!p.ext);if(!Q.length)return;
+ s.insertAdjacentHTML('beforeend',`<line id="evX" x1="0" x2="0" y1="${T}" y2="${H-Bm}" stroke="#566578" stroke-dasharray="3 3" visibility="hidden"/><circle id="evC" r="5" fill="none" stroke-width="2" visibility="hidden"/><rect x="0" y="0" width="${W}" height="${H}" fill="transparent" id="evHit" style="touch-action:pan-y"/>`);
+ const cx=s.querySelector('#evX'),cc=s.querySelector('#evC'),hit=s.querySelector('#evHit');
+ const mv=ev=>{const bx=s.getBoundingClientRect(),x=(ev.touches?ev.touches[0].clientX:ev.clientX)-bx.left;let p=Q[0],bd=Infinity;for(const q of Q){const d=Math.abs(X(Date.parse(q.f))-x);if(d<bd){bd=d;p=q}}
+  const xx=X(Date.parse(p.f)),yy=Y(p.W),d=p.W-p.B,col=d>=0?'#1F7A4D':'#B42318';cx.setAttribute('x1',xx);cx.setAttribute('x2',xx);cx.setAttribute('visibility','visible');cc.setAttribute('cx',xx);cc.setAttribute('cy',yy);cc.setAttribute('stroke',col);cc.setAttribute('visibility','visible');
+  tip.innerHTML=`<b>${fd(p.f)}</b>${p.dia?'':' · plan mensual'}<br>Patrimonio: <b>${esc(e2(p.W))}</b><br>Aportado: ${esc(e2(p.B))}<br>Diferencia: <b style="color:${col}">${d>=0?'+':''}${esc(e2(d))} (${fp((p.W/p.B-1)*100)})</b>`;
+  tip.hidden=false;const tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(W-tw,xx+(xx>W/2?-tw-10:10)))+'px';tip.style.top=(yy<H/2?Math.max(4,H-Bm-tip.offsetHeight-4):4)+'px'};
+ const out=()=>{tip.hidden=true;cx.setAttribute('visibility','hidden');cc.setAttribute('visibility','hidden')};
+ hit.addEventListener('mousemove',mv);hit.addEventListener('touchstart',mv,{passive:true});hit.addEventListener('touchmove',mv,{passive:true});hit.addEventListener('mouseleave',out);hit.addEventListener('touchend',()=>setTimeout(out,2500),{passive:true})}
 function drawEvo(sid='gEvo',nid='evoNota',rg=null,P0=null){const s=$(sid);if(!s)return;const W=s.clientWidth,H=s.clientHeight,ot=!!P0;if(!W)return;let P=P0||serie();if(rg){const lim=new Date(Date.now()-rg*864e5).toISOString().slice(0,10),Q=P.filter(p=>p.f>=lim);P=Q.length>=2?Q:P.slice(-2)}
  if(!P.length){s.innerHTML='';$(nid).textContent='Aparecerá con tu primer dato.';return}
  const hoyD=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}),zz=P[P.length-1],m30=new Date(Date.parse(P[0].f)+30*864e5).toISOString().slice(0,10),fin=hoyD;if(zz.f<fin)P.push({f:fin,W:zz.W,B:zz.B,ext:true});
  const L=48,R=10,T=10,Bm=22,t=P.map(p=>Date.parse(p.f)),t0=Math.min(...t),t1=Math.max(...t,t0+864e5);
- const lo=Math.min(...P.map(p=>Math.min(p.W,ot?p.B:.7*p.B)))*.97,hi=Math.max(...P.map(p=>Math.max(p.W,p.B)))*1.03;
+ const zm=sid==='gEvoI'&&ZOOM106;let lo=Math.min(...P.map(p=>Math.min(p.W,ot||zm?p.B:.7*p.B)))*.97,hi=Math.max(...P.map(p=>Math.max(p.W,p.B)))*1.03;
+ if(zm){const a=Math.min(...P.map(p=>Math.min(p.W,p.B))),b=Math.max(...P.map(p=>Math.max(p.W,p.B))),pd=Math.max((b-a)*.12,b*.002);lo=a-pd;hi=b+pd}
  const X=v=>L+(W-L-R)*(v-t0)/(t1-t0),Y=v=>T+(H-T-Bm)*(1-(v-lo)/(hi-lo)),pth=f=>P.map((p,i)=>(i?'L':'M')+X(Date.parse(p.f)).toFixed(1)+' '+Y(f(p)).toFixed(1)).join('');
  let g='';for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#D5DCE3"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="10" fill="#566578">${grp(v)}</text>`}
  g+=`<text x="${L}" y="${H-6}" font-size="10" fill="#566578">${fd(P[0].f)}</text><text x="${W-R}" y="${H-6}" text-anchor="end" font-size="10" fill="#566578">${P.length>1?fd(P[P.length-1].f):''}</text>`;
- g+=`${ot?'':`<path d="${pth(p=>.7*p.B)}" fill="none" stroke="#B42318" stroke-width="1.5" stroke-dasharray="4 3"/>`}<path d="${pth(p=>p.B)}" fill="none" stroke="#566578" stroke-width="1.5"/>${segVR(P,X,Y)}`;
+ g+=`${ot||zm?'':`<path d="${pth(p=>.7*p.B)}" fill="none" stroke="#B42318" stroke-width="1.5" stroke-dasharray="4 3"/>`}<path d="${pth(p=>p.B)}" fill="none" stroke="#566578" stroke-width="1.5"/>${segVR(P,X,Y)}`;
  g+=P.filter(p=>!p.ext).map(p=>`<circle cx="${X(Date.parse(p.f)).toFixed(1)}" cy="${Y(p.W).toFixed(1)}" r="${p.dia?2.2:3.8}" fill="${p.W>=p.B?'#1F7A4D':'#B42318'}"/>`).join('');
- g+=`${ot?'':`<text x="${W-R}" y="${Y(.7*zz.B)-5}" text-anchor="end" font-size="10" fill="#B42318">Suelo ${grp(.7*zz.B)} €</text>`}<text x="${W-R}" y="${Y(zz.B)+(zz.W>=zz.B?14:-5)}" text-anchor="end" font-size="10" fill="#566578">${ot?'Invertido':'Aportado'} ${grp(zz.B)} €</text>`;
- s.innerHTML=g;const z=zz;if(ot){$(nid).textContent=`Último dato ${fd(P.filter(p=>!p.ext).slice(-1)[0].f)}: ${eur(z.W)} frente a ${eur(z.B)} invertidos (${fp((z.W/z.B-1)*100)}). Cada punto = participaciones de hoy × el VL de cierre apuntado ese día (fecha de ficha). Lo invertido es el de hoy: esta cartera no guarda la fecha de cada aportación.`;return}$(nid).textContent=`Último dato ${fd(P.filter(p=>!p.ext).slice(-1)[0].f)}: ${eur(z.W)} frente a ${eur(z.B)} aportados en euros de hoy (${fp((z.W/z.B-1)*100)}). Línea y puntos en verde cuando el patrimonio supera lo aportado y en rojo cuando está por debajo. Puntos grandes: planes mensuales; pequeños: precios al cierre.`}
+ if(sid==='gEvoI')g+=niv106(P,X,Y,L,W,R,T,H,Bm);
+ g+=`${ot||zm?'':`<text x="${W-R}" y="${Y(.7*zz.B)-5}" text-anchor="end" font-size="10" fill="#B42318">Suelo ${grp(.7*zz.B)} €</text>`}<text x="${W-R}" y="${Y(zz.B)+(zz.W>=zz.B?14:-5)}" text-anchor="end" font-size="10" fill="#566578">${ot?'Invertido':'Aportado'} ${grp(zz.B)} €</text>`;
+ s.innerHTML=g;if(sid==='gEvoI')tip106(s,P,X,Y,W,H,T,Bm);const z=zz;if(ot){$(nid).textContent=`Último dato ${fd(P.filter(p=>!p.ext).slice(-1)[0].f)}: ${eur(z.W)} frente a ${eur(z.B)} invertidos (${fp((z.W/z.B-1)*100)}). Cada punto = participaciones de hoy × el VL de cierre apuntado ese día (fecha de ficha). Lo invertido es el de hoy: esta cartera no guarda la fecha de cada aportación.`;return}$(nid).textContent=`Último dato ${fd(P.filter(p=>!p.ext).slice(-1)[0].f)}: ${eur(z.W)} frente a ${eur(z.B)} aportados en euros de hoy (${fp((z.W/z.B-1)*100)}). Línea y puntos en verde cuando el patrimonio supera lo aportado y en rojo cuando está por debajo. Puntos grandes: planes mensuales; pequeños: precios al cierre.`}
 // R99.2 · Frontera viva: rentabilidades mensuales del panel (relevo, hasta FR99.hasta) + cada mes ya cerrado con tus VL.
 // Un mes cuenta cuando termina: rentabilidad = VL de cierre ÷ VL del cierre anterior (último VL apuntado en los 6 días antes de fin de mes;
 // si falta el cierre anterior, el primer VL del mes, marcado como aproximado). El mes en curso no cuenta (mezclaría un trozo de mes con meses enteros).
@@ -2415,7 +2439,8 @@ function fondoExtra(){
 $('bPct').addEventListener('click',()=>{PCT=!PCT;try{localStorage.setItem('motorPatrimonial.ui.pct',PCT?'1':'0')}catch(_){}render()});
 $('bPriv').addEventListener('click',()=>{PRIV=!PRIV;try{localStorage.setItem('motorPatrimonial.ui.priv',PRIV?'1':'0')}catch(_){}render()});
 try{PCT=localStorage.getItem('motorPatrimonial.ui.pct')==='1';PRIV=localStorage.getItem('motorPatrimonial.ui.priv')==='1'}catch(_){}
-$('eRango').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;RANGO=b.dataset.r;document.querySelectorAll('#eRango button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
+$('eZoom').addEventListener('click',()=>{ZOOM106=!ZOOM106;$('eZoom').setAttribute('aria-pressed',ZOOM106);draw()});
+$('eRango').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;RANGO=b.dataset.r;document.querySelectorAll('#eRango button[data-r]').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
 $('mapaSel').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;MAPA=b.dataset.m;document.querySelectorAll('#mapaSel button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderMapa()});
 $('fH').addEventListener('submit',async e=>{e.preventDefault();const c=CARTS.find(x=>x.id===SEL);if(!db||!c)return;const rv=+$('hRv').value,ini=$('hIni').value;
  if(!(rv>=0&&rv<=100)||!ini){$('hMsg').textContent='Pon el % de bolsa (0–100) y la fecha de inicio.';return}
