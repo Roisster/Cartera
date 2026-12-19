@@ -49,7 +49,7 @@ function compute(accounts,rows,today){
  });
  const series=[];let provisional=false,previous=0;
  for(const f of [...dates].sort()){
-  let W=0,B=0,estimated=false,observed=true,used=false;
+  let W=0,B=0,estimated=false,observed=true,used=false,hasMark=false;
   for(const a of plans){
    const custom=values.get(key(a.id,f));
    if(!a.first||f<a.first){check(custom==null,'Registra antes la primera aportación a '+a.name+'.');continue}
@@ -57,7 +57,7 @@ function compute(accounts,rows,today){
    a.net+=diff;
    if(mark!=null){
     check(Number.isSafeInteger(mark)&&mark>=0,'Saldo no válido en '+a.name);
-    a.value=mark;a.priced=true;used=true;
+    hasMark=true;a.value=mark;a.priced=true;used=true;
    }else{
     a.value+=diff;if(diff){a.priced=false;used=true}
     if(a.value!==0&&!a.constant)observed=false;
@@ -71,7 +71,7 @@ function compute(accounts,rows,today){
   if(B!==previous&&!observed)provisional=true;
   const prev=series.at(-1),delta=B-previous;
   if(prev&&prev.W>0&&W-delta<0)throw Error('Revisa el cierre y el movimiento del '+f+'.');
-  series.push({f,W:W/100,B:B/100,estimated,provisional:provisional||estimated,ledger:true});
+  series.push({f,noClose:!hasMark,W:W/100,B:B/100,estimated,provisional:provisional||estimated,ledger:true});
   previous=B;
  }
  return {series,warnings,provisional,plans};
