@@ -11,8 +11,8 @@ test('S cruza el mes y cambia el lunes, con apertura, máximo, mínimo y cierre'
  const rows=ctx.periods95(points,'S'),p=rows[0];assert.equal(rows.length,2);
  assert.deepEqual([p.open,p.high,p.low,p.v,p.count],[12,15,8,11,4]);
  assert.equal(rows[1].start,'2026-12-07');
- const svg=ctx.bars95(rows,d=>d.endsWith('04')?20:70,n=>100-n,100);
- assert.match(svg,/M20 85V92M9 88H20M20 89H31/);
+ ctx.calendar95('S',Date.parse(points[0].f),Date.parse(points[4].f),0,120).layout(rows);
+ const svg=ctx.bars95(rows,n=>100-n);assert.match(svg,/M50 85V92M5 88H50M50 89H95/);
 });
 test('M calcula extremos diarios y admite meses en curso y cierre único',()=>{
  const rows=ctx.periods95(points,'M');assert.equal(rows.length,2);const p=rows[1];
@@ -31,4 +31,18 @@ test('Inicio común exige cierres coincidentes y conserva los días siguientes',
  assert.deepEqual(run([m,{...m,date:'01'}]),rows);
  assert.equal(run([{...m,date:'04'}]).length,0);
  assert.equal(rows.length,4);
+});
+test('S empieza el martes común y elimina la distancia del fin de semana',()=>{
+ const rows=ctx.periods95(['08','11','12','14','18'].map(f=>({f:'2026-12-'+f,v:+f})),'S');
+ ctx.calendar95('S',Date.parse('2026-12-08'),Date.parse('2026-12-18'),0,180).layout(rows);
+ assert.equal(rows[0].v,11);
+ assert.deepEqual(rows.map(p=>[p.left,p.center,p.right]).flat().join(','),'0,40,80,80,130,180');
+});
+test('M ajusta diciembre al primer cierre común y asigna igual ancho a enero y febrero',()=>{
+ const rows=ctx.periods95(['2026-12-08','2026-12-18','2027-01-29','2027-02-26'].map(f=>({f,v:100})),'M');
+ ctx.calendar95('M',Date.parse('2026-12-08'),Date.parse('2027-02-28'),0,300).layout(rows);
+ assert.equal(rows[0].left,0);assert.equal(rows[0].right,rows[1].left);
+ assert.ok(Math.abs((rows[1].right-rows[1].left)-(rows[2].right-rows[2].left))<.001);
+ ctx.calendar95('M',Date.parse('2026-12-08'),Date.parse('2026-12-18'),0,300).layout(rows);
+ assert.equal(rows[0].center,150);
 });
