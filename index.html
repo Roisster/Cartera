@@ -3191,9 +3191,6 @@ const xpDeep=new URLSearchParams(location.search).get('vista')==='proyecciones';
 if(xpDeep&&window.XpHorizons)MONTHLEVELON=true;
 let freq95='D',candle95=false,line95=false;
 try{const style=localStorage.getItem('xp.core.candles');candle95=style==='1';line95=style==='line'}catch{}
-let HOME95='valor';try{HOME95=localStorage.getItem('xp.core.view')||'valor'}catch{}
-if(!['valor','satelite'].includes(HOME95))HOME95='valor';
-if(xpDeep)HOME95='valor';
 let TOT95R='todo',page95=null;
 try{const r=localStorage.getItem('motorPatrimonial.coreChart.range');if(['1s','1m','3m','todo','1a','3a','5a','10a'].includes(r))TOT95R=r}catch(_){}
 const COL95=['#d4af37','#ffad72','#54d9c0','#6bbaff','#f592be','#f5d761'];
@@ -3234,7 +3231,7 @@ function watchPlot95(svg,redraw){
 }
 function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)return;let c=$('tot95');
  if(!c){c=document.createElement('div');c.className='card';c.id='tot95';
-  c.innerHTML=`<div class="monthLevelHead"><h2>Evolución del Núcleo</h2><div id="home95View" class="home95Toggles"><button type="button" id="monthLevelToggle" role="switch" aria-label="Proyección" aria-checked="false"><span>Proyección</span><span class="monthLevelTrack" aria-hidden="true"><span class="monthLevelState">OFF</span><span class="monthLevelThumb"></span></span></button><button type="button" id="satelliteToggle" role="switch" aria-label="Satélite" aria-checked="true"><span>Satélite</span><span class="monthLevelTrack" aria-hidden="true"><span class="monthLevelState">ON</span><span class="monthLevelThumb"></span></span></button></div></div>
+  c.innerHTML=`<div class="monthLevelHead"><h2>Evolución del Núcleo</h2><div id="home95View" class="home95Toggles"><button type="button" id="monthLevelToggle" role="switch" aria-label="Proyección" aria-checked="false"><span>Proyección</span><span class="monthLevelTrack" aria-hidden="true"><span class="monthLevelState">OFF</span><span class="monthLevelThumb"></span></span></button></div></div>
   <p class="small" id="monthLevelNote"  role="status" hidden></p>
   <div class="chips" id="tot95M" role="group" aria-label="Unidad de la gráfica"><button type="button" data-m="pct" aria-pressed="true" title="Resultado sobre el capital neto invertido">%</button><button type="button" data-m="eur" aria-pressed="false" title="Patrimonio en euros por tramos entre aportaciones">€</button></div>
   <div class="chips" id="freq95" role="group" aria-label="Temporalidad"><button type="button" aria-label="Diaria" data-unit="D" aria-pressed="true">D</button><button type="button" aria-label="Semanal" data-unit="S" aria-pressed="false">S</button><button type="button" aria-label="Mensual" data-unit="M" aria-pressed="false">M</button></div>
@@ -3261,7 +3258,6 @@ function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)retu
   const floor=document.createElement('button');floor.type='button';floor.textContent='Ver suelo';floor.id='coreFloor114';floor.setAttribute('aria-pressed','false');
   $('tot95M').append(floor);floor.onclick=()=>{G106.tot.suelo=!G106.tot.suelo;floor.setAttribute('aria-pressed',String(G106.tot.suelo));drawTot95()};
   watchPlot95($('gTot95'),drawTot95);
-  $('home95View').addEventListener('click',ev=>{const b=ev.target.closest('#satelliteToggle');if(!b)return;HOME95=HOME95==='satelite'?'valor':'satelite';page95=null;try{localStorage.setItem('xp.core.view',HOME95)}catch{}drawTot95()});
   $('style95').addEventListener('click',ev=>{
    const button=ev.target.closest('button[data-kind]');if(!button)return;
    line95=button.dataset.kind==='line';
@@ -3426,14 +3422,6 @@ function ranges95(P,today,on){
  return {available,cuts};
 }
 function drawTot95(){const s=$('gTot95');if(!s||!s.clientWidth)return;
- const satellite=HOME95==='satelite';
- $('tot95').dataset.homeView=HOME95;
- $('satelliteToggle').setAttribute('aria-checked',String(satellite));
- $('satelliteToggle').querySelector('.monthLevelState').textContent=satellite?'ON':'OFF';
- $('monthLevelToggle').hidden=satellite;
- $('tot95M').hidden=satellite;
- $('tot95').querySelector('h2').textContent=satellite?'Núcleo y aporte satélite':'Evolución del Núcleo';
- if(satellite){xpApp?.hide();drawSatellite95(s);return}
  const toggle=$('monthLevelToggle');
  toggle.setAttribute('aria-checked',String(MONTHLEVELON));
  toggle.querySelector('.monthLevelState').textContent=MONTHLEVELON?'ON':'OFF';
@@ -3496,37 +3484,6 @@ function drawTot95(){const s=$('gTot95');if(!s||!s.clientWidth)return;
  const O108=L.map((x,i)=>[x,i]).sort((a,b)=>Math.max(0,b[0].V+(b[0].R||0))-Math.max(0,a[0].V+(a[0].R||0)));
  $('rep95D').innerHTML=donut95(L,V,O108);
  $('rep95L').innerHTML=O108.map(([x,i])=>{const v=x.V+(x.R||0),p=v-x.I;return `<div class="r95"><i style="background:${COL95[i%6]}"></i><span>${esc(x.nombre)}</span><b>${esc(pc(v/V*100))}</b></div>`}).join('')}
-function drawSatellite95(s){
- $('tTot95').hidden=true;$('monthLevelNote').hidden=true;$('tot95T').hidden=true;$('style95').hidden=true;$('tot95R').hidden=false;
- let history;
- try{history=window.XpSatellite.history({accounts:flowAccounts(),carts:CARTS,rows:window.XpFlows.live(flowDocs()),today:hoyM(),flows:window.XpFlows})}
- catch(err){history={series:[],warning:err.message}}
- const P=history.series,{available,cuts}=ranges95(P,hoyM(),false);
- if(!available.has(TOT95R)&&P.length){TOT95R='todo';page95=null}
- const page=pages95(P,TOT95R,page95),cut=cuts[TOT95R];
- let Q=page?page.rows:cut?P.filter(p=>p.f>=cut):P;
- freq95=frequency95(TOT95R,freq95,$('freq95'));
- Q=periods95(Q.map(q=>({...q,v:q.W})),freq95);
- $('pager95').hidden=!page;
- if(page){$('dates95').textContent=page.label;for(const [id,date] of [['prev95',page.prev],['next95',page.next]]){$(id).disabled=!date;$(id).value=date||''}}
- const rangeBar=$('tot95R');rangeBar.querySelectorAll('button').forEach(b=>{b.hidden=!available.has(b.dataset.r);b.setAttribute('aria-pressed',String(b.dataset.r===TOT95R))});
- rangeBar.style.gridTemplateColumns='repeat('+available.size+',minmax(0,1fr))';
- const chart=window.XpSatellite.chart(Q,s.clientWidth,s.clientHeight,grp,fd);
- s.setAttribute('aria-label','Núcleo más ganancias o pérdidas de otras carteras, sin su capital invertido');s.innerHTML=chart.svg;
- $('tot95L').innerHTML='<span><i class="lg" style="background:var(--xpBlue)"></i>Núcleo</span><span><i class="lg" style="background:var(--ink)"></i>Núcleo + resultado externo</span><span><i class="lg" style="background:#21966a55;height:9px"></i>Añade</span><span><i class="lg" style="background:#d24c4055;height:9px"></i>Resta</span>';
- if(history.blocked)$('tot95L').innerHTML='<span><i class="lg" style="background:var(--xpBlue)"></i>Núcleo · resultado externo pendiente</span>';
- const z=P.at(-1);
- $('tot95V').textContent=history.blocked&&z?'Núcleo '+e2(z.W)+' · Aporte satélite pendiente de conciliación':z?'Núcleo '+e2(z.W)+' · Aporte satélite '+(z.externalPnl>=0?'+':'')+e2(z.externalPnl)+' · Combinado '+e2(z.combined)+(history.provisional?' · provisional':''):'Sin datos suficientes para comparar.';
- $('tot95N').textContent=history.warning||'El sombreado suma o resta las ganancias y pérdidas de las demás carteras, incluido Urbanitae. Su capital aportado queda fuera. Esta comparación se expresa en euros; el patrimonio total está en Inicio.';
- if(P.some(q=>q.estimated))$('tot95N').textContent+=' Incluye saldos arrastrados o estimados; toca un punto para ver la fecha.';
- if(history.reconstructed)$('tot95N').textContent+=' Parte del histórico se reconstruye con las aportaciones y posiciones guardadas.';
- const tip=$('tTot95'),hit=s.querySelector('[data-satellite-hit]');
- const out=()=>tip.hidden=true;
- if(hit){const move=ev=>{const bounds=s.getBoundingClientRect(),x=(ev.touches?ev.touches[0].clientX:ev.clientX)-bounds.left;let p=chart.points[0];for(const q of chart.points)if(Math.abs(q.x-x)<Math.abs(p.x-x))p=q;if(!p)return;
- tip.innerHTML='<b>'+esc(fd(p.f))+'</b><br>Núcleo: '+esc(e2(p.W))+'<br>Resultado otras carteras: '+(p.blocked?'pendiente de conciliación':esc((p.externalPnl>=0?'+':'')+e2(p.externalPnl)))+(p.blocked?'':'<br>Núcleo + resultado: '+esc(e2(p.combined)))+(p.estimated?'<br><small>Incluye saldos arrastrados o estimados.</small>':'')+'<br><small>Últimos cierres: '+p.closes.map(c=>esc(c.name)+': '+esc(c.date?fd(c.date):'sin cierre')).join(' · ')+'</small>';
- tip.hidden=false;tip.style.left=Math.max(0,Math.min(s.clientWidth-tip.offsetWidth,x+10))+'px';tip.style.top='4px';};hit.addEventListener('mousemove',move);hit.addEventListener('touchstart',move,{passive:true});hit.addEventListener('touchmove',move,{passive:true});hit.addEventListener('mouseleave',out);hit.addEventListener('touchend',()=>setTimeout(out,2500),{passive:true})}
- const L=resumenCarteras(),V=L.reduce((a,x)=>a+Math.max(0,x.V+(x.R||0)),0);$('rep95').hidden=!(V>0&&L.length);if(V>0){const O=L.map((x,i)=>[x,i]).sort((a,b)=>b[0].V-a[0].V);$('rep95D').innerHTML=donut95(L,V,O);$('rep95L').innerHTML=O.map(([x,i])=>'<div class="r95"><i style="background:'+COL95[i%6]+'"></i><span>'+esc(x.nombre)+'</span><b>'+esc(pc((x.V+(x.R||0))/V*100))+'</b></div>').join('')}
-}
 addEventListener('hashchange',()=>{setTimeout(()=>{try{drawTot95();drawHome114()}catch(_){}},60)});
 addEventListener('resize',()=>{try{drawTot95();drawHome114()}catch(_){}});
 
@@ -6728,8 +6685,8 @@ nav a[aria-current]{color:var(--acc)}
 .chartFrame:has(#gTot95:empty),.chartFrame:has(#gEvoO:empty){height:0;overflow:hidden;visibility:hidden}
 #tot95:has(#gTot95:empty) :is(#tot95L,#tot95V){display:none}
 #tot95 #tot95N{margin:10px 0 0;color:var(--ink2)}
-.monthLevelHead [hidden]{display:none!important}#home95View{margin-bottom:10px}#home95View button{min-height:40px}#tTot95 small{display:block;max-width:260px;white-space:normal}.monthLevelHead{display:flex;align-items:center;justify-content:space-between;gap:12px}.monthLevelHead h2{flex:1;min-width:0;line-height:1.25}:is(#monthLevelToggle,#satelliteToggle,#homeProjectionToggle,#homeSatelliteToggle){display:inline-flex;align-items:center;gap:9px;flex:none;min-height:44px;padding:0;background:transparent;color:var(--ink);border:0;border-radius:8px;font-size:13px;font-weight:650}:is(#monthLevelToggle,#satelliteToggle,#homeProjectionToggle,#homeSatelliteToggle):hover{opacity:1}:is(#monthLevelToggle,#satelliteToggle,#homeProjectionToggle,#homeSatelliteToggle):active{transform:none}.monthLevelTrack{position:relative;display:block;width:68px;height:32px;border-radius:99px;background:#d4d7db;box-shadow:inset 0 0 0 1px #0000000d}.monthLevelState{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:750;line-height:1;color:#202428}.monthLevelThumb{position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #00000026,inset 0 0 0 1px #00000012;transform:translateX(0)}:is(#monthLevelToggle,#satelliteToggle,#homeProjectionToggle,#homeSatelliteToggle)[aria-checked="true"] .monthLevelTrack{background:#202428}:is(#monthLevelToggle,#satelliteToggle,#homeProjectionToggle,#homeSatelliteToggle)[aria-checked="true"] .monthLevelState{left:10px;right:auto;color:#fff}:is(#monthLevelToggle,#satelliteToggle,#homeProjectionToggle,#homeSatelliteToggle)[aria-checked="true"] .monthLevelThumb{transform:translateX(36px)}@media(prefers-reduced-motion:no-preference){.monthLevelThumb{transition:transform .18s ease}.monthLevelTrack{transition:background .18s ease}}.monthLevelControls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.monthLevelControls:has(label:not([hidden])){margin-top:8px}.monthLevelControls label{display:flex;align-items:center;gap:6px;color:var(--ink2);font-size:12px}.monthLevelControls input,.monthLevelControls select{width:150px;padding:8px;font-size:13px}#monthLevelNote{margin:8px 0;color:var(--ink2)}#monthLevelDetails{margin-top:8px}#monthLevelMethod{margin-top:8px;font-size:12px}
-body.priv #home114 :is(.fig,#home114Status,#h_monthLevelNote),body.priv #monthLevelNote,body.priv #monthLevelMethod,body.priv #tot95:has(:is(#monthLevelToggle,#satelliteToggle,#homeProjectionToggle,#homeSatelliteToggle)[aria-checked="true"]) #gTot95{filter:blur(7px);user-select:none}
+.monthLevelHead [hidden]{display:none!important}#home95View{margin-bottom:10px}#home95View button{min-height:40px}#tTot95 small{display:block;max-width:260px;white-space:normal}.monthLevelHead{display:flex;align-items:center;justify-content:space-between;gap:12px}.monthLevelHead h2{flex:1;min-width:0;line-height:1.25}:is(#monthLevelToggle,#homeProjectionToggle,#homeSatelliteToggle){display:inline-flex;align-items:center;gap:9px;flex:none;min-height:44px;padding:0;background:transparent;color:var(--ink);border:0;border-radius:8px;font-size:13px;font-weight:650}:is(#monthLevelToggle,#homeProjectionToggle,#homeSatelliteToggle):hover{opacity:1}:is(#monthLevelToggle,#homeProjectionToggle,#homeSatelliteToggle):active{transform:none}.monthLevelTrack{position:relative;display:block;width:68px;height:32px;border-radius:99px;background:#d4d7db;box-shadow:inset 0 0 0 1px #0000000d}.monthLevelState{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:750;line-height:1;color:#202428}.monthLevelThumb{position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #00000026,inset 0 0 0 1px #00000012;transform:translateX(0)}:is(#monthLevelToggle,#homeProjectionToggle,#homeSatelliteToggle)[aria-checked="true"] .monthLevelTrack{background:#202428}:is(#monthLevelToggle,#homeProjectionToggle,#homeSatelliteToggle)[aria-checked="true"] .monthLevelState{left:10px;right:auto;color:#fff}:is(#monthLevelToggle,#homeProjectionToggle,#homeSatelliteToggle)[aria-checked="true"] .monthLevelThumb{transform:translateX(36px)}@media(prefers-reduced-motion:no-preference){.monthLevelThumb{transition:transform .18s ease}.monthLevelTrack{transition:background .18s ease}}.monthLevelControls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.monthLevelControls:has(label:not([hidden])){margin-top:8px}.monthLevelControls label{display:flex;align-items:center;gap:6px;color:var(--ink2);font-size:12px}.monthLevelControls input,.monthLevelControls select{width:150px;padding:8px;font-size:13px}#monthLevelNote{margin:8px 0;color:var(--ink2)}#monthLevelDetails{margin-top:8px}#monthLevelMethod{margin-top:8px;font-size:12px}
+body.priv #home114 :is(.fig,#home114Status,#h_monthLevelNote),body.priv #monthLevelNote,body.priv #monthLevelMethod,body.priv #tot95:has(:is(#monthLevelToggle,#homeProjectionToggle,#homeSatelliteToggle)[aria-checked="true"]) #gTot95{filter:blur(7px);user-select:none}
 #tot95{--xpBlue:light-dark(#2267a7,#82b9ff)}
 :is(#xpBody,#h_xpBody){margin-top:14px;min-width:0;font-variant-numeric:tabular-nums}
 :is(#xpBody,#h_xpBody) p{margin:8px 0;line-height:1.55;font-size:13px;color:var(--ink2)}
@@ -6756,7 +6713,7 @@ body.priv #home114 :is(.fig,#home114Status,#h_monthLevelNote),body.priv #monthLe
 :is(#xpBody,#h_xpBody) .xpMedian{background:var(--bg);font-weight:600}
 :is(#xpBody,#h_xpBody) #xpProposed{margin-bottom:14px}
 body.priv :is(#xpBody,#h_xpBody){filter:blur(7px);user-select:none;pointer-events:none}
-@media(max-width:400px){#tot95 #xpRange button{min-width:35px;padding-inline:6px}#tot95 .monthLevelHead{gap:6px}#tot95 :is(#monthLevelToggle,#satelliteToggle,#homeProjectionToggle,#homeSatelliteToggle){gap:5px;font-size:12px}:is(#xpBody,#h_xpBody) .xpTable{font-size:10.5px}:is(#xpBody,#h_xpBody) .xpTable :is(th,td){padding-inline:1px}}
+@media(max-width:400px){#tot95 #xpRange button{min-width:35px;padding-inline:6px}#tot95 .monthLevelHead{gap:6px}#tot95 :is(#monthLevelToggle,#homeProjectionToggle,#homeSatelliteToggle){gap:5px;font-size:12px}:is(#xpBody,#h_xpBody) .xpTable{font-size:10.5px}:is(#xpBody,#h_xpBody) .xpTable :is(th,td){padding-inline:1px}}
 #rAccount :is(article,section){display:block;border-top:1px solid var(--line);margin-top:20px;padding-top:16px}
 #rAccount .rGraph strong{font-size:24px;letter-spacing:-.03em}body.priv #rAccount .rGraph{filter:blur(9px);pointer-events:none}
 #rAccount h3{font-size:15px;margin:0 0 6px;color:var(--ink2)}
@@ -6889,7 +6846,7 @@ body.priv :is(#flowEditor,#flowNotice,#flowPreview,#flowRows,#flowStatus){filter
  addEventListener('hashchange',()=>setTimeout(pon,80));addEventListener('resize',pon);mq.addEventListener?.('change',pon);
  new ResizeObserver(pon).observe(document.body);pon()})();
 </script>
-<style>#inicio #tot95[data-home-view="satelite"] :is(#tot95V,#tot95N){display:block!important}#inicio #tot95[data-home-view="satelite"] #tot95N{font-size:11px;line-height:1.55}</style>
+
 <style>:is(#tot95 #home95View,#home114 #home114Modes).home95Toggles{display:flex;flex-direction:column;align-items:flex-end;gap:4px;margin:0 0 10px}:is(#tot95 #home95View,#home114 #home114Modes).home95Toggles button{justify-content:space-between;width:155px}</style>
 <style>
 #inicio>#home114{order:-5;padding:20px 24px;min-width:0;--xpBlue:light-dark(#2267a7,#82b9ff)}
