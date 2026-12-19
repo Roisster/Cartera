@@ -241,11 +241,44 @@ function external(c,quotes,docs,today){
  const pending=payments.filter(r=>!end||r.date>end.date);
  return {payments,closes,net,end,pending,value:(end?.money||0)+pending.reduce((n,r)=>n+r.money,0)};
 }
+function accountGraph(c,{payments,closes,end},fd,e2,esc){
+ if(!end)return '<div class="rGraph"><h3>Evolución</h3><p class="small">La gráfica aparecerá con el primer cierre.</p></div>';
+ const legacy=cents(c.liquidez?.importe||0)+(c.fondos||[]).reduce((n,f)=>n+cents(f.coste||0),0);
+ const points=closes.map(p=>({...p,base:payments.length?(p.date<payments[0].date?null:payments.reduce((n,r)=>n+(r.date<=p.date?r.money:0),0)):legacy||null}));
+ const changes=[...new Set(payments.map(p=>p.date))].filter(d=>d>points[0].date&&d<=end.date).map(d=>({date:d,base:payments.reduce((n,r)=>n+(r.date<=d?r.money:0),0)}));
+ const nums=points.flatMap(p=>[p.money,p.base]).concat(changes.map(r=>r.base)).filter(n=>n!=null);
+ const min=Math.min(...nums),max=Math.max(...nums),pad=Math.max(100,(max-min)*.16),lo=min-pad,hi=max+pad;
+ const start=Date.parse(points[0].date),span=Date.parse(end.date)-start;
+ const X=d=>span?65+265*(Date.parse(d)-start)/span:197;
+ const Y=n=>12+135*(hi-n)/(hi-lo);
+ const color=p=>p.base==null?'#528ee0':p.money>=p.base?'#21966a':'#d24c40';
+ let svg='';
+ for(let i=0;i<5;i++){
+  const n=lo+(hi-lo)*i/4,y=Y(n);
+  svg+='<path d="M65 '+y+'H330" stroke="currentColor" opacity=".14"/><text x="58" y="'+(y+4)+'" text-anchor="end">'+esc((n/100).toLocaleString('es-ES',{maximumFractionDigits:hi-lo<1000?2:0}))+'</text>';
+ }
+ let path=points[0].base==null?'':'M65 '+Y(points[0].base);
+ for(const p of changes)path+=(path?'H'+X(p.date)+'V':'M'+X(p.date)+' ')+Y(p.base);
+ if(path)svg+='<path d="'+path+'H330" stroke="currentColor" opacity=".7" stroke-width="1.5" stroke-dasharray="5 4" fill="none"/>';
+ for(let i=1;i<points.length;i++){
+  const p=points[i-1],q=points[i],x=X(p.date),y=Y(p.money),xx=X(q.date),yy=Y(q.money);
+  let line='M'+x+' '+y;
+  if(p.base!=null&&p.base===q.base&&color(p)!==color(q)){
+   const mid=(p.base-p.money)/(q.money-p.money),at=(x+mid*(xx-x))+' '+Y(p.base);
+   svg+='<path d="'+line+'L'+at+'" stroke="'+color(p)+'" stroke-width="2.6"/>';line='M'+at;
+  }
+  svg+='<path d="'+line+'L'+xx+' '+yy+'" stroke="'+color(q)+'" stroke-width="2.6"/>';
+ }
+ for(const p of points)svg+='<circle cx="'+X(p.date)+'" cy="'+Y(p.money)+'" r="3.2" fill="'+color(p)+'"><title>'+esc(fd(p.date)+' · '+e2(p.money/100))+'</title></circle>';
+ svg+='<text x="65" y="169">'+esc(fd(points[0].date))+'</text>'+(span?'<text x="330" y="169" text-anchor="end">'+esc(fd(end.date))+'</text>':'');
+ const base=points.at(-1).base;
+ return '<div class="rGraph"><h3>Evolución</h3><strong>'+esc(e2(end.money/100))+'</strong> <span class="small">· '+esc(fd(end.date))+'</span><svg viewBox="0 0 342 178" style="display:block;width:100%;height:auto;margin:10px 0;font-size:11px;fill:currentColor" role="img" aria-label="Valor de mercado al cierre en euros y capital aportado">'+svg+'</svg><div class="small">● Cierres en €'+(path?' &nbsp; ┄ '+(payments.length?'Aportado neto':'Referencia anterior')+' '+esc(e2(base/100)):'')+'</div></div>';
+}
 function panel({box,c,quotes,read,save,accounts,today,fd,e2,esc,refresh}){
  const docs=read(),raw=JSON.stringify(docs),data=external(c,quotes,docs,today());
  if(box.dataset.key===JSON.stringify([c.id,raw,data.closes,c.nombre]))return;
  box.dataset.key=JSON.stringify([c.id,raw,data.closes,c.nombre]);
- box.innerHTML='<h2>'+esc(c.nombre)+'</h2>';
+ box.innerHTML='<h2>'+esc(c.nombre)+'</h2>'+accountGraph(c,data,fd,e2,esc);
  function section(kind,title,list){
   const closing=kind==='mark',part=document.createElement('article');
   box.append(part);
@@ -293,6 +326,6 @@ function panel({box,c,quotes,read,save,accounts,today,fd,e2,esc,refresh}){
  section('in','Aportaciones',data.payments);
  section('mark','Valor de mercado al cierre',data.closes);
 }
-const api={external,panel,amount,validate,live,compute,sources,markup,mount};
+const api={accountGraph,external,panel,amount,validate,live,compute,sources,markup,mount};
 host.XpFlows=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

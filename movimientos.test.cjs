@@ -85,3 +85,13 @@ test('Abrir ambos roboadvisors desde Precios y Fondos sin ocultar los formulario
   }
  }finally{global.document=prior}
 });
+test('Gráfica externa · cierres, salto del capital y corrección sin doble liquidez',()=>{
+ const c={id:'a',fondos:[{id:'one',part:1,coste:490}],liquidez:{importe:10}};
+ const quotes=['2026-01-02','2026-01-04'].map(fecha=>({fecha,otros:{one:510}}));
+ const draw=(q,d)=>api.accountGraph(c,api.external(c,q,d,'2026-01-05'),String,String,String);
+ assert.match(draw([],{}),/primer cierre/);
+ assert.match(draw(quotes.slice(0,1),{}),/520/);
+ const svg=draw(quotes,{a:{account:'a',date:'2026-01-01',money:50000,kind:'in'},b:{account:'a',date:'2026-01-03',money:20000,kind:'in'},c:{account:'a',date:'2026-01-04',money:69900,kind:'mark'}});
+ assert.match(svg,/Aportado neto 700/);assert.match(svg,/699/);assert.match(svg,/H197.5V/);
+ assert.equal(svg.match(/<circle/g).length,2);assert.doesNotMatch(svg,/NaN|Infinity|undefined/);
+});
