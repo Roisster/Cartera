@@ -49,7 +49,7 @@ function compute(accounts,rows,today){
  });
  const series=[];let provisional=false,previous=0;
  for(const f of [...dates].sort()){
-  let W=0,B=0,estimated=false,observed=true,used=false,hasMark=false;
+  let W=0,B=0,estimated=false,observed=true,used=false,hasMark=false;const byAccount={};
   for(const a of plans){
    const custom=values.get(key(a.id,f));
    if(!a.first||f<a.first){check(custom==null,'Registra antes la primera aportación a '+a.name+'.');continue}
@@ -57,13 +57,14 @@ function compute(accounts,rows,today){
    a.net+=diff;
    if(mark!=null){
     check(Number.isSafeInteger(mark)&&mark>=0,'Saldo no válido en '+a.name);
-    hasMark=true;a.value=mark;a.priced=true;used=true;
+    hasMark=true;a.value=mark;a.priced=true;a.lastClose=f;used=true;
    }else{
     a.value+=diff;if(diff){a.priced=false;used=true}
     if(a.value!==0&&!a.constant)observed=false;
    }
    check(a.value>=0,'Revisa el saldo de '+a.name+' antes de la retirada o del traspaso.');
    if(a.value&&!a.priced&&!a.constant)estimated=true;
+   byAccount[a.id]={W:a.value/100,B:a.net/100,noClose:mark==null,lastClose:a.lastClose||null,estimated:!!(a.value&&mark==null&&!a.constant)};
    B+=a.net;W+=a.value;
   }
   if(!used)continue;
@@ -71,7 +72,7 @@ function compute(accounts,rows,today){
   if(B!==previous&&!observed)provisional=true;
   const prev=series.at(-1),delta=B-previous;
   if(prev&&prev.W>0&&W-delta<0)throw Error('Revisa el cierre y el movimiento del '+f+'.');
-  series.push({f,noClose:!hasMark,W:W/100,B:B/100,estimated,provisional:provisional||estimated,ledger:true});
+  series.push({f,byAccount,noClose:!hasMark,W:W/100,B:B/100,estimated,provisional:provisional||estimated,ledger:true});
   previous=B;
  }
  return {series,warnings,provisional,plans};
