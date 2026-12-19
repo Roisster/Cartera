@@ -128,3 +128,10 @@ t('Porcentaje principal sobre lo invertido, independiente del primer cierre del 
  const actual=require('node:vm').runInNewContext(fn+';vl.map(v=>(v-1)*100)',{C:{unified:true,monthAnchor:'2026-03-01'},F:[{W:980,B:1000},{W:981,B:1000},{W:1481,B:1500}]});
  near(actual[0],-2);near(actual[1],-1.9);near(actual[2],-19/1500*100);
 });
+t('Inicio conserva seguimiento unificado y lectura de referencias sin la ficha duplicada',()=>{
+ const html=require('node:fs').readFileSync(__dirname+'/index.html','utf8');
+ a.doesNotMatch(html,/Proyección y evolución real|id="pcC"|drawPc\(|renderComp\(|pcGraf/);
+ a.match(html,/function pcRealEn\(/);
+ a.match(html,/db.collection\('proyecciones'\).onSnapshot/);
+ a.match(html,/function xpSetup\(/);
+});

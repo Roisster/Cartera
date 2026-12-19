@@ -253,7 +253,7 @@ body.priv :is(#gNota,#mNota,#mpEvol .fig,#evoNotaI,#gEvo,#gSha,#fChart,#fEnt,#fA
 }
 #dCard{scroll-margin:20px}
 .priv :is(#tiRep .rh span:last-child,#pyT td:not(:first-child),#pcL td:not(:first-child),#gPy){filter:blur(7px);user-select:none}
-#inicio.on>#pyC,#inicio.on>#pcC{grid-column:1/-1}
+#inicio.on>#pyC{grid-column:1/-1}
 #pyH{margin-bottom:4px}
 @media(min-width:736px){
  #inicio.on:has(#aten[hidden]):has(#mSuelo:not([hidden])){grid-template-areas:"intro intro" "balance suelo" "grafico carteras"}
@@ -491,21 +491,6 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
   <div style="overflow-x:auto;margin-top:8px"><table id="pyT" class="tbl2" style="font-size:12.5px"><thead><tr><th>Dentro de</th><th>Invertido</th><th>Pesimista</th><th>Base</th><th>Optimista</th><th>9 de cada 10 casos (base con altibajos)</th></tr></thead><tbody></tbody></table></div>
   <div id="pyRk"></div>
   <details style="margin-top:6px"><summary class="small">Cómo se calcula y qué es dato o supuesto</summary><p class="small" id="pyN" style="margin-top:8px"></p><div id="pyF" class="small"></div></details>
-  <p style="margin-top:10px"><button type="button" class="sec" id="pyG">Guardar esta proyección para compararla después</button></p><p class="small" id="pyGM" role="status"></p>
- </div>
- <div class="card" id="pcC" hidden>
-  <h2>Proyección y evolución real</h2>
-  <div id="pcGraf">
-   
-   <div class="chips" id="pcSelP" role="group" aria-label="Proyección guardada"></div>
-   <div class="chips" id="pcSelC" role="group" aria-label="Cartera"></div>
-   <div class="chips" id="pcSelR" role="group" aria-label="Periodo"><button type="button" data-pr="hoy">Hasta hoy</button><button type="button" data-pr="1">1 año</button><button type="button" data-pr="3">3 años</button><button type="button" data-pr="5">5 años</button><button type="button" data-pr="10">10 años</button></div>
-   <div class="fig" style="height:240px"><svg id="gPc" role="img" aria-label="Valor real frente a la proyección guardada"></svg><div class="tip" id="tPc" hidden></div></div>
-   <div class="legend"><span><i class="lg" style="background:var(--ink)"></i>Tu valor real</span><span><i class="lg" style="background:#27408B"></i>Esperado (base)</span><span><i class="lg" style="background:#27408B;opacity:.25"></i>Pesimista – optimista</span><span><i class="lg" style="background:var(--ink2)"></i>Lo invertido</span></div>
-   <p class="small" id="pcGN" style="margin-top:6px"></p>
-  </div>
-  <div id="pcL"></div>
-  <details style="margin-top:6px"><summary class="small">Cómo se compara</summary><p class="small" id="pcN" style="margin-top:8px"></p></details>
  </div>
 </section>
 
@@ -1384,7 +1369,7 @@ function spark0(P,sube){if(!P||P.length<2)return'';const w=84,h=30,v=P.map(p=>p.
  return `<svg class="sp" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline points="${pts.join(' ')}" fill="none" stroke="${up?'#16794C':'#C2362B'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
  const colors86=['#d4af37','#ffad72','#54d9c0','#6bbaff','#f592be','#f5d761'];
  const icons86=['M12 2 2 7l10 5 10-5z M2 12l10 5 10-5M2 17l10 5 10-5','M12 2v20M2 12h20M5 5l14 14M19 5 5 19','M2 19 10 5l4 7 2-3 6 10z M7 19l5-9','M6 20V4h7a5 5 0 010 10H9m4 0 5 6','M4 21V6l10-3v18M14 10h6v11M8 9h2m-2 4h2m-2 4h2M2 21h20','M4 12h16M12 4v16'];
-function renderInicio(){const L=resumenCarteras();estadoCopiaLocal();try{renderTotInv()}catch(_){}try{renderComp()}catch(_){}
+function renderInicio(){const L=resumenCarteras();estadoCopiaLocal();try{renderTotInv()}catch(_){}
  const V=L.reduce((s,x)=>s+x.V,0),I=L.reduce((s,x)=>s+x.I,0),P=L.reduce((s,x)=>s+x.pnl,0),D=L.filter(x=>x.dia!=null);
  $('gVal').textContent=L.length?e2(V):'—';$('gInv').textContent=L.length?e2(I):'—';
  $('gPnl').textContent=L.length?dif(P):'—';$('gPnl').className=cl(P);$('gPct').textContent=I>0?fp(P/I*100):'—';$('gPct').className=cl(P);
@@ -2561,94 +2546,15 @@ function renderTotInv(){const L=resumenCarteras(),I=L.reduce((s,x)=>s+x.I,0);$('
  $('tiRep').innerHTML=L.map(x=>{const r=I>0?x.I/I*100:0;return `<div class="rrow"><div class="rh"><span>${esc(x.nombre)}</span><span>${esc(e2(x.I))} · ${esc(pc(r))}</span></div><div class="rbar"><i style="width:${Math.min(100,r).toFixed(1)}%"></i></div></div>`}).join('');
  $('tiNota').textContent=L.length?`Suma de lo invertido en ${L.length} cartera${L.length>1?'s':''}: en el Núcleo, lo que compró participaciones (importe neto de cada orden al VL aplicado en su fecha de ejecución) más lo pendiente o en tránsito; en las demás, lo que apuntaste en Cartera. Hoy vale ${e2(L.reduce((s,x)=>s+x.V,0))}.`:''}
 
-// ── Proyectado frente a real (propuesta 09/12/2026). Colección proyecciones/<fecha>: solo se escribe al pulsar «Guardar» o «Anotar». ──
-// Esperado hoy = V0·(1+r)^t + (invertido hoy − invertido al guardar)·(1+r)^(t/2): el dinero nuevo se supone aportado de forma repartida en el periodo.
 let PYS=[];
-const pyTasa=e=>{const B=pyBase(e),V=B.reduce((s,b)=>s+b.V,0);return V>0?B.reduce((s,b)=>s+b.V*b.r,0)/V:0};
-function pyEsperado(p,t,dI){return p.esc.map(e=>{const g=1+e.r/100;return p.V0*Math.pow(g,t)+dI*Math.pow(g,t/2)})}
 function pyHoy(){const L=resumenCarteras();return{V:L.reduce((s,x)=>s+x.V+(x.R||0),0),I:L.reduce((s,x)=>s+x.I,0)}}
-const pyVer=(v,E)=>v<E[0]?['neg','Por debajo del pesimista']:v<E[1]?['','Entre pesimista y base']:v<=E[2]?['pos','Entre base y optimista']:['pos','Por encima del optimista'];
-const esp=E=>`<b>${esc(eur(E[1]))}</b><div class="small">${esc(eur(E[0]))} – ${esc(eur(E[2]))}</div>`;
-const addY=(f,a)=>{const d=new Date(f+'T12:00:00');d.setFullYear(d.getFullYear()+a);return d.toISOString().slice(0,10)};
-function renderComp(){const box=$('pcC');if(!box)return;box.hidden=!PYS.length;if(!PYS.length)return;try{pcUI()}catch(_){}const hoy=hoyM(),R=pyHoy();
- $('pcL').innerHTML=PYS.slice().reverse().map(p=>{const t=Math.max(0,(Date.parse(hoy)-Date.parse(p.fecha))/(365.25*864e5)),dI=R.I-p.I0,E=pyEsperado(p,t,dI),[c,v]=pyVer(R.V,E),dias=Math.round(t*365.25);
-  const hit=[1,3,5,10].map(a=>{const f=addY(p.fecha,a),x=(p.hitos||{})[a];if(x){const Eh=pyEsperado(p,a,x.I-p.I0),[ch,vh]=pyVer(x.V,Eh);return `<tr><td>${a} año${a>1?'s':''}<div class="small">${esc(fd(x.fecha))}</div></td><td>${esc(eur(x.V))}</td><td>${esp(Eh)}</td><td class="${ch}" style="white-space:normal">${esc(vh)}</td></tr>`}
-   return `<tr><td>${a} año${a>1?'s':''}<div class="small">${esc(fd(f))}</div></td><td colspan="2"><span class="small">${f<=hoy?'Ya ha llegado: anota el resultado.':'Pendiente'}</span></td><td>${f<=hoy?`<button type="button" class="sec" data-ph="${a}" data-pf="${esc(p.fecha)}">Anotar</button>`:''}</td></tr>`}).join('');
-  return `<div style="margin-bottom:14px"><p><b>Guardada el ${esc(fd(p.fecha))}</b> <span class="small">· partía de ${esc(eur(p.V0))} (VL de cierre del ${esc(fd(p.vlFecha||p.fecha))}), invertido ${esc(eur(p.I0))}${p.A?', '+esc(eur(p.A))+' al mes previstos':''}</span></p>
-  <div style="overflow-x:auto"><table class="tbl2" style="font-size:12.5px"><thead><tr><th>Cuándo</th><th>Real</th><th>Esperado (base)</th><th>Resultado</th></tr></thead><tbody>
-  <tr><td>Hoy<div class="small">${dias} día${dias===1?'':'s'}</div></td><td>${esc(eur(R.V))}</td><td>${esp(E)}</td><td class="${dias<30?'':c}" style="white-space:normal">${dias<30?'Muy pronto para juzgar':esc(v)}</td></tr>${hit}</tbody></table></div>
-  <p class="small" style="margin-top:4px">Tasas guardadas tras costes: pesimista ${esc(pc(p.esc[0].r))} · base ${esc(pc(p.esc[1].r))} · optimista ${esc(pc(p.esc[2].r))} al año. Dinero nuevo desde entonces: ${esc(dif(dI))}. <button type="button" class="sec" data-pd="${esc(p.fecha)}" style="padding:2px 8px">Borrar</button></p></div>`}).join('');
- $('pcN').textContent='Real = valor de hoy de todas tus carteras con el último VL de cierre de cada fondo (más lo cobrado en Urbanitae). Esperado = escenario base y, debajo, la horquilla de pesimista a optimista: lo que darían las tasas guardadas desde el día de la referencia, sumando el dinero que has metido después (se supone aportado de forma repartida, y las aportaciones empiezan a rentar tras la fecha de ejecución). Menos de un mes no dice nada; a 1 año ya orienta, y a 3–5 años es cuando de verdad se ve si la estimación era buena. Si queda por debajo del pesimista, toca buscar la causa (mercado, costes o aportaciones) antes de cambiar nada.'}
-$('pyG').addEventListener('click',async()=>{if(!db)return;const f=hoyM(),R=pyHoy();if(PYS.some(x=>x.fecha===f)){$('pyGM').textContent='Ya hay una referencia de hoy. Se conserva sin cambios.';return}if(!(R.V>0)){$('pyGM').textContent='No hay datos que guardar.';return}
- const doc={fecha:f,creado:Date.now(),vlFecha:NOW?NOW.f:f,V0:Math.round(R.V*100)/100,I0:Math.round(R.I*100)/100,A:PYA,H:PYH,inf:PROY.inf,version:'PROY v1.0 (09/12/2026)',
-  esc:PROY.esc.map(e=>({k:e.k,n:e.n,r:Math.round(pyTasa(e)*1000)/1000,rv:e.rv,rf:e.rf,alt:e.alt})),hitos:{},
-  porCartera:resumenCarteras().map(x=>({id:x.id,n:x.nombre,V0:Math.round((x.V+(x.R||0))*100)/100,I0:Math.round(x.I*100)/100,r:PROY.esc.map(e=>{const b=pyBase(e).find(y=>y.id===x.id);return b?Math.round(b.r*1000)/1000:null})}))};
- try{await db.doc('proyecciones/'+f).set(doc);$('pyGM').textContent='Guardada como referencia del '+fd(f)+'. Abajo verás cómo va frente a lo real.'}catch(_){$('pyGM').textContent='No se ha podido guardar.'}});
-document.addEventListener('click',async e=>{const b=e.target.closest('#pcL button');if(!b||!db)return;
- if(b.dataset.pd){if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='¿Seguro? Pulsa otra vez';return}try{await db.doc('proyecciones/'+b.dataset.pd).delete()}catch(_){}return}
- const p=PYS.find(x=>x.fecha===b.dataset.pf);if(!p)return;const R=pyHoy(),d=Object.assign({},p,{hitos:Object.assign({},p.hitos||{},{[b.dataset.ph]:{fecha:hoyM(),vlFecha:NOW?NOW.f:hoyM(),V:Math.round(R.V*100)/100,I:Math.round(R.I*100)/100}})});
- try{await db.doc('proyecciones/'+p.fecha).set(d)}catch(_){}});
-// R90 · Gráfica «real frente a proyectado» de una proyección guardada. Solo lee: no escribe nada ni cambia S70.
-let PCP=null,PCC='total',PCR='hoy';try{const o=JSON.parse(localStorage.getItem('motorPatrimonial.proyComp'))||{};PCC=o.c||'total';PCR=o.r||'hoy'}catch(_){}
-const pcSave=()=>{try{localStorage.setItem('motorPatrimonial.proyComp',JSON.stringify({c:PCC,r:PCR}))}catch(_){}};
-function pcSel(){return PYS.find(p=>p.fecha===PCP)||PYS[0]||null} // R99: por defecto, la primera proyección guardada (la de cuando empezaste a meter datos)
-function pcUI(){const p=pcSel();if(!p)return;PCP=p.fecha;
- $('pcSelP').hidden=PYS.length<2;$('pcSelP').innerHTML=PYS.slice().reverse().map(q=>`<button type="button" data-pp="${esc(q.fecha)}" aria-pressed="${q.fecha===p.fecha}">Guardada el ${esc(fd(q.fecha))}</button>`).join('');
- const L=resumenCarteras();if(PCC!=='total'&&!L.some(x=>x.id===PCC))PCC='total';
- $('pcSelC').innerHTML=[['total','Total'],...L.map(x=>[x.id,x.nombre==='Satelite'?'Satélite':x.nombre.replace('Robo Rock (MyInvestor)','Rock · MyInvestor').replace('Robo Revolut','Revolut')])].map(([id,n])=>`<button type="button" data-pk="${esc(id)}" aria-pressed="${id===PCC}">${esc(n)}</button>`).join('');
- document.querySelectorAll('#pcSelR button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pr===PCR))}
-document.addEventListener('click',e=>{const b=e.target.closest('#pcGraf button');if(!b)return;
- if(b.dataset.pp)PCP=b.dataset.pp;else if(b.dataset.pk)PCC=b.dataset.pk;else if(b.dataset.pr)PCR=b.dataset.pr;else return;pcSave();pcUI();drawPc()});
 // Valor real de una cartera (o del total) en la fecha d: Núcleo con la serie del motor; las demás, participaciones de hoy × último VL hasta d (sin VL, lo invertido).
 function pcRealEn(id,d,SN){let V=0,I=0,Bn=null;
  if(id==='total'||id==='s70'){const q=SN.filter(p=>p.f<=d).pop();if(q){V+=q.W;Bn=q.B}}
  for(const c of CARTS){if(id!=='total'&&id!==c.id)continue;const x=valCart(c);
   for(const f of x.fo){if(f.alt){V+=f.val+(f.rc||0);continue}const pv=vlOtro(f.id,d);V+=pv?(+f.part||0)*pv.vl:(+f.coste||0)}I+=x.I}
  return{V,I,Bn}}
-function pcSerie(p,id){const SN=serie(),hoy=hoyM(),d0=p.vlFecha||p.fecha;
- const fs=[...new Set([d0,...SN.map(q=>q.f),...VLD.map(v=>v.fecha)])].filter(f=>f>=d0&&f<hoy).sort();
- const B0=pcRealEn('total',d0,SN).Bn,P=fs.map(f=>{const r=pcRealEn(id,f,SN);return{f,V:r.V,dB:r.Bn!=null&&B0!=null?r.Bn-B0:0}});
- const R=pyHoy(),L=resumenCarteras(),x=id==='total'?null:L.find(y=>y.id===id);
- P.push({f:hoy,V:id==='total'?R.V:x?x.V+(x.R||0):0,dB:id==='total'?R.I-p.I0:(id==='s70'&&B0!=null&&NOW?NOW.B-B0:0),hoy:true});return P}
-function pcModelo(p,id){
- if(id==='total')return{V0:p.V0,I0:p.I0,r:p.esc.map(e=>e.r),exacto:true};
- const g=(p.porCartera||[]).find(x=>x.id===id);if(g&&g.r.every(v=>v!=null))return{V0:g.V0,I0:g.I0,r:g.r,exacto:true};
- const SN=serie(),r0=pcRealEn(id,p.vlFecha||p.fecha,SN),L=resumenCarteras(),x=L.find(y=>y.id===id);
- const r=p.esc.map(e=>{const b=pyBase({rv:e.rv,rf:e.rf,alt:e.alt}).find(y=>y.id===id);return b?b.r:(e.rf||0)});
- return{V0:r0.V,I0:x?x.I:r0.I,r,exacto:false}}
-function drawPc(){const s=$('gPc');if(!s||$('pcC').hidden)return;const W=s.clientWidth,H=s.clientHeight;if(!W)return;const p=pcSel();if(!p){s.innerHTML='';return}
- const id=PCC,M=pcModelo(p,id),P=pcSerie(p,id),t0=Date.parse(p.fecha);try{const z=P[P.length-1];par99('pcC','pcPar99','Una sola proyección, la estimada el '+fd(p.fecha)+', cuando empezaste a meter datos. Partía de '+e2(M.V0)+(p.vlFecha?' (VL del '+fd(p.vlFecha)+')':'')+' con '+e2(M.I0)+' invertidos y no se recalcula. Encima va tu valor real, para ver si se cumple frente a los escenarios pesimista, base y optimista.')}catch(_){}
- const _t0=t0,yr=864e5*365.25,hoyT=Date.parse(hoyM());
- const spanY=PCR==='hoy'?Math.max(30*864e5,hoyT-t0)/yr:+PCR,t1=t0+spanY*yr,dLast=P[P.length-1].dB;
- const esp=(t,dB)=>M.r.map(r=>{const g=1+r/100,a=Math.max(0,t);return M.V0*Math.pow(g,a)+dB*Math.pow(g,a/2)});
- const N=60,Pr=[];for(let k=0;k<=N;k++){const tt=t0+(t1-t0)*k/N,a=(tt-t0)/yr,dB=tt<=hoyT?(P.filter(q=>Date.parse(q.f)<=tt).pop()||{dB:0}).dB:dLast;Pr.push({t:tt,E:esp(a,dB),I:M.I0+dB})}
- const Pv=P.filter(q=>Date.parse(q.f)<=t1);
- const all=[...Pr.flatMap(q=>[q.E[0],q.E[2],q.I]),...Pv.map(q=>q.V)],lo=Math.min(...all)*.985,hi=Math.max(...all)*1.015;
- const tA=Math.min(t0,Date.parse(p.vlFecha||p.fecha)),L=52,Rm=12,T=12,Bm=22,X=t=>L+(W-L-Rm)*(t-tA)/(t1-tA),Y=v=>T+(H-T-Bm)*(1-(v-lo)/((hi-lo)||1)),pt=(t,v)=>X(t).toFixed(1)+' '+Y(v).toFixed(1);
- let g='';for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;g+=`<line x1="${L}" x2="${W-Rm}" y1="${Y(v)}" y2="${Y(v)}" stroke="#D5DCE3"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="10" fill="#566578">${grp(v)}</text>`}
- g+=`<text x="${L}" y="${H-6}" font-size="10" fill="#566578">${fd(new Date(tA).toISOString().slice(0,10))}</text><text x="${W-Rm}" y="${H-6}" text-anchor="end" font-size="10" fill="#566578">${fd(new Date(t1).toISOString().slice(0,10))}</text>`;
- g+=`<path d="M${Pr.map(q=>pt(q.t,q.E[2])).join('L')}L${Pr.slice().reverse().map(q=>pt(q.t,q.E[0])).join('L')}Z" fill="#27408B" fill-opacity=".10"/>`;
- g+=`<path d="M${Pr.map(q=>pt(q.t,q.I)).join('L')}" fill="none" stroke="#6B7482" stroke-width="1.3" stroke-dasharray="5 4"/>`;
- g+=`<path d="M${Pr.map(q=>pt(q.t,q.E[0])).join('L')}" fill="none" stroke="#C2362B" stroke-width="1" stroke-dasharray="2 3"/><path d="M${Pr.map(q=>pt(q.t,q.E[2])).join('L')}" fill="none" stroke="#16794C" stroke-width="1" stroke-dasharray="2 3"/>`;
- g+=`<path d="M${Pr.map(q=>pt(q.t,q.E[1])).join('L')}" fill="none" stroke="#27408B" stroke-width="2.4" stroke-linecap="round"/>`;
- if(hoyT<t1)g+=`<line x1="${X(hoyT)}" x2="${X(hoyT)}" y1="${T}" y2="${H-Bm}" stroke="#566578" stroke-dasharray="3 3"/><text x="${X(hoyT)+4}" y="${T+10}" font-size="10" fill="#566578">Hoy</text>`;
- g+=`<path d="M${Pv.map(q=>pt(Date.parse(q.f),q.V)).join('L')}" fill="none" style="stroke:var(--ink)" stroke-width="2.6" stroke-linejoin="round"/>`;
- g+=Pv.map(q=>`<circle cx="${X(Date.parse(q.f)).toFixed(1)}" cy="${Y(q.V).toFixed(1)}" r="${q.hoy?4.5:2.6}" style="fill:var(--ink);stroke:var(--card)" stroke-width="${q.hoy?1.5:0}"/>`).join('');
- const z=P[P.length-1],aZ=Math.max(0,(hoyT-t0)/yr),Ez=esp(aZ,z.dB),dz=z.V-Ez[1];
- g+=`<rect x="${L}" y="${T}" width="${W-L-Rm}" height="${H-T-Bm}" fill="transparent" id="pcHit"/><line id="pcX" x1="0" x2="0" y1="${T}" y2="${H-Bm}" stroke="#566578" stroke-dasharray="3 3" visibility="hidden"/>`;
- s.innerHTML=g;const tip=$('tPc'),hit=$('pcHit'),cx=$('pcX');
- const mv=ev=>{const bx=s.getBoundingClientRect(),xp=(ev.touches?ev.touches[0].clientX:ev.clientX)-bx.left,tt=tA+(xp-L)/(W-L-Rm)*(t1-tA);
-  let q=Pr.reduce((b,r)=>Math.abs(r.t-tt)<Math.abs(b.t-tt)?r:b,Pr[0]),rv=Pv.reduce((b,r)=>Math.abs(Date.parse(r.f)-tt)<Math.abs(Date.parse(b.f)-tt)?r:b,Pv[0]);
-  const near=rv&&Math.abs(X(Date.parse(rv.f))-xp)<14,tq=near?Date.parse(rv.f):q.t,E=near?esp(Math.max(0,(tq-t0)/yr),rv.dB):q.E,xx=X(tq);
-  cx.setAttribute('x1',xx);cx.setAttribute('x2',xx);cx.setAttribute('visibility','visible');
-  tip.innerHTML=`<b>${fd(new Date(tq).toISOString().slice(0,10))}</b><br>${near?'<i style="background:var(--ink)"></i>Real: '+esc(e2(rv.V))+'<br>':''}<i style="background:#27408B"></i>Esperado: ${esc(e2(E[1]))}<br><span class="small">${esc(eur(E[0]))} – ${esc(eur(E[2]))}</span>${near?'<br>Diferencia: '+esc(dif(rv.V-E[1])):''}`;
-  tip.hidden=false;const tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(W-tw,xx+(xx>W/2?-tw-10:10)))+'px';tip.style.top='4px'};
- const out=()=>{tip.hidden=true;cx.setAttribute('visibility','hidden')};
- hit.addEventListener('mousemove',mv);hit.addEventListener('touchstart',mv,{passive:true});hit.addEventListener('touchmove',mv,{passive:true});hit.addEventListener('mouseleave',out);
- const nom=id==='total'?'todas tus carteras':($('pcSelC').querySelector(`[data-pk="${CSS.escape(id)}"]`)?.textContent||'esta cartera');
- const [,ver]=pyVer(z.V,Ez),dias=Math.round(aZ*365.25);
- $('pcGN').textContent=`Hoy ${nom} ${nom.startsWith("todas")?"valen":"vale"} ${e2(z.V)}; según la proyección del ${fd(p.fecha)} debería estar en ${e2(Ez[1])} (escenario base; horquilla ${eur(Ez[0])} – ${eur(Ez[2])}). Diferencia: ${dif(dz)}${dias<30?' · con '+dias+' día'+(dias===1?'':'s')+' es muy pronto para juzgar':' · '+ver.toLowerCase()}. Línea clara: tu valor real en cada fecha con VL de cierre (participaciones de hoy × VL de ese día). Línea azul: lo esperado con las tasas guardadas, sumando el dinero nuevo desde la referencia.${M.exacto?'':' Por cartera: la proyección se guardó solo con el total, así que el punto de partida es el valor de esta cartera el '+fd(p.vlFecha||p.fecha)+' y la tasa sale de los supuestos guardados (aproximado). Las proyecciones que guardes desde ahora llevan el reparto exacto por cartera.'} Informativo: no cambia S70, las participaciones ni la base.`}
-function draw(){drawEvo();drawEvo('gEvoI','evoNotaI',RANGO==='1m'?30:RANGO==='3m'?91:null);drawEvoO();drawProy();try{drawPc()}catch(err){const n=$('pcGN');if(n)n.textContent='No se ha podido dibujar la comparación: '+(err&&err.message||'error')+'.'}drawFro();drawSha()}
+function draw(){drawEvo();drawEvo('gEvoI','evoNotaI',RANGO==='1m'?30:RANGO==='3m'?91:null);drawEvoO();drawProy();drawFro();drawSha()}
 const roE=new ResizeObserver(draw);['gEvo','gEvoI','gEvoO','gPy','gFro','gSha'].forEach(k=>{const e=$(k);if(e)roE.observe(e)});
 
 
@@ -5968,12 +5874,12 @@ home.prepend(card);
 // Inicio: menos ruido. Proyección y «¿se cumple?» en un desplegable; P1 tras las carteras.
 const p1=id('p1link88');if(p1)id('mpCarteras').after(p1);
 // R105.8: la proyección queda visible en Inicio (sin desplegable).
-id('pyC')?.classList.add('py108');id('pcC')?.classList.add('py108');
+id('pyC')?.classList.add('py108');
 mark(id('balance').querySelector('h2'),'info');
 mark(id('mpCarteras').querySelector('h2'),'info');
 mark(id('mpEvol')?.querySelector('h2'),'info');
 mark(id('mSuelo')?.querySelector('h2'),'use');
-mark(id('pyC')?.querySelector('h2'),'info');mark(id('pcC')?.querySelector('h2'),'info');
+mark(id('pyC')?.querySelector('h2'),'info');
 
 // 3 · Carteras · Núcleo S70: lo que usa el motor arriba; lo demás en «Ver más».
 const s70=id('cS70');
@@ -6624,7 +6530,6 @@ setTimeout(()=>{const R=$('pz94R');if(!R)return;new MutationObserver(()=>pinta(R
 @media(max-width:620px){
  body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:var(--bg);z-index:19;pointer-events:none}
  nav{background:var(--card)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;z-index:20}
- #pcC .tbl2 th,#pcC .tbl2 td:not(:nth-child(2)){white-space:normal!important}#pcC .tbl2 th,#pcC .tbl2 td{padding-inline:5px}
  .wrap{padding-bottom:calc(150px + env(safe-area-inset-bottom))!important}
 }
 </style>
