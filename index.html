@@ -388,10 +388,10 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
   <p class="small" id="gNota" style="margin-top:8px"></p>
  </div>
  <!-- R105.7: «Seguimiento en sombra» quitado del Inicio (está en la pestaña Shadow) -->
- <div class="card" id="aten" hidden><h2>Atención</h2><div class="list" id="atenL"></div></div>
+ <div class="card" id="aten" hidden><h2>Acciones pendientes</h2><div class="list" id="atenL"></div></div>
  <div class="card" id="mpEvol">
   <h2>Evolución del Núcleo</h2>
-  <div class="chips" id="eModo" role="group" aria-label="Unidad de la gráfica"><button type="button" data-m="pct" aria-pressed="true" title="Rentabilidad en %, como el VL de un fondo: aportar no mueve la línea">En %</button><button type="button" data-m="eur" aria-pressed="false" title="Patrimonio en euros por tramos entre aportaciones">En €</button><button type="button" id="eSuelo" aria-pressed="false" title="Incluye el suelo del 70 % entero en la escala">Ver suelo</button></div>
+  <div class="chips" id="eModo" role="group" aria-label="Unidad de la gráfica"><button type="button" data-m="pct" aria-pressed="true" title="Rentabilidad en %, como el VL de un fondo: aportar no mueve la línea">%</button><button type="button" data-m="eur" aria-pressed="false" title="Patrimonio en euros por tramos entre aportaciones">€</button><button type="button" id="eSuelo" aria-pressed="false" title="Incluye el suelo del 70 % entero en la escala">Ver suelo</button></div>
   <div class="chips" id="eRango" role="group" aria-label="Rango de la gráfica"><button type="button" data-r="1m" aria-pressed="false">1 mes</button><button type="button" data-r="3m" aria-pressed="false">3 meses</button><button type="button" data-r="todo" aria-pressed="true">Todo</button></div>
   <div class="chips" id="eTramo" role="group" aria-label="Tramo de inversión" hidden><button type="button" data-t="act" aria-pressed="true">Tramo actual</button><button type="button" data-t="ant" aria-pressed="false">Tramo anterior</button><button type="button" data-t="todo" aria-pressed="false">Todo</button></div>
   <div class="fig" id="figEvoI" style="height:280px"><svg id="gEvoI" role="img" aria-label="Evolución del patrimonio del Núcleo frente a lo aportado, con el mínimo y el máximo del periodo"></svg><div class="tip" id="tEvoI" hidden></div></div>
@@ -409,6 +409,7 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
   <h2>Tus carteras</h2>
   <div id="repC" hidden></div>
   <div class="list" id="lCart"></div>
+  <div class="startCart"><span>Sin carteras</span><a href="#cartera" id="startCart">Añadir cartera</a></div>
   <p class="small" style="margin-top:8px">Pulsa una cartera para abrirla y ver sus fondos.</p>
  <details id="tiC" style="margin-top:8px"><summary>Invertido por cartera</summary>
   <div class="big" id="tiVal">—</div>
@@ -447,7 +448,7 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
 </section>
 
 <section id="cartera" aria-label="Tus carteras">
- <div class="mpSectionHead"><span class="mpKicker">Patrimonio</span><h2>Tus carteras</h2><p>Consulta las posiciones, los pesos y el último valor registrado.</p></div>
+ <div class="mpSectionHead"><h2>Carteras</h2></div>
  <div class="chips" id="cSel" role="group" aria-label="Volver"></div>
  <div id="cLista"></div>
  <div id="cS70">
@@ -526,8 +527,8 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
     <form id="fLiq" class="frm" autocomplete="off"><label>Liquidez (€) <input id="oLiqI" inputmode="decimal" placeholder="Ej.: 11,37"></label><label>Fecha del saldo <input id="oLiqF" type="date"></label><button type="submit" class="sec">Guardar liquidez</button></form>
    </div>
    <h2 style="margin-top:16px">Evolución</h2>
-   <div class="fig" style="height:180px"><svg id="gEvoO" role="img" aria-label="Evolución del valor de esta cartera frente a lo invertido"></svg></div>
-   <div class="legend"><span><i class="lg lgv"></i>Valor (verde por encima de lo invertido, rojo por debajo)</span><span><i class="lg" style="background:var(--ink2)"></i>Invertido hoy</span></div>
+   <div class="chartFrame"><div class="fig" style="height:180px"><svg id="gEvoO" role="img" aria-label="Evolución del valor de esta cartera frente a lo invertido"></svg></div>
+   <div class="legend"><span><i class="lg lgv"></i>Valor (verde por encima de lo invertido, rojo por debajo)</span><span><i class="lg" style="background:var(--ink2)"></i>Invertido hoy</span></div></div>
    <p class="small" id="evoNotaO" style="margin-top:6px"></p>
   </div>
   <div class="card">
@@ -1317,6 +1318,7 @@ function renderInicio(){const L=resumenCarteras();estadoCopiaLocal();try{renderT
  $('gDiaL').textContent=NOW&&NOW.fPrev?'Desde el '+fd(NOW.fPrev):'Último día';
  $('gNota').textContent=L.length?(L.length>1?'Suma de tus '+L.length+' carteras. ':'')+(NOW?'Cada fondo valorado con su último VL ('+N.map((x,i)=>{const o=OWN[i][OWN[i].length-1];return NL[i]+' '+(o?fd(o.fecha).slice(0,5):'—')}).join(' · ')+'). ':'')+'PnL = último valor registrado + cobros recibidos − lo invertido.':(MODO==='local'?'Sin datos todavía. Usa Importar copia o abre Sombra → Tus datos.':'Sin datos todavía.');
  $('lCart').innerHTML=L.map((x,i)=>[x,i]).sort((a,b)=>(b[0].V||0)-(a[0].V||0)).map(([x,i])=>`<button type="button" class="crow" data-c="${esc(x.id)}"><span class="badge86" style="--tile:${colors86[i%6]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="${icons86[i%6]}"/></svg></span><b>${esc(x.nombre==='Satelite'?'Satélite':x.nombre.replace('Robo Rock (MyInvestor)','Rock · MyInvestor').replace('Robo Revolut','Revolut'))}</b><span class="r">${esc(e2(x.V))}</span><span class="s">${esc(x.sub)}</span><span class="s ${cl(x.pnl)}" style="text-align:right">${esc(dif(x.pnl))} · ${x.I>0?esc(fp(x.pnl/x.I*100)):'—'}</span></button>`).join('')||'<p class="small">Aún no hay carteras.</p>'}
+$('startCart').addEventListener('click',()=>{$('cLista').querySelector('[data-k=nueva]')?.click()});
 $('lCart').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;SEL=b.dataset.c;renderCartera();renderExtra();location.hash='#cartera'});
 
 // Fondos de todas las carteras (para el selector de la pestaña de fondo).
@@ -2063,7 +2065,7 @@ function segVR(P,X,Y){const pt=(t,w)=>X(t).toFixed(1)+' '+Y(w).toFixed(1);let gv
 // · Aportaciones: línea vertical sutil con el importe abajo.
 // · VIX (19/12, titular): franja de color bajo la gráfica con el VIX que apuntas cada día (verde < 20 calma, ámbar 20–30 tensión,
 //   rojo > 30 miedo = umbral de la regla del motor, granate > 35 alerta extra pedida por el titular) y fondo rojizo en los días > 30.
-// R111 · La misma gráfica sirve para «Cómo va todo tu dinero» (Inicio, todas las carteras): sin suelo (es del Núcleo), referencia = invertido.
+// R111 · La misma gráfica sirve para «Evolución patrimonial» (Inicio, todas las carteras): sin suelo (es del Núcleo), referencia = invertido.
 const G106={nuc:{modo:'pct',tramo:'act',suelo:false},tot:{modo:'pct',tramo:'act',suelo:false}};
 function win106(P,rg){if(rg){const lim=new Date(Date.now()-rg*864e5).toISOString().slice(0,10),Q=P.filter(p=>p.f>=lim);P=Q.length>=2?Q:P.slice(-2)}P=P.slice();
  const hoy=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}),z=P[P.length-1];if(z&&z.f<hoy)P.push({f:hoy,W:z.W,B:z.B,ext:true});return P}
@@ -2839,8 +2841,10 @@ async function copia94(){const t=JSON.stringify(exportar(),null,1),n='motor_patr
 $('cop94B').addEventListener('click',copia94);
 window.mp94Aviso=e=>{const d=diasCopia94(),imp=localStorage.getItem(CK94+'.imp')==='1',c=d==null?'todavía no has guardado ninguna copia':imp?'tu copia es el archivo que importaste '+(d===0?'hoy':'hace '+d+' día'+(d>1?'s':'')):d===0?'última copia hoy':'última copia hace '+d+' día'+(d>1?'s':'');
  if(e&&e.origen==='respaldo')return['bad','Este móvil aún no tiene tus datos. Ve a Más → Tus datos → Importar datos y elige la copia exportada desde la app de Claude.'];
- return[d!=null&&d<7?'ok':'warn','Tus datos se guardan en este móvil · '+c+'.']};
-function aviso94(){const el=$('sync93');if(el&&window.mp93LDB&&!(window.mp93&&mp93.estado().nube)){const r=mp94Aviso(mp93LDB.estado());el.dataset.t=r[0];el.querySelector('.s93t').textContent=r[1];const b=$('sync93b');if(b){b.hidden=r[0]==='ok';b.textContent=r[0]==='bad'?'Ver mis datos y copias':'Guardar copia'}}
+ return[d!=null&&d<7?'ok':'warn',d==null?'Datos locales sin copia de seguridad.':'Datos locales · '+c+'.']};
+function aviso94(){const el=$('sync93');if(el&&window.mp93LDB&&!(window.mp93&&mp93.estado().nube)){const r=mp94Aviso(mp93LDB.estado());if(r[0]==='warn')$('aten').after(el);
+ else if(el.parentElement===$('inicio'))document.querySelector('header').after(el);
+ el.dataset.t=r[0];el.querySelector('.s93t').textContent=r[1];const b=$('sync93b');if(b){b.hidden=r[0]==='ok';b.textContent=r[0]==='bad'?'Ver mis datos y copias':'Guardar copia'}}
  const E=$('cop94E');if(E){const d=diasCopia94();E.textContent=d==null?'Todavía no has guardado ninguna copia de seguridad.':(localStorage.getItem(CK94+'.imp')==='1'?'Tu copia es el archivo que importaste: ':'Última copia: ')+(d===0?'hoy':'hace '+d+' día'+(d>1?'s':''))+'.'}}
 setTimeout(aviso94,500);
 // ── R94 · Test en tiempo real (sombra) desde el 14/12/2026: cuánto ha ganado o perdido cada estrategia desde ese día frente a S70.
@@ -2896,11 +2900,11 @@ function donut95(L,V,O){O=O||L.map((x,i)=>[x,i]);const R=54,r=34,c=64;let a=-Mat
  return `<svg viewBox="0 0 128 128" width="128" height="128" aria-hidden="true">${g}<text x="64" y="61" text-anchor="middle" font-size="10" fill="#566578">${L.length} carteras</text><text x="64" y="76" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">${esc(Math.round(V).toLocaleString('es-ES'))} €</text></svg>`}
 function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)return;let c=$('tot95');
  if(!c){c=document.createElement('div');c.className='card';c.id='tot95';
-  c.innerHTML=`<h2>Cómo va todo tu dinero</h2>
-  <div class="chips" id="tot95M" role="group" aria-label="Unidad de la gráfica"><button type="button" data-m="pct" aria-pressed="true" title="Rentabilidad en %, como el VL de un fondo: aportar no mueve la línea">En %</button><button type="button" data-m="eur" aria-pressed="false" title="Patrimonio en euros por tramos entre aportaciones">En €</button></div>
+  c.innerHTML=`<h2>Evolución patrimonial</h2>
+  <div class="chips" id="tot95M" role="group" aria-label="Unidad de la gráfica"><button type="button" data-m="pct" aria-pressed="true" title="Rentabilidad en %, como el VL de un fondo: aportar no mueve la línea">%</button><button type="button" data-m="eur" aria-pressed="false" title="Patrimonio en euros por tramos entre aportaciones">€</button></div>
   <div class="chips" id="tot95R" role="group" aria-label="Rango"><button type="button" data-r="1m" aria-pressed="false">1 mes</button><button type="button" data-r="3m" aria-pressed="false">3 meses</button><button type="button" data-r="todo" aria-pressed="true">Todo</button></div>
   <div class="chips" id="tot95T" role="group" aria-label="Tramo de inversión" hidden><button type="button" data-t="act" aria-pressed="true">Tramo actual</button><button type="button" data-t="ant" aria-pressed="false">Tramo anterior</button><button type="button" data-t="todo" aria-pressed="false">Todo</button></div>
-  <div class="fig" id="figTot95" style="height:280px"><svg id="gTot95" role="img" aria-label="Evolución de todas tus carteras frente a lo invertido, con el mínimo y el máximo del periodo"></svg><div class="tip" id="tTot95" hidden></div></div>
+  <div class="chartFrame"><div class="fig" id="figTot95" style="height:280px"><svg id="gTot95" role="img" aria-label="Evolución de todas tus carteras frente a lo invertido, con el mínimo y el máximo del periodo"></svg><div class="tip" id="tTot95" hidden></div></div></div>
   <div class="legend" id="tot95L"></div>
   <p class="small" id="tot95V" style="margin-top:6px;font-weight:600"></p>
   <p class="small" id="tot95N" style="margin-top:6px"></p>
@@ -5090,11 +5094,11 @@ const id=x=>document.getElementById(x),el=(tag,txt,cls)=>{let b=document.createE
 function fold(nodes,label){let d=el('details','','card');nodes[0].before(d);d.append(el('summary',label),...nodes);d.ontoggle=()=>{if(d.open)dispatchEvent(new Event('resize'))};return d}
 id('balance').querySelector('h2').textContent='Patrimonio total'
 id('balance').append(id('repC'))
-id('mpCarteras').querySelector('h2').textContent='Mis inversiones'
+id('mpCarteras').querySelector('h2').textContent='Carteras'
 id('gPct').previousElementSibling.textContent='Retorno'
 id('gPnl').previousElementSibling.textContent='Resultado'
 let home=id('inicio');home.append(id('aten'),id('mpEvol'),id('mSuelo'),home.querySelector('.mpIntro'))
-fold([id('aten'),id('mpEvol'),id('mSuelo'),home.querySelector('.mpIntro')],'Avisos, evolución y datos')
+fold([id('mpEvol'),id('mSuelo'),home.querySelector('.mpIntro')],'Detalles y datos')
 let sh=id('shadow'),board=el('div','','card');board.id='board85'
 let cards=[...sh.children].slice(1);cards[0].before(board)
 board.before(document.getElementById('p1template88').content.cloneNode(true))
@@ -6078,33 +6082,77 @@ setTimeout(()=>{const R=$('pz94R');if(!R)return;new MutationObserver(()=>pinta(R
 @media(min-width:1050px){nav{background:#0d0d0d!important}nav a{color:#d8cfbd}nav a:hover{background:#3a312088}nav a[aria-current]{background:#3a3120!important;color:#fff!important}}
 nav a[aria-current]{color:var(--acc)}
 </style>
-<style id="r110">
-/* R113 · En el móvil el menú inferior se recoge en el logo mientras no estás al final de la página; al pulsar el logo se despliega. */
-#navX110{display:none}
+<template id="navX110"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="c112" cx="24" cy="24" r="15" fill="none" stroke="#bef264" stroke-width="4"/><circle class="d112" cx="34.6" cy="13.4" r="4.2" fill="#bef264"/><path d="M18.5 18.5l11 11M29.5 18.5l-11 11" stroke="#fff" stroke-width="4.4" stroke-linecap="round"/></svg></template>
+<style id="perla">
+#mas #inf101{overflow-x:auto;max-width:100%}
+#inf101 :is(td,th){white-space:normal;overflow-wrap:anywhere}
+#mas input,#mas button{max-width:100%}
+#inicio .mpIntro>div:first-child>:is(h2,.mpKicker,p:not([id])){display:none}
+#inicio .mpIntro{margin-top:12px}
+.wrap .frm button[type=submit],#cop94B,#dExp,#dImpB{background:var(--ink);color:var(--card);border-color:var(--ink)}
+:root{--bg:#f1f2f4;--card:#fff;--ink:#22262c;--ink2:#606771;--line:#dfe2e6;--band:#eceef1;--navy:var(--ink);--acc:#896717;--accInk:white;--sh:0 2px 6px #151c2805}
+@media(prefers-color-scheme:dark){
+ :root{--bg:#181a1d;--card:#23262b;--ink:#fafafa;--ink2:#bdc2cb;--line:#393e45;--band:#32363c;--acc:#dbba65;--accInk:#181a1d}
+}
+.wrap header{margin-bottom:16px}
+.hbar button.ic{box-shadow:none;border:1px solid var(--line);border-radius:11px;min-height:40px}
+.mpSectionHead .mpKicker,.mpSectionHead .info,#inicio .tag91.info,nav .mpRailFoot,#cSel:empty{display:none}
+.mpSectionHead h2{font-size:clamp(23px,4vw,30px)}
+.card,#cLista .ccard{border-radius:18px;border:1px solid var(--line);box-shadow:var(--sh)}
+#inicio.on{gap:14px}
+#inicio>#balance{order:-6;background:#24272c!important;border:none;border-radius:20px;padding:24px}
+#balance:after{opacity:.5}
+#balance h2,#balance .kpi span{color:#d9dce1!important}
+#balance h2:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#dfbd69;margin:0 9px 2px 0}
+#balance .kpi b{white-space:normal;overflow-wrap:anywhere}
+#balance #gVal{overflow-wrap:anywhere}
+#inicio>#tot95{order:-5}
+#inicio>#mpCarteras{order:-4}
+#inicio>#aten{order:-3;border-left:3px solid var(--acc)}
+#inicio>#sync93{order:-2}
+#inicio>#p1link88{order:-1}
+#inicio :is(#mpCarteras,#tot95,#aten){padding:20px 24px}
+#inicio :is(#tot95,#mpCarteras,#aten) h2{font-size:18px;letter-spacing:-.03em;margin:0}
+#tot95 .chips:not([hidden]){display:inline-flex;gap:2px;background:var(--bg);border-radius:11px;padding:3px;margin:12px 4px 0 0;vertical-align:middle}
+#tot95 .chips button{font-size:13px;border:0;background:transparent;color:var(--ink2);box-shadow:none;padding:6px 12px;min-height:36px;border-radius:9px}
+#tot95 .chips button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+/* Mantener el ancho para que drawTot95 pueda dibujar al recibir datos. */
+.chartFrame:has(#gTot95:empty),.chartFrame:has(#gEvoO:empty){height:0;overflow:hidden;visibility:hidden}
+#tot95:has(#gTot95:empty) :is(.chips,#tot95L,#tot95V){display:none}
+#tot95 #tot95N{margin:10px 0 0;color:var(--ink2)}
+#lCart:not(:has(.crow)),#mpCarteras:not(:has(.crow)) #tiC,#mpCarteras:has(.crow) .startCart{display:none}
+.startCart{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--ink2);font-size:14px;margin-top:12px}
+.startCart a,#cLista button.ccard.nueva{background:var(--ink);color:var(--card);border:none;min-height:44px;padding:12px 16px;border-radius:12px;text-decoration:none;font-weight:600;white-space:nowrap}
+#cLista button.ccard.nueva{align-self:start;text-align:center;min-height:50px}
+#cLista:not([hidden]):has(.nueva:only-child){grid-template-columns:1fr}
+#cLista .ccard:nth-child(n){border-top-color:var(--line)}
+#inicio #sync93[data-t=warn]{background:transparent;color:var(--ink2);font-size:13px;margin:0;padding:0 4px;max-width:none;gap:8px}
+#inicio #sync93 .s93t{flex:1}
+#inicio #sync93b{border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:40px;box-shadow:none}
+#sync93:is([data-t=ok],[data-t=wait]){display:none}
+#inicio>details.card{padding:10px 20px}
+@media(min-width:1050px){
+ nav{background:#22252a!important}
+ nav a{color:#dadee4}
+ nav a:hover{background:#ffffff0d}
+ nav a[aria-current]{background:#ffffff14!important;box-shadow:inset 3px 0 #d9b866}
+ header .x109{display:none!important}
+ .wrap header{display:flex;justify-content:flex-end}
+}
+@media(max-width:1049px){
+ nav{background:var(--card)!important;border-color:var(--line);box-shadow:0 3px 22px #14182016!important}
+ nav a[aria-current]{background:var(--band)!important;color:var(--ink);box-shadow:inset 0 -2px var(--acc)}
+}
 @media(max-width:620px){
- nav{transition:width .28s ease,height .28s ease,border-radius .28s ease,padding .28s ease,box-shadow .28s ease}
- body.nm110 nav{left:auto!important;right:calc(12px + env(safe-area-inset-right))!important;transform:none!important;width:46px!important;height:46px;opacity:.92;padding:0!important;border-radius:50%!important;overflow:hidden;box-shadow:0 8px 24px -6px rgba(0,0,0,.55)!important;background:#0d0d0d!important;border:1px solid color-mix(in srgb,var(--acc) 45%,transparent)!important}
- body.nm110 nav>a{opacity:0;pointer-events:none;width:0;flex:0 0 0;padding:0;margin:0;overflow:hidden}
- nav>a{transition:opacity .2s ease}
- body.nm110 #navX110{display:grid;place-items:center;position:absolute;inset:0;width:100%;height:100%;border:0;margin:0;padding:0;background:none;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent}
- #navX110 svg{width:32px;height:32px}
- #navX110 .c112{stroke:var(--acc)}#navX110 .d112{fill:var(--acc)}
- nav .mpRailHead{display:none!important}
+ #inicio.on{gap:12px}
+ #inicio>#balance{padding:19px}
+ #inicio :is(#mpCarteras,#tot95,#aten){padding:17px}
+ #tot95 .chips button{padding:5px 9px}
+ .wrap header{grid-template-columns:1fr auto auto}
+ .hbar #bPriv{grid-column:3}
+ .hbar #bPct{margin-right:0}
+ .startCart a{padding-inline:12px}
 }
 </style>
-<script>
-/* R113 · menú que se recoge en el logo (solo móvil). No toca datos. */
-(()=>{const mq=matchMedia('(max-width:620px)'),nav=document.querySelector('nav');if(!nav)return;
- const b=document.createElement('button');b.type='button';b.id='navX110';b.setAttribute('aria-label','Abrir el menú');
- b.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><circle class="c112" cx="24" cy="24" r="15" fill="none" stroke="#bef264" stroke-width="4"/><circle class="d112" cx="34.6" cy="13.4" r="4.2" fill="#bef264"/><path d="M18.5 18.5l11 11M29.5 18.5l-11 11" stroke="#fff" stroke-width="4.4" stroke-linecap="round"/></svg>';
- nav.append(b);let abierto=false,y0=0;
- const alFinal=()=>{const h=document.documentElement.scrollHeight;return h<=innerHeight+8||scrollY+innerHeight>=h-8};
- const pon=()=>{const min=mq.matches&&!abierto&&!alFinal();document.body.classList.toggle('nm110',min);b.setAttribute('aria-expanded',min?'false':'true')};
- b.addEventListener('click',e=>{e.preventDefault();abierto=true;y0=scrollY;pon()});
- addEventListener('scroll',()=>{if(abierto&&Math.abs(scrollY-y0)>40)abierto=false;pon()},{passive:true});
- nav.addEventListener('click',e=>{if(e.target.closest('a')){abierto=false;setTimeout(pon,80)}});
- addEventListener('hashchange',()=>setTimeout(pon,80));addEventListener('resize',pon);mq.addEventListener?.('change',pon);
- new ResizeObserver(pon).observe(document.body);pon()})();
-</script>
 </body>
 </html>
