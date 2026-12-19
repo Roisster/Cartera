@@ -3302,7 +3302,7 @@ function homeUnits114(F){
 function renderHome114(){
  if($('home114'))return;
  const c=document.createElement('div');c.id='home114';c.className='card';
- c.innerHTML=`<div class="monthLevelHead"><h2>Evolución patrimonial</h2><div id="home114Modes" class="home95Toggles">${homeSwitch114('homeProjectionToggle','Proyección')}${homeSwitch114('homeSatelliteToggle','Satélites')}</div></div><div class="chips" id="home114Years" role="group" aria-label="Horizonte" hidden>${[1,3,5,10].map(y=>'<button data-year="'+y+'" aria-pressed="'+(y===1)+'">'+y+'A</button>').join('')}</div><p id="h_monthLevelNote" class="small" role="status"></p><div class="fig" style="height:280px"><svg id="home114Graph" role="img" aria-label="Rentabilidad patrimonial sin aportaciones"></svg><div class="tip" id="home114Tip" hidden></div></div><div class="legend" id="h_tot95L"></div><p class="small" id="home114Status"></p><div id="home114SatellitePanel" hidden><h3>Aporte de los satélites</h3><div class="fig" style="height:190px"><svg id="home114SatelliteGraph" role="img" aria-label="Núcleo más ganancias o pérdidas de otras carteras"></svg></div><div class="legend" id="home114SatelliteLegend"></div><p id="home114SatelliteStatus" class="small"></p></div>`;
+ c.innerHTML=`<div class="monthLevelHead"><h2>Evolución patrimonial</h2><div id="home114Modes" class="home95Toggles">${homeSwitch114('homeProjectionToggle','Proyección')}${homeSwitch114('homeSatelliteToggle','Satélites')}</div></div><div class="chips" id="home114Years" role="group" aria-label="Horizonte" hidden>${[1,3,5,10].map(y=>'<button data-year="'+y+'" aria-pressed="'+(y===1)+'">'+y+'A</button>').join('')}</div><p id="h_monthLevelNote" class="small" role="status"></p><div class="fig" style="height:280px"><svg id="home114Graph" role="img" aria-label="Resultado patrimonial sin aportaciones"></svg><div class="tip" id="home114Tip" hidden></div></div><div class="legend" id="h_tot95L"></div><p class="small" id="home114Status"></p>`;
  $('balance').after(c);watchPlot95($('home114Graph'),drawHome114);
  $('homeProjectionToggle').onclick=()=>{home114Mode=home114Mode==='value'?'projection':'value';try{localStorage.setItem('motorPatrimonial.monthLevels.on',home114Mode==='projection'?'1':'0')}catch{}drawHome114()};
  $('homeSatelliteToggle').onclick=()=>{home114Satellite=!home114Satellite;try{localStorage.setItem('xp.home.view',home114Satellite?'satelite':'valor')}catch{}drawHome114()};
@@ -3312,7 +3312,6 @@ function renderHome114(){
 function drawHome114(){
  const s=$('home114Graph');if(!s||!s.clientWidth)return;const project=home114Mode==='projection';
  homeSwitchState114('homeProjectionToggle',project);homeSwitchState114('homeSatelliteToggle',home114Satellite);
- $('home114SatellitePanel').hidden=!home114Satellite;if(home114Satellite)drawHomeSatellite114();
  $('home114Years').hidden=!project;
  $('home114Years').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.year===home114Years)));
  $('home114Tip').hidden=true;$('h_monthLevelNote').textContent='';
@@ -3321,31 +3320,64 @@ function drawHome114(){
  if(!project||!P.length)homeXpApp?.hide();
  if(!P.length){s.innerHTML='';$('h_tot95L').innerHTML='';$('home114Status').textContent='Falta una fecha con cierre común a todas las carteras.';return}
  const units=homeUnits114(F),asPct=rows=>{const base=units[F.indexOf(rows[0])];return rows.map(q=>({...q,v:(units[F.indexOf(q)]/base-1)*100})).filter(q=>Number.isFinite(q.v))};
- let Q=asPct(P),curve=[];
+ let Q=P.map(q=>({...q,v:q.W-q.B})),curve=[],percentage=false;
  if(layer&&!layer.demo){const end=layer.ends[[1,3,5,10].indexOf(home114Years)];const rows=P.filter(q=>q.f>=layer.origin&&q.f<=end);
- if(rows.length){try{const overlay=layer.build({F,vl:units,pts:rows,end,range:home114Years});curve=overlay.curve||[];if(curve.length)Q=asPct(rows)}catch(err){$('h_monthLevelNote').textContent='Comparación pendiente de conciliar.'}}}
+ if(rows.length){try{const overlay=layer.build({F,vl:units,pts:rows,end,range:home114Years});curve=overlay.curve||[];if(curve.length){Q=asPct(rows);percentage=true}}catch(err){$('h_monthLevelNote').textContent='Comparación pendiente de conciliar.'}}}
+ Q=Q.filter(q=>Number.isFinite(q.v));
  if(!Q.length){s.innerHTML='';$('h_tot95L').innerHTML='';$('home114Status').textContent='Rentabilidad pendiente de conciliar.';return}
+ const sat=home114Satellite?homeSatellite116(F,Q,units,percentage):{points:[],note:''};
+ const S=sat.points,fmt=percentage?fp:e2;
+ s.setAttribute('aria-label',percentage?'Rentabilidad desde el primer cierre comparable':'Ganancia o pérdida acumulada en euros, sin aportaciones');
  const W=s.clientWidth,H=s.clientHeight,L=8,R=74,T=12,B=32,xr=W-R,yb=H-B;
  const start=Q[0].f,end=curve.at(-1)?.f||Q.at(-1).f,X=tradingAxis95(Date.parse(start),Math.max(Date.parse(end),Date.parse(start)+864e5),L,xr),xf=f=>X(Date.parse(f));
- let lo=Math.min(...Q.map(q=>q.v),...curve.map(q=>q.lo)),hi=Math.max(...Q.map(q=>q.v),...curve.map(q=>q.hi)),pad=Math.max((hi-lo)*.12,.1);lo-=pad;hi+=pad;
+ let lo=Math.min(0,...Q.map(q=>q.v),...S.map(q=>q.core),...curve.map(q=>q.lo)),hi=Math.max(0,...Q.map(q=>q.v),...S.map(q=>q.core),...curve.map(q=>q.hi)),pad=Math.max((hi-lo)*.12,percentage?.1:1);lo-=pad;hi+=pad;
  const Y=v=>T+(yb-T)*(1-(v-lo)/(hi-lo)),path=(rows,key)=>rows.map(q=>xf(q.f).toFixed(2)+' '+Y(q[key]).toFixed(2)).join('L');
- let g='';for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);g+='<path d="M'+L+' '+y+'H'+xr+'" stroke="currentColor" opacity=".12"/><text x="'+(xr+6)+'" y="'+(y+4)+'" fill="currentColor" opacity=".65" font-size="11">'+esc(fp(v))+'</text>'}
+ let g='';for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);g+='<path d="M'+L+' '+y+'H'+xr+'" stroke="currentColor" opacity=".12"/><text x="'+(xr+6)+'" y="'+(y+4)+'" fill="currentColor" opacity=".65" font-size="11">'+esc(percentage?fp(v):grp(v)+' €')+'</text>'}
+ g+='<path d="M'+L+' '+Y(0)+'H'+xr+'" stroke="currentColor" opacity=".35"/>';
  if(curve.length>1)g+='<path data-band="true" d="M'+path(curve,'hi')+'L'+path(curve.slice().reverse(),'lo')+'Z" fill="#5998df" fill-opacity=".09"/><path d="M'+path(curve,'mid')+'" fill="none" stroke="var(--xpBlue)" stroke-width="1.5"/>';
+ // The white line always remains the real total; the shaded gap is solely attributed to satellites.
+ const area=(a,b)=>{const positive=a.delta+b.delta>=0;return '<path data-satellite-area="'+(positive?'positive':'negative')+'" d="M'+a.x+' '+Y(a.v)+'L'+b.x+' '+Y(b.v)+'L'+b.x+' '+Y(b.core)+'L'+a.x+' '+Y(a.core)+'Z" fill="'+(positive?'#21966a':'#d24c40')+'" fill-opacity=".24"/>'};
+ for(let i=1;i<S.length;i++){const a={...S[i-1],x:xf(S[i-1].f)},b={...S[i],x:xf(S[i].f)};if(b.index!==a.index+1)continue;if(a.delta*b.delta<0){const t=a.delta/(a.delta-b.delta),v=a.v+(b.v-a.v)*t,m={x:a.x+(b.x-a.x)*t,v,core:v,delta:0};g+=area(a,m)+area(m,b)}else g+=area(a,b)}
+ for(const q of S){const prev=S[S.indexOf(q)-1];if(prev&&q.index===prev.index+1)g+='<path data-satellite-line="core" d="M'+xf(prev.f)+' '+Y(prev.core)+'L'+xf(q.f)+' '+Y(q.core)+'" stroke="#80b7ff" stroke-width="1.8" fill="none"/>'}
  g+='<path d="M'+path(Q,'v')+'" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round"/>';const z=Q.at(-1);g+='<circle cx="'+xf(z.f)+'" cy="'+Y(z.v)+'" r="3" fill="var(--ink)"/><text x="'+L+'" y="'+(H-5)+'" font-size="11" fill="currentColor">'+esc(fd(start))+'</text><text x="'+xr+'" y="'+(H-5)+'" text-anchor="end" font-size="11" fill="currentColor">'+esc(fd(end))+'</text><rect data-home-hit width="'+W+'" height="'+H+'" fill="transparent" style="touch-action:pan-y"/>';
- s.innerHTML=g;$('h_tot95L').innerHTML='<span><i class="lg" style="background:var(--ink)"></i >Rentabilidad real · sin aportaciones</span>'+(curve.length?'<span><i class="lg" style="background:var(--xpBlue)"></i>'+(layer.personal?'Ajuste personal congelado':'Consenso gestoras')+'</span><span><i class="lg" style="background:#5998df25"></i>Banda P10–P90</span>':'');
- $('home114Status').textContent=(project&&!curve.length?'Proyección no disponible para el patrimonio completo. ':'')+(Q.some(q=>q.estimated||q.provisional)?'Incluye valoraciones estimadas. ':'')+fd(z.f)+' · '+fp(z.v)+' · Patrimonio '+e2(z.W);
- const tip=$('home114Tip'),hit=s.querySelector('[data-home-hit]'),move=e=>{const x=(e.touches?e.touches[0].clientX:e.clientX)-s.getBoundingClientRect().left;let q=Q[0];for(const r of Q)if(Math.abs(xf(r.f)-x)<Math.abs(xf(q.f)-x))q=r;if(x>xf(z.f)+14){tip.hidden=true;return}tip.innerHTML='<b>'+esc(fd(q.f))+'</b><br>'+esc(fp(q.v))+'<br>Patrimonio '+esc(e2(q.W));tip.hidden=false;tip.style.left=Math.max(0,Math.min(W-tip.offsetWidth,x+8))+'px';tip.style.top='4px'};
+ s.innerHTML=g;$('h_tot95L').innerHTML='<span><i class="lg" style="background:var(--ink)"></i>'+(percentage?'Rentabilidad desde '+esc(fd(start)):'Resultado acumulado · sin aportaciones')+'</span>'+(curve.length?'<span><i class="lg" style="background:var(--xpBlue)"></i>'+(layer.personal?'Ajuste personal congelado':'Consenso gestoras')+'</span><span><i class="lg" style="background:#5998df25"></i>Banda P10–P90</span>':'')+(S.length?'<span><i class="lg" style="background:#80b7ff"></i>'+(percentage?'Sin contribución satélite del periodo':'Resultado sin satélites')+'</span><span><i class="lg" style="background:#21966a55"></i>Añade</span><span><i class="lg" style="background:#d24c4055"></i>Resta</span>':'');
+ const historical=percentage?' · Resultado acumulado '+e2(z.W-z.B):'';
+ $('home114Status').textContent=(project&&!curve.length?'Proyección no disponible para el patrimonio completo. ':'')+(Q.some(q=>q.estimated||q.provisional||Object.values(q.byAccount||{}).some(a=>a.estimated))?'Incluye valoraciones estimadas. ':'')+fd(z.f)+' · '+fmt(z.v)+historical+' · Patrimonio '+e2(z.W)+(sat.note?' · '+sat.note:'');
+ const tip=$('home114Tip'),hit=s.querySelector('[data-home-hit]'),move=e=>{const x=(e.touches?e.touches[0].clientX:e.clientX)-s.getBoundingClientRect().left;let q=Q[0];for(const r of Q)if(Math.abs(xf(r.f)-x)<Math.abs(xf(q.f)-x))q=r;if(x>xf(z.f)+14){tip.hidden=true;return}const ext=S.find(r=>r.f===q.f);tip.innerHTML='<b>'+esc(fd(q.f))+'</b><br>'+esc(fmt(q.v))+'<br>Patrimonio '+esc(e2(q.W))+(ext?'<br>Satélites: '+esc(percentage?fp(ext.delta)+' (contribución del periodo)':e2(ext.delta)): '');tip.hidden=false;tip.style.left=Math.max(0,Math.min(W-tip.offsetWidth,x+8))+'px';tip.style.top='4px'};
  hit.addEventListener('mousemove',move);hit.addEventListener('touchstart',move,{passive:true});hit.addEventListener('touchmove',move,{passive:true});hit.addEventListener('mouseleave',()=>tip.hidden=true);
 }
-
-function drawHomeSatellite114(){
- const s=$('home114SatelliteGraph'),status=$('home114SatelliteStatus'),legend=$('home114SatelliteLegend');
+function satellitePnl116(q,history){
+ if(q.byAccount?.s70){
+  const accounts=Object.entries(q.byAccount),core=q.byAccount.s70;
+  const total=accounts.reduce((v,[,a])=>v+a.W-a.B,0);
+  if(accounts.every(([,a])=>Number.isFinite(a.W)&&Number.isFinite(a.B))&&Math.abs(total-(q.W-q.B))<.021&&accounts.every(([,a])=>!a.W||a.lastClose))return {pnl:total-(core.W-core.B),estimated:accounts.some(([,a])=>a.estimated)};
+ }
+ const h=history.get(q.f);
+ if(h&&!h.blocked&&Number.isFinite(h.externalPnl)&&Math.abs(q.W-q.B-(h.W-h.B+h.externalPnl))<.021)return {pnl:h.externalPnl,estimated:h.estimated};
+ return null;
+}
+function satelliteAttribution116(F,Q,units,percentage,history){
+ const matches=new Map(F.map(q=>[q.f,satellitePnl116(q,history)])),selected=new Map(Q.map((q,index)=>[q.f,{q,index}]));
+ const out=[];let acc=0,base=0,valid=true,prev=null,started=false;
+ for(let i=0;i<F.length;i++){const q=F[i],m=matches.get(q.f),chosen=selected.get(q.f);
+  if(percentage){
+   if(!started){if(!chosen)continue;started=true;base=units[i];valid=!!m&&base>0}
+   else if(!m||!prev||!Number.isFinite(units[i-1])||!(F[i-1].W>0))valid=false;
+   else if(valid)acc+=(m.pnl-prev.pnl)*units[i-1]/(F[i-1].W*base)*100;
+   prev=m;
+  }
+  if(chosen&&m&&(!percentage||valid)){const delta=percentage?acc:m.pnl;out.push({...chosen.q,index:chosen.index,delta,core:chosen.q.v-delta,estimated:m.estimated})}
+ }
+ return out;
+}
+function homeSatellite116(F,Q,units,percentage){
  try{
-  const h=window.XpSatellite.history({accounts:flowAccounts(),carts:CARTS,rows:window.XpFlows.live(flowDocs()),today:hoyM(),flows:window.XpFlows}),P=h.series,z=P.at(-1);
-  s.innerHTML=window.XpSatellite.chart(P,s.clientWidth||390,s.clientHeight||190,grp,fd).svg;
-  legend.innerHTML=h.blocked?'Núcleo · resultado pendiente':'<span><i class="lg" style="background:var(--xpBlue)"></i>Núcleo</span><span><i class="lg" style="background:var(--ink)"></i>Núcleo + resultado externo</span><span><i class="lg" style="background:#21966a55"></i>Añade</span><span><i class="lg" style="background:#d24c4055"></i>Resta</span>';
-  status.textContent=z&&!h.blocked?'Aporte satélites: '+(z.externalPnl>=0?'+':'')+e2(z.externalPnl)+' · Sin contar capital aportado. '+(h.warning||''):h.warning||'Sin datos suficientes para comparar.';
- }catch(e){s.innerHTML='';legend.innerHTML='';status.textContent='Resultado satélite pendiente: '+e.message}
+  const h=window.XpSatellite.history({accounts:flowAccounts(),carts:CARTS,rows:window.XpFlows.live(flowDocs()),today:hoyM(),flows:window.XpFlows});
+  if(h.blocked)return {points:[],note:'Aporte satélite pendiente de conciliación.'};
+  const points=satelliteAttribution116(F,Q,units,percentage,new Map(h.series.map(q=>[q.f,q]))),z=points.at(-1);
+  if(!z)return {points,note:'Aporte satélite sin cierres conciliados.'};
+  return {points,note:'Satélites '+(percentage?fp(z.delta)+' de contribución al periodo':e2(z.delta))+' · '+fd(z.f)+(points.some(q=>q.estimated)||h.provisional?' (estimado)':'')};
+ }catch(e){return {points:[],note:'Aporte satélite pendiente de conciliación.'}}
 }
 
 function frequency95(range,current,bar){
@@ -6697,7 +6729,7 @@ nav a[aria-current]{color:var(--acc)}
 #tot95:has(#gTot95:empty) :is(#tot95L,#tot95V){display:none}
 #tot95 #tot95N{margin:10px 0 0;color:var(--ink2)}
 .monthLevelHead [hidden]{display:none!important}#home95View{margin-bottom:10px}#home95View button{min-height:40px}#tTot95 small{display:block;max-width:260px;white-space:normal}.monthLevelHead{display:flex;align-items:center;justify-content:space-between;gap:12px}.monthLevelHead h2{flex:1;min-width:0;line-height:1.25}:is(#monthLevelToggle,#satelliteToggle,#homeProjectionToggle,#homeSatelliteToggle){display:inline-flex;align-items:center;gap:9px;flex:none;min-height:44px;padding:0;background:transparent;color:var(--ink);border:0;border-radius:8px;font-size:13px;font-weight:650}:is(#monthLevelToggle,#satelliteToggle,#homeProjectionToggle,#homeSatelliteToggle):hover{opacity:1}:is(#monthLevelToggle,#satelliteToggle,#homeProjectionToggle,#homeSatelliteToggle):active{transform:none}.monthLevelTrack{position:relative;display:block;width:68px;height:32px;border-radius:99px;background:#d4d7db;box-shadow:inset 0 0 0 1px #0000000d}.monthLevelState{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:750;line-height:1;color:#202428}.monthLevelThumb{position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #00000026,inset 0 0 0 1px #00000012;transform:translateX(0)}:is(#monthLevelToggle,#satelliteToggle,#homeProjectionToggle,#homeSatelliteToggle)[aria-checked="true"] .monthLevelTrack{background:#202428}:is(#monthLevelToggle,#satelliteToggle,#homeProjectionToggle,#homeSatelliteToggle)[aria-checked="true"] .monthLevelState{left:10px;right:auto;color:#fff}:is(#monthLevelToggle,#satelliteToggle,#homeProjectionToggle,#homeSatelliteToggle)[aria-checked="true"] .monthLevelThumb{transform:translateX(36px)}@media(prefers-reduced-motion:no-preference){.monthLevelThumb{transition:transform .18s ease}.monthLevelTrack{transition:background .18s ease}}.monthLevelControls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.monthLevelControls:has(label:not([hidden])){margin-top:8px}.monthLevelControls label{display:flex;align-items:center;gap:6px;color:var(--ink2);font-size:12px}.monthLevelControls input,.monthLevelControls select{width:150px;padding:8px;font-size:13px}#monthLevelNote{margin:8px 0;color:var(--ink2)}#monthLevelDetails{margin-top:8px}#monthLevelMethod{margin-top:8px;font-size:12px}
-body.priv #home114 :is(.fig,#home114Status,#home114SatelliteStatus,#h_monthLevelNote),body.priv #monthLevelNote,body.priv #monthLevelMethod,body.priv #tot95:has(:is(#monthLevelToggle,#satelliteToggle,#homeProjectionToggle,#homeSatelliteToggle)[aria-checked="true"]) #gTot95{filter:blur(7px);user-select:none}
+body.priv #home114 :is(.fig,#home114Status,#h_monthLevelNote),body.priv #monthLevelNote,body.priv #monthLevelMethod,body.priv #tot95:has(:is(#monthLevelToggle,#satelliteToggle,#homeProjectionToggle,#homeSatelliteToggle)[aria-checked="true"]) #gTot95{filter:blur(7px);user-select:none}
 #tot95{--xpBlue:light-dark(#2267a7,#82b9ff)}
 :is(#xpBody,#h_xpBody){margin-top:14px;min-width:0;font-variant-numeric:tabular-nums}
 :is(#xpBody,#h_xpBody) p{margin:8px 0;line-height:1.55;font-size:13px;color:var(--ink2)}
