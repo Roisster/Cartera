@@ -6119,6 +6119,8 @@ nav a[aria-current]{color:var(--acc)}
 .chartFrame:has(#gTot95:empty),.chartFrame:has(#gEvoO:empty){height:0;overflow:hidden;visibility:hidden}
 #tot95:has(#gTot95:empty) :is(.chips,#tot95L,#tot95V){display:none}
 #tot95 #tot95N{margin:10px 0 0;color:var(--ink2)}
+/* Inicio: ocultar comentarios duplicados y distribución bajo Evolución. */
+#inicio #tot95 :is(#tot95V,#tot95N,#rep95){display:none!important}
 #lCart:not(:has(.crow)),#mpCarteras:not(:has(.crow)) #tiC,#mpCarteras:has(.crow) .startCart{display:none}
 .startCart{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--ink2);font-size:14px;margin-top:12px}
 .startCart a,#cLista button.ccard.nueva{background:var(--ink);color:var(--card);border:none;min-height:44px;padding:12px 16px;border-radius:12px;text-decoration:none;font-weight:600;white-space:nowrap}
