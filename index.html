@@ -2211,6 +2211,13 @@ function calendar95(unit,start,end,left,right){
  }
  return {point,layout};
 }
+function supportStart95(level,rows,xf){
+ if(level.tipo==='min'&&!level.teo){
+  const bar=rows.find(p=>p.start<=level.a&&level.a<=p.f&&p.low===level.v);
+  if(bar)return bar.center;
+ }
+ return xf(level.a);
+}
 function bars95(rows,Y){
  return rows.map(p=>{
   const x=p.center,a=Y(p.open),b=Y(p.v),hi=Y(p.high),lo=Y(p.low);
@@ -2232,7 +2239,7 @@ function draw106(s,W,H,Pw,C){C=C||{F:serie(),st:G106.nuc,rango:'eRango',tramo:'e
  // ── Puntos, referencia (0 % o aportado), suelo y niveles según la vista ──
  let pts=[],lv=[],k0=0,k1=ult;
  if(pc||C.unified){pts=Pw.map(p=>{const i=idx[p.f]??F.length-1,v=pc?(vl[i]-1)*100:p.W;return {f:p.f,noClose:!!p.noClose,estimated:p.estimated||p.provisional,ext:!!p.ext,W:p.W,B:p.B,v,ref:pc?0:p.B,su:(vl[i]*.7*p.B/p.W-1)*100}});
-  const R0=pts.filter(q=>!q.ext&&!q.noClose);if(R0.length>1){let mx=R0[0],mn=R0[0];for(const q of R0){if(q.v>mx.v)mx=q;if(q.v<mn.v)mn=q}lv.push({tipo:'max',a:mx.f,v:mx.v},{tipo:'min',a:mn.f,v:mn.v})}}
+  const R0=pts.filter(q=>!q.ext&&!q.noClose&&(C.frequency!=='S'||![0,6].includes(new Date(q.f).getUTCDay())));if(R0.length>1){let mx=R0[0],mn=R0[0];for(const q of R0){if(q.v>mx.v)mx=q;if(q.v<mn.v)mn=q}lv.push({tipo:'max',a:mx.f,v:mx.v},{tipo:'min',a:mn.f,v:mn.v})}}
  else{if(S.tramo==='act')k0=k1=ult;else if(S.tramo==='ant')k0=k1=ult-1;
   const i0=st[k0],i1=k1+1<st.length?st[k1+1]:F.length;pts=F.slice(i0,i1).map(p=>({f:p.f,W:p.W,B:p.B,v:p.W,ref:p.B,su:.7*p.B}));
   if(k1===ult){const z=F[F.length-1];if(z.f<D.hoy)pts.push({...pts[pts.length-1],f:D.hoy,ext:true})}
@@ -2306,7 +2313,7 @@ function draw106(s,W,H,Pw,C){C=C||{F:serie(),st:G106.nuc,rango:'eRango',tramo:'e
  const rp=pts.map((q,i)=>(i?'L':'M')+xf(q.f).toFixed(1)+' '+Y(q.ref).toFixed(1)).join('');g+=`<path d="${rp}" fill="none" stroke="#566578" stroke-width="1.5"/>`;
  // Resistencias y soportes
  const CM='#4F8FE8',Cm='#D99A2B';
- for(const l of lv){const c=l.tipo==='max'?CM:Cm,xa=xf(l.a),xb=l.b===fin?xr:xf(l.b),y=Y(l.v).toFixed(1);
+ for(const l of lv){const c=l.tipo==='max'?CM:Cm,xa=grouped?supportStart95(l,plotted,xf):xf(l.a),xb=l.b===fin?xr:xf(l.b),y=Y(l.v).toFixed(1);
   g+=l.teo?`<path data-teorico="${l.tipo}" d="M${xa.toFixed(1)} ${y}H${xb.toFixed(1)}" fill="none" style="stroke:${c}" stroke-width="1.6" stroke-dasharray="6 4" opacity="${l.roto?.5:.95}"/>`
    :`<rect x="${xa.toFixed(1)}" y="${(y-3).toFixed?(+y-3).toFixed(1):y}" width="${Math.max(0,xb-xa).toFixed(1)}" height="6" style="fill:${c}" opacity=".16"/><path d="M${xa.toFixed(1)} ${y}H${xb.toFixed(1)}" fill="none" style="stroke:${c}" stroke-width="2.2"/>`;
   if(l.b!==fin)g+=`<path d="M${xb.toFixed(1)} ${(+y-5).toFixed(1)}V${(+y+5).toFixed(1)}" style="stroke:${c}" stroke-width="1.5"/>`}
@@ -3332,6 +3339,21 @@ function donut95(L,V,O){O=O||L.map((x,i)=>[x,i]);const R=54,r=34,c=64;let a=-Mat
  O.forEach(([x,i])=>{const v=Math.max(0,x.V+(x.R||0));if(!(v>0))return;const da=v/V*Math.PI*2-.0001,b=a+da,lg=da>Math.PI?1:0;
   g+=`<path d="M${pt(R,a)}A${R} ${R} 0 ${lg} 1 ${pt(R,b)}L${pt(r,b)}A${r} ${r} 0 ${lg} 0 ${pt(r,a)}Z" fill="${COL95[i%6]}"/>`;a=b});
  return `<svg viewBox="0 0 128 128" width="128" height="128" aria-hidden="true">${g}<text x="64" y="61" text-anchor="middle" font-size="10" fill="#566578">${L.length} carteras</text><text x="64" y="76" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">${esc(Math.round(V).toLocaleString('es-ES'))} €</text></svg>`}
+function watchPlot95(svg,redraw){
+ let pending=false,last='';
+ const observer=new ResizeObserver(()=>{
+  if(pending)return;
+  pending=true;
+  requestAnimationFrame(()=>{
+   pending=false;
+   const key=svg.clientWidth+'x'+svg.clientHeight;
+   if(!svg.clientWidth||!svg.clientHeight){last='';return}
+   if(last===key)return;
+   last=key;redraw();
+  });
+ });
+ observer.observe(svg);
+}
 function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)return;let c=$('tot95');
  if(!c){c=document.createElement('div');c.className='card';c.id='tot95';
   c.innerHTML=`<div class="monthLevelHead"><h2>Evolución patrimonial</h2><button type="button" id="monthLevelToggle" role="switch" aria-label="Proyección" aria-checked="false"><span>Proyección</span><span class="monthLevelTrack" aria-hidden="true"><span class="monthLevelState">OFF</span><span class="monthLevelThumb"></span></span></button></div>
@@ -3346,6 +3368,7 @@ function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)retu
   <p class="small" id="tot95N" style="margin-top:6px"></p>
   <div id="rep95"><h3>Dónde está tu dinero</h3><div class="rep95"><div id="rep95D"></div><div id="rep95L"></div></div></div>`;
   bal.after(c);
+  watchPlot95($('gTot95'),drawTot95);
   $('freq95').addEventListener('click',ev=>{
    const b=ev.target.closest('button[data-unit]');if(!b)return;
    freq95=b.dataset.unit;

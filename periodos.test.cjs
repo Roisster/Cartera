@@ -66,3 +66,20 @@ test('La proyección usa un fondo suave y una línea continua sin bordes',()=>{
  assert.match(layer,/stroke:var\(--xpBlue\);stroke-width:1\.25/);
  assert.doesNotMatch(layer,/dasharray/);
 });
+test('Soporte desde la punta de la barra y teórico desde la fecha',()=>{
+ for(const unit of ['S','M']){
+  const rows=ctx.periods95(points,unit);
+  ctx.calendar95(unit,Date.parse(points[0].f),Date.parse(points.at(-1).f),10,310).layout(rows);
+  const level={tipo:'min',a:'2026-12-02',v:8};
+  assert.equal(ctx.supportStart95(level,rows,()=>37),rows.find(p=>p.low===8).center);
+  assert.equal(ctx.supportStart95({...level,teo:true},rows,()=>37),37);
+ }
+});
+test('Carga a medio ancho seguida de expansión de la tarjeta y rotación',()=>{
+ let resize,frame;const widths=[],svg={clientWidth:420,clientHeight:280};
+ const env={ResizeObserver:class{constructor(cb){resize=cb}observe(n){assert.equal(n,svg)}},requestAnimationFrame:f=>frame=f};
+ vm.runInNewContext(source.slice(source.indexOf('function watchPlot95('),source.indexOf('function renderTot95(')),env);
+ env.watchPlot95(svg,()=>widths.push(svg.clientWidth));
+ for(const w of [420,840,840,0,840,320]){svg.clientWidth=w;resize();resize();frame()}
+ assert.deepEqual(widths,[420,840,840,320]);
+});
