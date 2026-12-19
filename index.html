@@ -361,6 +361,40 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
 .id109::after{content:"";position:absolute;left:50%;top:-.035em;width:.39em;height:.39em;transform:translateX(-50%);background:light-dark(#65a30d,#bef264);-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%228.6%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222.1%22/%3E%3Ccircle%20cx%3D%2218.4%22%20cy%3D%225.6%22%20r%3D%221.3%22%20fill%3D%22%23000%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%228.6%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222.1%22/%3E%3Ccircle%20cx%3D%2218.4%22%20cy%3D%225.6%22%20r%3D%221.3%22%20fill%3D%22%23000%22/%3E%3C/svg%3E") center/contain no-repeat}
 #sync93[data-t=ok],#sync93[data-t=wait]{display:none}
 </style>
+<style>
+#cuarentena .qHead{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:16px}
+#cuarentena .qHead h2{font-size:clamp(24px,4.2vw,34px);line-height:1.12;letter-spacing:-.045em;margin:4px 0 5px}
+#cuarentena .qHead p,#cuarentena .qSummary p{margin:0;color:var(--ink2);font-size:13px}
+#cuarentena .qState{font-size:11px;line-height:1.4;padding:6px 10px;border-radius:20px;background:var(--amberBg);color:var(--amber);font-weight:700;white-space:nowrap;letter-spacing:.01em}
+#cuarentena .qSummary{padding:18px 20px;margin:0 0 18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;align-items:start}
+#cuarentena .qSummary>div+div{padding-left:14px;border-left:1px solid var(--line)}
+#cuarentena .qSummary strong{font-size:clamp(17px,3vw,25px);display:block;letter-spacing:-.04em;line-height:1.2;margin:5px 0 2px}
+#cuarentena .qList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:0 0 16px}
+#cuarentena .qCard{margin:0;min-width:0;padding:17px}
+#cuarentena .qCard h3{font-size:19px;letter-spacing:-.035em;margin:0;line-height:1.2}
+#cuarentena .qMeta{font-size:11px;color:var(--ink2);margin:4px 0 12px}
+#cuarentena .qMetric{display:flex;align-items:end;justify-content:space-between;gap:8px;margin:16px 0 4px}
+#cuarentena .qMetric b{font-size:27px;font-weight:720;letter-spacing:-.045em;line-height:1.15}
+#cuarentena .qMetric span{font-size:12px;color:var(--ink2)}
+#cuarentena .qMetric .qLabel{display:block;font-size:11px;margin-bottom:4px}
+#cuarentena .qPair{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:10px 0 12px}
+#cuarentena .qPair span{display:block;font-size:11px;color:var(--ink2)}
+#cuarentena .qPair b{display:block;font-size:19px;font-weight:680;letter-spacing:-.03em}
+#cuarentena .qBench{font-size:12px;margin:8px 0;line-height:1.5;color:var(--ink2);overflow-wrap:anywhere}
+#cuarentena .qChart{width:100%;height:auto;display:block;margin:4px 0}
+#cuarentena .qEmpty{min-height:84px;display:flex;align-items:center;justify-content:center;text-align:center;border:1px dashed var(--line);border-radius:11px;font-size:12px;color:var(--ink2);padding:10px}
+#cuarentena .qFoot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}
+#cuarentena .qFoot a,#cuarentena .qFoot button{font:inherit;font-size:12px;text-decoration:none;padding:0;min-height:28px;background:transparent;color:var(--navy);border:0;font-weight:700;cursor:pointer}
+#cuarentena .qDetail{margin:12px 0 0;font-size:12px;color:var(--ink2);border-top:1px solid var(--line);padding-top:10px}
+#cuarentena .qDetail summary{font-weight:650;color:var(--ink);cursor:pointer}
+#cuarentena .qDetail p{margin:8px 0 4px;font-size:12px;line-height:1.55}
+#cuarentena .qRule{margin:0;padding:12px 16px}#cuarentena .qRule summary{font-size:13px;font-weight:650;cursor:pointer}
+@media(max-width:950px){#cuarentena .qList{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){#cuarentena .qList{grid-template-columns:1fr;gap:10px}#cuarentena .qSummary{padding:14px 12px;gap:8px}#cuarentena .qSummary>div+div{padding-left:8px}#cuarentena .qSummary p{font-size:10px}#cuarentena .qSummary strong{font-size:17px}#cuarentena .qHead{gap:7px}#cuarentena .qState{font-size:10px;padding:6px 8px}nav a[href="#cuarentena"] .mpNavText{font-size:clamp(8px,2.1vw,11px)}}
+</style>
+<style>
+.upPanel{margin:14px 0;padding-top:12px;border-top:1px solid var(--line);min-width:0}.upPanel h3{margin:4px 0 10px;font-size:17px;letter-spacing:-.02em}.upSwitch{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0}.upSwitch .sec{font-size:11px;padding:5px 9px;min-height:32px;border-radius:8px}.upSwitch .sec[aria-pressed=true]{background:var(--band);color:var(--ink);border-color:var(--navy);font-weight:680}.upMetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}.upMetrics span{display:block;color:var(--ink2);font-size:10px}.upMetrics strong{font-size:clamp(15px,3vw,20px);line-height:1.2;letter-spacing:-.035em}.upChart{width:100%;height:auto;max-height:230px;display:block}.upLegend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--ink2);margin:2px 0 6px}.upLegend i{display:inline-block;width:12px;height:3px;vertical-align:middle;border-radius:2px}.upDates,.upManual{margin:10px 0;padding:8px 0;border-top:1px solid var(--line)}.upDates{overflow:auto}.upDates summary,.upManual summary{cursor:pointer;font-size:13px;font-weight:650}.upDates table{margin-top:8px}.upEmpty{padding:18px;border:1px dashed var(--line);border-radius:8px;text-align:center}
+</style>
 </head>
 <body>
 <p id="mpAbrirNavegador" class="card" role="status">Abre el archivo HTML descargado en un navegador que ejecute JavaScript para cargar la copia local. Si ves este mensaje en una vista previa, descarga el archivo y ábrelo en el navegador.</p>
@@ -427,6 +461,8 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
 <script src="./movimientos.js?v=6"></script>
 <script src="./proyeccion.js?v=10"></script>
 <script src="./aporte-satelite.js?v=1"></script>
+<script src="./cuarentena.js?v=2"></script>
+<script src="./urbanitae-pagos.js?v=1"></script>
 <script type="application/json" id="copiaRecuperacion">{}</script>
 <div class="wrap">
 <header><h1 class="h109 x109" aria-label="xPerity"><span class="xw109"><i>x</i>Per<span class="id109">ı</span>ty</span></h1><div class="hbar"><button type="button" class="ic" id="bPct" aria-pressed="false" title="Mostrar el PnL en euros o en porcentaje">€ / %</button><button type="button" class="ic" id="bPriv" aria-pressed="false" title="Ocultar los importes">Ocultar</button><span id="upd" aria-live="polite">Cargando…</span></div></header>
@@ -617,6 +653,7 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
      <label>Invertido (€) <input id="aC" type="text" inputmode="decimal"></label>
      <label>Modalidad <select id="aM"><option value="prestamo">Préstamo (cobras intereses)</option><option value="plusvalia">Plusvalía (cobras sobre el beneficio de la venta)</option><option value="alquiler">Alquiler (cobras el alquiler)</option></select></label>
      <label>Fecha de inversión <input id="aI" type="date"></label>
+     <label>Disposición efectiva según ficha (si consta) <input id="aD" type="date"></label>
      <label>Fin previsto <input id="aF" type="date"></label>
      <label>Rentabilidad objetivo (% anual, de la ficha) <input id="aO" type="number" inputmode="decimal" step="0.01" min="0" max="100"></label>
      <label>Estado <select id="aE"><option value="curso">En curso</option><option value="retraso">Con retraso</option><option value="cerrado">Cerrado</option></select></label>
@@ -624,6 +661,7 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
     <p><button type="submit">Guardar proyecto</button> <button type="button" class="sec" id="aPX" hidden>Cancelar</button></p>
     <p class="small" id="aPMsg" role="status"></p>
    </form>
+   <details class="upManual"><summary>Calendario de la ficha (opcional)</summary><p class="small">Anota aquí fechas e importes netos previstos si constan en la ficha. Si hay un calendario manual, sustituye al cálculo indicativo. Los cobros reales se apuntan debajo.</p><form id="fUP" class="frm" autocomplete="off"><div class="row4" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"><label>Proyecto<select id="upProject"></select></label><label>Fecha prevista<input id="upDate" type="date" required></label><label>Tipo<select id="upType"><option value="interes">Intereses</option><option value="renta">Rentas</option><option value="capital">Capital</option><option value="salida">Liquidación final</option></select></label><label>Importe neto previsto (€)<input id="upAmount" type="number" step="0.01" min="0.01" required></label></div><p><button type="submit">Guardar fecha prevista</button> <button type="button" class="sec" id="upReset">Usar cálculo de ficha</button></p><p id="upMsg" class="small" role="status"></p></form></details>
    <form id="fAC" class="frm" autocomplete="off">
     <h3>Apuntar un cobro</h3>
     <div class="row4" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
@@ -636,24 +674,7 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
     <p class="small" id="aCMsg" role="status"></p>
    </form>
   </div>
-  <div class="card" id="oHer" hidden>
-   <h2>Robo heredado · ¿aporta valor?</h2>
-   <div id="hVis99"></div>
-   <p id="hEst"></p>
-   <details id="hAj99"><summary class="small">Ajustes de la comparación</summary>
-   <p class="small">Regla sellada REGLA_HEREDADOS v1.1 (08/12/2026): se compara con tu Núcleo S70 real, el mismo dinero y las mismas fechas, neto de comisiones, sin aportar más al robo. Apunta el valor del robo en la pestaña de su fondo (puedes usar un solo «fondo» con 1 participación y el valor total como VL).</p>
-   <form id="fH" class="frm" autocomplete="off">
-    <div class="row4" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
-     <label>% de bolsa <input id="hRv" type="number" inputmode="decimal" step="1" min="0" max="100"></label>
-     <label>Inicio de la comparación <input id="hIni" type="date"></label>
-     <label>Comisiones del robo (% al año) <input id="hCom" type="number" inputmode="decimal" step="0.01" min="0" max="5"></label>
-     <label>Cómo se sale <select id="hSal"><option value="traspaso">Traspaso o reembolso (fondos)</option><option value="venta">Venta (ETF, tributa)</option></select></label>
-    </div>
-    <p><button type="submit">Guardar</button> <button type="button" class="sec" id="hOff">Dejar de comparar</button></p>
-    <p class="small" id="hMsg" role="status"></p>
-   </form>
-   </details>
-  </div>
+  <p id="qCarteraLink" class="small" hidden><a href="#cuarentena">Ver comparación en Cuarentena</a></p>
  </div>
  <div id="cNueva" hidden>
   <div class="card">
@@ -883,37 +904,24 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
  </div>
 </section>
 
-<section id="satelite" aria-label="Estrategias satélite">
- <div class="mpSectionHead"><span class="mpKicker">Investigación</span><h2>Estrategias satélite</h2><p>Compara candidatos manteniendo el Núcleo como referencia.</p></div>
- <div class="card">
-  <h2>SAT-1 · Control en sombra <span class="tag">0 % real</span></h2>
-  <p>El motor del satélite es <b>SAT-1</b>. Cada mes mira si algún ETF de factores supera las condiciones fijadas de antemano frente al World del Núcleo. Cuando algún candidato pasa, la simulación puede asignarle hasta el 20 % de la aportación simulada, con un límite del 10 % del patrimonio simulado. No es un plan de inversión real.</p>
-  <p class="small">Ahora corre solo en sombra (pestaña Shadow, fila «S70 + satélite SAT-1»), sin dinero. En la prueba de 2004–2026 acabó casi igual que sin satélite (−0,04 puntos al año), así que no hay motivo para mandarle dinero real.</p>
+<section id="cuarentena" aria-label="Cuarentena de inversiones">
+ <div class="qHead"><div><h2>Cuarentena</h2><p>Desde el cierre común · hasta dic 2027</p></div><span class="qState" id="qState">Programada</span></div>
+ <div class="card qSummary">
+  <div><p>Posiciones</p><strong>3</strong><p>Robeco · Rock · Revolut</p></div>
+  <div><p>Dinero nuevo</p><strong>0 €</strong><p>Desde 20 dic 2026</p></div>
+  <div><p>Decisión</p><strong>Ene 2028</strong><p>Revisión final</p></div>
  </div>
- <div class="card">
-  <h2 id="satT">Lectura en sombra</h2>
-  <div style="overflow-x:auto"><table id="satTab" style="font-size:13px"><thead><tr><th>ETF</th><th>¿Pasa?</th><th>Motivo</th></tr></thead><tbody></tbody></table></div>
-  <p class="small" id="satNota" style="margin-top:8px"></p>
- </div>
- <div class="card">
-  <h2>Robots heredados y satélite</h2>
-  <p class="small">No reciben aportaciones (decisión del 08/12/2026). Cada uno se compara con tu Núcleo S70: el mismo dinero, en las mismas fechas, con lo que de verdad te queda después de comisiones. Regla sellada: antes de 12 meses solo se sale si va más de 5 puntos por detrás; a los 12 meses, si rinde más de 0,5 puntos al año por debajo, la app te dirá que salgas.</p>
-  <div style="overflow-x:auto"><table id="herTab" style="font-size:13px"><thead><tr><th>Cartera</th><th>Rentab.</th><th>Comparado con</th><th>Diferencia</th></tr></thead><tbody></tbody></table></div>
- </div>
- <div class="card">
-  <h2>Hipótesis siguientes</h2>
-  <p>MIVE-H003 busca distinguir diversificación real de tener varios productos con posiciones parecidas. El laboratorio separa hipótesis, evidencia y descartes.</p>
-  <a class="mpLink" href="#laboratorio">Abrir laboratorio</a>
- </div>
+ <div class="qList" id="qList" aria-live="polite"></div>
+ <details class="card qRule"><summary>Cómo se evalúa la cuarentena</summary><p class="small">Mismo periodo y flujos. Base en el último cierre común verificable al 20/12/2026; si falta, primer cierre común posterior. Se conserva la fecha de base registrada en este dispositivo. Se compara la rentabilidad ponderada en el tiempo después de gastos incluidos en los saldos y el VL. Diferencia en euros con los mismos flujos. Los proxies de Rock y Revolut necesitan confirmar el mandato y el riesgo. En enero de 2028 se revisarán riesgo, fiscalidad y costes de salida. +0,25 pp es el margen orientativo de materialidad. Ninguna venta, aportación o autorización automática.</p><p class="small">Urbanitae se revisa por separado. <a href="#shadow">P1 y pruebas en sombra</a> permanecen disponibles.</p></details>
 </section>
 <section id="laboratorio" aria-label="Laboratorio de decisiones">
  <div class="mpSectionHead"><span class="mpKicker">Investigación · sin capital</span><h2>Laboratorio</h2><p>Aprende de los resultados sin cambiar las reglas a mitad de la prueba.</p></div>
  <div class="mpLabGrid">
   <article class="card">
-   <span class="mpLabel">MIVE · hipótesis H003</span><h2>¿El satélite diversifica de verdad?</h2>
+   <span class="mpLabel">MIVE · H003 archivada</span><h2>¿El satélite diversifica de verdad?</h2>
    <p>Comparar ponderación por exposiciones con una cesta factorial equiponderada y el Núcleo sin satélite, usando los mismos flujos.</p>
    <p class="small"><strong>Pendiente:</strong> exposiciones con fecha de disponibilidad, series de clases exactas, costes y fiscalidad. El solapamiento medido no valida una asignación.</p>
-   <p class="small">H001 sigue pendiente de validación a riesgo comparable. H002 permanece archivada. SAT-1 real sigue al 0 %.</p>
+   <p class="small">H001, H002 y H003 archivadas en R109/R110. SAT-1 histórico, sin capital real.</p>
   </article>
   <article class="card">
    <span class="mpLabel">Aprendizaje supervisado</span><h2>Una pérdida no es un fallo del algoritmo</h2>
@@ -964,7 +972,7 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
  </div>
 </section>
 </div>
-<nav aria-label="Secciones"><div class="mpRailHead x109" aria-label="xPerity"><span class="xw109"><i>x</i>Per<span class="id109">ı</span>ty</span></div><a href="#inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg><span class="mpNavText">Inicio</span></a><a href="#cartera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v13H3z M9 7V4h6v3 M3 12c6 4 12 4 18 0"/></svg><span class="mpNavText">Carteras</span></a><a href="#inversion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5 M4 19h16 M8 14l4-4 3 2 5-6 M16 6h4v4"/></svg><span class="mpNavText">Recomendar</span></a><a href="#precios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/></svg><span class="mpNavText">Precios</span></a><a href="#shadow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="mpNavText">Shadow</span></a><a href="#mas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><span class="mpNavText">Más</span></a><div class="mpRailFoot">R104 · Versión móvil<br>Sin conexión bancaria</div></nav>
+<nav aria-label="Secciones"><div class="mpRailHead x109" aria-label="xPerity"><span class="xw109"><i>x</i>Per<span class="id109">ı</span>ty</span></div><a href="#inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg><span class="mpNavText">Inicio</span></a><a href="#cartera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v13H3z M9 7V4h6v3 M3 12c6 4 12 4 18 0"/></svg><span class="mpNavText">Carteras</span></a><a href="#inversion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5 M4 19h16 M8 14l4-4 3 2 5-6 M16 6h4v4"/></svg><span class="mpNavText">Recomendar</span></a><a href="#precios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/></svg><span class="mpNavText">Precios</span></a><a href="#cuarentena"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4M17 3v4M3 10h18M10 14v4M14 14v4"/></svg><span class="mpNavText">Cuarentena</span></a><a href="#mas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><span class="mpNavText">Más</span></a><div class="mpRailFoot">R104 · Versión móvil<br>Sin conexión bancaria</div></nav>
 
 <script>
 // Réplica mensual de motor_r34.py (8bf75a92…): alloc, target, route_flow y reajuste con prioridad switch y mínimo de 1 € en Vanguard.
@@ -1173,7 +1181,7 @@ const FR={"desde":"2003-05-31","hasta":"2026-09-30","n":281,"mu":[0.102351,0.111
 let SM=[],CFG={},VLD=[],VL=[],db=null,RR=[],NOW=null,MU=[],MUD=null,CARTS=[],SEL=null,PCT=false,PRIV=false,RANGO='todo',MAPA='todo',RAW={},OWN=[[],[],[],[]],FSEL=null;
 
 // Pestaña de un fondo: #fondo (el fondo elegido se guarda en FSEL, no en la dirección).
-function tabs(){const h=(location.hash||'#inicio').slice(1),ok=[...document.querySelectorAll('section')].some(s=>s.id===h),id=ok?h:'inversion';
+function tabs(){const raw=(location.hash||'#inicio').slice(1),h=raw==='satelite'?'cuarentena':raw,ok=[...document.querySelectorAll('section')].some(s=>s.id===h),id=ok?h:'inversion';
  if(id==='fondo')renderFondo();
  for(const s of document.querySelectorAll('section'))s.classList.toggle('on',s.id===id);
  for(const a of document.querySelectorAll('nav a'))a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+(id==='fondo'?'cartera':id));window.scrollTo(0,0);if(id==='cartera'||id==='shadow'||id==='inicio')requestAnimationFrame(draw)}
@@ -1269,76 +1277,8 @@ function altRes(x){const A=x&&x.alt;if(!A)return null;const co=+x.coste||0,cb=(A
  return{cb,capDev,gan,fin,cobrado:capDev+gan+fin,vivo,cerrado,dias,dev}}
 
 
-// ── Robo-advisors heredados (REGLA_HEREDADOS v1.0, sellada 08/12/2026, fbe95667…) ──
-function valCartEn(c,fecha){
- let total=0;
- for(const fondo of c.fondos||[]){
-  const precio=vlOtro(fondo.id,fecha);
-  if(!precio)return null;
-  total+=Number(fondo.part)*precio.vl;
- }
- return c.fondos?.length?total:null;
-}
-// REGLA_HEREDADOS v1.1 (08/12/2026, e7536ae0…): el comparador es el Núcleo S70 real, mismo dinero y mismas fechas, neto de comisiones.
+// TER de referencia conservados para el motor de proyección y riesgo.
 const NUC_TER=[0.06,0.16,0.29,0.15];
-// Rentabilidad ponderada en el tiempo del Núcleo entre d0 y d1: encadena cada fecha de VL con las participaciones que había (las aportaciones no cuentan como ganancia).
-function nucleoTWR(d0,d1){let prev=vlEn(d0);if(!prev||d1<d0)return null;let acc=1;
- for(const v of VL){if(v.fecha<=prev.fecha||v.fecha>d1)continue;const u=unEn(prev.fecha);if(!u)return null;{let s0=0,s1=0;for(let i=0;i<4;i++){s0+=u[i]*prev.vl[i];s1+=u[i]*v.vl[i]}if(s0>0)acc*=s1/s0}prev=v}
- return acc}
-function heredado(c){const H=c.heredado;if(!H||!H.inicio)return null;const w=Math.min(1,Math.max(0,(+H.rv||0)/100)),fo=c.fondos||[];
- const fechas=fo.map(x=>{const p=vlOtro(x.id);return p&&p.fecha}).filter(Boolean),hoy=fechas.length===fo.length&&fechas.length?fechas.sort().pop():null;
- const r={w,inicio:H.inicio,salida:H.salida||'traspaso'};
- if(!fo.length||!hoy){r.estado='datos';r.txt='Apunta el valor del robo en la pestaña de su fondo.';return r}
- // La comparación arranca en el corte solicitado y requiere observaciones disponibles en ese corte.
- if(valCartEn(c,H.inicio)==null||hoy<H.inicio){r.estado='datos';const pd=VLD.map(v=>v.fecha).filter(f=>f>=H.inicio&&valCartEn(c,f)!=null&&vlEn(f))[0];r.txt='Sin dato para comparar al '+fd(H.inicio)+(pd?': el primer valor apuntado del robo es del '+fd(pd)+'. Pon esa fecha en «Inicio de la comparación» y pulsa Guardar.':'.');return r}
- r.base=H.inicio;r.fecha=hoy;r.dias=Math.max(0,Math.round((Date.parse(hoy)-Date.parse(r.base))/864e5));
- r.comp=H.comp==='em'?'em':'nucleo';r.cn=r.comp==='em'?'el fondo de Emergentes del Núcleo':'tu Núcleo';
- // REGLA_HEREDADOS v1.2 (0164f2c1…): Robeco frente al fondo de Emergentes del Núcleo (VL de hoy / VL del inicio).
- const ne0=vlEn(r.base),ne1=vlEn(hoy),v0=valCartEn(c,r.base),v1=valCart(c),nf=r.comp==='em'?(ne0&&ne1&&ne0.vl[1]>0?ne1.vl[1]/ne0.vl[1]:null):nucleoTWR(r.base,hoy);
- if(!v0||nf==null){r.estado='datos';r.txt='Faltan los VL del Núcleo para comparar.';return r}
- r.rob=v1.V/v0;r.mez=nf;r.exc=(r.rob-r.mez)*100;r.V=v1.V;r.I=v1.I;r.v0=v0;r.enNucleo=v0*nf;
- r.exa=r.dias>0?(Math.pow(r.rob/r.mez,365/r.dias)-1)*100:0;
- // Comisiones: ya están dentro del valor del robo y del VL de los fondos del Núcleo; aquí solo se muestran (no cambian la regla).
- const nv=NOW&&NOW.v,ns=nv?nv.reduce((x,y)=>x+y,0):0;r.comMez=r.comp==='em'?NUC_TER[1]:ns>0?nv.reduce((t,x,i)=>t+x/ns*NUC_TER[i],0):0.11;
- r.com=H.com!=null&&H.com!==''?+H.com:null;
- if(r.com!=null){const t=r.dias/365,vm=(v0+v1.V)/2;r.costeRob=vm*r.com/100*t;r.costeMez=vm*r.comMez/100*t;r.excBruto=r.exc+(r.com-r.comMez)*t}
- const imp=Math.max(0,v1.V-v1.I)*0.19,como=r.salida==='venta'?`Vende sus ETF${imp>0.5?' (impuesto estimado: '+e2(imp)+')':' (hoy sin impuesto: no hay ganancia)'}`:'Haz un traspaso o reembolso (el traspaso entre fondos no tributa)';
- const dest=r.comp==='em'?' y lleva el dinero al fondo de Emergentes del Núcleo.':' y lleva el dinero al Núcleo S70.';
- if(diasDesde(hoy)>45){r.estado='viejo';r.txt=`Último valor del ${fd(hoy)}: actualízalo antes de decidir.`}
- else if(r.dias<365){if(r.exc<-5){r.estado='salir';r.txt='Salida anticipada: va más de 5 puntos por detrás de '+r.cn+'. '+como+dest}
-  else{r.estado='obs';r.txt=r.dias===0?'En observación: aún hay un solo valor del robo. La comparación empieza cuando apuntes otro de un día posterior.':`En observación: faltan ${365-r.dias} días para el primer veredicto.`}}
- else if(r.exa<-0.5){r.estado='salir';r.txt='No aporta valor: rinde más de 0,5 puntos al año menos que '+r.cn+'. '+como+dest}
- else if(r.exa<0.25){r.estado='igual';r.txt='Sin ventaja: mantenlo sin aportar. Se revisa de nuevo dentro de 12 meses.'}
- else{r.estado='aporta';r.txt='Aporta valor frente a '+r.cn+': podría volver a recibir aportaciones dentro del 10 % del satélite, si tú lo apruebas.'+(r.comp!=='em'&&r.w>0.82?' Ojo: lleva más bolsa que el Núcleo, y en años buenos eso ayuda sin ser habilidad.':'')}
- return r}
-function txtEur(r){return r.v0?`Invertido ${e2(r.I)} · hoy ${e2(r.V)}. Desde el ${fd(r.base)} (${e2(r.v0)}): en ${r.comp==='em'?'Robeco':'el robo'} hoy tienes ${e2(r.V)}; con ese mismo dinero en ${r.cn} tendrías ${e2(r.enNucleo)} (${Math.abs(r.V-r.enNucleo)<0.005?'empate':dif(r.V-r.enNucleo)+' a favor '+(r.V>=r.enNucleo?(r.comp==='em'?'de Robeco':'del robo'):(r.comp==='em'?'de Emergentes':'del Núcleo'))}).`:''}
-function txtCom(r){if(r.com==null)return'Apunta sus comisiones en la ficha del robo para ver cuánto se comen.';
- return `Comisiones: ${r.comp==='em'?'Robeco':'robo'} ${fp(r.com).replace('+','')}/año (≈ ${e2(r.costeRob)} en este periodo) · ${r.comp==='em'?'Emergentes':'Núcleo'} ${fp(r.comMez).replace('+','')}/año (≈ ${e2(r.costeMez)}). Antes de comisiones, ${r.comp==='em'?'Robeco':'el robo'} iría ${fp(r.excBruto).replace(' %',' p.')} frente ${r.comp==='em'?'a Emergentes':'al Núcleo'}.`}
-function renderHer(){const L=CARTS.map(c=>[c,heredado(c)]).filter(x=>x[1]);
- $('herTab').tBodies[0].innerHTML=L.map(([c,r])=>`<tr><td style="white-space:normal"><a href="#cartera" data-hc="${esc(c.id)}">${esc(c.nombre)}</a><div class="small">${r.comp==='em'?'frente a Emergentes del Núcleo':Math.round(r.w*100)+' % bolsa'} · desde ${esc(fd(r.base||r.inicio))}</div></td><td>${r.rob?esc(fp((r.rob-1)*100)):'—'}</td><td>${r.mez?esc(fp((r.mez-1)*100)):'—'}</td><td class="${r.exc!=null?cl(r.exc):''}">${r.exc!=null?esc(fp(r.exc).replace(' %',' p.')):'—'}${r.dias>=365?'<div class="small">'+esc(fp(r.exa).replace(' %',' p./año'))+'</div>':''}</td></tr><tr><td colspan="4" style="white-space:normal;text-align:left;padding-top:0" class="${r.estado==='salir'?'neg':r.estado==='aporta'?'pos':''}"><b>Qué hacer:</b> ${esc(r.txt)}${r.exc!=null?'<div class="small" style="color:var(--tx,inherit)">'+esc(txtEur(r))+'</div><div class="small" style="color:inherit;opacity:.85">'+esc(txtCom(r))+'</div>':''}</td></tr>`).join('')||'<tr><td colspan="4" class="small">Aún no hay robo-advisors marcados. Abre la cartera del robo (tipo Roboadvisor) y rellena «Robo heredado».</td></tr>'}
-function renderHerForm(c){const box=$('oHer');box.hidden=!c||(c.tipo!=='Roboadvisor'&&!c.heredado);if(box.hidden)return;const H=c.heredado||{};
- if(document.activeElement?.closest('#fH')==null){$('hRv').value=H.rv??'';$('hCom').value=H.com??'';$('hIni').value=H.inicio||'';$('hSal').value=H.salida||'traspaso'}
- const r=heredado(c);$('hEst').innerHTML=r?`<span class="small ${r.estado==='salir'?'neg':r.estado==='aporta'?'pos':''}">${esc(r.txt)}</span>`:'<span class="small">Sin comparar todavía.</span>';try{her99(c,r)}catch(e){console.error('her99',e);$('hVis99').innerHTML=''}}
-// R99 · Comparativa visual del robo heredado: su valor frente al mismo dinero en el Núcleo (o Emergentes), desde el inicio de la comparación.
-function her99(c,r){const box=$('hVis99');if(!r||r.v0==null||!r.base){box.innerHTML='';return}
- const e0=vlEn(r.base),cn=r.comp==='em'?'Emergentes':'Núcleo',rn=r.comp==='em'?'Robeco':'Robo';
- const P=[...new Set([r.base,...VLD.map(v=>v.fecha)])].filter(f=>f>=r.base&&f<=r.fecha).sort().map(f=>{const a=valCartEn(c,f),d=vlEn(f);
-  const k=r.comp==='em'?(d&&e0&&e0.vl[1]>0?d.vl[1]/e0.vl[1]:null):nucleoTWR(r.base,f);return a!=null&&k!=null?{f,a,b:r.v0*k}:null}).filter(Boolean);
- if(P.length<2){box.innerHTML='';return}
- const z=P[P.length-1],df=z.a-z.b,W=Math.max(260,box.clientWidth||330),H=160,L=8,Rr=8,T=12,B=20,t=P.map(p=>Date.parse(p.f)),t0=t[0],t1=Math.max(t.at(-1),t0+864e5);
- const vs=P.flatMap(p=>[p.a,p.b]),lo=Math.min(...vs)*.995,hi=Math.max(...vs)*1.005,X=v=>L+(W-L-Rr)*(v-t0)/(t1-t0),Y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
- const ln=(k,st)=>`<path d="${P.map((p,i)=>(i?'L':'M')+X(Date.parse(p.f)).toFixed(1)+' '+Y(p[k]).toFixed(1)).join('')}" fill="none" style="stroke:${st}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`;
- const lab=(k,txt,st,dy)=>`<text x="${(X(t1)+6).toFixed(1)}" y="${(Y(z[k])+4+dy).toFixed(1)}" font-size="11" style="fill:${st}" font-weight="650">${txt}</text>`;
- const sep=Math.abs(Y(z.a)-Y(z.b))<14?(z.a>=z.b?[-7,7]:[7,-7]):[0,0];
- box.innerHTML=`<div class="big" style="font-size:30px" class="${df>=0?'pos':'neg'}"><span class="${df>=0?'pos':'neg'}">${esc((df>=0?'+':'−')+e2(Math.abs(df)).replace('−',''))}</span></div><p class="small" style="margin:2px 0 8px">a favor ${df>=0?(r.comp==='em'?'de Robeco':'del robo'):(r.comp==='em'?'de Emergentes':'del Núcleo')} desde el ${esc(fd(r.base))}, con el mismo dinero (${esc(e2(r.v0))}).</p>`+
- // R105.7 · Aclara que la comparación mide solo el tramo desde el inicio elegido; las tarjetas de Inicio miden desde cada compra sobre lo invertido
- `<p class="small" style="margin:-4px 0 8px">Del ${esc(fd(r.base))} al ${esc(fd(z.f))}: ${esc(rn)} ${esc(fp((z.a/r.v0-1)*100))} · ${esc(cn)} ${esc(fp((z.b/r.v0-1)*100))}. Las cifras de Inicio cuentan desde cada compra, sobre todo lo invertido.</p>`+
- `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="${esc(rn)} frente a ${esc(cn)}">`+
- `<line x1="${L}" x2="${W-Rr}" y1="${Y(r.v0)}" y2="${Y(r.v0)}" style="stroke:var(--line)" stroke-dasharray="4 4"/>`+ln('b','var(--ink2)')+ln('a','var(--navy)')+
- 
- `<text x="${L}" y="${H-4}" font-size="10" style="fill:var(--ink2)">${esc(fd(r.base))}</text><text x="${W-Rr}" y="${H-4}" font-size="10" text-anchor="end" style="fill:var(--ink2)">${esc(fd(z.f))}</text></svg>`+
- `<div class="legend"><span><i class="lg" style="background:var(--navy)"></i>${esc(rn)} ${esc(e2(z.a))}</span><span><i class="lg" style="background:var(--ink2)"></i>${esc(cn)} ${r.comp==='em'?'del Núcleo ':''}${esc(e2(z.b))}</span></div>`}
-
 const sig=()=>{if(!SM.length)return null;const[y,m]=SM[SM.length-1].mes.split('-').map(Number);return m===12?(y+1)+'-01':y+'-'+String(m+1).padStart(2,'0')};
 
 // ── Inicio ──────────────────────────────────────────────────────────────
@@ -1563,12 +1503,13 @@ function renderCartera(){roboLinks();if(SEL&&SEL!=='s70'&&SEL!=='nueva'&&!CARTS.
  if(ext){
   $('cOtra').hidden=true;
   window.XpFlows.panel({box,c:ext,quotes:VLD,read:flowDocs,save:flowSave,accounts:flowAccounts,today:hoyM,fd,e2,esc,refresh:render});
+   if(window.XpQuarantine?.getSpec(ext))box.insertAdjacentHTML('beforeend','<p class="small"><a href="#cuarentena">Ver comparación en Cuarentena</a></p>');
   return;
  }
  if(!SEL)return;
  if(SEL==='s70'){if(NOW)renderS70();requestAnimationFrame(()=>{draw();renderTot95();drawTot95()});return}
  if(SEL==='nueva')return;
- const c=CARTS.find(x=>x.id===SEL),x=valCart(c);renderHerForm(c);renderAlt(c);renderInv(c);$('oNom').textContent=c.nombre;$('oVal').textContent=e2(x.V);$('oInv').textContent=e2(x.I);$('oPnl').textContent=dif(x.pnl)+(x.I>0?' · '+fp(x.pnl/x.I*100):'');$('oPnl').className=cl(x.pnl);renderLiq(c,x);requestAnimationFrame(draw);
+ const c=CARTS.find(x=>x.id===SEL),x=valCart(c);$('qCarteraLink').hidden=!window.XpQuarantine?.getSpec(c);renderAlt(c);renderInv(c);$('oNom').textContent=c.nombre;$('oVal').textContent=e2(x.V);$('oInv').textContent=e2(x.I);$('oPnl').textContent=dif(x.pnl)+(x.I>0?' · '+fp(x.pnl/x.I*100):'');$('oPnl').className=cl(x.pnl);renderLiq(c,x);requestAnimationFrame(draw);
  $('oTab').tBodies[0].innerHTML=x.fo.map(f=>`<tr><td><a href="#fondo" data-fc="${esc(c.id)}" data-ff="${esc(f.id)}">${esc(f.nombre)}</a><div class="small">${f.alt?esc((ALT_MOD[f.alt.modalidad]||'Proyecto').replace(/ \(.*/,'')):esc(fu(f.part))+' part.'}${f.isin?' · '+esc(f.isin):''}</div></td><td>${esc(e2(f.val))}${f.sin?'<div class="small">sin precio</div>':''}${f.alt?'<div class="small">'+(f.rc>0?'+ '+esc(e2(f.rc))+' cobrado':'sin cobros')+'</div>':''}</td><td>${esc(e2(f.co))}</td><td class="${cl(f.pnl)}">${esc(dif(f.pnl))}<div class="small">${f.co>0?esc(fp(f.pnl/f.co*100)):''}</div></td><td><button type="button" class="sec" data-ef="${esc(f.id)}">Editar</button></td></tr>`).join('')||'<tr><td colspan="5" class="small">Añade su primer fondo abajo.</td></tr>'}
 const abrirCartera=e=>{const b=e.target.closest('button[data-k]');if(!b)return;SEL=b.dataset.k||null;OED=null;resetO();renderCartera();renderExtra();window.scrollTo(0,0)};
 $('cSel').addEventListener('click',abrirCartera);$('cLista').addEventListener('click',abrirCartera);
@@ -1632,32 +1573,67 @@ $('fN').addEventListener('submit',async e=>{e.preventDefault();if(!db)return;con
 
 // Tarjeta de proyectos (crowdfunding inmobiliario)
 let AED=null;
-function altCmpHtml(f,a){const A=f.alt,hoy=new Date().toISOString().slice(0,10),pv=A.previstos||[];if(!pv.length)return '';const ds=[...new Set(pv.map(p=>p.fecha))].sort();const rows=ds.map(d=>({d,P:pv.filter(p=>p.fecha===d).reduce((s,p)=>s+(+p.importe||0),0),C:(A.cobros||[]).filter(c=>c.fecha===d).reduce((s,c)=>s+(+c.importe||0),0),v:d<=hoy}));const pvHoy=rows.filter(r=>r.v).reduce((s,r)=>s+r.P,0);return `<p class="small"><b>Previsto frente a cobrado</b> · previsto hasta hoy ${esc(e2(pvHoy))} · cobrado ${esc(e2(a.cobrado))}</p><table class="small"><thead><tr><th>Fecha</th><th>Previsto</th><th>Cobrado</th><th>Diferencia</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(fd(r.d))}</td><td>${esc(e2(r.P))}</td><td>${r.v?esc(e2(r.C)):'—'}</td><td>${r.v?esc(dif(r.C-r.P)):'—'}</td></tr>`).join('')}</tbody></table>`}
+const pagosVista=new Map();
+function altCmpHtml(f,a){
+ const api=window.XpUrbanPayments;if(!api)return '';
+ const sel=pagosVista.get(f.id)||{mode:'capital',kind:'interest'},today=hoyM(),r=api.ledger(f,today,sel.mode,sel.kind),has=r.rows.length>0;
+ const todayFuture=r.forecast.filter(x=>x.date>=today),nextDate=todayFuture[0]?.date;
+ const nextAmount=nextDate?todayFuture.filter(x=>x.date===nextDate).reduce((s,x)=>s+x.net,0):null;
+ const fmt=d=>d?fd(d):'—',amount=v=>v==null?'—':e2(v);
+ const btn=(k,v,t)=>'<button type="button" class="sec" data-up-id="'+esc(f.id)+'" data-up-key="'+k+'" data-up-val="'+v+'" aria-pressed="'+(sel[k]===v)+'">'+t+'</button>';
+ function chart(){
+  if(!has&&!r.real.length)return '<p class="small upEmpty">Añade la fecha de disposición o el calendario de la ficha.</p>';
+  const P=r.points;if(P.length<2)return '<p class="small upEmpty">Sin serie de cobros todavía.</p>';
+  const W=340,H=178,L=46,R=9,T=10,B=25,t0=Date.parse(P[0].date),t1=Date.parse(P.at(-1).date),max=Math.max(1,...P.flatMap(p=>[p.expected,p.actual??0]))*1.08;
+  const X=d=>L+(W-L-R)*(Date.parse(d)-t0)/Math.max(864e5,t1-t0),Y=v=>T+(H-T-B)*(1-v/max);
+  const path=k=>{const points=P.filter(p=>p[k]!=null);return points.map((p,i)=>(i?'H':'M')+X(p.date).toFixed(2)+(i?' V':' ')+Y(p[k]).toFixed(2)).join(' ')};
+  const circles=(k,rows,color)=>P.filter(p=>rows.some(q=>q.date===p.date)&&p[k]!=null).map(p=>'<circle cx="'+X(p.date).toFixed(2)+'" cy="'+Y(p[k]).toFixed(2)+'" r="2.8" fill="'+color+'"><title>'+esc(fmt(p.date)+' · '+amount(p[k]))+'</title></circle>').join('');
+  const grid=[0,.5,1].map(x=>'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(max*x)+'" y2="'+Y(max*x)+'" stroke="var(--line)"/><text x="'+(L-4)+'" y="'+(Y(max*x)+3)+'" text-anchor="end" fill="var(--ink2)" font-size="9">'+esc(e2(max*x))+'</text>').join('');
+  const xlabels=[P[0],P.at(-1)].map((p,i)=>'<text x="'+X(p.date)+'" y="'+(H-6)+'" text-anchor="'+(i?'end':'start')+'" fill="var(--ink2)" font-size="10">'+esc(fmt(p.date))+'</text>').join('');
+  const now=today>=P[0].date&&today<=P.at(-1).date?'<line x1="'+X(today)+'" x2="'+X(today)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--ink2)" stroke-opacity=".35" stroke-dasharray="3 4"/>':'';
+  return '<svg class="upChart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Cobros acumulados previstos frente a reales">'+grid+now+(has?'<path d="'+path('expected')+'" fill="none" stroke="#b48b44" stroke-width="2.2" stroke-dasharray="5 3"/>'+circles('expected',r.forecast,'#b48b44'):'')+'<path d="'+path('actual')+'" fill="none" stroke="#168667" stroke-width="2.6"/>'+circles('actual',r.real,'#168667')+xlabels+'</svg>';
+ }
+ const rows=[...new Set([...r.forecast.map(q=>q.date),...r.real.map(q=>q.date)])].sort().map(d=>{const p=r.forecast.filter(q=>q.date===d),rr=r.real.filter(q=>q.date===d),sum=l=>l.reduce((s,x)=>s+x.net,0);return '<tr><td>'+esc(fmt(d))+'</td><td>'+esc(p.length?amount(sum(p)):'—')+'</td><td>'+esc(rr.length?amount(sum(rr)):d<=today?'0 €':'—')+'</td></tr>'}).join('');
+ return '<div class="upPanel"><h3>Calendario de cobros</h3><div class="upSwitch">'+btn('kind','interest','Intereses')+btn('kind','total','Total con capital')+'</div>'+
+ (api.isTenerife(f)&&!(f.alt.previstos||[]).length?'<div class="upSwitch upScenario">'+btn('mode','capital','4 % capitalizado')+btn('mode','cash','4 % en efectivo')+'</div>':'')+
+ '<div class="upMetrics"><div><span>Previsto total</span><strong>'+esc(has?amount(r.expected):'—')+'</strong></div><div><span>Cobrado real</span><strong>'+esc(amount(r.received))+'</strong></div><div><span>Previsto hasta hoy</span><strong>'+esc(has?amount(r.due):'—')+'</strong></div></div>'+
+ chart()+'<div class="upLegend"><span><i style="background:#b48b44"></i> Previsto neto</span><span><i style="background:#168667"></i> Cobrado real</span></div>'+
+ '<p class="small">'+esc(nextDate?'Próximo cobro previsto · '+fmt(nextDate)+' · '+amount(nextAmount):has?'Sin fechas futuras en el calendario.':'')+'</p>'+
+ '<p class="small">'+esc(r.source)+(r.scenario?' · '+esc(r.scenario):'')+(r.provisional?' · Fecha de disposición pendiente: calendario orientativo.':'')+'</p>'+
+ (r.unclassified&&sel.kind==='interest'?'<p class="small">Los cobros finales sin desglose aparecen solo en Total con capital.</p>':'')+
+ (rows?'<details class="upDates"><summary>Fechas e importes</summary><table class="small"><thead><tr><th>Fecha</th><th>Previsto neto</th><th>Cobrado real</th></tr></thead><tbody>'+rows+'</tbody></table></details>':'')+
+ '<p class="small">Según ficha y condiciones del préstamo, sujeto a pago efectivo. El previsto no se suma al patrimonio ni al PnL.</p></div>';
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-up-id]');if(!b)return;const id=b.dataset.upId,key=b.dataset.upKey,val=b.dataset.upVal,sel=pagosVista.get(id)||{mode:'capital',kind:'interest'};if((key==='mode'&&['capital','cash'].includes(val))||(key==='kind'&&['interest','total'].includes(val))){pagosVista.set(id,{...sel,[key]:val});if(location.hash==='#fondo')renderFondo();else{const c=CARTS.find(x=>x.id===SEL);if(c)renderAlt(c)}}});
 function renderAlt(c){const box=$('oAlt'),on=!!c&&(c.tipo==='Crowdfunding inmobiliario'||(c.fondos||[]).some(f=>f.alt));box.hidden=!on;$('fO').hidden=on;if(!on)return;
  const P=(c.fondos||[]).filter(f=>f.alt);
  $('aLst').innerHTML=P.map(f=>{const a=altRes(f),A=f.alt,co=+f.coste||0,pnl=(a.cerrado?0:a.vivo)+a.cobrado-co;
   return `<div class="card" style="margin:8px 0;padding:10px"><b>${esc(f.nombre)}</b> <span class="small">· ${esc(ALT_MOD[A.modalidad]||'')} · ${a.cerrado?'cerrado':A.estado==='retraso'?'con retraso':'en curso'}</span>
   <dl><dt>Invertido</dt><dd>${esc(e2(co))}${A.inicio?' · '+esc(fd(A.inicio)):''}</dd><dt>Valor vivo</dt><dd>${esc(e2(a.cerrado?0:a.vivo))}</dd><dt>Cobrado</dt><dd>${esc(e2(a.cobrado))}</dd><dt>PnL</dt><dd class="${cl(pnl)}">${esc(dif(pnl))}${co>0?' · '+esc(fp(pnl/co*100)):''}</dd>
   <dt>Fin previsto</dt><dd>${A.fin?esc(fd(A.fin))+(a.cerrado?'':a.dias>=0?' (faltan '+a.dias+' días)':' (vencido hace '+(-a.dias)+' días)'):'—'}</dd>${+A.objetivo>0?`<dt>Objetivo de la ficha</dt><dd>${esc(fp(+A.objetivo).replace('+',''))} anual</dd>`:''}</dl>
-  ${a.dev!=null?`<p class="small">Interés devengado estimado y aún no cobrado: ${esc(e2(a.dev))} (orientativo, no entra en el PnL hasta que se cobre).</p>`:''}
+  
   ${altCmpHtml(f,a)}
   ${a.cb.length?`<table class="small"><tbody>${a.cb.map(x=>`<tr><td>${esc(fd(x.fecha))}</td><td>${esc(ALT_TIPOS[x.tipo]||x.tipo)}</td><td>${esc(e2(+x.importe))}</td><td><button type="button" class="sec" data-ac="${esc(f.id)}" data-cid="${esc(x.id)}">Borrar</button></td></tr>`).join('')}</tbody></table>`:'<p class="small">Sin cobros todavía.</p>'}
   <p><button type="button" class="sec" data-ae="${esc(f.id)}">Editar proyecto</button></p></div>`}).join('')||'<p class="small">Añade tu primer proyecto abajo.</p>';
- const s=$('cP').value;$('cP').innerHTML=P.map(f=>`<option value="${esc(f.id)}">${esc(f.nombre)}</option>`).join('');if(P.some(f=>f.id===s))$('cP').value=s}
+ const s=$('cP').value;$('cP').innerHTML=P.map(f=>`<option value="${esc(f.id)}">${esc(f.nombre)}</option>`).join('');if(P.some(f=>f.id===s))$('cP').value=s;const u=$('upProject'),old=u.value;u.innerHTML=$('cP').innerHTML;if(P.some(f=>f.id===old))u.value=old}
 async function guardaFondos(c,fo,msg,ok){try{const doc=Object.assign({},c,{fondos:fo});await db.doc('carteras/'+c.id).set(doc);CARTS=CARTS.map(x=>x.id===c.id?doc:x);render();msg.textContent=ok}catch(_){msg.textContent='No se ha podido guardar. Inténtalo de nuevo.'}}
-function resetAP(){AED=null;['aN','aC','aI','aF','aO'].forEach(k=>$(k).value='');$('aM').value='prestamo';$('aE').value='curso';$('aPT').textContent='Añadir proyecto';$('aPX').hidden=true}
+function resetAP(){AED=null;['aN','aC','aI','aD','aF','aO'].forEach(k=>$(k).value='');$('aM').value='prestamo';$('aE').value='curso';$('aPT').textContent='Añadir proyecto';$('aPX').hidden=true}
 $('aPX').addEventListener('click',()=>{resetAP();$('aPMsg').textContent=''});
 $('fAP').addEventListener('submit',async e=>{e.preventDefault();const c=CARTS.find(x=>x.id===SEL),msg=$('aPMsg');if(!db||!c)return;
  const n=$('aN').value.trim(),co=numES($('aC').value);if(!n){msg.textContent='Escribe el nombre del proyecto.';return}if(!(co>0)){msg.textContent='Escribe lo invertido en euros.';return}
  const fo=(c.fondos||[]).slice(),old=fo.find(y=>y.id===AED)||{},oa=old.alt||{};
- const x=Object.assign({},old,{id:AED||'f'+nid(),nombre:n,isin:'',part:1,coste:Math.round(co*100)/100,alt:Object.assign({},oa,{plataforma:oa.plataforma||'Urbanitae',modalidad:$('aM').value,inicio:$('aI').value||null,fin:$('aF').value||null,objetivo:$('aO').value===''?null:+$('aO').value,estado:$('aE').value,cobros:oa.cobros||[]})});
+ const x=Object.assign({},old,{id:AED||'f'+nid(),nombre:n,isin:'',part:1,coste:Math.round(co*100)/100,alt:Object.assign({},oa,{plataforma:oa.plataforma||'Urbanitae',modalidad:$('aM').value,inicio:$('aI').value||null,disposicion:$('aD').value||null,fin:$('aF').value||null,objetivo:$('aO').value===''?null:+$('aO').value,estado:$('aE').value,cobros:oa.cobros||[]})});
  const i=fo.findIndex(y=>y.id===x.id);if(i>=0)fo[i]=x;else fo.push(x);resetAP();await guardaFondos(c,fo,msg,'Proyecto guardado.')});
 $('aLst').addEventListener('click',async e=>{const c=CARTS.find(x=>x.id===SEL);if(!c)return;
- const be=e.target.closest('button[data-ae]');if(be){const f=c.fondos.find(x=>x.id===be.dataset.ae);if(!f)return;AED=f.id;const A=f.alt||{};$('aN').value=f.nombre;$('aC').value=f.coste;$('aM').value=A.modalidad||'prestamo';$('aI').value=A.inicio||'';$('aF').value=A.fin||'';$('aO').value=A.objetivo??'';$('aE').value=A.estado||'curso';$('aPT').textContent='Editar '+f.nombre;$('aPX').hidden=false;$('aN').focus();return}
+ const be=e.target.closest('button[data-ae]');if(be){const f=c.fondos.find(x=>x.id===be.dataset.ae);if(!f)return;AED=f.id;const A=f.alt||{};$('aN').value=f.nombre;$('aC').value=f.coste;$('aM').value=A.modalidad||'prestamo';$('aI').value=A.inicio||'';$('aD').value=A.disposicion||'';$('aF').value=A.fin||'';$('aO').value=A.objetivo??'';$('aE').value=A.estado||'curso';$('aPT').textContent='Editar '+f.nombre;$('aPX').hidden=false;$('aN').focus();return}
  const bd=e.target.closest('button[data-ac]');if(!bd||!db)return;if(bd.dataset.k!=='1'){bd.dataset.k='1';bd.textContent='Pulsa otra vez';return}
  const fo=c.fondos.map(f=>f.id!==bd.dataset.ac?f:Object.assign({},f,{alt:Object.assign({},f.alt,{cobros:(f.alt.cobros||[]).filter(x=>x.id!==bd.dataset.cid)})}));await guardaFondos(c,fo,$('aCMsg'),'Cobro borrado.')});
+$('fUP').addEventListener('submit',async e=>{e.preventDefault();const c=CARTS.find(x=>x.id===SEL),msg=$('upMsg'),id=$('upProject').value,fecha=$('upDate').value,tipo=$('upType').value,importe=Number($('upAmount').value);if(!db||!c||!id||!window.XpUrbanPayments.valid(fecha)||!Number.isFinite(importe)||importe<=0){msg.textContent='Completa fecha, proyecto e importe.';return}
+ const f=c.fondos.find(x=>x.id===id);if(!f?.alt)return;const p=f.alt.previstos||[];if(p.some(x=>x.fecha===fecha&&x.tipo===tipo)&&!confirm('¿Sustituir la previsión de esa fecha y tipo?'))return;
+ const previstos=[...p.filter(x=>x.fecha!==fecha||x.tipo!==tipo),{fecha,tipo,importe:Math.round(importe*100)/100}];await guardaFondos(c,c.fondos.map(x=>x.id===id?{...x,alt:{...x.alt,previstos}}:x),msg,'Fecha prevista guardada. No modifica cobros reales.');});
+$('upReset').addEventListener('click',async()=>{const c=CARTS.find(x=>x.id===SEL),id=$('upProject').value,f=c?.fondos.find(x=>x.id===id);if(!db||!f?.alt?.previstos?.length||!confirm('¿Quitar solo el calendario manual? Los cobros reales se conservan.'))return;await guardaFondos(c,c.fondos.map(x=>x.id===id?{...x,alt:{...x.alt,previstos:[]}}:x),$('upMsg'),'Calendario manual eliminado. Cobros reales intactos.')});
 $('fAC').addEventListener('submit',async e=>{e.preventDefault();const c=CARTS.find(x=>x.id===SEL),msg=$('aCMsg');if(!db||!c)return;
- const id=$('cP').value,f=$('cF').value,t=$('cT').value,v=parseFloat($('cI').value);if(!id){msg.textContent='Primero añade un proyecto.';return}if(!f){msg.textContent='Escribe la fecha del cobro.';return}if(!(v>0)){msg.textContent='Escribe el importe en euros.';return}
+ const id=$('cP').value,f=$('cF').value,t=$('cT').value,v=parseFloat($('cI').value);if(!id){msg.textContent='Primero añade un proyecto.';return}if(!f||f>hoyM()){msg.textContent='Escribe una fecha de cobro real, igual o anterior a hoy.';return}if(!(v>0)){msg.textContent='Escribe el importe en euros.';return}
  const fo=c.fondos.map(x=>x.id!==id?x:Object.assign({},x,{alt:Object.assign({},x.alt,{cobros:(x.alt.cobros||[]).concat([{id:'k'+nid(),fecha:f,tipo:t,importe:Math.round(v*100)/100}]),estado:t==='salida'?'cerrado':x.alt.estado})}));
  $('cI').value='';await guardaFondos(c,fo,msg,'Cobro guardado: PnL de la cartera y global recalculados.')});
 $('oTab').addEventListener('click',e=>{const b=e.target.closest('button[data-ef]');if(!b)return;const c=CARTS.find(x=>x.id===SEL),f=c&&c.fondos.find(x=>x.id===b.dataset.ef);if(!f)return;
@@ -1986,9 +1962,6 @@ function sombraDias(){const out=S70.BRAZOS.map(()=>({ad:0,n:0}));const K=RR.leng
   for(const d of VL){if(d.fecha<=f0||d.fecha>=f1)continue;const P=valorNucleoEn(k,d);if(P==null)continue;
    brazosEn(k,d).forEach((A,j)=>{out[j].n++;if(A>P+0.005)out[j].ad++})}});return out}
 const nomB=n=>n==='S70'?'S70 modelo':n==='S70M'?'S70 suelo móvil':n==='SAT1'?'S70 + satélite SAT-1':n==='EU10'?'S70 + Europa 10 %':n==='EU20'?'S70 + Europa 20 %':n==='TF10'?'Filtro de tendencia 10 m':n==='S70A'?'S70 solo aportación':n==='X9A'?'Comprar con miedo (VIX)':n;
-function renderSat(){const m=sig()||hoyM().slice(0,7),P=SAT1.puertas(m);$('satT').textContent='Simulación · '+fm(m);
- $('satTab').tBodies[0].innerHTML=SAT1.C.map(k=>`<tr><td style="white-space:normal">${esc(SAT1.NOM[k])}<div class="small">${SAT1.ISIN[k]}</div></td><td class="${P.r[k].pasa?'pos':''}">${P.r[k].pasa?'Sí':'No'}</td><td style="white-space:normal">${esc(P.r[k].motivo)}</td></tr>`).join('');
- const n=SAT1.C.filter(k=>P.r[k].pasa).length;$('satNota').textContent=(n?`Pasa${n>1?'n':''} ${n}: en sombra se le enviaría hasta el 20 % de la aportación.`:'Ninguno pasa: este mes SAT-1 manda 0 € al satélite y todo va al Núcleo.')+` Series mensuales de Curvo hasta ${fm(P.datos)}${P.viejo?' (aún no hay datos del mes anterior: se usa el último disponible hasta el próximo relevo)':''}.`}
 function renderShadow(){if(!NOW)return;const n=NOW,K=RR.length-1,u=n.u,L=VL[VL.length-1],A=brazosEn(K,L),dd=sombraDias();
  const rows=[`<tr><td><button type="button" class="lnk" data-b="-1" aria-expanded="${SDET===-1}">S70 real</button><div class="small">principal · dinero real</div></td><td><b>${esc(eur(n.W))}</b></td><td>—</td><td class="${cl(n.def)}">${esc(fp(n.def*100))}</td><td>—</td></tr>`];if(SDET===-1)rows.push(`<tr class="sdet"><td colspan="5">${detBrazo(-1)}</td></tr>`);
  u.sombra.forEach((s,j)=>{const W=A[j],df=W-n.W,de=W/n.B-1,bate=df>0.5;
@@ -2604,7 +2577,7 @@ function avisos(){const A=[];
   if(NOW.falta)A.push({t:NOW.falta+' orden'+(NOW.falta===1?'':'es')+' ejecutada'+(NOW.falta===1?'':'s')+' sin participaciones escritas',h:'#inversion'})}
  CARTS.filter(c=>c.tipo!=='Roboadvisor').forEach(c=>(c.fondos||[]).forEach(f=>{const p=vlOtro(f.id);if(p&&diasDesde(p.fecha)>=4)A.push({t:`${f.nombre}: último VL del ${fd(p.fecha)}, hace ${diasDesde(p.fecha)} días`,h:c.id+'/'+f.id,v:1,d:diasDesde(p.fecha),n:f.nombre})}));
  CARTS.forEach(c=>(c.fondos||[]).forEach(f=>{const a=altRes(f);if(a&&!a.cerrado&&a.dias!=null&&a.dias<0)A.push({t:`${f.nombre}: plazo previsto vencido hace ${-a.dias} días; apunta los cobros o el retraso`,h:'#cartera'})}));
- CARTS.forEach(c=>{const r=heredado(c);if(r&&(r.estado==='salir'||r.estado==='aporta'||r.estado==='viejo'))A.push({t:c.nombre+': '+r.txt,h:'#satelite'})});
+ // R110: los dictámenes de cartera solo se presentan en Cuarentena tras revisión.
  const vv=A.filter(a=>a.v),otros=A.filter(a=>!a.v);
  if(vv.length>=2){const mx=Math.max(...vv.map(a=>a.d));return[{t:`VL desactualizado en ${vv.length} fondos (${vv.map(a=>a.n).join(', ')}); el más antiguo, hace ${mx} días`,h:vv[0].h}].concat(otros)}
  return A.map(a=>({t:a.t,h:a.h}))}
@@ -2706,7 +2679,7 @@ function proy99(x){const card=$('fVal').closest('.card'),kpi=card.querySelector(
  lab[2].textContent='PnL';$('fInvK').textContent=dif(pnl)+(co>0?' · '+fp(pnl/co*100):'');$('fInvK').className=cl(pnl);lab[3].textContent=a.cerrado?'Estado':'Fin previsto';$('fPnl').textContent=a.cerrado?'Cerrado':A.fin?fd(A.fin):'—';$('fPnl').className='';
  $('fNota').innerHTML=esc(ALT_COMO99[mod]||'')+' '+(a.cerrado?'Proyecto cerrado.':'La cifra grande es lo que sigue invertido'+(A.inicio?' desde el '+esc(fd(A.inicio)):'')+(a.dias!=null?(a.dias>=0?'; faltan '+a.dias+' días para el fin previsto':'; el plazo previsto venció hace '+(-a.dias)+' días'):'')+'.')+(+A.objetivo>0?' Objetivo de la ficha: '+esc(fp(+A.objetivo).replace('+',''))+' anual.':'')+' PnL = lo que sigue invertido + lo cobrado − lo invertido.';
  let box=ex;if(!box){box=document.createElement('div');box.className='card';box.id='fAlt99';card.after(box)}
- box.innerHTML=`<h2>Cobros</h2>${a.dev!=null?`<p class="small">Intereses ganados y aún no cobrados (estimado): ${esc(e2(a.dev))}. No entran en el PnL hasta que se cobren.</p>`:''}${altCmpHtml(F,a)}${a.cb.length?`<table class="small"><tbody>${a.cb.map(c=>`<tr><td>${esc(fd(c.fecha))}</td><td>${esc(ALT_TIPOS[c.tipo]||c.tipo)}</td><td>${esc(e2(+c.importe))}</td></tr>`).join('')}</tbody></table>`:'<p class="small">Sin cobros todavía.</p>'}<p><button type="button" id="fAltC99">Apuntar un cobro</button></p>`;
+ box.innerHTML=`<h2>Cobros</h2>${altCmpHtml(F,a)}${a.cb.length?`<table class="small"><tbody>${a.cb.map(c=>`<tr><td>${esc(fd(c.fecha))}</td><td>${esc(ALT_TIPOS[c.tipo]||c.tipo)}</td><td>${esc(e2(+c.importe))}</td></tr>`).join('')}</tbody></table>`:'<p class="small">Sin cobros todavía.</p>'}<p><button type="button" id="fAltC99">Apuntar un cobro</button></p>`;
  $('fAltC99').onclick=()=>{SEL=x.c;renderCartera();renderExtra();location.hash='#cartera';setTimeout(()=>{const s=$('cP');if(s)s.value=F.id;$('fAC')?.scrollIntoView({block:'start'})},300)};
  return true}
 function fondoExtra(){
@@ -2723,13 +2696,6 @@ $('eModo').addEventListener('click',e=>{const b=e.target.closest('button[data-m]
 $('eTramo').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b||b.disabled)return;G106.nuc.tramo=b.dataset.t;document.querySelectorAll('#eTramo button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
 $('eRango').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;RANGO=b.dataset.r;document.querySelectorAll('#eRango button[data-r]').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
 $('mapaSel').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;MAPA=b.dataset.m;document.querySelectorAll('#mapaSel button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderMapa()});
-$('fH').addEventListener('submit',async e=>{e.preventDefault();const c=CARTS.find(x=>x.id===SEL);if(!db||!c)return;const rv=+$('hRv').value,ini=$('hIni').value;
- if(!(rv>=0&&rv<=100)||!ini){$('hMsg').textContent='Pon el % de bolsa (0–100) y la fecha de inicio.';return}
- const doc=Object.assign({},c,{heredado:{comp:(c.heredado||{}).comp||null,rv,inicio:ini,com:$('hCom').value===''?null:+$('hCom').value,salida:$('hSal').value,regla:'REGLA_HEREDADOS v1.0'}});
- try{await db.doc('carteras/'+c.id).set(doc);CARTS=CARTS.map(x=>x.id===c.id?doc:x);$('hMsg').textContent='Guardado.';render()}catch(_){$('hMsg').textContent='No se ha podido guardar. Inténtalo de nuevo.'}});
-$('hOff').addEventListener('click',async()=>{const c=CARTS.find(x=>x.id===SEL);if(!db||!c||!c.heredado)return;const doc=Object.assign({},c);delete doc.heredado;
- try{await db.doc('carteras/'+c.id).set(doc);CARTS=CARTS.map(x=>x.id===c.id?doc:x);$('hMsg').textContent='Ya no se compara.';render()}catch(_){$('hMsg').textContent='No se ha podido guardar.'}});
-$('herTab').addEventListener('click',e=>{const a=e.target.closest('a[data-hc]');if(!a)return;SEL=a.dataset.hc;renderCartera()});
 // R104 · Liquidez del robo aparte: no cuenta en lo invertido de fondos ni en su PnL; sí en el dinero total
 function renderLiq(c,x){const B=$('oLiqBox');if(!B)return;const L=c.liquidez||{},ver=c.tipo==='Roboadvisor'||x.Lq>0,fd=f=>f.slice(8,10)+'/'+f.slice(5,7)+'/'+f.slice(0,4);B.hidden=!ver;document.querySelector('#oInv').previousElementSibling.textContent=ver?'Invertido en fondos':'Invertido';document.querySelector('#oPnl').previousElementSibling.textContent=ver?'PnL de los fondos':'PnL';if(!ver)return;$('oLiq').textContent=e2(x.Lq||0);$('oTot').textContent=e2(x.V+(x.R||0)+(x.Lq||0));
  $('oLiqN').textContent='Valor, invertido y PnL de arriba son solo de los fondos. La liquidez'+(L.fecha?' (saldo del '+fd(L.fecha)+')':'')+' cuenta en tu dinero total, pero no en el PnL.';
@@ -2737,6 +2703,41 @@ function renderLiq(c,x){const B=$('oLiqBox');if(!B)return;const L=c.liquidez||{}
 $('fLiq').addEventListener('submit',async e=>{e.preventDefault();const c=CARTS.find(x=>x.id===SEL);if(!db||!c)return;const t=$('oLiqI').value.trim().replace(/\./g,'').replace(',','.'),v=t===''?0:+t;if(!Number.isFinite(v)||v<0){$('oLiqN').textContent='Escribe un importe válido, por ejemplo 11,37.';return}
  const n=Object.assign({},c);if(v>0)n.liquidez={importe:Math.round(v*100)/100,fecha:$('oLiqF').value||null};else delete n.liquidez;try{await db.doc('carteras/'+c.id).set(n)}catch(_){}});
 $('oT').addEventListener('change',async()=>{const c=CARTS.find(x=>x.id===SEL);if(!db||!c)return;try{await db.doc('carteras/'+c.id).set(Object.assign({},c,{tipo:$('oT').value}))}catch(_){}});
+
+function renderQuarantine(){
+ const root=$('qList'),api=window.XpQuarantine;if(!root||!api)return;
+ const today=hoyM(),quotes=VLD.map(q=>({...q,vl:Array.isArray(q.vl)?q.vl.map((n,i)=>propios(q).includes(i)?n:null):q.vl}));
+ let bases={};try{const x=JSON.parse(localStorage.getItem('xp.quarantine.base.r110.4')||'{}');if(x&&typeof x==='object'&&!Array.isArray(x))bases=x}catch(_){}
+ const items=api.view({carts:CARTS,quotes,docs:flowDocs(),today,flows:window.XpFlows,bases});
+ for(const x of items)if(x.c&&x.calc.base&&!bases[x.id]&&['base','observing','review'].includes(x.calc.state)){bases[x.id]=x.calc.base}
+ try{localStorage.setItem('xp.quarantine.base.r110.4',JSON.stringify(bases))}catch(_){}
+ $('qState').textContent=today<api.START?'Programada':today<=api.END?'En cuarentena':'Revisión pendiente';
+ const pp=n=>Number.isFinite(n)?(n>=0?'+':'−')+Math.abs(n).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' pp':'—';
+ const pct=n=>Number.isFinite(n)?fp(n):'—';
+ function chart(P){
+  if(!P||P.length<2)return '<div class="qEmpty">Sin serie común suficiente</div>';
+  const all=P.flatMap(p=>[p.a,p.b]),lo=Math.min(...all),hi=Math.max(...all),span=Math.max(hi-lo,.005),min=lo-span*.1,max=hi+span*.1;
+  const t0=Date.parse(P[0].date),t1=Date.parse(P.at(-1).date),X=i=>7+(Date.parse(P[i].date)-t0)*286/Math.max(864e5,t1-t0),Y=y=>7+(max-y)*62/(max-min),D=k=>P.map((p,i)=>(i?'L':'M')+X(i).toFixed(2)+' '+Y(p[k]).toFixed(2)).join(' ');
+  return '<svg class="qChart" viewBox="0 0 300 78" role="img" aria-label="Evolución de la inversión y su comparador desde la base, normalizada"><path d="'+D('b')+'" fill="none" style="stroke:var(--ink2)" stroke-width="1.6" stroke-dasharray="4 3"/><path d="'+D('a')+'" fill="none" style="stroke:var(--navy)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ }
+ // Preserve expansion during normal price refresh.
+ const open=new Set([...root.querySelectorAll('details[open]')].map(d=>d.dataset.qid));
+ root.innerHTML=items.map(x=>{
+  const r=x.calc,obs=Number.isFinite(r.delta),cut=r.date||r.base,latest=x.latest,flag=x.proxy?'Referencia provisional':'Referencia fijada';
+  return '<article class="card qCard"><div><h3>'+esc(x.label)+'</h3><div class="qMeta">'+esc(x.subtitle)+'</div></div>'+
+   '<div class="qMetric"><div><span class="qLabel">Valor añadido · cuarentena</span><b class="'+(obs?cl(r.delta):'')+'">'+esc(pp(r.delta))+'</b></div><span class="'+(obs?cl(r.eur):'')+'">'+esc(obs?dif(r.eur):'—')+'</span></div>'+
+   chart(r.series)+'<div class="qPair"><div><span>'+esc(x.label)+'</span><b class="'+(obs?cl(r.actual):'')+'">'+esc(pct(r.actual))+'</b></div><div><span>Comparador</span><b>'+esc(pct(r.ref))+'</b></div></div>'+
+   '<div class="qBench"><b>'+esc(x.benchmark)+'</b><br>'+esc(flag)+(cut?' · '+esc(fd(cut)):'')+'</div>'+
+   '<p class="small" style="margin:8px 0">'+esc(r.note||'Seguimiento abierto. Decisión al cierre.')+'</p>'+
+   '<div class="qFoot"><span class="small">'+(latest?esc(e2(latest.value))+' · '+esc(fd(latest.date))+(latest.legacy?' · estimado':''):'Sin saldo registrado')+'</span>'+
+   (x.c?'<button type="button" data-q-open="'+esc(x.c.id)+'">Ver cartera</button>':'<a href="#cartera">Ver carteras</a>')+'</div>'+
+   '<details class="qDetail" data-qid="'+esc(x.id)+'"'+(open.has(x.id)?' open':'')+'><summary>Datos y riesgo</summary><p>Caída máxima observada en cortes comunes: '+esc(pct(r.actualDD))+' · referencia '+esc(pct(r.refDD))+'.</p><p>Base: '+esc(r.base?fd(r.base):'pendiente')+'. Gastos incluidos en saldos y VL. Fiscalidad de salida pendiente de revisión.</p>'+
+   (x.proxy?'<p>Comparación orientativa, pendiente de verificar el mandato; no acredita riesgo equivalente.</p>':'<p>Robeco: VL de clase y participaciones registradas; sin suponer nuevos flujos.</p>')+
+   (r.partial?'<p>Periodo incompleto o corte desactualizado.</p>':'')+'</details></article>';
+ }).join('');
+}
+$('qList').addEventListener('click',e=>{const a=e.target.closest('button[data-q-open]');if(!a)return;SEL=a.dataset.qOpen;renderCartera();renderExtra();location.hash='#cartera';window.scrollTo(0,0)});
+addEventListener('hashchange',()=>{if(['#cuarentena','#satelite'].includes(location.hash))try{renderQuarantine()}catch(e){console.error(e)}});
 
 function render(){queueMicrotask(()=>{try{renderVQ94();renderTest94();renderTot95()}catch(e){console.error("r94",e)}});RR=SM.length?S70.calcular(SM,.70,CFG.soloAportacionHasta||null):[];
  for(let i=0;i<SM.length;i++){const m=SM[i],r=m.recomendacionR75;if(r?.version!=='R75'||m.sinTraspasos!==true||!Array.isArray(r.compras))continue;
@@ -2747,7 +2748,7 @@ function render(){queueMicrotask(()=>{try{renderVQ94();renderTest94();renderTot9
  }
  NOW=ahora();
  $('regNota').textContent=CFG.soloAportacionHasta?`Equilibrado inicial: hasta ${fm(CFG.soloAportacionHasta)} incluido solo se invierte la aportación, sin traspasos (R41).`:'';
- renderInicio();renderVForm();renderCartera();renderInversion();renderShadow();try{renderSat()}catch(_){}try{renderHer()}catch(_){}renderU();if($('fondo').classList.contains('on'))renderFondo();renderExtra();
+ renderInicio();renderVForm();renderCartera();renderInversion();renderShadow();try{renderQuarantine()}catch(e){console.error("cuarentena",e)}renderU();if($('fondo').classList.contains('on'))renderFondo();renderExtra();
  $('upd').textContent=NOW?'VL hasta el '+fd(NOW.f):(MODO==='local'?'Modo local':'Sin datos');draw()}
 
 // ── Modo local y Tus datos (como R57, con la colección «carteras») ─────
@@ -5750,7 +5751,7 @@ for(let [name,v] of list.slice(0,3)){let row=el('div','','row85');row.append(el(
 board.append(el('p','Las tres mejor situadas. El periodo es demasiado corto para elegir una estrategia.','small'))}
 window.draw85()
 document.querySelector('[data-mp-open-data]').addEventListener('click',()=>{for(let g of groups)if(g.contains(id('dCard')))g.open=true})
-let links=el('div','','links85');links.innerHTML='<a href="#satelite">Satélite</a><a href="#laboratorio">Laboratorio</a>';sh.append(links)
+let links=el('div','','links85');links.innerHTML='<a href="#cuarentena">Cuarentena</a>';sh.append(links)
 const day=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'}).format(new Date())
 const stamp=d=>/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d
 const plus=(d,i)=>new Date(Date.parse(d)+86400000*i).toISOString().slice(0,10)
@@ -6072,7 +6073,7 @@ if(s70){
 const otra=id('cOtra');if(otra){const n=el('p','Solo informativo: el motor no usa esta cartera para repartir la aportación (solo usa los cuatro fondos del Núcleo S70).','note91');n.style.margin='0 0 10px';otra.prepend(n)}
 
 // 4 · Pestañas de análisis: rótulo y frase única.
-for(const [sec,txt] of [['shadow','Nada de esta pestaña cambia la recomendación del mes: son simulaciones para comparar.'],['satelite','Satélite real al 0 %: no cambia la recomendación del mes.'],['laboratorio','Herramientas de investigación: no cambian la recomendación del mes.'],['noticias','Contexto de mercado: no cambia la recomendación del mes.']]){
+for(const [sec,txt] of [['shadow','Nada de esta pestaña cambia la recomendación del mes: son simulaciones para comparar.'],['laboratorio','Herramientas de investigación: no cambian la recomendación del mes.'],['noticias','Contexto de mercado: no cambia la recomendación del mes.']]){
  const s=id(sec),h=s&&s.querySelector('.mpSectionHead h2');if(!h)continue;mark(h,'info');
  const p=el('p',txt,'note91');h.parentElement.append(p);
 }
