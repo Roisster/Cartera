@@ -2085,10 +2085,11 @@ function draw106(s,W,H,Pw){const D=base106(),n=$('evoNivI'),nt=$('evoNotaI'),leg
  g+=segVR(pts.map(q=>({f:q.f,W:q.v,B:q.ref})),t=>X(t),Y);
  g+=R0.map(q=>`<circle cx="${xf(q.f).toFixed(1)}" cy="${Y(q.v).toFixed(1)}" r="${ap[q.f]?3.6:2.2}" fill="${q.v>=q.ref?'#1F7A4D':'#B42318'}"/>`).join('');
  // Etiquetas en el eje derecho (solo niveles que llegan al eje y la referencia), separadas para no pisarse
- const tags=lv.filter(l=>l.b===fin).map(l=>({y:Y(l.v),t:fmt(l.v),c:l.tipo==='max'?CM:Cm,teo:l.teo&&!l.roto,hide:l.teo&&l.roto}));tags.push({y:Y(z.ref),t:pc?'0 %':grp(z.ref),c:'#8B95A7'});tags.push({y:Y(z.v),t:fmt(z.v),c:z.v>=z.ref?'#1F7A4D':'#B42318',fill:true});
+ const tags=lv.filter(l=>l.b===fin).map(l=>({y:Y(l.v),t:fmt(l.v),c:l.tipo==='max'?CM:Cm,teo:l.teo&&!l.roto,hide:l.teo&&l.roto}));tags.push({y:Y(z.v),t:fmt(z.v),c:z.v>=z.ref?'#1F7A4D':'#B42318',fill:true});
  const tg=tags.filter(t=>!t.hide).sort((a,b)=>a.y-b.y);for(let i=1;i<tg.length;i++)if(tg[i].y-tg[i-1].y<17)tg[i].y=tg[i-1].y+17;
  for(const v of gl)if(tg.every(t=>Math.abs(t.y-Y(v))>13))g+=`<text x="${xr+6}" y="${(Y(v)+4).toFixed(1)}" font-size="11" fill="#566578">${fmt(v)}</text>`;
- for(const t of tg){const w=Rr-4;g+=`<rect x="${xr+2}" y="${(t.y-8.5).toFixed(1)}" width="${w}" height="17" rx="4" style="fill:${t.teo?'var(--card)':t.c};stroke:${t.c}" stroke-width="1.2"${t.teo?' stroke-dasharray="3 2"':''}/><text x="${xr+2+w/2}" y="${(t.y+4).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" style="fill:${t.teo?t.c:'#fff'}">${t.t}</text>`}
+ // Valores en el eje: solo el número en su color (sin recuadro). Teóricos en cursiva.
+ for(const t of tg)g+=`<text x="${xr+6}" y="${(t.y+4).toFixed(1)}" font-size="11.5" font-weight="700"${t.teo?' font-style="italic"':''} style="fill:${t.c==='#1F7A4D'?'#4CC38A':t.c==='#B42318'?'#FF7A70':t.c}">${t.t}</text>`;
  s.innerHTML=g;
  // Leyenda
  if(leg){leg.hidden=false;leg.innerHTML=`<span><i class="lg" style="background:${CM}"></i>Resistencia (máximo)</span><span><i class="lg" style="background:${Cm}"></i>Soporte (mínimo)</span>${!pc&&k1===ult&&ult>0?'<span><i class="lg" style="background:repeating-linear-gradient(90deg,#8B95A7 0 5px,transparent 5px 8px)"></i>Teóricos desde el inicio</span>':''}<span><i class="lg" style="background:#8B95A7"></i>${pc?'0 % = ni ganas ni pierdes':'Aportado real'}</span><span><i class="lg" style="background:#B42318;height:8px"></i>Suelo 70 %</span>`}
