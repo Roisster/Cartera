@@ -1,7 +1,7 @@
 // Motor Patrimonial R104 · funciona sin conexión. Siempre intenta la versión nueva; si no hay red, usa la guardada.
 // No guarda tus datos (esos están en el almacenamiento de la app, no en esta caché).
-const C='motor-xperity-satelite-v25';
-self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','./index.html','./movimientos.js?v=6','./aporte-satelite.js?v=1','./proyeccion.js?v=8','./manifest.webmanifest','./icon-180.png','./icon-192.png'])));self.skipWaiting()});
+const C='motor-xperity-graphs-v26';
+self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','./index.html','./movimientos.js?v=6','./aporte-satelite.js?v=1','./proyeccion.js?v=9','./manifest.webmanifest','./icon-180.png','./icon-192.png'])));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x.startsWith('motor-')).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
  // Actualizar siempre exige respuesta de red. Una copia offline no acredita una revisión.
