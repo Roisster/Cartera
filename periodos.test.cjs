@@ -60,3 +60,9 @@ test('1S y Mes solo línea, Todo D/S/M, resto D/S/M incluso tras cambios',()=>{
   }
  }
 });
+test('La proyección usa un fondo suave y una línea continua sin bordes',()=>{
+ const layer=source.slice(source.indexOf("const upper=path(curve,'hi')"),source.indexOf('// Aportaciones: línea vertical'));
+ assert.match(layer,/fill-opacity:\.075;stroke:none/);
+ assert.match(layer,/stroke:var\(--xpBlue\);stroke-width:1\.25/);
+ assert.doesNotMatch(layer,/dasharray/);
+});

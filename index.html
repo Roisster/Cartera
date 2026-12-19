@@ -2280,15 +2280,14 @@ function draw106(s,W,H,Pw,C){C=C||{F:serie(),st:G106.nuc,rango:'eRango',tramo:'e
  let g='';const gl=[];for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;gl.push(v);g+=`<line x1="${L}" x2="${xr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#D5DCE3"/>`}
  if(curve.length>1){
   const path=(arr,key)=>arr.map(q=>xf(q.f).toFixed(2)+' '+Y(q[key]).toFixed(2)).join('L');
-  const upper=path(curve,'hi'),lower=path(curve,'lo');
-  g+=`<path data-band="true" d="M${upper}L${path(curve.slice().reverse(),'lo')}Z" style="fill:#5998df;fill-opacity:.15;stroke:none"/><path d="M${upper}M${lower}" style="stroke:var(--xpBlue);stroke-width:1.2;stroke-dasharray:4 4;fill:none;opacity:.78"/><path d="M${path(curve,'mid')}" style="stroke:var(--xpBlue);stroke-width:2;stroke-dasharray:6 4;fill:none"/>`;
+  const upper=path(curve,'hi');
+  g+=`<path data-band="true" d="M${upper}L${path(curve.slice().reverse(),'lo')}Z" style="fill:#5998df;fill-opacity:.075;stroke:none"/><path d="M${path(curve,'mid')}" style="stroke:var(--xpBlue);stroke-width:1.25;opacity:.65;fill:none"/>`;
  }
  // Bandas de cierre: distintas de los extremos observados; no límites diarios.
  if(PJ){const a=PJ.anchor>pts[0].f?PJ.anchor:pts[0].f,b=PJ.end<fin?PJ.end:fin,xa=xf(a),xb=xf(b);
-  g+=`<rect x="${xa}" y="${Y(PJ.high)}" width="${Math.max(0,xb-xa)}" height="${Y(PJ.low)-Y(PJ.high)}" fill="#53759e" opacity=".07"/>`;
-  for(const [v,c] of [[PJ.high,'#648c7a'],[PJ.low,'#b2767a']])g+=`<path d="M${xa} ${Y(v)}H${xb}" stroke="${c}" stroke-width="1.8" stroke-dasharray="6 4" fill="none"/>`;
+  if(!C.month||curve.length<2)g+=`<rect x="${xa}" y="${Y(PJ.high)}" width="${Math.max(0,xb-xa)}" height="${Y(PJ.low)-Y(PJ.high)}" fill="#53759e" opacity=".05"/>`;
   const ds=Array.from({length:31},(_,i)=>new Date(Date.parse(a)+(Date.parse(b)-Date.parse(a))*i/30).toISOString().slice(0,10));
-  g+=`<path d="${ds.map((f,i)=>(i?'L':'M')+xf(f).toFixed(1)+' '+Y(PJ.central(f)).toFixed(1)).join('')}" stroke="#aa821f" stroke-width="1.7" stroke-dasharray="4 4" fill="none"/>`;
+  if(!C.month||curve.length<2)g+=`<path d="${ds.map((f,i)=>(i?'L':'M')+xf(f).toFixed(1)+' '+Y(PJ.central(f)).toFixed(1)).join('')}" stroke="#aa821f" stroke-width="1.2" opacity=".65" fill="none"/>`;
  }
  // Aportaciones: línea vertical sutil
  for(const q of grouped?[]:R0)if(ap[q.f]&&q.f>pts[0].f||ap[q.f]&&!pc&&q.f===pts[0].f&&k0>0){const x=xf(q.f);g+=`<path d="M${x.toFixed(1)} ${T}V${yb}" style="stroke:#8B95A7" stroke-width="1" opacity=".45"/><text x="${x.toFixed(1)}" y="${yb+14}" text-anchor="${x<L+30?'start':x>xr-30?'end':'middle'}" font-size="10" fill="#566578">${ap[q.f]>0?'+':''}${grp(ap[q.f])} €</text>`}
@@ -2340,7 +2339,7 @@ function draw106(s,W,H,Pw,C){C=C||{F:serie(),st:G106.nuc,rango:'eRango',tramo:'e
  s.innerHTML=g;
  // Leyenda
  if(leg){leg.hidden=false;leg.innerHTML=`<span><i class="lg" style="background:${CM}"></i>Resistencia (máximo)</span><span><i class="lg" style="background:${Cm}"></i>Soporte (mínimo)</span>${!pc&&!C.unified&&k1===ult&&ult>0?'<span><i class="lg" style="background:repeating-linear-gradient(90deg,#8B95A7 0 5px,transparent 5px 8px)"></i>Teóricos desde el inicio</span>':''}<span><i class="lg" style="background:#8B95A7"></i>${pc?'0 % = ni ganas ni pierdes':C.ref}</span>${C.suelo?'<span><i class="lg" style="background:#B42318;height:8px"></i>Suelo 70 %</span>':''}${hayV?'<span><i class="lg" style="background:linear-gradient(90deg,#2E8B57 0 25%,#D99A2B 25% 50%,#E0533F 50% 75%,#9B1C1C 75%);height:8px"></i>VIX: calma &lt;20 · tensión 20–30 · miedo &gt;30 · alerta &gt;35</span>':''}`}
- if(curve.length&&leg)leg.insertAdjacentHTML('beforeend','<span><i class="lg" style="background:var(--xpBlue)"></i>Proyección</span><span><i class="lg" style="background:#5998df55;height:9px"></i>Banda estimada</span>');
+ if(curve.length&&leg)leg.insertAdjacentHTML('beforeend','<span><i class="lg" style="background:var(--xpBlue)"></i>Proyección</span><span><i class="lg" style="background:#5998df25;height:9px"></i>Banda estimada</span>');
  if(C.unified&&leg)for(const l of lv.filter(q=>q.teo))leg.insertAdjacentHTML('beforeend',`<span><i class="lg" style="border-top:2px dashed ${l.tipo==='max'?CM:Cm};height:0"></i>${l.tipo==='max'?'Máx.':'Mín.'} teórico ${e2(l.amount)}${l.roto?' · cruzado':''}</span>`);
  if(PJ&&leg)leg.insertAdjacentHTML('beforeend',C.month?'<span>Máximo y mínimo al cierre de mes</span>':overlay?.monthly?'<span><i class="lg" style="background:linear-gradient(90deg,#648c7a,#b2767a)"></i>Cierre mensual congelado</span>':'<span><i class="lg" style="background:#648c7a"></i>Máx. proyección</span><span><i class="lg" style="background:#b2767a"></i>Mín. proyección</span><span><i class="lg" style="background:#aa821f"></i>Referencia proyectada</span>');
  if(C.unified&&leg){
