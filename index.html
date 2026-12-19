@@ -3333,11 +3333,11 @@ function drawHome114(){
  const sat=home114Satellite?homeSatellite116(F,Q,units):{points:[],note:''};
  const S=sat.points,fmt=fp;
  s.setAttribute('aria-label','Evolución porcentual ajustada por aportaciones desde el primer cierre comparable');
- const W=s.clientWidth,H=s.clientHeight,L=8,R=74,T=12,B=32,xr=W-R,yb=H-B;
+ const W=s.clientWidth,H=s.clientHeight,L=8,R=9,T=12,B=32,xr=W-R,yb=H-B;
  const start=Q[0].f,end=curve.at(-1)?.f>Q.at(-1).f?curve.at(-1).f:Q.at(-1).f,X=tradingAxis95(Date.parse(start),Math.max(Date.parse(end),Date.parse(start)+864e5),L,xr),xf=f=>X(Date.parse(f));
  let lo=Math.min(0,...Q.map(q=>q.v),...S.map(q=>q.core),...curve.map(q=>q.lo)),hi=Math.max(0,...Q.map(q=>q.v),...S.map(q=>q.core),...curve.map(q=>q.hi)),pad=Math.max((hi-lo)*.12,.1);lo-=pad;hi+=pad;
  const Y=v=>T+(yb-T)*(1-(v-lo)/(hi-lo)),path=(rows,key)=>rows.map(q=>xf(q.f).toFixed(2)+' '+Y(q[key]).toFixed(2)).join('L');
- let g='';for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);g+='<path d="M'+L+' '+y+'H'+xr+'" stroke="currentColor" opacity=".12"/><text x="'+(xr+6)+'" y="'+(y+4)+'" fill="currentColor" opacity=".65" font-size="11">'+esc(fp(v))+'</text>'}
+ let g='';for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);g+='<path d="M'+L+' '+y+'H'+xr+'" stroke="currentColor" opacity=".08"/>'}
  g+='<path d="M'+L+' '+Y(0)+'H'+xr+'" stroke="currentColor" opacity=".35"/>';
  if(curve.length>1)g+='<path data-band="true" d="M'+path(curve,'hi')+'L'+path(curve.slice().reverse(),'lo')+'Z" fill="#5998df" fill-opacity=".09"/><path d="M'+path(curve,'mid')+'" fill="none" stroke="var(--xpBlue)" stroke-width="1.5"/>';
  // The white line always remains the real total; the shaded gap is solely attributed to satellites.
@@ -3348,12 +3348,24 @@ function drawHome114(){
  if(solid.length)g+='<path d="M'+path(solid,'v')+'" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round"/>';
  if(solid.length<Q.length){const tail=Q.slice(Math.max(0,solid.length-1));g+='<path data-partial="true" d="M'+path(tail,'v')+'" fill="none" stroke="var(--ink)" stroke-dasharray="4 4" stroke-width="2.4"/>'}
  const z=Q.at(-1);g+='<circle cx="'+xf(z.f)+'" cy="'+Y(z.v)+'" r="3" fill="var(--ink)"/><text x="'+L+'" y="'+(H-5)+'" font-size="11" fill="currentColor">'+esc(fd(start))+'</text><text x="'+xr+'" y="'+(H-5)+'" text-anchor="end" font-size="11" fill="currentColor">'+esc(fd(end))+'</text><rect data-home-hit width="'+W+'" height="'+H+'" fill="transparent" style="touch-action:pan-y"/>';
- s.innerHTML=g;$('h_tot95L').innerHTML='<span><i class="lg" style="background:var(--ink)"></i>'+'Evolución ajustada'+'</span>'+(curve.length?'<span><i class="lg" style="background:var(--xpBlue)"></i>'+(layer.personal?'Ajuste personal congelado':'Consenso gestoras')+'</span><span><i class="lg" style="background:#5998df25"></i>Banda P10–P90</span>':'')+(S.length?'<span><i class="lg" style="background:#80b7ff"></i>'+'Sin aporte satélite'+'</span><span><i class="lg" style="background:#21966a55"></i>Añade</span><span><i class="lg" style="background:#d24c4055"></i>Resta</span>':'');
+ s.innerHTML=g;$('h_tot95L').innerHTML=!(curve.length||S.length)?'':'<span><i class="lg" style="background:var(--ink)"></i>'+'Evolución ajustada'+'</span>'+(curve.length?'<span><i class="lg" style="background:var(--xpBlue)"></i>'+(layer.personal?'Ajuste personal congelado':'Consenso gestoras')+'</span><span><i class="lg" style="background:#5998df25"></i>Banda P10–P90</span>':'')+(S.length?'<span><i class="lg" style="background:#80b7ff"></i>'+'Sin aporte satélite'+'</span><span><i class="lg" style="background:#21966a55"></i>Añade</span><span><i class="lg" style="background:#d24c4055"></i>Resta</span>':'');
  const partial=typeof NOW!=='undefined'&&NOW?.f&&z.f>NOW.f;
  const estimated=partial||Q.some(q=>q.estimated||q.provisional||Object.values(q.byAccount||{}).some(a=>a.estimated));
- $('home114Status').textContent=fd(z.f)+' · '+fp(z.v)+(partial?' (valoración parcial)':'')+' · Base '+fd(start)+' (retorno registrado inicial) · Ajustada por flujos.'+(project&&!curve.length?' Proyección no disponible.':'')+(estimated&&!partial?' Incluye valoraciones estimadas.':'')+(sat.note?' '+sat.note:'');
- const tip=$('home114Tip'),hit=s.querySelector('[data-home-hit]'),move=e=>{const x=(e.touches?e.touches[0].clientX:e.clientX)-s.getBoundingClientRect().left;let q=Q[0];for(const r of Q)if(Math.abs(xf(r.f)-x)<Math.abs(xf(q.f)-x))q=r;if(x>xf(z.f)+14){tip.hidden=true;return}const ext=S.find(r=>r.f===q.f);tip.innerHTML='<b>'+esc(fd(q.f))+'</b><br>'+esc(fmt(q.v))+'<br>Patrimonio '+esc(e2(q.W))+(ext?'<br>Satélites: '+esc(fp(ext.delta)+' de contribución'): '');tip.hidden=false;tip.style.left=Math.max(0,Math.min(W-tip.offsetWidth,x+8))+'px';tip.style.top='4px'};
- hit.addEventListener('mousemove',move);hit.addEventListener('touchstart',move,{passive:true});hit.addEventListener('touchmove',move,{passive:true});hit.addEventListener('mouseleave',()=>tip.hidden=true);
+ $('home114Status').textContent=(project&&!curve.length?'Proyección no disponible. ':'')+(home114Satellite&&!S.length?sat.note+' ':'')+(partial?'Último tramo: valoración parcial.':estimated?'Incluye valoraciones estimadas.':'');
+ const tip=$('home114Tip'),hit=s.querySelector('[data-home-hit]'),move=e=>{
+  const x=(e.touches?e.touches[0].clientX:e.clientX)-s.getBoundingClientRect().left;
+  const nearest=rows=>rows.reduce((best,r)=>!best||Math.abs(xf(r.f)-x)<Math.abs(xf(best.f)-x)?r:best,null);
+  const q=x<=xf(z.f)+14?nearest(Q):null,ref=curve.length?nearest(curve):null;
+  if(!q&&!ref){tip.hidden=true;return}
+  const date=q?q.f:ref.f,band=q?curve.find(r=>r.f===q.f):ref,ext=q?S.find(r=>r.f===q.f):null,details=[];
+  if(q){details.push('Evolución '+esc(fmt(q.v)),'Patrimonio '+esc(e2(q.W)),'Resultado '+esc(e2(q.W-q.B)));if(cutoff&&q.f>cutoff)details.push('Valoración parcial');details.push('Base '+esc(fd(start))+' · ajustada por flujos.')}
+  if(band)details.push('Proyección '+esc(fp(band.mid)),'Rango '+esc(fp(band.lo))+' – '+esc(fp(band.hi)));
+  if(ext)details.push('Satélites '+esc(e2(ext.pnl))+' · '+esc(fp(ext.delta))+(ext.estimated?' (estimado)':''));
+  else if(q&&home114Satellite&&S.length&&q.f>S.at(-1).f)details.push('Satélites: último cierre '+esc(fd(S.at(-1).f)));
+  tip.innerHTML='<b>'+esc(fd(date))+'</b><br>'+details.join('<br>');tip.hidden=false;
+  tip.style.left=Math.max(0,Math.min(W-tip.offsetWidth,x+8))+'px';tip.style.top='4px';
+ };
+ hit.addEventListener('click',move);hit.addEventListener('mousemove',move);hit.addEventListener('touchstart',move,{passive:true});hit.addEventListener('touchmove',move,{passive:true});hit.addEventListener('mouseleave',()=>tip.hidden=true);
 }
 function satellitePnl116(q,history){
  if(q.byAccount?.s70){
