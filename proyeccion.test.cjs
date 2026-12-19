@@ -54,14 +54,14 @@ t('origen común y revisiones entre dos cierres sin mover ni recortar la línea 
  xp.validateEntries([first,second],date);
 });
 t('seguimiento en el rango visible, cambio de unidad y borrado individual confirmado',()=>{
- const nodes={},data=new Map(),$=id=>nodes[id]??={insertAdjacentHTML(){}};
+ const nodes={},data=new Map(),$=id=>nodes[id]??={insertAdjacentHTML(){},querySelectorAll(){return []}};
  const oldStore=global.localStorage,oldConfirm=global.confirm;
  global.localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),get length(){return data.size},key:i=>[...data.keys()][i]};
  try{
   const d='2026-12-01',portfolio={...p,allow:true,from:d,opening:{...p,date:d},real:[{d,v:100},{d:date,v:60}],total:60};
   let view;
   const ui=xp.init({$,esc:String,fd:d=>d.split('-').reverse().join('/'),fp:String,e2:String,today:()=>date,history,get:()=>portfolio,fallback:cat,redraw:()=>view=ui.show(true)});
-  const F=[{f:d,W:100},{f:date,W:60}],pts=F.map(q=>({...q,v:q.W-100}));
+  const F=[{f:d,W:100,B:100},{f:date,W:60,B:100}],pts=F.map(q=>({...q,v:q.W-100}));
   for(const pct of [true,false]){
    view=ui.show(pct);
    const v=view.build({F,vl:[1,.6],pts:pct?pts:F.map(x=>({...x,v:x.W})),end:date,range:0});
@@ -95,4 +95,36 @@ t('extremos teóricos en el tramo posterior a una aportación',()=>{
   a.match(s.innerHTML,/data-teorico="max"/);a.match(s.innerHTML,/data-teorico="min"/);
   a.match(leg.innerHTML,/165.00/);a.match(leg.innerHTML,/135.00/);
  }
+});
+t('Comparación inclusiva y estimaciones independientes de la posición en la banda',()=>{
+ const b={lo:90,hi:110};
+ a.deepEqual([89,90,100,110,111].map(v=>xp.verdict(v,b)),['Por debajo','Dentro','Dentro','Dentro','Por encima']);
+});
+const daily18=(date,actual=100)=>({date,actual,band:{lo:90,mid:100,hi:110}});
+const report18=(records,now)=>xp.calendarReport(records,'2026-12-07','2026-12-19',now,'2036-12-07');
+const render18=years=>xp.reportHTML(years,String,v=>v.split('-').reverse().join('/'),(_,rows)=>rows.join(''),(d,y,b,v)=>d+' '+v,true);
+t('Diciembre parcial se cierra por el último dato y enero sigue visible',()=>{
+ const rows=[daily18('2026-12-23',85),daily18('2026-12-31'),daily18('2027-01-04',120)];
+ const html=render18(report18(rows,'2027-01-05'));
+ a.match(html,/Enero 2027 · en curso/);a.match(html,/04\/01 120/);
+ a.match(html,/data-period="2026-12"/);a.match(html,/Cumplida · dentro/);
+ a.doesNotMatch(html,/data-period="2026"/);
+});
+t('Año natural con doce meses se pliega por el cierre de diciembre y es desplegable',()=>{
+ const rows=Array.from({length:12},(_,i)=>daily18(new Date(Date.UTC(2027,i+1,0)).toISOString().slice(0,10),i===11?88:100));
+ const y=report18(rows,'2028-01-03'),html=render18(y);
+ a.equal(y[1].complete,true);a.equal(y[1].close.actual,88);
+ a.match(html,/data-period="2027"><summary><b>2027<\/b>.*Fuera · por debajo/);
+ a.match(html,/Enero 2028 · en curso/);a.equal((html.match(/data-period="2027-/g)||[]).length,12);
+});
+t('Fin de semana admite viernes, ausencia de cierre no se convierte en cumplimiento',()=>{
+ const y=report18([daily18('2027-01-29'),daily18('2027-02-25')],'2027-03-02');
+ a.equal(y[0].months[1].close,null);a.equal(y[0].months[2].close.date,'2027-01-29');
+ a.match(render18(y),/Falta cierre/);
+});
+t('Porcentaje principal sobre lo invertido, independiente del primer cierre del mes',()=>{
+ const html=require('node:fs').readFileSync(__dirname+'/index.html','utf8');
+ const fn=html.slice(html.indexOf('const vl=C.unified?'),html.indexOf('const bA=$(C.tramo)'));
+ const actual=require('node:vm').runInNewContext(fn+';vl.map(v=>(v-1)*100)',{C:{unified:true,monthAnchor:'2026-03-01'},F:[{W:980,B:1000},{W:981,B:1000},{W:1481,B:1500}]});
+ near(actual[0],-2);near(actual[1],-1.9);near(actual[2],-19/1500*100);
 });

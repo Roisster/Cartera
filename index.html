@@ -425,7 +425,7 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
 }
 </script>
 <script src="./movimientos.js?v=5"></script>
-<script src="./proyeccion.js?v=6"></script>
+<script src="./proyeccion.js?v=7"></script>
 <script type="application/json" id="copiaRecuperacion">{}</script>
 <div class="wrap">
 <header><h1 class="h109 x109" aria-label="xPerity"><span class="xw109"><i>x</i>Per<span class="id109">ı</span>ty</span></h1><div class="hbar"><button type="button" class="ic" id="bPct" aria-pressed="false" title="Mostrar el PnL en euros o en porcentaje">€ / %</button><button type="button" class="ic" id="bPriv" aria-pressed="false" title="Ocultar los importes">Ocultar</button><span id="upd" aria-live="polite">Cargando…</span></div></header>
@@ -2232,13 +2232,13 @@ function draw106(s,W,H,Pw,C){C=C||{F:serie(),st:G106.nuc,rango:'eRango',tramo:'e
  if(!D||!Pw.length){s.innerHTML='';if(leg)leg.innerHTML='';if(n)n.textContent='';if(nt)nt.textContent='Aparecerá con tu primer dato.';return}
  const {F,ap,st,ult}=D,idx={};F.forEach((p,i)=>idx[p.f]=i);
  const refIndex=idx[C.monthAnchor||Pw[0].f];
- const vl=(C.years||C.monthAnchor)&&D.vl[refIndex]?D.vl.map(v=>v/D.vl[refIndex]):D.vl;
+ const vl=C.unified?F.map(q=>q.B>0?q.W/q.B:null):(C.years||C.monthAnchor)&&D.vl[refIndex]?D.vl.map(v=>v/D.vl[refIndex]):D.vl;
  const bA=$(C.tramo).querySelector('[data-t="ant"]');bA.disabled=ult<1;bA.style.opacity=ult<1?.4:'';if(ult<1&&S.tramo==='ant')S.tramo='act';
  $(C.tramo).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.t===S.tramo));
  const fmtP=v=>(v>0.05?'+':'')+v.toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1})+' %',fmt=pc?fmtP:v=>grp(v);
  // ── Puntos, referencia (0 % o aportado), suelo y niveles según la vista ──
  let pts=[],lv=[],k0=0,k1=ult;
- if(pc||C.unified){pts=Pw.map(p=>{const i=idx[p.f]??F.length-1,v=pc?(vl[i]-1)*100:p.W;return {f:p.f,noClose:!!p.noClose,estimated:p.estimated||p.provisional,ext:!!p.ext,W:p.W,B:p.B,v,ref:pc?0:p.B,su:(vl[i]*.7*p.B/p.W-1)*100}});
+ if(pc||C.unified){pts=Pw.map(p=>{const i=idx[p.f]??F.length-1,v=pc?((vl[i]??1)-1)*100:p.W;return {f:p.f,noClose:!!p.noClose||(pc&&C.unified&&!(p.B>0)),estimated:p.estimated||p.provisional,ext:!!p.ext,W:p.W,B:p.B,v,ref:pc?0:p.B,su:(vl[i]*.7*p.B/p.W-1)*100}});
   const R0=pts.filter(q=>!q.ext&&!q.noClose&&(C.frequency!=='S'||![0,6].includes(new Date(q.f).getUTCDay())));if(R0.length>1){let mx=R0[0],mn=R0[0];for(const q of R0){if(q.v>mx.v)mx=q;if(q.v<mn.v)mn=q}lv.push({tipo:'max',a:mx.f,v:mx.v},{tipo:'min',a:mn.f,v:mn.v})}}
  else{if(S.tramo==='act')k0=k1=ult;else if(S.tramo==='ant')k0=k1=ult-1;
   const i0=st[k0],i1=k1+1<st.length?st[k1+1]:F.length;pts=F.slice(i0,i1).map(p=>({f:p.f,W:p.W,B:p.B,v:p.W,ref:p.B,su:.7*p.B}));
@@ -2261,14 +2261,14 @@ function draw106(s,W,H,Pw,C){C=C||{F:serie(),st:G106.nuc,rango:'eRango',tramo:'e
  if(C.unified&&ult>0&&!C.layer?.demo){
   const k=st[ult],anchor=F[k],left=pts[0].f,right=R0.at(-1).f;
   if(anchor.f<=right&&vl[k]>0){
-   const prior=vl.slice(0,k).filter(Number.isFinite);
+   const prior=D.vl.slice(0,k).filter(Number.isFinite);
    for(const tipo of ['max','min']){
     const factor=prior.reduce((a,b)=>tipo==='max'?Math.max(a,b):Math.min(a,b),prior[0]);
-    const amount=anchor.W*factor/vl[k],v=pc?(factor-1)*100:amount;
+    const amount=anchor.W*factor/D.vl[k],v=pc?(amount/anchor.B-1)*100:amount;
     if(!Number.isFinite(v))continue;
     const cross=F.slice(k).find(q=>q.f<=right&&(tipo==='max'?q.W>amount:q.W<amount));
     if(cross&&cross.f<left)continue;
-    lv.push({tipo,teo:true,a:anchor.f<left?left:anchor.f,b:cross?.f||fin,v,ref:F[vl.indexOf(factor)].f,roto:!!cross,amount});
+    lv.push({tipo,teo:true,a:anchor.f<left?left:anchor.f,b:cross?.f||fin,v,ref:F[D.vl.indexOf(factor)].f,roto:!!cross,amount});
    }
   }
  }
@@ -2345,7 +2345,7 @@ function draw106(s,W,H,Pw,C){C=C||{F:serie(),st:G106.nuc,rango:'eRango',tramo:'e
  for(const t of tg)g+=`<text x="${xr+(grouped?16:6)}" y="${(t.y+4).toFixed(1)}" font-size="11.5" font-weight="700"${t.teo?' font-style="italic"':''} style="fill:${t.c==='#1F7A4D'?'#4CC38A':t.c==='#B42318'?'#FF7A70':t.c}">${t.t}</text>`;
  s.innerHTML=g;
  // Leyenda
- if(leg){leg.hidden=false;leg.innerHTML=`<span><i class="lg" style="background:${CM}"></i>Resistencia (máximo)</span><span><i class="lg" style="background:${Cm}"></i>Soporte (mínimo)</span>${!pc&&!C.unified&&k1===ult&&ult>0?'<span><i class="lg" style="background:repeating-linear-gradient(90deg,#8B95A7 0 5px,transparent 5px 8px)"></i>Teóricos desde el inicio</span>':''}<span><i class="lg" style="background:#8B95A7"></i>${pc?'0 % = ni ganas ni pierdes':C.ref}</span>${C.suelo?'<span><i class="lg" style="background:#B42318;height:8px"></i>Suelo 70 %</span>':''}${hayV?'<span><i class="lg" style="background:linear-gradient(90deg,#2E8B57 0 25%,#D99A2B 25% 50%,#E0533F 50% 75%,#9B1C1C 75%);height:8px"></i>VIX: calma &lt;20 · tensión 20–30 · miedo &gt;30 · alerta &gt;35</span>':''}`}
+ if(leg){leg.hidden=false;leg.innerHTML=`<span><i class="lg" style="background:${CM}"></i>Resistencia (máximo)</span><span><i class="lg" style="background:${Cm}"></i>Soporte (mínimo)</span>${!pc&&!C.unified&&k1===ult&&ult>0?'<span><i class="lg" style="background:repeating-linear-gradient(90deg,#8B95A7 0 5px,transparent 5px 8px)"></i>Teóricos desde el inicio</span>':''}<span><i class="lg" style="background:#8B95A7"></i>${pc?(C.unified?'0 % = capital neto invertido':'0 % = ni ganas ni pierdes'):C.ref}</span>${C.suelo?'<span><i class="lg" style="background:#B42318;height:8px"></i>Suelo 70 %</span>':''}${hayV?'<span><i class="lg" style="background:linear-gradient(90deg,#2E8B57 0 25%,#D99A2B 25% 50%,#E0533F 50% 75%,#9B1C1C 75%);height:8px"></i>VIX: calma &lt;20 · tensión 20–30 · miedo &gt;30 · alerta &gt;35</span>':''}`}
  if(curve.length&&leg)leg.insertAdjacentHTML('beforeend','<span><i class="lg" style="background:var(--xpBlue)"></i>Proyección</span><span><i class="lg" style="background:#5998df25;height:9px"></i>Banda estimada</span>');
  if(C.unified&&leg)for(const l of lv.filter(q=>q.teo))leg.insertAdjacentHTML('beforeend',`<span><i class="lg" style="border-top:2px dashed ${l.tipo==='max'?CM:Cm};height:0"></i>${l.tipo==='max'?'Máx.':'Mín.'} teórico ${e2(l.amount)}${l.roto?' · cruzado':''}</span>`);
  if(PJ&&leg)leg.insertAdjacentHTML('beforeend',C.month?'<span>Máximo y mínimo al cierre de mes</span>':overlay?.monthly?'<span><i class="lg" style="background:linear-gradient(90deg,#648c7a,#b2767a)"></i>Cierre mensual congelado</span>':'<span><i class="lg" style="background:#648c7a"></i>Máx. proyección</span><span><i class="lg" style="background:#b2767a"></i>Mín. proyección</span><span><i class="lg" style="background:#aa821f"></i>Referencia proyectada</span>');
@@ -2365,6 +2365,10 @@ function draw106(s,W,H,Pw,C){C=C||{F:serie(),st:G106.nuc,rango:'eRango',tramo:'e
   if(grouped){
    const f=v=>esc(pc?fp(v):e2(v));
    tip.innerHTML='<b>'+fd(p.start)+(p.start===p.f?'':' – '+fd(p.f))+'</b><br>Apertura '+f(p.open)+'<br>Máximo '+f(p.high)+'<br>Mínimo '+f(p.low)+'<br>Cierre '+f(p.v)+'<br>'+p.count+(p.count===1?' dato':' datos');
+  }
+  if(C.unified&&pc&&!grouped){
+   const first=F.findIndex(q=>!q.noClose&&q.f.slice(0,7)===p.f.slice(0,7));
+   if(first>=0&&D.vl[first]>0)tip.innerHTML+='<br><small>Desde el '+fd(F[first].f)+' · '+fp((D.vl[idx[p.f]]/D.vl[first]-1)*100)+'</small>';
   }
   if(p.estimated)tip.innerHTML+='<br>Estimación';
   tip.hidden=false;const tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(W-tw,xx+(xx>W/2?-tw-10:10)))+'px';tip.style.top=(yy<H/2?Math.max(4,yb-tip.offsetHeight-4):4)+'px'};
@@ -3285,7 +3289,7 @@ function ledgerProjection(){
  const F=shared95(book.series);
  if(!F.length)return {...p,opening:null,real:[],allow:false};
  const start=F[0],D=base106(F);
- const real=F.map((q,i)=>({d:q.f,v:q.W,unit:D.vl[i],flow:i?q.B-F[i-1].B:0,estimate:q.provisional||!!book.warnings.length}));
+ const real=F.map((q,i)=>({d:q.f,v:q.W,unit:D.vl[i],flow:i?q.B-F[i-1].B:0,noClose:!!q.noClose,estimate:q.provisional||!!book.warnings.length}));
  const opening={date:start.f,total:start.W,w:p.w,cash:p.cash,alts:p.alts,fees:p.fees};
  return {...p,opening,real,from:start.f,ledger:true,allow:true,original:p,estimated:book.provisional||!!book.warnings.length};
 }
@@ -3358,7 +3362,7 @@ function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)retu
  if(!c){c=document.createElement('div');c.className='card';c.id='tot95';
   c.innerHTML=`<div class="monthLevelHead"><h2>Evolución patrimonial</h2><button type="button" id="monthLevelToggle" role="switch" aria-label="Proyección" aria-checked="false"><span>Proyección</span><span class="monthLevelTrack" aria-hidden="true"><span class="monthLevelState">OFF</span><span class="monthLevelThumb"></span></span></button></div>
   <p class="small" id="monthLevelNote"  role="status" hidden></p>
-  <div class="chips" id="tot95M" role="group" aria-label="Unidad de la gráfica"><button type="button" data-m="pct" aria-pressed="true" title="Rentabilidad en %, como el VL de un fondo: aportar no mueve la línea">%</button><button type="button" data-m="eur" aria-pressed="false" title="Patrimonio en euros por tramos entre aportaciones">€</button></div>
+  <div class="chips" id="tot95M" role="group" aria-label="Unidad de la gráfica"><button type="button" data-m="pct" aria-pressed="true" title="Resultado sobre el capital neto invertido">%</button><button type="button" data-m="eur" aria-pressed="false" title="Patrimonio en euros por tramos entre aportaciones">€</button></div>
   <div class="chips" id="freq95" role="group" aria-label="Temporalidad"><button type="button" aria-label="Diaria" data-unit="D" aria-pressed="true">D</button><button type="button" aria-label="Semanal" data-unit="S" aria-pressed="false">S</button><button type="button" aria-label="Mensual" data-unit="M" aria-pressed="false">M</button></div>
   <div class="chips" id="tot95R" role="group" aria-label="Rango">${[['1s','1S','1 semana'],['1m','Mes','Mes actual'],['3m','3M','3 meses'],['1a','1A','1 año'],['3a','3A','3 años'],['5a','5A','5 años'],['10a','10A','10 años'],['todo','Todo','Todo']].map(([key,title,label])=>`<button type="button" data-r="${key}" aria-label="${label}" aria-pressed="${key===TOT95R}">${title}</button>`).join('')}</div>
   <div class="chips" id="tot95T" role="group" aria-label="Tramo de inversión" hidden><button type="button" data-t="act" aria-pressed="true">Tramo actual</button><button type="button" data-t="ant" aria-pressed="false">Tramo anterior</button><button type="button" data-t="todo" aria-pressed="false">Todo</button></div>
@@ -6737,6 +6741,13 @@ body.priv :is(#flowEditor,#flowNotice,#flowPreview,#flowRows,#flowStatus){filter
 #tot95 #tot95R button{padding:5px 0;min-width:0;font-size:clamp(11px,3.3vw,14px);white-space:nowrap;min-height:39px}
 #tot95 #monthLevelNote:empty,#xpBody [hidden]{display:none!important}
 #tot95 #xpBody .xpScroll{overflow:auto;max-height:232px;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px}
+#xpTracking details[data-period]{border-top:1px solid var(--line);margin:0;padding:0}
+#xpTracking details[data-period] details{margin-left:10px}
+#xpTracking details[data-period]>summary{cursor:pointer;display:flex;align-items:center;gap:8px;font-size:13px;padding:13px 0}
+#xpTracking details[data-period]>summary:before{content:'▸'}
+#xpTracking details[data-period][open]>summary:before{content:'▾'}
+#xpTracking summary span{flex:1;text-align:right;font-size:12px}
+#xpTracking td small{display:block;color:var(--ink2)}
 #xpTracking h3{margin:18px 0 10px;font-size:16px}
 #xpTracking h4{margin:14px 0 8px;font-size:13px;font-weight:600}
 #xpTracking .xpTable{font-variant-numeric:tabular-nums;table-layout:fixed;margin:0}
