@@ -118,3 +118,9 @@ test('La escala diaria es uniforme al cambiar la hora y al cruzar el año',()=>{
  for(const [a,b] of [['2026-03-27','2026-03-30'],['2026-10-23','2026-10-26'],['2027-12-31','2028-01-03']])
   assert.equal(ctx.session95(Date.parse(b))-ctx.session95(Date.parse(a)),1);
 });
+test('Línea S y M usa el último cierre disponible, también en períodos parciales',()=>{
+ const data=points.concat({f:'2026-12-08',v:99,noClose:true},{f:'2026-12-09',v:88,ext:true});
+ for(const [unit,expected] of [['S',[['2026-12-04',11],['2026-12-07',17]]],['M',[['2026-11-30',12],['2026-12-07',17]]]]){
+  assert.deepEqual(Array.from(ctx.periods95(data,unit),p=>[p.f,p.v]),expected);
+ }
+});
