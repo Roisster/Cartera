@@ -3221,8 +3221,7 @@ function watchPlot95(svg,redraw){
 }
 function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)return;let c=$('tot95');
  if(!c){c=document.createElement('div');c.className='card';c.id='tot95';
-  c.innerHTML=`<div class="monthLevelHead"><h2>Evolución patrimonial</h2><button type="button" id="monthLevelToggle" role="switch" aria-label="Proyección" aria-checked="false"><span>Proyección</span><span class="monthLevelTrack" aria-hidden="true"><span class="monthLevelState">OFF</span><span class="monthLevelThumb"></span></span></button></div>
-  <div id="home95View"><button type="button" id="satelliteToggle" role="switch" aria-label="Satélite" aria-checked="true"><span>Satélite</span><span class="monthLevelTrack" aria-hidden="true"><span class="monthLevelState">ON</span><span class="monthLevelThumb"></span></span></button></div>
+  c.innerHTML=`<div class="monthLevelHead"><h2>Evolución patrimonial</h2><div id="home95View" class="home95Toggles"><button type="button" id="monthLevelToggle" role="switch" aria-label="Proyección" aria-checked="false"><span>Proyección</span><span class="monthLevelTrack" aria-hidden="true"><span class="monthLevelState">OFF</span><span class="monthLevelThumb"></span></span></button><button type="button" id="satelliteToggle" role="switch" aria-label="Satélite" aria-checked="true"><span>Satélite</span><span class="monthLevelTrack" aria-hidden="true"><span class="monthLevelState">ON</span><span class="monthLevelThumb"></span></span></button></div></div>
   <p class="small" id="monthLevelNote"  role="status" hidden></p>
   <div class="chips" id="tot95M" role="group" aria-label="Unidad de la gráfica"><button type="button" data-m="pct" aria-pressed="true" title="Resultado sobre el capital neto invertido">%</button><button type="button" data-m="eur" aria-pressed="false" title="Patrimonio en euros por tramos entre aportaciones">€</button></div>
   <div class="chips" id="freq95" role="group" aria-label="Temporalidad"><button type="button" aria-label="Diaria" data-unit="D" aria-pressed="true">D</button><button type="button" aria-label="Semanal" data-unit="S" aria-pressed="false">S</button><button type="button" aria-label="Mensual" data-unit="M" aria-pressed="false">M</button></div>
@@ -6786,6 +6785,7 @@ body.priv :is(#flowEditor,#flowNotice,#flowPreview,#flowRows,#flowStatus){filter
  new ResizeObserver(pon).observe(document.body);pon()})();
 </script>
 <style>#inicio #tot95[data-home-view="satelite"] :is(#tot95V,#tot95N){display:block!important}#inicio #tot95[data-home-view="satelite"] #tot95N{font-size:11px;line-height:1.55}</style>
+<style>#tot95 #home95View.home95Toggles{display:flex;flex-direction:column;align-items:flex-end;gap:4px;margin:0 0 10px}#tot95 #home95View.home95Toggles button{justify-content:space-between;width:155px}</style>
 </body>
 </html>
 
