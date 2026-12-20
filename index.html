@@ -393,6 +393,7 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
 @media(max-width:620px){#cuarentena .qList{grid-template-columns:1fr;gap:10px}#cuarentena .qSummary{padding:14px 12px;gap:8px}#cuarentena .qSummary>div+div{padding-left:8px}#cuarentena .qSummary p{font-size:10px}#cuarentena .qSummary strong{font-size:17px}#cuarentena .qHead{gap:7px}#cuarentena .qState{font-size:10px;padding:6px 8px}nav a[href="#cuarentena"] .mpNavText{font-size:clamp(8px,2.1vw,11px)}}
 </style>
 <style>
+body.priv #oAlt :is(.upMetrics strong,.upChart,.upDates td:not(:first-child),table td:nth-child(3),input[inputmode=decimal]){filter:blur(7px);user-select:none}
 .upPanel{margin:14px 0;padding-top:12px;border-top:1px solid var(--line);min-width:0}.upPanel h3{margin:4px 0 10px;font-size:17px;letter-spacing:-.02em}.upSwitch{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0}.upSwitch .sec{font-size:11px;padding:5px 9px;min-height:32px;border-radius:8px}.upSwitch .sec[aria-pressed=true]{background:var(--band);color:var(--ink);border-color:var(--navy);font-weight:680}.upMetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}.upMetrics span{display:block;color:var(--ink2);font-size:10px}.upMetrics strong{font-size:clamp(15px,3vw,20px);line-height:1.2;letter-spacing:-.035em}.upChart{width:100%;height:auto;max-height:230px;display:block}.upLegend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--ink2);margin:2px 0 6px}.upLegend i{display:inline-block;width:12px;height:3px;vertical-align:middle;border-radius:2px}.upDates,.upManual{margin:10px 0;padding:8px 0;border-top:1px solid var(--line)}.upDates{overflow:auto}.upDates summary,.upManual summary{cursor:pointer;font-size:13px;font-weight:650}.upDates table{margin-top:8px}.upEmpty{padding:18px;border:1px dashed var(--line);border-radius:8px;text-align:center}
 </style>
 </head>
@@ -601,7 +602,7 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
  </div>
  <div class="card" id="rAccount" hidden></div>
  <div id="cOtra" hidden>
-  <div class="card">
+  <div class="card" id="oFundSummary">
    <h2 id="oNom">Cartera</h2>
    <label class="small" style="display:grid;gap:4px;margin:-4px 0 10px;font-weight:600;max-width:260px">Tipo <select id="oT"><option value="">Sin especificar</option><option>Gestión propia</option><option>Roboadvisor</option><option>Cuenta remunerada</option><option>Plan de pensiones · solo seguimiento</option></select></label>
    <div class="big" id="oVal">—</div>
@@ -616,7 +617,7 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
    <div class="legend"><span><i class="lg lgv"></i>Valor (verde por encima de lo invertido, rojo por debajo)</span><span><i class="lg" style="background:var(--ink2)"></i>Invertido hoy</span></div></div>
    <p class="small" id="evoNotaO" style="margin-top:6px"></p>
   </div>
-  <div class="card">
+  <div class="card" id="oFundTable">
    <h2>Por fondo</h2>
    <div style="overflow-x:auto"><table id="oTab"><thead><tr><th>Fondo</th><th>Valor</th><th>Invertido</th><th>PnL</th><th></th></tr></thead><tbody></tbody></table></div>
    <p class="small" style="margin-top:8px">El valor sale del último VL que apuntas en la pestaña de cada fondo (pulsa su nombre). Las participaciones y lo invertido solo cambian aquí, con «Editar».</p>
@@ -628,7 +629,7 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
     <p><button type="submit">Guardar lo invertido</button></p><p class="small" id="invMsg" role="status"></p></form>
    <details id="invHis"><summary class="small">Cambios anteriores</summary><div id="invHisL" class="small"></div></details>
   </div>
-  <div class="card">
+  <div class="card" id="oFundEditor">
    <h2 id="ofT">Añadir fondo</h2>
    <form id="fO" class="frm" autocomplete="off">
     <div class="row4">
@@ -642,11 +643,17 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
    </form>
    <p><button type="button" class="sec" id="oDel">Borrar esta cartera</button></p>
   </div>
+  <div class="card" id="oUrbanSummary" hidden>
+   <h2 id="oUrbanName"></h2>
+   <p class="small">Capital pendiente de recuperar</p>
+   <div class="big" id="oUrbanCapital">—</div>
+   <div class="kpi"><div><span>Invertido</span><b id="oUrbanInvested">—</b></div><div><span>Cobrado neto</span><b id="oUrbanReceived">—</b></div><div><span>Resultado neto realizado</span><b id="oUrbanResult">—</b></div></div>
+   <p class="small" id="oUrbanNote">Capital contabilizado; no supone una valoración de mercado ni garantía de recuperación.</p>
+  </div>
   <div class="card" id="oAlt" hidden>
-   <h2>Proyectos · préstamo, plusvalía o alquiler</h2>
-   <p class="small">Sin precio de mercado. Valor vivo = capital invertido − capital devuelto. PnL = valor vivo + todo lo cobrado − invertido. Apunta los importes netos que te llegan (después de retenciones). No lleva VL: el valor vivo sale solo del capital pendiente y de los cobros que apuntas.</p>
+   <h2>Proyectos</h2>
    <div id="aLst"></div>
-   <form id="fAP" class="frm" autocomplete="off">
+   <details id="urbanProjectEdit"><summary>Gestionar proyectos</summary><form id="fAP" class="frm" autocomplete="off">
     <h3 id="aPT">Añadir proyecto</h3>
     <div class="row4" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
      <label>Nombre <input id="aN" maxlength="50" placeholder="Ej.: nombre del proyecto"></label>
@@ -660,10 +667,9 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
     </div>
     <p><button type="submit">Guardar proyecto</button> <button type="button" class="sec" id="aPX" hidden>Cancelar</button></p>
     <p class="small" id="aPMsg" role="status"></p>
-   </form>
+   </form></details>
    <details class="upManual"><summary>Calendario de la ficha (opcional)</summary><p class="small">Anota aquí fechas e importes netos previstos si constan en la ficha. Si hay un calendario manual, sustituye al cálculo indicativo. Los cobros reales se apuntan debajo.</p><form id="fUP" class="frm" autocomplete="off"><div class="row4" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"><label>Proyecto<select id="upProject"></select></label><label>Fecha prevista<input id="upDate" type="date" required></label><label>Tipo<select id="upType"><option value="interes">Intereses</option><option value="renta">Rentas</option><option value="capital">Capital</option><option value="salida">Liquidación final</option></select></label><label>Importe neto previsto (€)<input id="upAmount" type="number" step="0.01" min="0.01" required></label></div><p><button type="submit">Guardar fecha prevista</button> <button type="button" class="sec" id="upReset">Usar cálculo de ficha</button></p><p id="upMsg" class="small" role="status"></p></form></details>
-   <form id="fAC" class="frm" autocomplete="off">
-    <h3>Apuntar un cobro</h3>
+   <details id="urbanCashEdit"><summary>Apuntar un cobro real</summary><form id="fAC" class="frm" autocomplete="off">
     <div class="row4" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
      <label>Proyecto <select id="cP"></select></label>
      <label>Fecha <input id="cF" type="date"></label>
@@ -672,8 +678,9 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
     </div>
     <p><button type="submit">Guardar cobro</button></p>
     <p class="small" id="aCMsg" role="status"></p>
-   </form>
+   </form></details>
   </div>
+  <details class="card" id="oUrbanManage" hidden><summary>Gestionar cartera</summary><p><button type="button" class="sec" id="oUrbanDel">Borrar esta cartera</button></p><p id="oUrbanDelMsg" class="small" role="status"></p></details>
   <p id="qCarteraLink" class="small" hidden><a href="#cuarentena">Ver comparación en Cuarentena</a></p>
  </div>
  <div id="cNueva" hidden>
@@ -1319,10 +1326,10 @@ function renderInicio(){const L=resumenCarteras();estadoCopiaLocal();try{renderT
  $('gNota').textContent=L.length?(L.length>1?'Suma de tus '+L.length+' carteras. ':'')+(NOW?'Cada fondo valorado con su último VL ('+N.map((x,i)=>{const o=OWN[i][OWN[i].length-1];return NL[i]+' '+(o?fd(o.fecha).slice(0,5):'—')}).join(' · ')+'). ':'')+'PnL = último valor registrado + cobros recibidos − lo invertido.':(MODO==='local'?'Sin datos todavía. Usa Importar copia o abre Sombra → Tus datos.':'Sin datos todavía.');
  $('lCart').innerHTML=L.map((x,i)=>[x,i]).sort((a,b)=>(b[0].V||0)-(a[0].V||0)).map(([x,i])=>`<button type="button" class="crow" data-c="${esc(x.id)}"><span class="badge86" style="--tile:${colors86[i%6]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="${icons86[i%6]}"/></svg></span><b>${esc(x.nombre==='Satelite'?'Satélite':x.nombre.replace('Robo Rock (MyInvestor)','Rock · MyInvestor').replace('Robo Revolut','Revolut'))}</b><span class="r">${esc(e2(x.V))}</span><span class="s">${esc(x.sub)}</span><span class="s ${cl(x.pnl)}" style="text-align:right">${esc(dif(x.pnl))} · ${x.I>0?esc(fp(x.pnl/x.I*100)):'—'}</span></button>`).join('')||'<p class="small">Aún no hay carteras.</p>'}
 $('startCart').addEventListener('click',()=>{$('cLista').querySelector('[data-k=nueva]')?.click()});
-$('lCart').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;SEL=b.dataset.c;renderCartera();renderExtra();location.hash='#cartera'});
+$('lCart').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;SEL=b.dataset.c;resetUrban124();renderCartera();renderExtra();location.hash='#cartera'});
 
 // Fondos de todas las carteras (para el selector de la pestaña de fondo).
-function listaFondos(){const L=[];if(SM.length)N.forEach((x,i)=>L.push(['s70',String(i),NL[i]]));CARTS.filter(c=>c.tipo!=='Roboadvisor').forEach(c=>(c.fondos||[]).forEach(x=>L.push([c.id,x.id,x.nombre])));return L}
+function listaFondos(){const L=[];if(SM.length)N.forEach((x,i)=>L.push(['s70',String(i),NL[i]]));CARTS.filter(c=>c.tipo!=='Roboadvisor').forEach(c=>(c.fondos||[]).filter(x=>!x.alt).forEach(x=>L.push([c.id,x.id,x.nombre])));return L}
 const fv=x=>x==null?'—':(+x).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:6})+' €';
 function renderVForm(){}
 
@@ -1332,12 +1339,13 @@ function fondoInfo(c,f){
  if(c==='s70'){const i=+f;if(!NOW||!(i>=0&&i<4))return null;const o=OWN[i],ult=o[o.length-1]||null,val=NOW.v[i],co=NOW.co[i];
   return{c,f:String(i),nombre:NL[i],isin:S70.ISIN[i],cart:'Núcleo S70',part:NOW.un?NOW.un[i]:null,ult,val,co,pnl:val-co,
    hist:o.map(x=>{const un=unEn(x.fecha);return{fecha:x.fecha,vl:x.vl,val:un?un[i]*x.vl:null}}).reverse()}}
- const C=CARTS.find(x=>x.id===c),F=C&&(C.fondos||[]).find(x=>x.id===f);if(!F)return null;
+ const C=CARTS.find(x=>x.id===c),F=C&&(C.fondos||[]).find(x=>x.id===f);if(!F||F.alt)return null;
  const p=vlOtro(F.id),part=+F.part||0,co=+F.coste||0,val=p?part*p.vl:co;
  return{c,f,nombre:F.nombre,isin:F.isin||'',cart:C.nombre,part,ult:p,val,co,pnl:val-co,sin:!p,
   hist:VLD.filter(v=>v.otros&&v.otros[F.id]>0).map(v=>({fecha:v.fecha,vl:+v.otros[F.id],val:part*v.otros[F.id]})).reverse()}}
 function renderFondo(){queueMicrotask(fondoExtra);if(!$('fSel'))return;const L=listaFondos();
- if(!L.length){$('fSel').innerHTML='';$('fNom').textContent='Sin fondos todavía';return}
+ if(!L.length){FSEL=null;$('fSel').innerHTML='';$('fNom').closest('.card').hidden=true;$('fF').closest('.card').hidden=true;$('fTab').closest('.card').hidden=true;$('fGraf').hidden=true;return}
+ $('fNom').closest('.card').hidden=false;
  if(!FSEL||!L.some(x=>x[0]===FSEL.c&&x[1]===FSEL.f))FSEL={c:L[0][0],f:L[0][1]};
  $('fSel').innerHTML=L.map(([c,f,n])=>`<button type="button" data-fc="${esc(c)}" data-ff="${esc(f)}" aria-pressed="${c===FSEL.c&&f===FSEL.f}">${esc(n)}</button>`).join('');
  const x=fondoInfo(FSEL.c,FSEL.f);if(!x)return;
@@ -1376,7 +1384,7 @@ function mostrarCorte(x){
 $('fCorte').addEventListener('input',()=>{
  if(FSEL){const x=fondoInfo(FSEL.c,FSEL.f);if(x)mostrarCorte(x)}
 });
-function abrirFondo(c,f){if(CARTS.some(x=>x.id===c&&x.tipo==='Roboadvisor')){SEL=c;renderCartera();renderExtra();location.hash='#cartera';return}const ya=FSEL&&FSEL.c===c&&FSEL.f===f;FSEL={c,f};if(!ya){$('fMsg').textContent='';FCONF='';$('fFf').value='';$('fFv').value='';const u=$('fUlt');if(u)u.textContent=''}if(location.hash==='#fondo')renderFondo();else location.hash='#fondo'}
+function abrirFondo(c,f){if(CARTS.some(x=>x.id===c&&(x.tipo==='Roboadvisor'||x.fondos?.some(p=>p.id===f&&p.alt)))){SEL=c;resetAP();renderCartera();renderExtra();location.hash='#cartera';return}const ya=FSEL&&FSEL.c===c&&FSEL.f===f;FSEL={c,f};if(!ya){$('fMsg').textContent='';FCONF='';$('fFf').value='';$('fFv').value='';const u=$('fUlt');if(u)u.textContent=''}if(location.hash==='#fondo')renderFondo();else location.hash='#fondo'}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fc]');if(!b||!b.dataset.ff)return;e.preventDefault();abrirFondo(b.dataset.fc,b.dataset.ff)});
 let FCONF='';
 const importeExacto=v=>v==null?'sin dato':String(v).replace('.',',')+' €';
@@ -1509,9 +1517,15 @@ function renderCartera(){roboLinks();if(SEL&&SEL!=='s70'&&SEL!=='nueva'&&!CARTS.
  if(!SEL)return;
  if(SEL==='s70'){if(NOW)renderS70();requestAnimationFrame(()=>{draw();renderTot95();drawTot95()});return}
  if(SEL==='nueva')return;
- const c=CARTS.find(x=>x.id===SEL),x=valCart(c);$('qCarteraLink').hidden=!window.XpQuarantine?.getSpec(c);renderAlt(c);renderInv(c);$('oNom').textContent=c.nombre;$('oVal').textContent=e2(x.V);$('oInv').textContent=e2(x.I);$('oPnl').textContent=dif(x.pnl)+(x.I>0?' · '+fp(x.pnl/x.I*100):'');$('oPnl').className=cl(x.pnl);renderLiq(c,x);requestAnimationFrame(draw);
+ const c=CARTS.find(x=>x.id===SEL),x=valCart(c),urban=urbanOnly124(c);
+ for(const id of ['oFundSummary','oFundTable','oInvC','oFundEditor'])$(id).hidden=urban;
+ $('oUrbanSummary').hidden=$('oUrbanManage').hidden=!urban;
+ $('qCarteraLink').hidden=urban||!window.XpQuarantine?.getSpec(c);
+ renderAlt(c);
+ if(urban){renderUrbanSummary124(c);return}
+ renderInv(c);$('oNom').textContent=c.nombre;$('oVal').textContent=e2(x.V);$('oInv').textContent=e2(x.I);$('oPnl').textContent=dif(x.pnl)+(x.I>0?' · '+fp(x.pnl/x.I*100):'');$('oPnl').className=cl(x.pnl);renderLiq(c,x);requestAnimationFrame(draw);
  $('oTab').tBodies[0].innerHTML=x.fo.map(f=>`<tr><td><a href="#fondo" data-fc="${esc(c.id)}" data-ff="${esc(f.id)}">${esc(f.nombre)}</a><div class="small">${f.alt?esc((ALT_MOD[f.alt.modalidad]||'Proyecto').replace(/ \(.*/,'')):esc(fu(f.part))+' part.'}${f.isin?' · '+esc(f.isin):''}</div></td><td>${esc(e2(f.val))}${f.sin?'<div class="small">sin precio</div>':''}${f.alt?'<div class="small">'+(f.rc>0?'+ '+esc(e2(f.rc))+' cobrado':'sin cobros')+'</div>':''}</td><td>${esc(e2(f.co))}</td><td class="${cl(f.pnl)}">${esc(dif(f.pnl))}<div class="small">${f.co>0?esc(fp(f.pnl/f.co*100)):''}</div></td><td><button type="button" class="sec" data-ef="${esc(f.id)}">Editar</button></td></tr>`).join('')||'<tr><td colspan="5" class="small">Añade su primer fondo abajo.</td></tr>'}
-const abrirCartera=e=>{const b=e.target.closest('button[data-k]');if(!b)return;SEL=b.dataset.k||null;OED=null;resetO();renderCartera();renderExtra();window.scrollTo(0,0)};
+const abrirCartera=e=>{const b=e.target.closest('button[data-k]');if(!b)return;SEL=b.dataset.k||null;OED=null;resetO();resetUrban124();renderCartera();renderExtra();window.scrollTo(0,0)};
 $('cSel').addEventListener('click',abrirCartera);$('cLista').addEventListener('click',abrirCartera);
 function renderS70(){const n=NOW,u=n.u;
  $('cVal').textContent=e2(n.W);$('cInv').textContent=e2(n.inv);$('cPnl').textContent=dif(n.pnl)+(n.inv>0?' · '+fp(n.pnl/n.inv*100):'');$('cPnl').className=cl(n.pnl);
@@ -1605,18 +1619,23 @@ function altCmpHtml(f,a){
  '<p class="small">Según ficha y condiciones del préstamo, sujeto a pago efectivo. El previsto no se suma al patrimonio ni al PnL.</p></div>';
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-up-id]');if(!b)return;const id=b.dataset.upId,key=b.dataset.upKey,val=b.dataset.upVal,sel=pagosVista.get(id)||{mode:'capital',kind:'interest'};if((key==='mode'&&['capital','cash'].includes(val))||(key==='kind'&&['interest','total'].includes(val))){pagosVista.set(id,{...sel,[key]:val});if(location.hash==='#fondo')renderFondo();else{const c=CARTS.find(x=>x.id===SEL);if(c)renderAlt(c)}}});
-function renderAlt(c){const box=$('oAlt'),on=!!c&&(c.tipo==='Crowdfunding inmobiliario'||(c.fondos||[]).some(f=>f.alt));box.hidden=!on;$('fO').hidden=on;if(!on)return;
+function urbanOnly124(c){const fs=c?.fondos||[];return !!c&&(fs.length?fs.every(f=>!!f.alt):c.tipo==='Crowdfunding inmobiliario'||/^urbanitae$/i.test(c.nombre||''))}
+function urbanSummary124(c){return (c.fondos||[]).filter(f=>f.alt).reduce((r,f)=>{const a=altRes(f),co=+f.coste||0;return {capital:r.capital+(a.cerrado?0:a.vivo),invested:r.invested+co,received:r.received+a.cobrado,result:r.result+(a.cerrado?0:a.vivo)+a.cobrado-co}}, {capital:0,invested:0,received:0,result:0})}
+function renderUrbanSummary124(c){const u=urbanSummary124(c);$('oUrbanName').textContent=c.nombre;$('oUrbanCapital').textContent=e2(u.capital);$('oUrbanInvested').textContent=e2(u.invested);$('oUrbanReceived').textContent=e2(u.received);$('oUrbanResult').textContent=dif(u.result);$('oUrbanResult').className=cl(u.result);const b=$('oUrbanDel');b.onclick=async()=>{await deleteCartera124(b,$('oUrbanDelMsg'))};if(b.dataset.c!==c.id)b.textContent='Borrar esta cartera'}
+function renderAlt(c){const box=$('oAlt'),on=!!c&&(urbanOnly124(c)||(c.fondos||[]).some(f=>f.alt));box.hidden=!on;$('fO').hidden=urbanOnly124(c);if(!on)return;
  const P=(c.fondos||[]).filter(f=>f.alt);
  $('aLst').innerHTML=P.map(f=>{const a=altRes(f),A=f.alt,co=+f.coste||0,pnl=(a.cerrado?0:a.vivo)+a.cobrado-co;
   return `<div class="card" style="margin:8px 0;padding:10px"><b>${esc(f.nombre)}</b> <span class="small">· ${esc(ALT_MOD[A.modalidad]||'')} · ${a.cerrado?'cerrado':A.estado==='retraso'?'con retraso':'en curso'}</span>
-  <dl><dt>Invertido</dt><dd>${esc(e2(co))}${A.inicio?' · '+esc(fd(A.inicio)):''}</dd><dt>Valor vivo</dt><dd>${esc(e2(a.cerrado?0:a.vivo))}</dd><dt>Cobrado</dt><dd>${esc(e2(a.cobrado))}</dd><dt>PnL</dt><dd class="${cl(pnl)}">${esc(dif(pnl))}${co>0?' · '+esc(fp(pnl/co*100)):''}</dd>
-  <dt>Fin previsto</dt><dd>${A.fin?esc(fd(A.fin))+(a.cerrado?'':a.dias>=0?' (faltan '+a.dias+' días)':' (vencido hace '+(-a.dias)+' días)'):'—'}</dd>${+A.objetivo>0?`<dt>Objetivo de la ficha</dt><dd>${esc(fp(+A.objetivo).replace('+',''))} anual</dd>`:''}</dl>
+  <dl>${urbanOnly124(c)&&P.length===1?'':`<dt>Invertido</dt><dd>${esc(e2(co))}</dd><dt>Capital pendiente</dt><dd>${esc(e2(a.cerrado?0:a.vivo))}</dd><dt>Cobrado neto</dt><dd>${esc(e2(a.cobrado))}</dd><dt>Resultado neto realizado</dt><dd class="${cl(pnl)}">${esc(dif(pnl))}</dd>`}
+  <dt>Fecha de inversión</dt><dd>${A.inicio?esc(fd(A.inicio)):'—'}</dd><dt>Disposición efectiva</dt><dd>${A.disposicion?esc(fd(A.disposicion)):'Pendiente de confirmar'}</dd>
+  <dt>Fin previsto</dt><dd>${A.fin?esc(fd(A.fin))+(a.cerrado?'':a.dias>=0?' (faltan '+a.dias+' días)':' (vencido hace '+(-a.dias)+' días)'):'—'}</dd>${+A.objetivo>0?`<dt>Rentabilidad contractual / objetivo</dt><dd>${esc(fp(+A.objetivo).replace('+',''))} anual</dd>`:''}</dl>
   
   ${altCmpHtml(f,a)}
   ${a.cb.length?`<table class="small"><tbody>${a.cb.map(x=>`<tr><td>${esc(fd(x.fecha))}</td><td>${esc(ALT_TIPOS[x.tipo]||x.tipo)}</td><td>${esc(e2(+x.importe))}</td><td><button type="button" class="sec" data-ac="${esc(f.id)}" data-cid="${esc(x.id)}">Borrar</button></td></tr>`).join('')}</tbody></table>`:'<p class="small">Sin cobros todavía.</p>'}
-  <p><button type="button" class="sec" data-ae="${esc(f.id)}">Editar proyecto</button></p></div>`}).join('')||'<p class="small">Añade tu primer proyecto abajo.</p>';
+  <p><button type="button" class="sec" data-ae="${esc(f.id)}">Editar proyecto</button> <button type="button" class="sec" data-urban-cash="${esc(f.id)}">Apuntar cobro</button></p></div>`}).join('')||'<p class="small">Añade tu primer proyecto abajo.</p>';
  const s=$('cP').value;$('cP').innerHTML=P.map(f=>`<option value="${esc(f.id)}">${esc(f.nombre)}</option>`).join('');if(P.some(f=>f.id===s))$('cP').value=s;const u=$('upProject'),old=u.value;u.innerHTML=$('cP').innerHTML;if(P.some(f=>f.id===old))u.value=old}
 async function guardaFondos(c,fo,msg,ok){try{const doc=Object.assign({},c,{fondos:fo});await db.doc('carteras/'+c.id).set(doc);CARTS=CARTS.map(x=>x.id===c.id?doc:x);render();msg.textContent=ok}catch(_){msg.textContent='No se ha podido guardar. Inténtalo de nuevo.'}}
+function resetUrban124(){resetAP();$('urbanProjectEdit').open=false;$('urbanCashEdit').open=false;delete $('oUrbanDel').dataset.c;$('oUrbanDel').textContent='Borrar esta cartera';$('oUrbanDelMsg').textContent=''}
 function resetAP(){AED=null;['aN','aC','aI','aD','aF','aO'].forEach(k=>$(k).value='');$('aM').value='prestamo';$('aE').value='curso';$('aPT').textContent='Añadir proyecto';$('aPX').hidden=true}
 $('aPX').addEventListener('click',()=>{resetAP();$('aPMsg').textContent=''});
 $('fAP').addEventListener('submit',async e=>{e.preventDefault();const c=CARTS.find(x=>x.id===SEL),msg=$('aPMsg');if(!db||!c)return;
@@ -1625,7 +1644,8 @@ $('fAP').addEventListener('submit',async e=>{e.preventDefault();const c=CARTS.fi
  const x=Object.assign({},old,{id:AED||'f'+nid(),nombre:n,isin:'',part:1,coste:Math.round(co*100)/100,alt:Object.assign({},oa,{plataforma:oa.plataforma||'Urbanitae',modalidad:$('aM').value,inicio:$('aI').value||null,disposicion:$('aD').value||null,fin:$('aF').value||null,objetivo:$('aO').value===''?null:+$('aO').value,estado:$('aE').value,cobros:oa.cobros||[]})});
  const i=fo.findIndex(y=>y.id===x.id);if(i>=0)fo[i]=x;else fo.push(x);resetAP();await guardaFondos(c,fo,msg,'Proyecto guardado.')});
 $('aLst').addEventListener('click',async e=>{const c=CARTS.find(x=>x.id===SEL);if(!c)return;
- const be=e.target.closest('button[data-ae]');if(be){const f=c.fondos.find(x=>x.id===be.dataset.ae);if(!f)return;AED=f.id;const A=f.alt||{};$('aN').value=f.nombre;$('aC').value=f.coste;$('aM').value=A.modalidad||'prestamo';$('aI').value=A.inicio||'';$('aD').value=A.disposicion||'';$('aF').value=A.fin||'';$('aO').value=A.objetivo??'';$('aE').value=A.estado||'curso';$('aPT').textContent='Editar '+f.nombre;$('aPX').hidden=false;$('aN').focus();return}
+ const cash=e.target.closest('button[data-urban-cash]');if(cash){$('urbanCashEdit').open=true;$('cP').value=cash.dataset.urbanCash;$('cF').focus();return}
+ const be=e.target.closest('button[data-ae]');if(be){const f=c.fondos.find(x=>x.id===be.dataset.ae);if(!f)return;AED=f.id;const A=f.alt||{};$('aN').value=f.nombre;$('aC').value=f.coste;$('aM').value=A.modalidad||'prestamo';$('aI').value=A.inicio||'';$('aD').value=A.disposicion||'';$('aF').value=A.fin||'';$('aO').value=A.objetivo??'';$('aE').value=A.estado||'curso';$('aPT').textContent='Editar '+f.nombre;$('aPX').hidden=false;$('urbanProjectEdit').open=true;$('aN').focus();return}
  const bd=e.target.closest('button[data-ac]');if(!bd||!db)return;if(bd.dataset.k!=='1'){bd.dataset.k='1';bd.textContent='Pulsa otra vez';return}
  const fo=c.fondos.map(f=>f.id!==bd.dataset.ac?f:Object.assign({},f,{alt:Object.assign({},f.alt,{cobros:(f.alt.cobros||[]).filter(x=>x.id!==bd.dataset.cid)})}));await guardaFondos(c,fo,$('aCMsg'),'Cobro borrado.')});
 $('fUP').addEventListener('submit',async e=>{e.preventDefault();const c=CARTS.find(x=>x.id===SEL),msg=$('upMsg'),id=$('upProject').value,fecha=$('upDate').value,tipo=$('upType').value,importe=Number($('upAmount').value);if(!db||!c||!id||!window.XpUrbanPayments.valid(fecha)||!Number.isFinite(importe)||importe<=0){msg.textContent='Completa fecha, proyecto e importe.';return}
@@ -1639,14 +1659,15 @@ $('fAC').addEventListener('submit',async e=>{e.preventDefault();const c=CARTS.fi
 $('oTab').addEventListener('click',e=>{const b=e.target.closest('button[data-ef]');if(!b)return;const c=CARTS.find(x=>x.id===SEL),f=c&&c.fondos.find(x=>x.id===b.dataset.ef);if(!f)return;
  OED=f.id;$('ofN').value=f.nombre;$('ofI').value=f.isin||'';$('ofP').value=f.part;$('ofC').value=f.coste;$('ofT').textContent='Editar '+f.nombre;$('ofX').hidden=false;$('ofN').focus()});
 $('ofX').addEventListener('click',()=>{OED=null;resetO()});
-$('fO').addEventListener('submit',async e=>{e.preventDefault();const c=CARTS.find(x=>x.id===SEL);if(!db||!c)return;const msg=$('ofMsg');
+$('fO').addEventListener('submit',async e=>{e.preventDefault();const c=CARTS.find(x=>x.id===SEL);if(!db||!c||urbanOnly124(c))return;const msg=$('ofMsg');
  const n=$('ofN').value.trim(),isin=$('ofI').value.trim().toUpperCase(),p=parseFloat($('ofP').value),co=numES($('ofC').value);
  if(!n){msg.textContent='Escribe el nombre del fondo.';return}if(!(p>=0)){msg.textContent='Escribe las participaciones (0 o más).';return}if(!(co>=0)){msg.textContent='Escribe lo invertido en euros.';return}
  const fo=(c.fondos||[]).slice(),old=fo.find(y=>y.id===OED)||{},x=Object.assign({},old,{id:OED||'f'+nid(),nombre:n,isin,part:r6(p),coste:Math.round(co*100)/100});const i=fo.findIndex(y=>y.id===x.id);if(i>=0)fo[i]=x;else fo.push(x);
  try{await db.doc('carteras/'+c.id).set(Object.assign({},c,{fondos:fo}));OED=null;resetO();msg.textContent='Fondo guardado. Su valor sale del último VL que apuntes en su pestaña.'}catch(_){msg.textContent='No se ha podido guardar. Inténtalo de nuevo.'}});
-$('oDel').addEventListener('click',async()=>{const c=CARTS.find(x=>x.id===SEL),b=$('oDel');if(!db||!c)return;
+async function deleteCartera124(b,msg){const c=CARTS.find(x=>x.id===SEL);if(!db||!c)return;
  if(b.dataset.c!==c.id){b.dataset.c=c.id;b.textContent='Pulsa otra vez para borrar «'+c.nombre+'»';return}
- try{await db.doc('carteras/'+c.id).delete();SEL=null;renderCartera()}catch(_){$('ofMsg').textContent='No se ha podido borrar.'}});
+ try{await db.doc('carteras/'+c.id).delete();SEL=null;renderCartera()}catch(_){msg.textContent='No se ha podido borrar.'}}
+$('oDel').addEventListener('click',()=>deleteCartera124($('oDel'),$('ofMsg')));
 
 // ── Inversión ───────────────────────────────────────────────────────────
 const qTxt=l=>l.tipo==='aportacion'?`Comprar ${NL[l.a]}`:`${l.switch?'Switch':'Traspaso'} de ${NL[l.de]} a ${NL[l.a]}`;
@@ -2537,7 +2558,7 @@ function serieOtra(c){const x=valCart(c),fo=c.fondos||[],P=[];if(!fo.length)retu
  const fs=[...new Set(VLD.filter(v=>v.otros&&fo.some(f=>v.otros[f.id]>0)).map(v=>v.fecha))].sort();
  for(const f of fs){let V=0,ok=true;for(const y of fo){const p=vlOtro(y.id,f);if(!p){ok=false;break}V+=(+y.part||0)*p.vl}if(ok)P.push({f,W:V,B:x.I})}}
  if(!P.length)P.push({f:new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}),W:x.V+x.R,B:x.I});return P}
-function drawEvoO(){if(!SEL||SEL==='s70'||SEL==='nueva')return;const c=CARTS.find(x=>x.id===SEL);if(!c)return;const al=(c.fondos||[]).some(f=>f.alt);$('gEvoO').parentNode.hidden=al;$('gEvoO').parentNode.nextElementSibling.hidden=al;
+function drawEvoO(){if(!SEL||SEL==='s70'||SEL==='nueva')return;const c=CARTS.find(x=>x.id===SEL);if(!c||urbanOnly124(c))return;const al=(c.fondos||[]).some(f=>f.alt);$('gEvoO').parentNode.hidden=al;$('gEvoO').parentNode.nextElementSibling.hidden=al;
  if(al){$('evoNotaO').textContent='Sin precio de mercado: el valor vivo solo cambia con los cobros y devoluciones de capital que apuntas abajo, así que no hay línea diaria.';return}drawEvo('gEvoO','evoNotaO',null,serieOtra(c))}
 function renderTotInv(){const L=resumenCarteras(),I=L.reduce((s,x)=>s+x.I,0);$('tiVal').textContent=L.length?e2(I):'—';
  $('tiRep').innerHTML=L.map(x=>{const r=I>0?x.I/I*100:0;return `<div class="rrow"><div class="rh"><span>${esc(x.nombre)}</span><span>${esc(e2(x.I))} · ${esc(pc(r))}</span></div><div class="rbar"><i style="width:${Math.min(100,r).toFixed(1)}%"></i></div></div>`}).join('');
@@ -2616,7 +2637,7 @@ function renderExtra(){
  if(!SEL){$('cLista').innerHTML=L.map(x=>`<button type="button" class="ccard" data-k="${esc(x.id)}">${x.id==='s70'?(RR.length?spark(serie()):''):sparkO99(x.id)}<span class="weight86">${V>0?esc(pc(x.V/V*100)):"—"}</span><b>${esc(x.nombre)}</b><span class="v">${esc(e2(x.V))}</span><span class="s ${cl(x.pnl)}">${esc(pn(x.pnl,x.I))}</span></button>`).join('')+'<button type="button" class="ccard nueva" data-k="nueva">+ Añadir cartera</button>'}
  if(SEL==='s70'&&n){$('cPnl').textContent=pn(n.pnl,n.inv);renderReparto();renderMapa();renderTop();
   $('sRes').innerHTML+=`<dt>Margen sobre el suelo</dt><dd>${esc(e2(n.W-.7*n.B))}</dd>`}
- if(SEL&&SEL!=='s70'&&SEL!=='nueva'){const c=CARTS.find(x=>x.id===SEL);if(c){const x=valCart(c);$('oPnl').textContent=pn(x.pnl,x.I);$('oT').value=c.tipo||''}}
+ if(SEL&&SEL!=='s70'&&SEL!=='nueva'){const c=CARTS.find(x=>x.id===SEL);if(c&&!urbanOnly124(c)){const x=valCart(c);$('oPnl').textContent=pn(x.pnl,x.I);$('oT').value=c.tipo||''}}
  fondoExtra()
 }
 // ── 08/12/2026 · Gráfica de VL de cada fondo con sus entradas (compras) ──
