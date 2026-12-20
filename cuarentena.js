@@ -1,7 +1,7 @@
 /* Vista R110. Solo lectura: no modifica los registros de cartera ni genera órdenes. */
 (function(host){
 'use strict';
-const START='2026-12-20', END='2027-12-31', BASE='2026-12-20', APPROVAL='2026-12-20';
+const START='2026-12-07', END='2027-12-31', BASE='2026-12-07', APPROVAL='2026-12-20';
 const SPECS=[
  {id:'robeco',label:'Robeco',subtitle:'Gestión activa · renta variable emergente',benchmark:'MSCI Emerging Markets · iShares S',weights:[0,1,0,0,0],proxy:false},
  {id:'rock',label:'Rock',subtitle:'Roboadvisor · cartera diversificada',benchmark:'78 % World · 22 % bonos globales EUR H',weights:[.78,0,0,.22,0],proxy:true},
@@ -16,14 +16,14 @@ function getSpec(c){
 }
 function drawdown(P,k){let top=1,dd=0;for(const p of P){top=Math.max(top,p[k]);dd=Math.min(dd,p[k]/top-1)}return dd*100}
 function calculate({weights,closes,flows=[],prices,today,frozenBase=null}){
- const result={state:'pending',series:[],note:'La comparación se inicia con el último cierre común verificable a 20/12/2026.'};
+ const result={state:'pending',series:[],note:'La comparación usa la fecha común fijada por el titular: 07/12/2026.'};
  if(!date(today)||today<START)return result;
  const upper=today<END?today:END, qmap=new Map(), cmap=new Map(), estimates=new Set();
  for(const x of prices||[])if(date(x.date)&&x.date<=upper&&Array.isArray(x.v)&&x.v.length===4&&weights.slice(0,4).every((w,i)=>w===0||ok(x.v[i])&&x.v[i]>0))qmap.set(x.date,[...x.v,1]);
  for(const x of closes||[])if(date(x.date)&&x.date<=upper&&(!x.legacy||x.exactQuote)&&ok(x.value)&&x.value>=0){cmap.set(x.date,x.value);if(x.legacy)estimates.add(x.date);else estimates.delete(x.date)}
  const common=[...cmap.keys()].filter(f=>qmap.has(f)).sort();
- const base=(date(frozenBase)?(common.includes(frozenBase)&&cmap.get(frozenBase)>0?frozenBase:null):null)||(!frozenBase?(common.filter(f=>f<=BASE&&cmap.get(f)>0).at(-1)||common.find(f=>f>BASE&&cmap.get(f)>0)):null);
- if(!base)return {...result,state:'missing',note:'Falta un cierre real de la inversión y VL del comparador en la misma fecha.'};
+ const base=common.includes(BASE)&&cmap.get(BASE)>0?BASE:null; // Fecha única: no sustituir por cierres posteriores, ni por una base heredada.
+ if(!base)return {...result,state:'missing',note:'Falta el cierre de la inversión o del comparador del 07/12/2026. Pendiente de conciliación.'};
  const v0=cmap.get(base),basePrices=qmap.get(base),actualFlows=flows.filter(f=>date(f.date)&&f.date>base&&f.date<=upper);
  if(actualFlows.some(f=>!ok(f.value)))return {...result,state:'missing',base,note:'Hay movimientos sin importe conciliado.'};
  // El protocolo usa flujos fin de día. No se asigna un precio a un movimiento sin cierre común.
@@ -45,7 +45,7 @@ function calculate({weights,closes,flows=[],prices,today,frozenBase=null}){
  const stale=days(z.date,upper)>7;
  return {state:today>END?'review':'observing',base,date:z.date,series:P,v0,actual:(z.a-1)*100,ref:(z.b-1)*100,
   delta:(z.a-z.b)*100,eur:z.va-z.vb,actualDD:drawdown(P,'a'),refDD:drawdown(P,'b'),elapsed,
-  partial:late||unmatched||stale||P.some(p=>estimates.has(p.date)),note:[P.some(p=>estimates.has(p.date))?'Incluye valoraciones reconstruidas de VL comunes; confirma los cierres de cuenta antes de decidir.':'',late?'Base posterior al 20/12/2026; tramo inicial sin medir.':'',unmatched?'Hay movimientos posteriores al corte.':'',stale?'Último cierre común desactualizado.':''].filter(Boolean).join(' ')};
+  partial:late||unmatched||stale||P.some(p=>estimates.has(p.date)),note:[P.some(p=>estimates.has(p.date))?'Incluye valoraciones reconstruidas de VL comunes; confirma los cierres de cuenta antes de decidir.':'',late?'Base posterior a la fecha fijada.':'',unmatched?'Hay movimientos posteriores al corte.':'',stale?'Último cierre común desactualizado.':''].filter(Boolean).join(' ')};
 }
 function view({carts,quotes,docs,today,flows,bases={}}){
  const found=new Map();for(const c of carts||[]){const spec=getSpec(c);if(!spec)continue;if(found.has(spec.id))found.set(spec.id,null);else found.set(spec.id,c)}
@@ -61,8 +61,8 @@ function view({carts,quotes,docs,today,flows,bases={}}){
     latest=closes.at(-1);
     const raw=flows.live(docs).filter(r=>r.account===c.id||r.to===c.id).filter(r=>r.kind!=='mark');
     // Históricos por VL x unidades actuales. Si hay cambios de unidades durante el periodo, se necesitan cierres reales.
-    const buy=(asset.aportes||[]).some(a=>a.fecha>=START&&a.fecha<=today);
-    if(buy||raw.some(r=>r.date>=START&&r.date<=today))calc={state:'missing',note:'Hay cambios de capital en Robeco; se necesitan saldos históricos reconciliados.'};
+    const buy=(asset.aportes||[]).some(a=>a.fecha>START&&a.fecha<=today);
+    if(buy||raw.some(r=>r.date>START&&r.date<=today))calc={state:'missing',note:'Hay cambios de capital en Robeco; se necesitan saldos históricos reconciliados.'};
     else {calc=calculate({weights:spec.weights,closes,prices:price,today,frozenBase:bases[spec.id]});if(calc.base&&((asset.aportes||[]).some(a=>a.fecha>calc.base&&a.fecha<=today)||raw.some(r=>r.date>calc.base&&r.date<=today)))calc={state:'missing',base:calc.base,note:'Hay cambios de capital en Robeco desde la base; se necesitan saldos históricos reconciliados.'}}
    }else{
     data=flows.external(c,quotes,docs,today);
