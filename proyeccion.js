@@ -598,6 +598,6 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download,pre
  }
  return {show,hide,getFixed,indexFixed,fixedSeries,origin};
 }
-host.XpHorizons={init,step};
+host.XpHorizons={init,step,validate,consensus,fingerprint};
 if(typeof module!=='undefined'&&module.exports)module.exports={verdict,calendarReport,reportHTML,validate,consensus,central,risk,make,at,step,level,timeline,annual,parseRate,frozen,archive,validateEntries,init};
 })(typeof window==='undefined'?globalThis:window);
