@@ -465,6 +465,7 @@ body.priv #oAlt :is(.upMetrics strong,.upChart,.upDates td:not(:first-child),tab
 <script src="./aporte-satelite.js?v=1"></script>
 <script src="./cuarentena.js?v=8"></script>
 <script src="./urbanitae-pagos.js?v=1"></script>
+<script src="./recuperacion.js?v=1"></script>
 <script type="application/json" id="copiaRecuperacion">{}</script>
 <div class="wrap">
 <header><h1 class="h109 x109" aria-label="xPerity"><button type="button" class="xpHomeLink" aria-label="Ir a Inicio"><span class="xw109"><i>x</i>Per<span class="id109">ı</span>ty</span></button></h1><div class="hbar"><button type="button" class="ic" id="bPct" aria-pressed="false" title="Mostrar el PnL en euros o en porcentaje">€ / %</button><button type="button" class="ic" id="bPriv" aria-pressed="false" title="Ocultar los importes">Ocultar</button><span id="upd" aria-live="polite">Cargando…</span></div></header>
@@ -3398,7 +3399,7 @@ function homeCurve118(curve,actual){
 function renderHome114(){
  if($('home114'))return;
  const c=document.createElement('div');c.id='home114';c.className='card';
- c.innerHTML=`<div class="monthLevelHead"><h2>Evolución patrimonial</h2><div id="home114Modes" class="home95Toggles">${homeSwitch114('homeProjectionToggle','Proyección')}${homeSwitch114('homeSatelliteToggle','Satélites')}${homeSwitch114('homeVixToggle','VIX')}</div></div><div class="chips" id="home114Years" role="group" aria-label="Horizonte" hidden>${[1,3,5,10].map(y=>'<button data-year="'+y+'" aria-pressed="'+(y===1)+'">'+y+'A</button>').join('')}</div><p id="h_monthLevelNote" class="small" role="status"></p><div class="fig" style="height:280px"><svg id="home114Graph" role="img" aria-label="Rentabilidad acumulada sobre capital invertido"></svg><div class="tip" id="home114Tip" hidden></div></div><div class="legend" id="h_tot95L"></div><p class="small" id="home114Status"></p><details id="homeRecovery142" hidden><summary>Recuperación de niveles</summary><div id="homeRecoveryBody142" class="small"></div></details>`;
+ c.innerHTML=`<div class="monthLevelHead"><h2>Evolución patrimonial</h2><div id="home114Modes" class="home95Toggles">${homeSwitch114('homeProjectionToggle','Proyección')}${homeSwitch114('homeSatelliteToggle','Satélites')}${homeSwitch114('homeVixToggle','VIX')}</div></div><div class="chips" id="home114Years" role="group" aria-label="Horizonte" hidden>${[1,3,5,10].map(y=>'<button data-year="'+y+'" aria-pressed="'+(y===1)+'">'+y+'A</button>').join('')}</div><p id="h_monthLevelNote" class="small" role="status"></p><div class="fig" style="height:280px"><svg id="home114Graph" role="img" aria-label="Rentabilidad acumulada sobre capital invertido"></svg><div class="tip" id="home114Tip" hidden></div></div><div class="legend" id="h_tot95L"></div><p class="small" id="home114Status"></p><details id="homeRecovery142" hidden><summary>Recuperación de niveles</summary><div id="homeRecoveryBody142" class="small"></div></details><div id="homeStats147" class="small" hidden></div>`;
  $('balance').after(c);watchPlot95($('home114Graph'),drawHome114);
  $('homeProjectionToggle').onclick=()=>{home114Mode=home114Mode==='value'?'projection':'value';try{localStorage.setItem('motorPatrimonial.monthLevels.on',home114Mode==='projection'?'1':'0')}catch{}drawHome114()};
  $('homeSatelliteToggle').onclick=()=>{home114Satellite=!home114Satellite;try{localStorage.setItem('xp.home.view',home114Satellite?'satelite':'valor')}catch{}drawHome114()};
@@ -3535,8 +3536,48 @@ function homeMissingCloses133(F,sat,start,end){
  for(const q of sat)if(q.f>=start&&q.f<=end&&weekday95(q.f)&&q.estimated)add(q,'Satélites');
  return [...issues.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([d,names])=>fd(d)+' ('+[...names].join(', ')+')').join('; ');
 }
+// Home-only historical statistics. Derived on demand from the single confirmed ledger.
+let homeQuery147={direction:-1,level:3};
+function renderHomeStats147(P){
+ const el=$('homeStats147'),api=window.XpRecovery;if(!el||!api)return;
+ const {points,reason}=api.series(P),last=points.at(-1),fresh=last&&Date.parse(hoyM())-Date.parse(last.f)<=14*864e5;
+ const blocked=reason||(!fresh?'Último cierre común pendiente de actualizar.':'');
+ const query=(d,l)=>{const r=api.episodes(points,d,l);return {d,l,r,a:api.analyze(points,r,blocked)}};
+ const label=d=>d<0?'Caída':'Subida',fmt=n=>Math.abs(n).toLocaleString('es-ES',{maximumFractionDigits:2}),day=n=>n===null?'N/D':n+' d';
+ const value=(n)=>n===null?'N/D':day(n);
+ const grid=(cells)=>'<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:9px 0">'+cells.map(([k,v])=>'<div style="min-width:0;overflow-wrap:anywhere"><span style="font-size:.84em">'+k+'</span><br><b>'+v+'</b></div>').join('')+'</div>';
+ const selected=query(homeQuery147.direction,homeQuery147.level);
+ const autos=[-1,1].map(d=>api.LEVELS.slice().reverse().map(l=>query(d,l)).find(x=>x.r.open)).filter(Boolean);
+ function probability(x){
+  const valid=x.a.probabilities.filter(p=>p.p!==null);
+  return x.a.gate&&valid.length?'<div style="margin-top:5px">'+valid.map(p=>'<div style="display:flex;justify-content:space-between;gap:8px;"><span>En '+p.h+' días desde el cierre</span><b>'+Math.round(p.p*100)+' %</b></div><div style="background:var(--line,#ddd);height:5px;border-radius:4px;margin:4px 0 8px;overflow:hidden"><div style="height:5px;width:'+Math.round(p.p*100)+'%;background:#789b8c"></div></div>').join('')+'</div>':'';
+ }
+ const auto=autos.map(x=>{
+  const o=x.r.open,a=x.a;
+  return '<div data-xp-live="'+x.d+'" style="border-top:1px solid var(--line,#ddd);padding:10px 0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+label(x.d)+' · umbral '+x.l+' %</b><strong style="color:'+(x.d<0?'var(--bad)':'var(--ok)')+'">'+(x.d<0?'−':'+')+fmt(o.currentMove)+' %</strong></div>'+
+   grid([['Nivel de referencia',esc(fd(o.anchor))],['Umbral alcanzado',esc(fd(o.start))],['Días desde el umbral',day(o.days)],['Mediana restante histórica',a.gate?value(a.remaining):'N/D']])+probability(x)+'</div>';
+ }).join('');
+ const a=selected.a,o=selected.r.open,closed=selected.r.closed;
+ const status=a.gate?'Muestra histórica elegible · no es una previsión':'Recopilando datos · estimaciones N/D';
+ const rows=[...(o?[o]:[]),...closed.slice().reverse()].map(e=>'<div style="padding:8px 0;border-top:1px solid var(--line,#ddd);display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><span>'+esc(fd(e.start))+(e.end?' – '+esc(fd(e.end)):' · en curso')+'</span><b>'+day(e.days)+' · '+fmt(e.maxMove)+' %</b></div>').join('');
+ const options=(xs,k)=>xs.map(([v,t])=>'<button type="button" data-recovery-'+k+'="'+v+'" aria-pressed="'+(homeQuery147[k]===v)+'" style="min-width:0;flex:1;padding:7px 4px;'+(homeQuery147[k]===v?'border-color:var(--ink2);font-weight:700;':'')+'">'+t+'</button>').join('');
+ el.innerHTML='<div style="border-top:1px solid var(--line,#ddd);padding-top:12px;margin-top:12px"><b style="font-size:1.04em">Análisis de recuperaciones</b><div style="font-size:.9em;margin:4px 0 8px">'+(last?'07/12/2026 – '+esc(fd(last.f))+' · '+points.length+' cierres':'Desde 07/12/2026 · pendiente de cierre común')+'</div>'+
+  (auto||(points.length>1?'<p style="margin:5px 0">Sin caída ni subida activa de al menos 1 %.</p>':'<p style="margin:5px 0">Sin cierres suficientes para detectar movimientos.</p>'))+(!selected.a.gate?'<div style="font-size:.9em;margin:4px 0 8px">Recopilando datos · estimaciones N/D</div>':'')+
+  '<details id="homeQuery147" '+(el.dataset.open==='1'?'open':'')+'><summary>Consultar histórico</summary><div style="display:flex;gap:5px;margin:9px 0">'+options([[-1,'Caídas'],[1,'Subidas']],'direction')+'</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin:8px 0">'+options(api.LEVELS.map(v=>[v,v+' %']),'level')+'</div>'+
+  '<p style="margin:7px 0">'+status+'</p>'+grid([['Episodios registrados',String(a.sample)],['Recuperados',String(a.closed)],['Pendientes',o?'1':'0'],['Mediana histórica',a.gate?value(a.median):'N/D']])+
+  (rows?'<details><summary>Registro de episodios ('+a.sample+')</summary>'+rows+'</details>':'')+
+  '<p style="font-size:.85em;margin-bottom:0">Estimaciones históricas solo tras 3 años, 40 episodios y 30 recuperados por umbral y dirección, con cobertura suficiente. Días naturales desde el primer cierre que alcanza el umbral hasta recuperar el nivel previo.</p></details>'+
+  (blocked?'<p style="font-size:.85em;margin-bottom:0">'+esc(blocked)+'</p>':'')+'</div>';
+ const det=el.querySelector('#homeQuery147');det.ontoggle=()=>{el.dataset.open=det.open?'1':'0'};
+ el.querySelectorAll('[data-recovery-direction],[data-recovery-level]').forEach(b=>b.onclick=()=>{
+  el.dataset.open='1';if(b.dataset.recoveryDirection)homeQuery147.direction=+b.dataset.recoveryDirection;
+  if(b.dataset.recoveryLevel)homeQuery147.level=+b.dataset.recoveryLevel;renderHomeStats147(P);
+ });
+ el.hidden=false;
+}
+
 function drawHome114(){
- const s=$('home114Graph');if(!s||!s.clientWidth)return;$('homeRecovery142').hidden=true;$('homeRecoveryBody142').innerHTML='';const project=home114Mode==='projection';
+ const s=$('home114Graph');if(!s||!s.clientWidth)return;$('homeRecovery142').hidden=true;$('homeRecoveryBody142').innerHTML='';if($('homeStats147'))$('homeStats147').hidden=true;const project=home114Mode==='projection';
  homeSwitchState114('homeProjectionToggle',project);homeSwitchState114('homeSatelliteToggle',home114Satellite);homeSwitchState114('homeVixToggle',home114Vix);
  $('home114Years').hidden=!project;
  $('home114Years').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.year===home114Years)));
@@ -3544,6 +3585,7 @@ function drawHome114(){
  const cutoff=typeof NOW!=='undefined'?NOW?.f:null;
  let F;try{F=homeSeries142(home114Satellite).filter(q=>q.W>0&&Number.isFinite(q.W))}catch(e){F=[]}
  const P=F.filter(q=>!q.noClose&&!q.ext&&weekday95(q.f)&&(!cutoff||q.f<=cutoff)&&(home114Satellite?!!satelliteSplit121(q)&&!satelliteSplit121(q).estimated:!q.estimated&&!Object.values(q.byAccount||{}).some(a=>a.estimated)));
+ if(!project&&!home114Satellite)renderHomeStats147(P);
  const layer=project&&P.length?homeXpApp?.show('twr'):null;
  if(!project||!P.length)homeXpApp?.hide();
  if(!P.length){s.innerHTML='';$('h_tot95L').innerHTML='';$('home114Status').textContent='Falta una fecha con cierre común a todas las carteras.';return}
