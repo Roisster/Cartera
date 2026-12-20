@@ -3437,75 +3437,84 @@ function homeVixLayer130(real,comparison,xf,Y,yb,observations){
 // The extrema are those of the displayed flow-neutral observed series. The amount
 // is the actual cumulative economic result of that same scope and close, not TWR in euros.
 // Select the visual extrema across all observed series, not the forecast band.
-// Records are strictly new extremes of the same confirmed return series drawn in Inicio.
-// Calendar durations, no inferred closes; equal retests recover, but do not replace a record.
-function homeRecords144(real,key,direction){
- const observed=real.filter(q=>!q.estimated&&!q.noClose&&!q.ext&&Number.isFinite(q[key])&&Number.isFinite(q.W-q.B)).slice().sort((a,b)=>a.f.localeCompare(b.f));
- const days=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5),records=[];
- let record=null,previous=null,excursion=null;
- for(const q of observed){
-  if(!record){record={q,value:q[key],raw:q.W-q.B,episodes:[]};records.push(record);previous=q;continue}
-  const d=direction*(q[key]-record.value);
-  if(d< -1e-9){
-   if(!excursion)excursion={start:q.f,extreme:q[key]};
-   else if(direction*(q[key]-excursion.extreme)<0)excursion.extreme=q[key];
-  }else{
-   if(excursion){
-    record.episodes.push({...excursion,end:q.f,days:days(excursion.start,q.f),amplitude:Math.abs(excursion.extreme-record.value)});
-    excursion=null;
-   }
-   if(d>1e-9){
-    record.end=q.f;record.duration=days(record.q.f,q.f);
-    record.cross={a:previous,b:q};
-    record={q,value:q[key],raw:q.W-q.B,episodes:[]};records.push(record);
-   }
+// Confirm a swing only after a reversal of the confirmed close-to-close direction.
+// Initial and unfinished final legs do not create fictitious extrema. A plateau
+// is one level, dated on its last equal close before the reversal.
+function homeSwings146(real,key='v'){
+ const rows=real.filter(q=>!q.estimated&&!q.noClose&&!q.ext&&Number.isFinite(q[key])&&Number.isFinite(q.W-q.B)).slice().sort((a,b)=>a.f.localeCompare(b.f));
+ const EPS=1e-9,sign=x=>x>EPS?1:x< -EPS?-1:0,days=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
+ let direction=0,previousPeak=null;const swings=[];
+ for(let i=1;i<rows.length;i++){
+  const step=sign(rows[i][key]-rows[i-1][key]);if(!step)continue;
+  if(direction&&step!==direction){
+   const q=rows[i-1],kind=direction>0?'high':'low';
+   const p={q,index:i-1,kind,value:q[key],raw:q.W-q.B,confirmed:rows[i].f,priorPeak:kind==='low'?previousPeak:null};
+   swings.push(p);if(kind==='high')previousPeak=p;
   }
-  previous=q;
+  direction=step;
  }
- if(record){
-  record.duration=days(record.q.f,previous.f);
-  if(excursion)record.open={...excursion,days:days(excursion.start,previous.f),amplitude:Math.abs(excursion.extreme-record.value)};
+ const last=rows.at(-1);
+ for(const p of swings){
+  const high=p.kind==='high',dir=high?1:-1;
+  for(let i=p.index+1;i<rows.length;i++){
+   const q=rows[i],d=dir*(q[key]-p.value);
+   if(!p.retest&&d>=-EPS)p.retest=q.f;
+   if(d>EPS){p.end=q.f;break}
+  }
+  p.duration=days(p.q.f,p.end||last.f);
+  p.retestDays=days(p.q.f,p.retest||last.f);
+  if(!high&&p.priorPeak){
+   const target=p.priorPeak.value;
+   const hit=rows.slice(p.index+1).find(q=>q[key]>=target-EPS);
+   p.recovery={target,date:hit?.f,days:days(p.q.f,hit?.f||last.f)};
+  }
  }
- return records;
+ const absolute=rows.length?{high:rows.reduce((a,b)=>b[key]>a[key]?b:a),low:rows.reduce((a,b)=>b[key]<a[key]?b:a)}:null;
+ return {swings,absolute,last};
 }
 function homeExtrema131(real,comparison,xf,Y,xr,T,yb){
- // This overlay is only rendered in total-wealth mode.
  if(comparison)return '';
- const high=homeRecords144(real,'v',1),low=homeRecords144(real,'v',-1),seen=new Set();
+ const {swings}=homeSwings146(real);const parts=[];
  const label=v=>(v>0?'+':'')+e2(v);
- const parts=[];
- for(const [which,records] of [['high',high],['low',low]]){
-  for(const [i,p] of records.slice(-2).entries()){
-   const current=i===Math.min(records.length,2)-1;
-   const x=xf(p.q.f),y=Y(p.value),raw=Math.round(p.raw*100)/100;
-   let end=xr;
-   if(!current&&p.cross){
-    // End the guide at the visual intersection with the drawn segment, not a fictional close.
-    const {a,b}=p.cross,den=b.v-a.v,t=den===0?1:Math.max(0,Math.min(1,(p.value-a.v)/den));
-    end=xf(a.f)+(xf(b.f)-xf(a.f))*t;
-   }
-   const k=[p.q.f,p.value,current,end].join('|');if(seen.has(k))continue;seen.add(k);
+ for(const which of ['high','low']){
+  const records=swings.filter(r=>r.kind===which).slice(-2);
+  for(const [i,p] of records.entries()){
+   const current=i===records.length-1,x=xf(p.q.f),y=Y(p.value),raw=Math.round(p.raw*100)/100;
+   // At least the interval up to the confirmed crossing is shown, so a preceding
+   // swing cannot degenerate into an invisible dot. No crossing date is invented.
+   const end=current?xr:p.end?xf(p.end):xr;
    const ty=which==='high'?Math.max(T+1,y-6):Math.min(yb+14,y+13),color=raw<0?'var(--bad)':raw>0?'var(--ok)':'var(--ink2)';
-   const tags=current?'<text x="'+xr+'" y="'+ty+'" text-anchor="end" font-size="10" font-weight="550" fill="'+color+'" style="paint-order:stroke;stroke:var(--card);stroke-width:2px;stroke-linejoin:round">'+esc(label(raw))+'</text>':'';
-   parts.push('<g data-home-extreme="'+which+'" data-level-state="'+(current?'current':'previous')+'" data-date="'+esc(p.q.f)+'" data-amount="'+raw.toFixed(2)+'"><title>'+esc((current?'Nivel vigente':'Nivel anterior')+' · '+fd(p.q.f)+' · '+label(raw))+'</title><path d="M'+x+' '+y+'H'+end+'" fill="none" stroke="var(--ink)" stroke-width="'+(current?'.8':'.7')+'" opacity="'+(current?'.55':'.30')+'"/>'+(!current&&end-x<.1?'<circle cx="'+x+'" cy="'+y+'" r="2" fill="var(--ink)" opacity=".45"/>':'')+tags+'</g>');
+   const stroke=' style="paint-order:stroke;stroke:var(--card);stroke-width:2px;stroke-linejoin:round"';
+   const oldX=Math.max(9,Math.min(x+3,xr-64)),oldY=which==='high'?Math.min(yb-3,y+14):Math.max(T+9,y-7);
+   const tags=current?'<text x="'+xr+'" y="'+ty+'" text-anchor="end" font-size="10" font-weight="550" fill="'+color+'"'+stroke+'>'+esc(label(raw))+'</text>':
+     '<text x="'+oldX+'" y="'+oldY+'" font-size="9" font-weight="550" fill="var(--ink2)"'+stroke+'>'+(which==='high'?'Máx. ant.':'Mín. ant.')+'</text>';
+   parts.push('<g data-home-extreme="'+which+'" data-level-state="'+(current?'current':'previous')+'" data-date="'+esc(p.q.f)+'" data-amount="'+raw.toFixed(2)+'"><title>'+esc((current?'Último':'Anterior')+' · '+fd(p.q.f)+' · '+label(raw))+'</title><path d="M'+x+' '+y+'H'+end+'" fill="none" stroke="var(--ink)" stroke-width="'+(current?'.8':'1.1')+'" opacity="'+(current?'.55':'.65')+'"'+(current?'':' stroke-dasharray="3 2"')+'/>'+(!current?'<circle cx="'+x+'" cy="'+y+'" r="2.5" fill="var(--card)" stroke="var(--ink)" stroke-width="1"/>':'')+tags+'</g>');
   }
  }
  return parts.join('');
 }
 function renderHomeRecovery142(real,comparison){
  const panel=$('homeRecovery142'),body=$('homeRecoveryBody142');if(!panel||!body||real.length<2||comparison)return;
- const num=n=>n.toLocaleString('es-ES',{maximumFractionDigits:2}),pp=n=>num(n)+' pp',signed=v=>(v>0?'+':'')+e2(v);
- body.innerHTML=[[1,'Máximos','Recuperación'],[-1,'Mínimos','Retorno']].map(([d,title,recovery])=>{
-  const records=homeRecords144(real,'v',d),episodes=records.flatMap(r=>r.episodes),mean=episodes.length?episodes.reduce((t,r)=>t+r.days,0)/episodes.length:null;
-  const rows=records.slice().reverse().map(r=>{
-   const recovered=r.episodes.map(e=>e.days+' d ('+esc(fd(e.start))+' – '+esc(fd(e.end))+'; '+pp(e.amplitude)+')');
-   if(r.open)recovered.push('Pendiente: '+r.open.days+' d');
-   if(!recovered.length)recovered.push('Sin excursión');
-   return '<tr><td>'+esc(fd(r.q.f))+'</td><td>'+esc(signed(r.raw))+' · '+esc(fp(r.value))+'</td><td>'+r.duration+' d'+(r.end?'':' · vigente')+'</td><td>'+recovered.join('<br>')+'</td></tr>';
-  }).join('');
-  return '<p><b>'+title+'</b> · '+recovery+': '+(mean===null?'sin episodios cerrados':'media '+num(mean)+' d · '+episodes.length+' episodios')+'</p>'+
-   '<div style="overflow:auto;max-height:240px"><table class="small" style="min-width:290px"><thead><tr><th>Fecha</th><th>Nivel</th><th>Vigencia</th><th>'+recovery+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
- }).join('')+'<p>Vigencia hasta un cierre que supere el récord. Recuperación o retorno desde el primer cierre adverso hasta el primer cierre que alcance el nivel. Días naturales.</p>';
+ const {swings,absolute}=homeSwings146(real);const num=n=>n.toLocaleString('es-ES',{maximumFractionDigits:1}),signed=v=>(v>0?'+':'')+e2(v),dstr=n=>n+' '+(n===1?'día':'días');
+ const cell=(title,value)=>'<div style="min-width:0;overflow-wrap:anywhere"><span style="font-size:.83em">'+title+'</span><br><b>'+value+'</b></div>';
+ const card=(r,badge)=>{
+  const raw=r.raw,level=esc(signed(raw)),cls=raw<0?'var(--bad)':raw>0?'var(--ok)':'var(--ink2)',high=r.kind==='high';
+  const retest=r.retest?' '+dstr(r.retestDays)+' · '+esc(fd(r.retest)):'Pendiente · '+dstr(r.retestDays);
+  const rec=r.recovery?(r.recovery.date?' '+dstr(r.recovery.days)+' · '+esc(fd(r.recovery.date)):'Pendiente · '+dstr(r.recovery.days)):'Sin máximo previo confirmado';
+  return '<div data-recovery-card style="border-top:1px solid var(--line,#ddd);padding:10px 0;min-width:0"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px"><b>'+badge+'</b><b style="color:'+cls+'">'+level+'</b></div>'+
+   '<div style="font-size:.92em;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px"><span>'+esc(fd(r.q.f))+'</span><span>'+esc(fp(r.value))+'</span></div>'+
+   '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px">'+cell('Vigencia',dstr(r.duration)+(r.end?'':' · sin rebasar'))+cell(high?'Recuperación del nivel':'Retorno al mínimo',retest)+(!high?cell('Recuperación del máximo previo',rec):'')+'</div></div>';
+ };
+ const abs=absolute?'<div style="padding:6px 0 10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;overflow-wrap:anywhere">'+cell('Máximo absoluto observado',esc(signed(absolute.high.W-absolute.high.B)))+cell('Mínimo absoluto observado',esc(signed(absolute.low.W-absolute.low.B)))+'</div>':'';
+ body.innerHTML=abs+['high','low'].map(kind=>{
+  const records=swings.filter(r=>r.kind===kind),closed=records.filter(r=>r.retest),mean=closed.length?closed.reduce((t,r)=>t+r.retestDays,0)/closed.length:null;
+  const recent=records.slice(-2).reverse(),older=records.slice(0,-2).reverse();
+  const recovered=records.filter(r=>r.recovery?.date),meanRecovery=recovered.length?recovered.reduce((t,r)=>t+r.recovery.days,0)/recovered.length:null;
+  return '<section style="margin-top:14px;min-width:0"><b style="font-size:1.04em">'+(kind==='high'?'Máximos confirmados':'Mínimos confirmados')+'</b><div style="font-size:.9em;margin:4px 0 8px">'+(mean===null?'Aún sin '+(kind==='high'?'recuperaciones':'retornos')+' completos':(kind==='high'?'Recuperación':'Retorno')+' medio: '+num(mean)+' d · '+closed.length+' '+(closed.length===1?'episodio':'episodios'))+'</div>'+
+   (kind==='low'?'<div style="font-size:.9em;margin:4px 0 8px">'+(meanRecovery===null?'Aún sin recuperación a un máximo previo':'Recuperación al máximo previo: media '+num(meanRecovery)+' d · '+recovered.length+' '+(recovered.length===1?'episodio':'episodios'))+'</div>':'')+
+   (recent.length?recent.map((r,i)=>card(r,i?'Anterior':'Último')).join(''):'<p>Sin extremos confirmados todavía.</p>')+
+   (older.length?'<details style="margin-top:5px"><summary>Histórico ('+older.length+')</summary>'+older.map(r=>card(r,'Histórico')).join('')+'</details>':'')+'</section>';
+ }).join('')+'<p style="font-size:.87em;margin-bottom:0">Un extremo se confirma al cambiar la dirección del cierre. Vigencia: hasta rebasar el nivel. Recuperación o retorno: hasta volver a alcanzarlo. Días naturales.</p>';
  panel.hidden=false;
 }
 function homeEconomic132(W,B){return Number.isFinite(W)&&Number.isFinite(B)&&B>0?(W-B)/B*100:NaN}
