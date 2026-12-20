@@ -1,7 +1,7 @@
 /* Vista R110. Solo lectura: no modifica los registros de cartera ni genera órdenes. */
 (function(host){
 'use strict';
-const START='2026-12-07', END='2027-12-31', BASE='2026-12-07', APPROVAL='2026-12-20';
+const START=host.XpFlows?.COMMON_BASE||'2026-12-07', END='2027-12-31', BASE=START, APPROVAL='2026-12-20';
 const SPECS=[
  {id:'robeco',label:'Robeco',subtitle:'Gestión activa · renta variable emergente',benchmark:'MSCI Emerging Markets · iShares S',weights:[0,1,0,0,0],proxy:false},
  {id:'rock',label:'Rock',subtitle:'Roboadvisor · cartera diversificada',benchmark:'Núcleo S70 real',kind:'s70',proxy:false},
@@ -18,7 +18,7 @@ function drawdown(P,k){let top=1,dd=0;for(const p of P){top=Math.max(top,p[k]);d
 // Rendimiento del Núcleo real: unidades históricas al cierre previo, VL propios en los cuatro fondos.
 function nucleoSeries(quotes,unitsAt,today,baseDate=BASE){
  const validUnits=u=>Array.isArray(u)&&u.length===4&&u.every(x=>ok(x)&&x>=0)&&u.some(x=>x>0);
- const full=(quotes||[]).filter(q=>date(q.fecha)&&q.fecha>=baseDate&&q.fecha<=today&&Array.isArray(q.vl)&&q.vl.length===4&&q.vl.every(x=>ok(x)&&x>0)).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+ const full=(quotes||[]).filter(q=>(!host.XpFlows||host.XpFlows.coreClose(q))&&date(q.fecha)&&q.fecha>=baseDate&&q.fecha<=today&&Array.isArray(q.vl)&&q.vl.length===4&&q.vl.every(x=>ok(x)&&x>0)).sort((a,b)=>a.fecha.localeCompare(b.fecha));
  if(!full.length||full[0].fecha!==baseDate||typeof unitsAt!=='function')return {rows:[],note:'Faltan VL propios o participaciones del Núcleo S70 en la fecha base.'};
  let prev=full[0],u=unitsAt(prev.fecha),acc=1;
  if(!validUnits(u))return {rows:[],note:'Faltan participaciones históricas del Núcleo S70.'};
@@ -32,20 +32,20 @@ function nucleoSeries(quotes,unitsAt,today,baseDate=BASE){
  }
  return {rows,note:''};
 }
-function calculate({weights,closes,flows=[],prices,today,frozenBase=null,benchmark=null,baseDate=BASE}){
+function calculate({weights,closes,flows=[],prices,today,frozenBase=null,benchmark=null,baseDate=BASE,commonDates=null}){
  const result={state:'pending',series:[],note:'La comparación usa la fecha común fijada por el titular: 07/12/2026.'};
  if(!date(today)||!date(baseDate)||today<baseDate)return result;
- const upper=today<END?today:END, qmap=new Map(), cmap=new Map(), estimates=new Set();
+ const upper=today<END?today:END, qmap=new Map(), cmap=new Map();
  if(benchmark!==null){for(const x of benchmark.rows||[])if(date(x.date)&&x.date<=upper&&ok(x.value)&&x.value>0)qmap.set(x.date,x.value)}
  else for(const x of prices||[])if(date(x.date)&&x.date<=upper&&Array.isArray(x.v)&&x.v.length===4&&ok(x.v[1])&&x.v[1]>0)qmap.set(x.date,x.v[1]);
- for(const x of closes||[])if(date(x.date)&&x.date<=upper&&(!x.legacy||x.exactQuote)&&ok(x.value)&&x.value>=0){cmap.set(x.date,x.value);if(x.legacy)estimates.add(x.date);else estimates.delete(x.date)}
- const common=[...cmap.keys()].filter(f=>qmap.has(f)).sort();
+ for(const x of closes||[])if(date(x.date)&&x.date<=upper&&(x.confirmed!==false)&&(!x.legacy||x.confirmed===true)&&ok(x.value)&&x.value>=0){cmap.set(x.date,x.value)}
+ const common=[...cmap.keys()].filter(f=>qmap.has(f)&&(!commonDates||commonDates.has(f))).sort();
  const base=common.includes(baseDate)&&cmap.get(baseDate)>0?baseDate:null;
  if(!base)return {...result,state:'missing',note:benchmark?.note||'Falta el cierre de la inversión o del comparador en la fecha base. Pendiente de conciliación.'};
  const v0=cmap.get(base),actualFlows=flows.filter(f=>date(f.date)&&f.date>base&&f.date<=upper);
  if(actualFlows.some(f=>!ok(f.value)))return {...result,state:'missing',base,note:'Hay movimientos sin importe conciliado.'};
  const all=common.filter(f=>f>=base),max=all.at(-1),flowMap=new Map();
- for(const f of actualFlows){if(f.date>max)continue;if(!cmap.has(f.date)||!qmap.has(f.date))return {...result,state:'missing',base,note:'Hay movimientos sin cierre común: completa los registros antes de comparar.'};flowMap.set(f.date,(flowMap.get(f.date)||0)+f.value)}
+ for(const f of actualFlows){if(f.date>max)continue;if(!cmap.has(f.date)||!qmap.has(f.date)||(commonDates&&!commonDates.has(f.date)))return {...result,state:'missing',base,note:'Hay movimientos sin cierre común: completa los registros antes de comparar.'};flowMap.set(f.date,(flowMap.get(f.date)||0)+f.value)}
  let a=1,b=1,oldA=v0,oldB=v0,prev=base;
  const P=[{date:base,a,b,va:v0,vb:v0}];
  for(const f of all.slice(1)){
@@ -54,11 +54,11 @@ function calculate({weights,closes,flows=[],prices,today,frozenBase=null,benchma
   a*=((va-flow)/oldA);b*=gross;
   P.push({date:f,a,b,va,vb});oldA=va;oldB=vb;prev=f;
  }
- if(P.length<2)return {...result,state:'base',base,v0,note:'Base disponible'+(estimates.has(base)?' (valoración reconstruida pendiente de confirmar)':'')+'. Falta un segundo cierre común.'+(benchmark?.note?' '+benchmark.note:'')};
+ if(P.length<2)return {...result,state:'base',base,v0,series:P,note:'Base disponible. Falta un segundo cierre común.'+(benchmark?.note?' '+benchmark.note:'')};
  const z=P.at(-1),elapsed=days(base,z.date),unmatched=actualFlows.some(f=>f.date>z.date),stale=days(z.date,upper)>7;
  return {state:today>END?'review':'observing',base,date:z.date,series:P,v0,actual:(z.a-1)*100,ref:(z.b-1)*100,
  delta:(z.a-z.b)*100,eur:z.va-z.vb,actualDD:drawdown(P,'a'),refDD:drawdown(P,'b'),elapsed,
- partial:unmatched||stale||!!benchmark?.note||P.some(p=>estimates.has(p.date)),note:[P.some(p=>estimates.has(p.date))?'Incluye valoraciones reconstruidas de VL comunes; confirma los cierres de cuenta antes de decidir.':'',benchmark?.note||'',unmatched?'Hay movimientos posteriores al corte.':'',stale?'Último cierre común desactualizado.':''].filter(Boolean).join(' ')};
+ partial:unmatched||stale||!!benchmark?.note,note:[benchmark?.note||'',unmatched?'Hay movimientos posteriores al corte.':'',stale?'Último cierre común desactualizado.':''].filter(Boolean).join(' ')};
 }
 // Histórico separado: primera coincidencia verificable de los dos instrumentos.
 function firstCommon(closes,quotes,unitsAt=null){
@@ -69,38 +69,33 @@ function firstCommon(closes,quotes,unitsAt=null){
   else if(ok(q.vl[1])&&q.vl[1]>0)return q.fecha;
  }return null;
 }
-function view({carts,quotes,docs,today,flows,bases={},unitsAt}){
+function view({carts,quotes,docs,today,flows,bases={},unitsAt,commonDates=null}){
  const found=new Map();for(const c of carts||[]){const spec=getSpec(c);if(!spec)continue;if(found.has(spec.id))found.set(spec.id,null);else found.set(spec.id,c)}
  const upper=today<END?today:END,benchmark=nucleoSeries(quotes,unitsAt,upper);
- const price=(quotes||[]).map(q=>({date:q.fecha,v:q.vl})).filter(q=>Array.isArray(q.v)&&q.v.length===4);
+ const price=(quotes||[]).filter(q=>flows.confirmedRecord(q)&&flows.coreClose(q)).map(q=>({date:q.fecha,v:q.vl})).filter(q=>Array.isArray(q.v)&&q.v.length===4);
  return SPECS.map(spec=>{
   const c=found.get(spec.id);if(!c)return {...spec,c:null,calc:{state:'missing',note:found.has(spec.id)?'Hay más de una cartera con esta identificación.':'Cartera no identificada en los datos locales.'}};
-  let data,latest,calc,history=null;
+  let data,latest,calc;
   try{
    if(spec.id==='robeco'){
     const asset=(c.fondos||[]).find(x=>String(x.isin||'').toUpperCase()==='LU0329355670')||((c.fondos||[]).length===1?c.fondos[0]:null);
     if(!asset||!(Number(asset.part)>0))throw Error('Faltan las participaciones de Robeco.');
-    const closes=(quotes||[]).filter(q=>ok(q.otros?.[asset.id])&&q.otros[asset.id]>0&&q.fecha<=today).map(q=>({date:q.fecha,value:q.otros[asset.id]*Number(asset.part)})).sort((a,b)=>a.date.localeCompare(b.date));
+    const closes=(quotes||[]).filter(q=>flows.assetClose(q,asset.id)&&q.fecha>=BASE&&q.fecha<=today).map(q=>({date:q.fecha,value:q.otros[asset.id]*Number(asset.part)})).sort((a,b)=>a.date.localeCompare(b.date));
     latest=closes.at(-1);
-    // La rentabilidad histórica de Robeco es del VL de la clase, no del capital personal.
-    const dated=closes.map(r=>({...r,value:r.value/Number(asset.part)})),historyBase=firstCommon(dated,(quotes||[]).filter(q=>q.fecha<=upper));
-    if(historyBase)history=calculate({closes:dated,prices:price,today,baseDate:historyBase});
 
     const raw=flows.live(docs).filter(r=>r.account===c.id||r.to===c.id).filter(r=>r.kind!=='mark');
     // Históricos por VL x unidades actuales. Si hay cambios de unidades durante el periodo, se necesitan cierres reales.
     const buy=(asset.aportes||[]).some(a=>a.fecha>START&&a.fecha<=upper);
     if(buy||raw.some(r=>r.date>START&&r.date<=upper))calc={state:'missing',note:'Hay cambios de capital en Robeco; se necesitan saldos históricos reconciliados.'};
-    else {calc=calculate({weights:spec.weights,closes,prices:price,today,frozenBase:bases[spec.id]});if(calc.base&&((asset.aportes||[]).some(a=>a.fecha>calc.base&&a.fecha<=upper)||raw.some(r=>r.date>calc.base&&r.date<=upper)))calc={state:'missing',base:calc.base,note:'Hay cambios de capital en Robeco desde la base; se necesitan saldos históricos reconciliados.'}}
+    else {calc=calculate({weights:spec.weights,closes,prices:price,today,frozenBase:bases[spec.id],commonDates});if(calc.base&&((asset.aportes||[]).some(a=>a.fecha>calc.base&&a.fecha<=upper)||raw.some(r=>r.date>calc.base&&r.date<=upper)))calc={state:'missing',base:calc.base,note:'Hay cambios de capital en Robeco desde la base; se necesitan saldos históricos reconciliados.'}}
    }else{
     data=flows.external(c,quotes,docs,today);
-    latest=data.end?{date:data.end.date,value:data.end.money/100,legacy:!!data.end.legacy}:null;
-    const closes=data.closes.map(r=>({date:r.date,value:r.money/100,legacy:!!r.legacy,exactQuote:!!r.legacy&&(c.fondos||[]).length>0&&(c.fondos||[]).every(f=>quotes.some(q=>q.fecha===r.date&&ok(q.otros?.[f.id])&&q.otros[f.id]>0))})),cashFlows=data.payments.map(r=>({date:r.date,value:r.money/100}));
-    calc=calculate({closes,flows:cashFlows,prices:price,benchmark,today,frozenBase:bases[spec.id]});
-    const historyBase=typeof unitsAt==='function'?firstCommon(closes,(quotes||[]).filter(q=>q.fecha<=upper),unitsAt):null;
-    if(historyBase)history=calculate({closes,flows:cashFlows,prices:price,benchmark:nucleoSeries(quotes,unitsAt,upper,historyBase),today,baseDate:historyBase});
+    const last=data.closes.filter(r=>r.date>=BASE&&r.confirmed).at(-1);latest=last?{date:last.date,value:last.money/100,confirmed:true}:null;
+    const closes=data.closes.filter(r=>r.confirmed&&r.date>=BASE).map(r=>({date:r.date,value:r.money/100,confirmed:true})),cashFlows=data.payments.map(r=>({date:r.date,value:r.money/100}));
+    calc=calculate({closes,flows:cashFlows,prices:price,benchmark,today,frozenBase:bases[spec.id],commonDates});
    }
   }catch(e){calc={state:'missing',note:'No se pudieron conciliar los datos de esta cartera.'}}
-  return {...spec,c,latest,calc,history};
+  return {...spec,c,latest,calc};
  });
 }
 function review(r,today){

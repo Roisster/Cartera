@@ -459,11 +459,11 @@ body.priv #oAlt :is(.upMetrics strong,.upChart,.upDates td:not(:first-child),tab
   }
 }
 </script>
-<script src="./movimientos.js?v=8"></script>
+<script src="./movimientos.js?v=9"></script>
 <script src="./proyeccion.js?v=11"></script>
 <script src="./escenarios.js?v=1"></script>
 <script src="./aporte-satelite.js?v=1"></script>
-<script src="./cuarentena.js?v=5"></script>
+<script src="./cuarentena.js?v=6"></script>
 <script src="./urbanitae-pagos.js?v=1"></script>
 <script type="application/json" id="copiaRecuperacion">{}</script>
 <div class="wrap">
@@ -920,7 +920,7 @@ body.priv #oAlt :is(.upMetrics strong,.upChart,.upDates td:not(:first-child),tab
   <div><p>Decisión</p><strong>Ene 2028</strong><p>Revisión final</p></div>
  </div>
  <div class="qList" id="qList" aria-live="polite"></div>
- <details class="card qRule"><summary>Cómo se evalúa la cuarentena</summary><p class="small">Mismo periodo y flujos. Fecha base común fija: 07/12/2026. Si falta un cierre de ese día, la posición queda pendiente de conciliación, sin cambiar la fecha. Se compara la rentabilidad ponderada en el tiempo después de gastos incluidos en los saldos y el VL. Diferencia en euros con los mismos flujos. Rock y Revolut se comparan con el Núcleo S70 real; Robeco, con Emergentes indexado. No son comparaciones de riesgo equivalente. El histórico de cada par es informativo y no cambia la fecha oficial. En enero de 2028 se revisarán riesgo, fiscalidad y costes de salida. +0,25 pp es el margen orientativo de materialidad. Ninguna venta, aportación o autorización automática.</p><p class="small">Urbanitae se revisa por separado. <a href="#shadow">P1 y pruebas en sombra</a> permanecen disponibles.</p></details>
+ <details class="card qRule"><summary>Cómo se evalúa la cuarentena</summary><p class="small">Mismo periodo y flujos. Fecha base común fija: 07/12/2026. Si falta un cierre de ese día, la posición queda pendiente de conciliación, sin cambiar la fecha. Se compara la rentabilidad ponderada en el tiempo después de gastos incluidos en los saldos y el VL. Diferencia en euros con los mismos flujos. Rock y Revolut se comparan con el Núcleo S70 real; Robeco, con Emergentes indexado. No son comparaciones de riesgo equivalente. Solo se muestran cierres comunes confirmados desde el 07/12/2026; no se arrastran valores de días anteriores. En enero de 2028 se revisarán riesgo, fiscalidad y costes de salida. +0,25 pp es el margen orientativo de materialidad. Ninguna venta, aportación o autorización automática.</p><p class="small">Urbanitae se revisa por separado. <a href="#shadow">P1 y pruebas en sombra</a> permanecen disponibles.</p></details>
 </section>
 <section id="laboratorio" aria-label="Laboratorio de decisiones">
  <div class="mpSectionHead"><span class="mpKicker">Investigación · sin capital</span><h2>Laboratorio</h2><p>Aprende de los resultados sin cambiar las reglas a mitad de la prueba.</p></div>
@@ -1186,7 +1186,7 @@ const fu=x=>(Math.round(x*1e6)/1e6).toLocaleString('es-ES',{maximumFractionDigit
 const FR={"desde":"2003-05-31","hasta":"2026-09-30","n":281,"mu":[0.102351,0.11148,0.110875,0.025754],"cov":[[0.01659546,0.01584836,0.01905068,0.00144757],[0.01584836,0.02970999,0.01976884,0.00229994],[0.01905068,0.01976884,0.02542446,0.00190096],[0.00144757,0.00229994,0.00190096,0.00186563]],"frontera":[[0.04306,0.02791,0.02815,0.0,0.0,0.97185],[0.04307,0.02812,0.03089,0.0,0.0,0.96911],[0.04325,0.03026,0.05879,0.0,0.0,0.94121],[0.04371,0.03239,0.0867,0.0,0.0,0.9133],[0.04443,0.03453,0.1146,0.0,0.0,0.8854],[0.04542,0.03667,0.14251,0.0,0.0,0.85749],[0.04664,0.03881,0.17041,0.0,0.0,0.82959],[0.04808,0.04094,0.19832,0.0,0.0,0.80168],[0.04973,0.04308,0.22622,0.0,0.0,0.77378],[0.05156,0.04522,0.25413,0.0,0.0,0.74587],[0.05355,0.04736,0.27673,0.00474,0.0,0.71853],[0.05568,0.04949,0.29754,0.01108,0.0,0.69138],[0.05792,0.05163,0.31835,0.01742,0.0,0.66423],[0.06028,0.05377,0.33916,0.02375,0.0,0.63708],[0.06273,0.05591,0.35997,0.03009,0.0,0.60993],[0.06526,0.05804,0.38079,0.03643,0.0,0.58278],[0.06787,0.06018,0.4016,0.04277,0.0,0.55563],[0.07055,0.06232,0.42241,0.04911,0.0,0.52848],[0.07328,0.06446,0.44322,0.05544,0.0,0.50133],[0.07607,0.06659,0.46403,0.06178,0.0,0.47419],[0.07891,0.06873,0.48485,0.06812,0.0,0.44704],[0.08178,0.07087,0.50566,0.07446,0.0,0.41989],[0.0847,0.07301,0.52647,0.08079,0.0,0.39274],[0.08765,0.07514,0.54728,0.08713,0.0,0.36559],[0.09063,0.07728,0.56809,0.09347,0.0,0.33844],[0.09364,0.07942,0.58891,0.09981,0.0,0.31129],[0.09668,0.08156,0.60972,0.10614,0.0,0.28414],[0.09973,0.08369,0.63053,0.11248,0.0,0.25699],[0.10281,0.08583,0.65134,0.11882,0.0,0.22984],[0.10591,0.08797,0.67216,0.12516,0.0,0.20269],[0.10903,0.09011,0.69297,0.13149,0.0,0.17554],[0.11216,0.09224,0.71378,0.13783,0.0,0.14839],[0.11531,0.09438,0.73459,0.14417,0.0,0.12124],[0.11847,0.09652,0.7554,0.15051,0.0,0.09409],[0.12164,0.09866,0.77621,0.15684,0.0,0.06694],[0.12482,0.10079,0.79703,0.16318,0.0,0.03979],[0.12802,0.10293,0.81784,0.16952,0.0,0.01264],[0.13202,0.10507,0.70017,0.26603,0.0338,0.0],[0.13834,0.10721,0.45246,0.30893,0.23861,0.0],[0.14589,0.10934,0.20475,0.35183,0.44341,0.0],[0.17237,0.11148,0.0,1.0,0.0,0.0]]};
 // Datos: SM planes (s70meses), CFG (s70/config), VLD todos los precios guardados (vl/AAAA-MM-DD), VL los que traen los cuatro precios del Núcleo,
 // MU movimientos manuales (s70/participaciones), CARTS otras carteras (carteras/ID).
-let SM=[],CFG={},VLD=[],VL=[],db=null,RR=[],NOW=null,MU=[],MUD=null,CARTS=[],SEL=null,PCT=false,PRIV=false,RANGO='todo',MAPA='todo',RAW={},OWN=[[],[],[],[]],FSEL=null;
+let SM=[],CFG={},VLD=[],VL=[],db=null,RR=[],NOW=null,MU=[],MUD=null,CARTS=[],SEL=null,PCT=false,PRIV=false,RANGO='todo',MAPA='todo',RAW={},OWN=[[],[],[],[]],FSEL=null;const duplicateVL=new Set();
 
 // Pestaña de un fondo: #fondo (el fondo elegido se guarda en FSEL, no en la dirección).
 function tabs(){const raw=(location.hash||'#inicio').slice(1),h=raw==='satelite'?'cuarentena':raw,ok=[...document.querySelectorAll('section')].some(s=>s.id===h),id=ok?h:'inversion';
@@ -1209,9 +1209,9 @@ const propios=v=>Array.isArray(v.propios)?v.propios.map(Number):Array.isArray(v.
 function normVL(){const docs=Object.values(RAW).sort((x,y)=>x.fecha<y.fecha?-1:1);OWN=[[],[],[],[]];
  docs.forEach(v=>{if(Array.isArray(v.vl))propios(v).forEach(i=>{if(+v.vl[i]>0)OWN[i].push({fecha:v.fecha,vl:+v.vl[i]})})});
  VLD=docs.filter(v=>Array.isArray(v.vl)||Object.keys(v.otros||{}).length).map(v=>{
-  if(!Array.isArray(v.vl))return v;
+  if(!Array.isArray(v.vl))return duplicateVL.has(v.fecha)?{...v,duplicateConflict:true}:v;
   const vl=OWN.map(serie=>serie.findLast(x=>x.fecha<=v.fecha)?.vl ?? null);
-  return {...v,vl};
+  return {...v,vl,...(duplicateVL.has(v.fecha)?{duplicateConflict:true}:{})};
  });
  VL=VLD.filter(d=>Array.isArray(d.vl)&&d.vl.length===4&&d.vl.every(x=>x>0));EUD.deRAW(RAW);VIXD.deRAW(RAW)}
 
@@ -1264,7 +1264,7 @@ function ahora(){const k=RR.length-1,u=RR[k];if(!u)return null;const L=VL[VL.len
 function valCart(c){
  if(c.tipo==='Roboadvisor'&&typeof window!=='undefined'&&window.XpFlows?.external&&typeof flowDocs==='function'){
   const docs=flowDocs(),r=window.XpFlows.external(c,VLD,docs,hoyM());
-  if(r.payments.length||r.closes.some(z=>!z.legacy)){
+  if(r.payments.length||r.closes.some(z=>z.confirmed||!z.legacy)){
    const V=r.value/100,I=r.payments.length?r.net/100:(c.fondos||[]).reduce((a,f)=>a+(+f.coste||0),0)+(+c.liquidez?.importe||0);
    const asset=c.fondos?.[0]||{id:'external_'+c.id,nombre:c.nombre};
    return {fo:[{...asset,val:V,co:I,part:1,rc:0,pnl:V-I,sin:!!r.pending.length,fecha:r.end?.date||null}],V,I,R:0,Lq:0,pnl:V-I,dia:null};
@@ -2734,14 +2734,11 @@ $('fLiq').addEventListener('submit',async e=>{e.preventDefault();const c=CARTS.f
  const n=Object.assign({},c);if(v>0)n.liquidez={importe:Math.round(v*100)/100,fecha:$('oLiqF').value||null};else delete n.liquidez;try{await db.doc('carteras/'+c.id).set(n)}catch(_){}});
 $('oT').addEventListener('change',async()=>{const c=CARTS.find(x=>x.id===SEL);if(!db||!c)return;try{await db.doc('carteras/'+c.id).set(Object.assign({},c,{tipo:$('oT').value}))}catch(_){}});
 
-const qHistoryMode=new Set();
 function renderQuarantine(){
  const root=$('qList'),api=window.XpQuarantine;if(!root||!api)return;
- const today=hoyM(),quotes=VLD.map(q=>({...q,vl:Array.isArray(q.vl)?q.vl.map((n,i)=>propios(q).includes(i)?n:null):q.vl}));
- let bases={};try{const x=JSON.parse(localStorage.getItem('xp.quarantine.base.r110.6')||'{}');if(x&&typeof x==='object'&&!Array.isArray(x))bases=x}catch(_){}
- const items=api.view({carts:CARTS,quotes,docs:flowDocs(),today,flows:window.XpFlows,bases,unitsAt:unEn});
- for(const x of items)if(x.c&&x.calc.base&&!bases[x.id]&&['base','observing','review'].includes(x.calc.state)){bases[x.id]=x.calc.base}
- try{localStorage.setItem('xp.quarantine.base.r110.6',JSON.stringify(bases))}catch(_){}
+ const today=hoyM(),quotes=VLD,docs=flowDocs(),flows=window.XpFlows;if(!flows)return;
+ const commonDates=confirmedComparisonDates(CARTS,quotes,flows.live(docs),unEn);
+ const items=api.view({carts:CARTS,quotes,docs,today,flows,unitsAt:unEn,commonDates});
  $('qState').textContent=today<api.START?'Programada':today<=api.END?'En cuarentena':'Revisión pendiente';
  const pp=n=>Number.isFinite(n)?(n>=0?'+':'−')+Math.abs(n).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' pp':'—';
  const pct=n=>Number.isFinite(n)?fp(n):'—';
@@ -2752,19 +2749,18 @@ function renderQuarantine(){
   return '<div class="qLegend"><span><i></i>'+esc(asset)+'</span><span class="qRef"><i></i>'+esc(reference)+'</span></div><svg class="qChart" viewBox="0 0 300 78" role="img" aria-label="Evolución de la inversión y su comparador desde la base, normalizada"><path d="'+D('b')+'" fill="none" style="stroke:var(--ink2)" stroke-width="1.6" stroke-dasharray="4 3"/><path d="'+D('a')+'" fill="none" style="stroke:var(--qAsset)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="qDates"><span>'+esc(fd(P[0].date))+'</span><span>'+esc(fd(P.at(-1).date))+'</span></div>';
  }
  root.innerHTML=items.map(x=>{
-  const official=x.calc,history=x.history,canHistory=history&&history.base&&history.base!==official.base,showHistory=canHistory&&qHistoryMode.has(x.id),r=showHistory?history:official,obs=Number.isFinite(r.delta),cut=r.date||r.base,latest=x.latest,decision=showHistory?null:api.review(official,today);
-  const periods=canHistory?'<div class="qMode"><button type="button" data-q-period="official" data-q-id="'+esc(x.id)+'" aria-pressed="'+(!showHistory)+'">Cuarentena</button><button type="button" data-q-period="history" data-q-id="'+esc(x.id)+'" aria-pressed="'+showHistory+'">Todo el histórico</button></div>':'';
+  const r=x.calc,obs=Number.isFinite(r.delta),cut=r.date||r.base,latest=r.series?.length?(r.series.at(-1).date===x.latest?.date?x.latest:{date:r.series.at(-1).date,value:r.series.at(-1).va}):null,decision=api.review(r,today);
   return '<article class="card qCard"><div><h3>'+esc(x.label)+'</h3><div class="qMeta">'+esc(x.subtitle)+'</div></div>'+
-   periods+'<div class="qMetric"><div><span class="qLabel">'+(showHistory?'Diferencia · histórico':'Valor añadido · cuarentena')+'</span><b class="'+(obs?cl(r.delta):'')+'">'+esc(pp(r.delta))+'</b></div><span class="'+(obs?cl(r.eur):'')+'">'+esc(obs&&!(showHistory&&x.id==='robeco')?dif(r.eur):'—')+'</span></div>'+
+   '<div class="qMetric"><div><span class="qLabel">Valor añadido · cuarentena</span><b class="'+(obs?cl(r.delta):'')+'">'+esc(pp(r.delta))+'</b></div><span class="'+(obs?cl(r.eur):'')+'">'+esc(obs?dif(r.eur):'—')+'</span></div>'+
    (decision?'<div style="border:1px solid var(--line);border-radius:11px;padding:10px;margin:12px 0"><b class="'+esc(decision.tone)+'">'+esc(decision.label)+'</b><p class="small" style="margin:4px 0 0">'+esc(decision.text)+'</p></div>':'')+chart(r.series,x.label,x.kind==='s70'?'Núcleo S70':'Emergentes indexado')+'<div class="qPair"><div><span>'+esc(x.label)+'</span><b class="'+(obs?cl(r.actual):'')+'">'+esc(pct(r.actual))+'</b></div><div><span>'+esc(x.kind==='s70'?'Núcleo S70':'Emergentes indexado')+'</span><b>'+esc(pct(r.ref))+'</b></div></div>'+
-   '<div class="qBench"><b>'+esc(x.benchmark)+'</b><br>'+(showHistory?'Primera fecha común':'Desde 07/12/2026')+(cut?' · '+esc(fd(cut)):'')+'</div>'+
-   '<p class="small" style="margin:8px 0">'+esc(r.note||(showHistory?'Histórico informativo; no cambia el dictamen de cuarentena.':'Seguimiento abierto. Decisión al cierre.'))+'</p>'+
-   '<div class="qFoot"><span class="small">'+(latest?esc(e2(latest.value))+' · '+esc(fd(latest.date))+(latest.legacy?' · estimado':''):'Sin saldo registrado')+'</span>'+
+   '<div class="qBench"><b>'+esc(x.benchmark)+'</b><br>'+'Desde 07/12/2026'+(cut?' · '+esc(fd(cut)):'')+'</div>'+
+   '<p class="small" style="margin:8px 0">'+esc(r.note||'Seguimiento abierto. Decisión al cierre.')+'</p>'+
+   '<div class="qFoot"><span class="small">'+(latest?esc(e2(latest.value))+' · '+esc(fd(latest.date))+' · cierre confirmado':'Sin saldo registrado')+'</span>'+
    (x.c?'<button type="button" data-q-open="'+esc(x.c.id)+'">Ver cartera</button>':'<a href="#cartera">Ver carteras</a>')+'</div>'+
    '</article>';
  }).join('');
 }
-$('qList').addEventListener('click',e=>{const p=e.target.closest('button[data-q-period]');if(p){if(p.dataset.qPeriod==='history')qHistoryMode.add(p.dataset.qId);else qHistoryMode.delete(p.dataset.qId);renderQuarantine();return}const a=e.target.closest('button[data-q-open]');if(!a)return;SEL=a.dataset.qOpen;renderCartera();renderExtra();location.hash='#cartera';window.scrollTo(0,0)});
+$('qList').addEventListener('click',e=>{const a=e.target.closest('button[data-q-open]');if(!a)return;SEL=a.dataset.qOpen;renderCartera();renderExtra();location.hash='#cartera';window.scrollTo(0,0)});
 addEventListener('hashchange',()=>{if(['#cuarentena','#satelite'].includes(location.hash))try{renderQuarantine()}catch(e){console.error(e)}});
 
 function render(){queueMicrotask(()=>{try{renderVQ94();renderTest94();renderTot95()}catch(e){console.error("r94",e)}});RR=SM.length?S70.calcular(SM,.70,CFG.soloAportacionHasta||null):[];
@@ -2897,7 +2893,7 @@ async function importarTexto(t,origen){if(MODO!=='local'||!LDB){$('dMsg').textCo
    if(Object.values(d.movimientos).some(r=>!r.deleted&&r.account===c.id&&r.date===x.fecha&&(r.kind==='mark'||r.balance!=null)))throw Error('Ya existe un cierre manual en ese día. Revísalo en la ficha.');
    if(prev===x.valor){$('dMsg').textContent='La corrección ya está aplicada.';return}
    if(!confirm('Corregir '+c.nombre+' · '+fd(x.fecha)+' · valor sin efectivo '+e2(x.valor)+'? No se cambian otras carteras.'))return;
-   q.otros={...q.otros,[a.id]:x.valor};q.revisiones=[...(q.revisiones||[]),{cartera:c.id,fondo:a.id,tipo:'Valor reconstruido sin efectivo',anterior:prev,nuevo:x.valor,registro:new Date().toISOString(),fuente:String(x.fuente||'Titular')}];q.ts=Date.now();
+   q.otros={...q.otros,[a.id]:x.valor};q.revisiones=[...(q.revisiones||[]),{cartera:c.id,fondo:a.id,tipo:'Valor de mercado sin efectivo',anterior:prev,nuevo:x.valor,registro:new Date().toISOString(),fuente:String(x.fuente||'Titular')}];q.ts=Date.now();
    await LDB.reemplazar(d,old);$('dMsg').textContent='Cierre corregido; histórico y demás datos conservados.';
   }catch(e){$('dMsg').textContent=e.message}
   return;
@@ -2905,6 +2901,10 @@ async function importarTexto(t,origen){if(MODO!=='local'||!LDB){$('dMsg').textCo
  const c=x&&x.colecciones, esMapa=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
  if(!x||x.formato!=='motor-patrimonial-datos'||!esMapa(c)||!esMapa(c.s70meses)||!esMapa(c.vl)
   ||COLS.some(k=>Object.hasOwn(c,k)&&!esMapa(c[k]))){$('dMsg').textContent='Ese JSON no es una exportación del Motor Patrimonial (falta formato «motor-patrimonial-datos» o sus colecciones). No se ha cambiado nada.';return}
+ const vlDates=new Set();for(const [key,r] of Object.entries(c.vl)){
+  if(!r||!/^\d{4}-\d{2}-\d{2}$/.test(key)||key!==r.fecha||vlDates.has(r.fecha)){$('dMsg').textContent='Hay fechas de VL duplicadas o no canónicas. No se han importado datos; revisa el JSON antes de sustituir la copia.';return}
+  vlDates.add(r.fecha);
+ }
  if(c.movimientos)try{
   for(const [id,r] of Object.entries(c.movimientos)){
    if(!/^m[a-f0-9]{32}$/.test(id)||!Number.isSafeInteger(r?.ts))throw Error();
@@ -3165,24 +3165,38 @@ function xpInputs(core=false){
  return {historyStart:RSK.desde,opening,total,hold:JSON.stringify(signature.sort((a,b)=>a[0].localeCompare(b[0]))),cash:cash/total,w:w.map(x=>x/total),alts,fees:fees/total,real,hints,from,allow};
 }
 
-function common95(series,carts,quotes,units,rows){
- const days=new Map(quotes.map(q=>[q.fecha,q])),marks=new Map();
- for(const r of rows)if(r.kind==='mark'||r.balance!=null){
-  if(!marks.has(r.date))marks.set(r.date,new Set());
-  marks.get(r.date).add(r.account);
+// Fuente única: colección vl + movimientos; validación compartida entre Inicio y Cuarentena.
+function confirmedComparisonDates(carts,quotes,rows,unitsAt){
+ const flows=window.XpFlows, docs=Object.fromEntries(rows.map((r,i)=>[r.id||'row'+i,r]));
+ const counts=new Map(),days=new Map();
+ for(const q of quotes){counts.set(q.fecha,(counts.get(q.fecha)||0)+1);days.set(q.fecha,q)}
+ const robo=new Map(carts.filter(c=>c.tipo==='Roboadvisor').map(c=>[c.id,new Set(flows.external(c,quotes,docs,hoyM()).closes.filter(r=>r.confirmed).map(r=>r.date))]));
+ const confirmed=new Set();
+ for(const [d,q] of days){
+  if(d<flows.COMMON_BASE||d>hoyM()||counts.get(d)!==1||!flows.coreClose(q)||!weekday95(d))continue;
+  const u=unitsAt(d);if(!Array.isArray(u)||u.length!==4||!u.every(n=>Number.isFinite(n)&&n>=0)||!u.some(n=>n>0))continue;
+  if(carts.every(c=>{
+   if(robo.has(c.id))return robo.get(c.id).has(d);
+   return ((c.fondos||[]).length>0||!rows.some(r=>r.account===c.id||r.to===c.id))&&(c.fondos||[]).every(f=>f.alt?(!f.alt.inicio||f.alt.inicio<=d):!(+f.part>0)||flows.assetClose(q,f.id));
+  }))confirmed.add(d);
  }
- const first=series.findIndex(p=>{
-  const q=days.get(p.f)||{},manual=marks.get(p.f);
-  if(p.noClose||p.W<=0||p.B<=0)return false;
-  if(!manual?.has('s70')&&units.some((n,i)=>n>0&&(!(q.vl?.[i]>0)||!propios(q).includes(i))))return false;
-  return carts.every(c=>{
-   if(manual?.has(c.id))return true;
-   const assets=c.fondos||[];
-   if(!assets.length)return !(c.tipo==='Roboadvisor'&&rows.some(r=>r.account===c.id||r.to===c.id));
-   return assets.every(f=>f.alt?(!f.alt.inicio||f.alt.inicio<=p.f):!(+f.part>0)||q.otros?.[f.id]>0);
-  });
- });
- return first<0?[]:series.slice(first);
+ return confirmed;
+}
+function common95(series,carts,quotes,units,rows){
+ const base=window.XpFlows.COMMON_BASE,dates=confirmedComparisonDates(carts,quotes,rows,unEn);
+ if(!dates.has(base))return [];
+ const all=series.filter(p=>p.f>=base).sort((a,b)=>a.f.localeCompare(b.f)),result=[];
+ if(!all.some(p=>p.f===base))return [];
+ let prev=null;
+ for(const p of all){
+  if(!dates.has(p.f)||p.noClose||p.W<=0||p.B<=0||p.estimated||Object.values(p.byAccount||{}).some(a=>a.estimated)){
+   if(prev&&Math.abs(p.B-prev.B)>.004)break; // no inferir aportación sin cierre común
+   continue;
+  }
+  if(!result.length&&p.f!==base)return [];
+  result.push(p);prev=p;
+ }
+ return result;
 }
 function shared95(series){
  const rows=window.XpFlows?.live(flowDocs())||[];
@@ -3237,7 +3251,7 @@ function scenarioSnapshot112(){
   const t=transito(k,d);
   return !t.falta&&!t.pend&&!t.tran;
  };
- const quotes=Object.keys(RAW).filter(d=>d>='2026-12-01'&&d<=today).sort().filter(d=>RAW[d]?.fecha===d&&eligible(d)).map(d=>RAW[d])
+ const quotes=Object.keys(RAW).filter(d=>d>='2026-12-01'&&d<=today).sort().filter(d=>RAW[d]?.fecha===d&&!duplicateVL.has(d)&&eligible(d)).map(d=>RAW[d])
  .filter(r=>Array.isArray(r.vl)&&r.vl.length===4&&!r.estimated&&!r.estimate&&!r.estimado&&!r.provisional&&!r.noClose&&r.conciliado!==false&&r.reconciled!==false&&
   r.vl.every((v,i)=>Number.isFinite(+v)&&+v>0&&propios(r).includes(i))&&![0,6].includes(new Date(r.fecha).getUTCDay()))
  .map(r=>({fecha:r.fecha,vl:r.vl.map(Number)}));
@@ -3745,7 +3759,7 @@ renderVForm();renderU();
  $('upd').textContent='Modo local';
  db.doc('s70/config').onSnapshot(s=>{clearTimeout(tm);CFG=s.exists?JSON.parse(JSON.stringify(s.data())):{};render()},()=>{});
  db.doc('s70/participaciones').onSnapshot(s=>{MUD=s.exists?JSON.parse(JSON.stringify(s.data())):null;MU=(MUD&&Array.isArray(MUD.lista)?MUD.lista:[]).slice().sort((a,b)=>a.fecha<b.fecha?-1:a.fecha>b.fecha?1:(a.ts||0)-(b.ts||0));render()},()=>{});
- db.collection('vl').onSnapshot(q=>{RAW={};q.docs.forEach(d=>{const x=d.data();if(x&&x.fecha)RAW[x.fecha]=x});normVL();render()},()=>{});
+ db.collection('vl').onSnapshot(q=>{RAW={};duplicateVL.clear();const seen=new Map();q.docs.forEach(d=>{const x=d.data();if(!x||!x.fecha)return;const old=seen.get(x.fecha);if(old&&JSON.stringify(old.value)!==JSON.stringify(x))duplicateVL.add(x.fecha);if(!old||d.id===x.fecha){seen.set(x.fecha,{value:x,id:d.id});RAW[x.fecha]=x}});normVL();render()},()=>{});
  db.collection('proyecciones').onSnapshot(q=>{PYS=q.docs.map(d=>d.data()).filter(p=>p&&p.fecha).sort((a,b)=>a.fecha<b.fecha?-1:1);render()},()=>{});
  db.collection('carteras').onSnapshot(q=>{CARTS=q.docs.map(d=>d.data()).filter(c=>c&&c.id).sort((a,b)=>(a.creado||0)-(b.creado||0));render()},()=>{});
  db.collection('movimientos').onSnapshot(()=>{render()});

@@ -2,6 +2,12 @@
 (function(host){
 'use strict';
 const cents=n=>Math.round(Number(n)*100),valid=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+// Cierre común de seguimiento patrimonial, no cambia históricos ni estrategia.
+const COMMON_BASE='2026-12-07';
+const confirmedRecord=q=>!!q&&valid(q.fecha)&&!q.estimated&&!q.estimate&&!q.estimado&&!q.provisional&&!q.noClose&&!q.duplicateConflict&&q.conciliado!==false&&q.reconciled!==false;
+const ownIndex=(q,i)=>Array.isArray(q?.propios)?q.propios.map(Number).includes(i):Array.isArray(q?.repetido)?!q.repetido.map(Number).includes(i):true;
+const coreClose=q=>confirmedRecord(q)&&Array.isArray(q.vl)&&q.vl.length===4&&q.vl.every((v,i)=>Number.isFinite(+v)&&+v>0&&ownIndex(q,i));
+const assetClose=(q,id)=>confirmedRecord(q)&&Number.isFinite(+q.otros?.[id])&&+q.otros[id]>0;
 const types={in:'Aportación',out:'Retirada',move:'Traspaso interno',mark:'Saldo de cierre'};
 function check(ok,msg){if(!ok)throw Error(msg)}
 function amount(s){
@@ -145,6 +151,11 @@ function sources({carts,summary,sn,sm,quotes,today,docs={}}){
    }
    if(changed&&complete)marks.set(d,cents(sum)+cashAt(c,docs,d));
   }
+  // Same exact dated roboadvisor closes used by Cartera and Cuarentena.
+  if(c.tipo==='Roboadvisor'){
+   for(const d of marks.keys())if(d>=COMMON_BASE)marks.delete(d);
+   for(const r of external(c,quotes,docs,today).closes)if(r.date>=COMMON_BASE&&r.confirmed)marks.set(r.date,r.money);
+  }
   const row=summary.find(x=>x.id===c.id),cost=c.tipo==='Roboadvisor'&&assets.length&&!rawMode(c,docs)?cash+assets.reduce((n,x)=>n+cents(x.coste||0),0):cents(row?.I||0);
   if(cash)flows.push([cashDate||marks.keys().next().value||today,cash]);
   if(!flows.length&&cost)flows.push([today,cost]);
@@ -256,13 +267,23 @@ function external(c,quotes,docs,today){
   for(const a of assets)if(q.otros?.[a.id]>0){prices.set(a.id,q.otros[a.id]);changed=true}
   if(changed&&prices.size===assets.length){
    const sum=assets.reduce((s,a)=>s+a.part*prices.get(a.id),0);
-   last.set(q.fecha,{date:q.fecha,money:cents(sum)+cashAt(c,docs,q.fecha),raw:cents(sum),cash:cashAt(c,docs,q.fecha),legacy:true});
+   // A registered exact dated market value is a close, not an estimate.
+   // Legacy denotes storage format only; never equate it with estimated.
+   const exact=assets.length>0&&assets.every(a=>assetClose(q,a.id)&&Number.isFinite(+a.part)&&+a.part>0&&(+a.part===1||(!(a.aportes||[]).some(b=>b.fecha>q.fecha)&&!entries.some(r=>r.kind!=='mark'&&r.date>q.fecha))));
+   if(q.fecha>=COMMON_BASE&&!exact)continue;
+   const cash=cashAt(c,docs,q.fecha);
+   last.set(q.fecha,{date:q.fecha,money:cents(sum)+cash,raw:cents(sum),cash,legacy:true,confirmed:exact,source:exact?'vl':'arrastre'});
   }
  }
  const payments=[];
  for(const r of entries){
   if(r.kind!=='mark')payments.push({...r,money:r.kind==='in'||r.to===c.id?r.money:-r.money});
-  if(r.account===c.id&&(r.kind==='mark'||r.balance!=null))last.set(r.date,{...r,raw:r.excludesCash?(r.kind==='mark'?r.money:r.balance):null,money:(r.kind==='mark'?r.money:r.balance)+(r.excludesCash?cashAt(c,docs,r.date):0)});
+  if(r.account===c.id&&(r.kind==='mark'||r.balance!=null)){
+   const raw=r.kind==='mark'?r.money:r.balance,money=raw+(r.excludesCash?cashAt(c,docs,r.date):0),old=last.get(r.date);
+   // The manual close has priority; conflicting independent representations are not silently certified.
+   const conflict=!!(old?.confirmed&&old.money!==money)||!!(old&&!old.legacy&&old.money!==money);
+   last.set(r.date,{...r,raw:r.excludesCash?raw:null,money,confirmed:!conflict,conflict,source:'movimientos'});
+  }
  }
  const closes=[...last.values()].sort((a,b)=>a.date.localeCompare(b.date));
  const net=payments.reduce((n,r)=>n+r.money,0),end=closes.at(-1);
@@ -321,12 +342,12 @@ function panel({box,c,quotes,read,save,accounts,today,fd,e2,esc,refresh}){
   cancel.onclick=reset;
   for(const r of list.slice().reverse()){
    const line=document.createElement('div');line.className='rLine';rows.append(line);
-   line.innerHTML='<span>'+esc(fd(r.date))+(r.legacy?' · anterior':(!closing&&r.kind!=='in'?' · '+types[r.kind]:''))+'</span><b>'+esc(e2(r.money/100))+'</b>';
+   line.innerHTML='<span>'+esc(fd(r.date))+(r.legacy?(r.confirmed?' · cierre VL':' · anterior'):(!closing&&r.kind!=='in'?' · '+types[r.kind]:''))+'</span><b>'+esc(e2(r.money/100))+'</b>';
    if(!r.legacy&&r.kind!==kind)continue;
    const b=document.createElement('button');b.type='button';b.className='sec';b.textContent=r.legacy?'Revisar':'Editar';line.append(b);
    b.onclick=()=>{editing=r;date.value=r.date;money.value=((rawInput?(r.raw??r.money-cashAt(c,docs,r.date)):r.money)/100).toFixed(2).replace('.',',');cancel.hidden=false;submit.textContent='Guardar cambio';money.focus()};
   }
-  if(closing&&list.some(r=>r.legacy))part.insertAdjacentHTML('beforeend','<p class="small">Anterior · saldo reconstruido con los datos guardados. Puedes sustituirlo por el cierre del extracto.</p>');
+  if(closing&&list.some(r=>r.legacy&&!r.confirmed))part.insertAdjacentHTML('beforeend','<p class="small">Los registros antiguos sin VL completo del mismo día no son cierres confirmados.</p>');
   form.onsubmit=async ev=>{
    ev.preventDefault();if(busy)return;
    try{
@@ -358,6 +379,6 @@ function panel({box,c,quotes,read,save,accounts,today,fd,e2,esc,refresh}){
  section('in','Aportaciones',data.payments);
  section('mark','Valor de mercado al cierre',data.closes);
 }
-const api={accountGraph,external,panel,amount,validate,live,compute,sources,markup,mount,cashAt,rawMode};
+const api={COMMON_BASE,confirmedRecord,coreClose,assetClose,accountGraph,external,panel,amount,validate,live,compute,sources,markup,mount,cashAt,rawMode};
 host.XpFlows=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);
