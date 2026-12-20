@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),u=require('../urbanitae-pagos.js');
+const f={nombre:'Playa de las Américas',coste:500,alt:{modalidad:'prestamo',inicio:'2026-11-30',objetivo:9.75,cobros:[]}};
+let p=u.plan(f,'capital');
+assert(p.provisional);assert.equal(p.rows[0].date,'2026-12-31');assert.equal(p.rows[0].gross,2.48);assert.equal(p.rows[0].net,2.01);assert.equal(p.rows.at(-1).date,'2028-11-30');assert.equal(p.rows.at(-1).net,500);assert.equal(p.rows.at(-1).kind,'capital');
+let c=u.plan(f,'cash');assert.equal(c.rows[0].gross,4.2);assert.equal(c.rows[0].net,3.4);assert(p.rows.filter(x=>x.kind==='interes').reduce((s,x)=>s+x.net,0)>c.rows.filter(x=>x.kind==='interes').reduce((s,x)=>s+x.net,0));
+let i=u.ledger(f,'2026-12-20','capital','interest');assert.equal(i.received,0);assert.equal(i.due,0);assert(i.expected>70&&i.expected<100);assert(i.points.at(-1).actual===null);
+let t=u.ledger(f,'2026-12-20','capital','total');assert.equal(Math.round((t.expected-i.expected)*100),50000);
+f.alt.disposicion='2026-12-01';assert.equal(u.plan(f).provisional,false);assert.equal(u.plan(f).start,'2026-12-01');
+f.alt.cobros=[{fecha:'2026-12-31',tipo:'interes',importe:1.75},{fecha:'2027-01-02',tipo:'capital',importe:50},{fecha:'2027-02-01',tipo:'interes',importe:99}];
+i=u.ledger(f,'2027-01-03','capital','interest');assert.equal(i.received,1.75);t=u.ledger(f,'2027-01-03','capital','total');assert.equal(t.received,51.75);
+f.alt.previstos=[{fecha:'2027-01-05',tipo:'interes',importe:5},{fecha:'2028-01-05',tipo:'capital',importe:500}];assert.equal(u.plan(f).rows.length,2);assert.equal(u.plan(f).rows[0].net,5);assert.equal(u.ledger(f,'2027-01-03','capital','total').expected,505);
+assert.equal(u.plan({nombre:'Otro',coste:500,alt:{modalidad:'prestamo',inicio:'2026-12-01'}}).rows.length,0);
+console.log('Calendario ACT/360, dos escenarios, retención, capital separado, fecha efectiva, cobros reales y calendario manual: OK');
+f.alt.previstos=[{id:'p1',fecha:'2027-03-01',tipo:'interes',importe:7.19,nota:'cash 5,75 % trimestral, bruto'},{id:'p2',fecha:'2027-03-01',tipo:'piyc',importe:5,nota:'4 % PIYC, solo si hay caja'},{id:'p3',fecha:'2028-12-01',tipo:'capital',importe:500,nota:'devolución del principal (bullet)'}];assert(u.legacyPlan(f));assert.equal(u.plan(f).rows[0].date,'2026-12-31');assert.notEqual(u.plan(f).rows[0].net,7.19);assert.equal(f.alt.previstos.length,3);
