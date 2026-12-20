@@ -465,7 +465,7 @@ body.priv #oAlt :is(.upMetrics strong,.upChart,.upDates td:not(:first-child),tab
 <script src="./aporte-satelite.js?v=1"></script>
 <script src="./cuarentena.js?v=8"></script>
 <script src="./urbanitae-pagos.js?v=1"></script>
-<script src="./recuperacion.js?v=1"></script>
+<script src="./recuperacion.js?v=2"></script>
 <script type="application/json" id="copiaRecuperacion">{}</script>
 <div class="wrap">
 <header><h1 class="h109 x109" aria-label="xPerity"><button type="button" class="xpHomeLink" aria-label="Ir a Inicio"><span class="xw109"><i>x</i>Per<span class="id109">ı</span>ty</span></button></h1><div class="hbar"><button type="button" class="ic" id="bPct" aria-pressed="false" title="Mostrar el PnL en euros o en porcentaje">€ / %</button><button type="button" class="ic" id="bPriv" aria-pressed="false" title="Ocultar los importes">Ocultar</button><span id="upd" aria-live="polite">Cargando…</span></div></header>
@@ -3543,14 +3543,14 @@ function renderHomeStats147(P){
  const {points,reason}=api.series(P),last=points.at(-1),fresh=last&&Date.parse(hoyM())-Date.parse(last.f)<=14*864e5;
  const blocked=reason||(!fresh?'Último cierre común pendiente de actualizar.':'');
  const query=(d,l)=>{const r=api.episodes(points,d,l);return {d,l,r,a:api.analyze(points,r,blocked)}};
- const label=d=>d<0?'Caída':'Subida',fmt=n=>Math.abs(n).toLocaleString('es-ES',{maximumFractionDigits:2}),day=n=>n===null?'N/D':n+' d';
+ const label=d=>d<0?'Caída':'Subida',fmt=n=>Math.abs(n).toLocaleString('es-ES',{maximumFractionDigits:6}),day=n=>n===null?'N/D':n+' d';
  const value=(n)=>n===null?'N/D':day(n);
  const grid=(cells)=>'<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:9px 0">'+cells.map(([k,v])=>'<div style="min-width:0;overflow-wrap:anywhere"><span style="font-size:.84em">'+k+'</span><br><b>'+v+'</b></div>').join('')+'</div>';
  const selected=query(homeQuery147.direction,homeQuery147.level);
- const autos=[-1,1].map(d=>api.LEVELS.slice().reverse().map(l=>query(d,l)).find(x=>x.r.open)).filter(Boolean);
- function probability(x){
-  const valid=x.a.probabilities.filter(p=>p.p!==null);
-  return x.a.gate&&valid.length?'<div style="margin-top:5px">'+valid.map(p=>'<div style="display:flex;justify-content:space-between;gap:8px;"><span>En '+p.h+' días desde el cierre</span><b>'+Math.round(p.p*100)+' %</b></div><div style="background:var(--line,#ddd);height:5px;border-radius:4px;margin:4px 0 8px;overflow:hidden"><div style="height:5px;width:'+Math.round(p.p*100)+'%;background:#789b8c"></div></div>').join('')+'</div>':'';
+ const autos=[-1,1].map(d=>{for(const l of api.autoLevels(points,d).slice().reverse()){const r=api.episodes(points,d,l);if(r.open)return {d,l,r,a:api.analyze(points,r,blocked)};}return null;}).filter(Boolean);
+ function probability(x,historical=false){
+  const valid=historical?x.a.historical:x.a.probabilities;
+  return x.a.gate&&valid.length?'<div style="margin-top:5px">'+valid.map(p=>'<div style="display:flex;justify-content:space-between;gap:8px;"><span>En '+p.h+' días '+(historical?'desde el umbral':'desde el último cierre')+'</span><b>'+(p.p===null?'N/D':Math.round(p.p*100)+' %')+'</b></div><div style="background:var(--line,#ddd);height:5px;border-radius:4px;margin:4px 0 8px;overflow:hidden"><div style="height:5px;width:'+(p.p===null?0:Math.round(p.p*100))+'%;background:#789b8c"></div></div>').join('')+'</div>':'';
  }
  const auto=autos.map(x=>{
   const o=x.r.open,a=x.a;
@@ -3559,20 +3559,23 @@ function renderHomeStats147(P){
  }).join('');
  const a=selected.a,o=selected.r.open,closed=selected.r.closed;
  const status=a.gate?'Muestra histórica elegible · no es una previsión':'Recopilando datos · estimaciones N/D';
- const rows=[...(o?[o]:[]),...closed.slice().reverse()].map(e=>'<div style="padding:8px 0;border-top:1px solid var(--line,#ddd);display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><span>'+esc(fd(e.start))+(e.end?' – '+esc(fd(e.end)):' · en curso')+'</span><b>'+day(e.days)+' · '+fmt(e.maxMove)+' %</b></div>').join('');
- const options=(xs,k)=>xs.map(([v,t])=>'<button type="button" data-recovery-'+k+'="'+v+'" aria-pressed="'+(homeQuery147[k]===v)+'" style="min-width:0;flex:1;padding:7px 4px;'+(homeQuery147[k]===v?'border-color:var(--ink2);font-weight:700;':'')+'">'+t+'</button>').join('');
+ const rows=[...(o?[o]:[]),...closed.slice().reverse()].map(e=>'<div style="padding:8px 0;border-top:1px solid var(--line,#ddd);display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><span>'+esc(fd(e.start))+(e.end?' – '+esc(fd(e.end)):' · en curso')+'</span><b>'+day(e.days)+' · '+fmt(e.maxMove)+' % máx.</b></div>').join('');
+ const options=(xs,k)=>xs.map(([v,t])=>'<button type="button" data-recovery-'+k+'="'+v+'" aria-pressed="'+(homeQuery147[k]===v)+'" style="min-width:0;flex:1 0 16%;padding:7px 4px;'+(homeQuery147[k]===v?'border-color:var(--ink2);font-weight:700;':'')+'">'+t+'</button>').join('');
  el.innerHTML='<div style="border-top:1px solid var(--line,#ddd);padding-top:12px;margin-top:12px"><b style="font-size:1.04em">Análisis de recuperaciones</b><div style="font-size:.9em;margin:4px 0 8px">'+(last?'07/12/2026 – '+esc(fd(last.f))+' · '+points.length+' cierres':'Desde 07/12/2026 · pendiente de cierre común')+'</div>'+
   (auto||(points.length>1?'<p style="margin:5px 0">Sin caída ni subida activa de al menos 1 %.</p>':'<p style="margin:5px 0">Sin cierres suficientes para detectar movimientos.</p>'))+(!selected.a.gate?'<div style="font-size:.9em;margin:4px 0 8px">Recopilando datos · estimaciones N/D</div>':'')+
-  '<details id="homeQuery147" '+(el.dataset.open==='1'?'open':'')+'><summary>Consultar histórico</summary><div style="display:flex;gap:5px;margin:9px 0">'+options([[-1,'Caídas'],[1,'Subidas']],'direction')+'</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin:8px 0">'+options(api.LEVELS.map(v=>[v,v+' %']),'level')+'</div>'+
-  '<p style="margin:7px 0">'+status+'</p>'+grid([['Episodios registrados',String(a.sample)],['Recuperados',String(a.closed)],['Pendientes',o?'1':'0'],['Mediana histórica',a.gate?value(a.median):'N/D']])+
+  '<details id="homeQuery147" '+(el.dataset.open==='1'?'open':'')+'><summary>Consultar histórico</summary><div style="display:flex;gap:5px;margin:9px 0">'+options([[-1,'Caídas'],[1,'Subidas']],'direction')+'</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin:8px 0">'+options([1,2,3,4,5,7.5,10,12.5,15,20,25,30,35,40,45,50].map(v=>[v,fmt(v)+' %']),'level')+'</div><form id="homeCustom148" style="display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin:8px 0"><label style="flex:1;min-width:100px">Otro nivel (%)<input id="homeLevel148" required type="number" step="any" min="0.01" '+(homeQuery147.direction<0?'max="99.999999"':'')+' value="'+homeQuery147.level+'" style="display:block;width:100%;box-sizing:border-box"></label><button type="submit">Consultar</button></form>'+
+  '<p style="margin:7px 0"><b>'+label(selected.d)+' · '+fmt(selected.l)+' %</b><br>'+status+'</p>'+grid([['Episodios registrados',String(a.sample)],['Recuperados',String(a.closed)],['Pendientes',o?'1':'0'],['Mediana histórica',a.gate?value(a.median):'N/D'],['Más rápida observada',a.gate?value(a.fastest):'N/D'],['Más lenta observada',a.gate?value(a.slowest):'N/D']])+probability(selected,true)+
   (rows?'<details><summary>Registro de episodios ('+a.sample+')</summary>'+rows+'</details>':'')+
   '<p style="font-size:.85em;margin-bottom:0">Estimaciones históricas solo tras 3 años, 40 episodios y 30 recuperados por umbral y dirección, con cobertura suficiente. Días naturales desde el primer cierre que alcanza el umbral hasta recuperar el nivel previo.</p></details>'+
   (blocked?'<p style="font-size:.85em;margin-bottom:0">'+esc(blocked)+'</p>':'')+'</div>';
  const det=el.querySelector('#homeQuery147');det.ontoggle=()=>{el.dataset.open=det.open?'1':'0'};
  el.querySelectorAll('[data-recovery-direction],[data-recovery-level]').forEach(b=>b.onclick=()=>{
-  el.dataset.open='1';if(b.dataset.recoveryDirection)homeQuery147.direction=+b.dataset.recoveryDirection;
+  el.dataset.open='1';if(b.dataset.recoveryDirection){homeQuery147.direction=+b.dataset.recoveryDirection;if(!api.validLevel(homeQuery147.direction,homeQuery147.level))homeQuery147.level=3;}
   if(b.dataset.recoveryLevel)homeQuery147.level=+b.dataset.recoveryLevel;renderHomeStats147(P);
  });
+ const form=el.querySelector('#homeCustom148'),input=el.querySelector('#homeLevel148');
+ form.onsubmit=e=>{e.preventDefault();const n=input.valueAsNumber;if(!api.validLevel(homeQuery147.direction,n)){input.setCustomValidity('Introduce un porcentaje positivo válido.');input.reportValidity();return;}el.dataset.open='1';homeQuery147.level=n;renderHomeStats147(P);};
+ input.oninput=()=>input.setCustomValidity('');
  el.hidden=false;
 }
 

@@ -1,7 +1,7 @@
-/* XP-REC-01 v1. Observational only, no orders, no duplicate personal data store. */
+/* XP-REC-01 v2. Observational only, no orders, no duplicate personal data store. */
 (function(host){
 'use strict';
-const BASE='2026-12-07',LEVELS=[1,2,3,5,10],EPS=1e-10;
+const BASE='2026-12-07',LEVELS=[1,2,3,4,5,7.5,10,12.5,15,20,25,30,35,40,45,50,55,60,65,70,75,80,85,90,95,100],EPS=1e-10;
 const valid=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
 const days=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
 const eligible=q=>q&&valid(q.f)&&q.f>=BASE&&![0,6].includes(new Date(q.f).getUTCDay())&&!q.ext&&!q.noClose&&!q.estimated&&!Object.values(q.byAccount||{}).some(a=>a.estimated)&&Number.isFinite(q.W)&&q.W>0&&Number.isFinite(q.B)&&q.B>0;
@@ -22,8 +22,17 @@ function series(rows){
  }
  return {points:out,reason};
 }
+// Any positive threshold; a decline cannot reach 100% in a positive index.
+const validLevel=(d,l)=>[1,-1].includes(d)&&Number.isFinite(l)&&l>0&&(d===1||l<100);
+function autoLevels(points,d){
+ const levels=LEVELS.filter(l=>validLevel(d,l));
+ if(d===1&&points.length){let lo=Infinity,hi=0;for(const p of points){lo=Math.min(lo,p.value);hi=Math.max(hi,p.value)}
+ const max=(hi/lo-1)*100;for(let l=125;l<=Math.min(max,1000);l+=25)levels.push(l);
+ for(let l=1250;l<=max&&Number.isFinite(l);l*=2)levels.push(l);}
+ return levels;
+}
 function episodes(points,direction,threshold){
- if(!points.length||![1,-1].includes(direction)||!LEVELS.includes(threshold))return {closed:[],open:null};
+ if(!points.length||!validLevel(direction,threshold))return {closed:[],open:null};
  const closed=[];let anchor=points[0],active=null;
  const move=q=>direction*(q.value/anchor.value-1)*100;
  for(const q of points.slice(1)){
@@ -68,7 +77,7 @@ function analyze(points,result,reason=''){
  // Conservative preregistered publication gate. Descriptive historical estimates,
  // not evidence of predictive validity. No extrapolation beyond supported risk sets.
  const gate=!reason&&c.years>=3&&c.ratio>=.90&&c.maxGap<=14&&sample.length>=40&&closed>=30;
- if(!gate)return {sample:sample.length,closed,gate:false,coverage:c,median:null,remaining:null,probabilities:[]};
+ if(!gate)return {sample:sample.length,closed,gate:false,coverage:c,median:null,remaining:null,fastest:null,slowest:null,historical:[],probabilities:[]};
  const model=km(sample),median=model.median(),open=result.open;
  let remaining=null,probabilities=[];
  if(open){
@@ -76,11 +85,12 @@ function analyze(points,result,reason=''){
   if(baseline>0&&past.risk(age)>=10){
    remaining=past.median(age);
    // Limit probabilities to horizons with at least 10 historical episodes at risk.
-   probabilities=[7,21].map(h=>({h,p:past.risk(age+h)>=10?Math.max(0,Math.min(1,1-past.at(age+h)/baseline)):null}));
+   probabilities=[30,90,180,365].map(h=>({h,p:past.risk(age+h)>=10?Math.max(0,Math.min(1,1-past.at(age+h)/baseline)):null}));
   }
  }
- return {sample:sample.length,closed,gate:true,coverage:c,median,remaining,probabilities};
+ const durations=result.closed.map(e=>e.days),historical=[30,90,180,365].map(h=>({h,p:model.risk(h)>=10?1-model.at(h):null}));
+ return {sample:sample.length,closed,gate:true,coverage:c,median,remaining,fastest:Math.min(...durations),slowest:Math.max(...durations),historical,probabilities};
 }
-const api={BASE,LEVELS,series,episodes,coverage,km,analyze};
+const api={BASE,LEVELS,validLevel,autoLevels,series,episodes,coverage,km,analyze};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRecovery=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
