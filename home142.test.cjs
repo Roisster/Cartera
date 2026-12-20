@@ -1,0 +1,17 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),X=require('./movimientos.js');
+const src=fs.readFileSync(__dirname+'/index.html','utf8');
+const grab=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)));
+const ctx={Date,Math,Number,esc:String,fd:String,e2:n=>n.toFixed(2)+' €'};
+vm.createContext(ctx);vm.runInContext(grab('function homeExtrema131(', 'function homeEconomic132('),ctx);
+const r=[-3,-4,-5,-3,-2,-6,-2].map((v,i)=>({f:'2026-01-0'+(i+1),v,W:100+v,B:100}));
+const peak=ctx.homeRecovery142(r,'v',1),trough=ctx.homeRecovery142(r,'v',-1);
+assert.deepEqual(JSON.parse(JSON.stringify(peak.out)),[{start:'2026-01-01',end:'2026-01-04',days:3,amplitude:2,direction:1},{start:'2026-01-05',end:'2026-01-07',days:2,amplitude:4,direction:1}]);
+assert.equal(trough.out.length,1);assert.equal(trough.out[0].days,3);
+const svg=ctx.homeExtrema131(r,false,()=>10,x=>100-x,300,10,160);
+assert(svg.includes('data-home-extreme="high"')&&svg.includes('data-amount="-2.00"'));
+assert(svg.includes('data-home-extreme="low"')&&svg.includes('data-amount="-6.00"'));
+const c={id:'urban',nombre:'Urbanitae',tipo:'Crowdfunding inmobiliario',fondos:[{id:'p',coste:500,alt:{inicio:'2026-01-01',estado:'cerrado',cobros:[{fecha:'2026-01-03',tipo:'interes',importe:7.19},{fecha:'2026-01-04',tipo:'capital',importe:100},{fecha:'2026-01-06',tipo:'salida',importe:380}]}}]};
+const a=X.sources({carts:[c],summary:[{id:'urban',I:500,V:0,R:487.19}],sn:[],sm:[],quotes:[],today:'2026-01-10',docs:{}});
+const h=X.compute(a,[],'2026-01-10');
+assert.deepEqual(h.series.map(q=>[q.f,q.W,q.B]),[['2026-01-01',500,500],['2026-01-03',507.19,500],['2026-01-04',507.19,500],['2026-01-06',487.19,500]]);
+console.log('PASS: máximos negativos, recuperación y retorno a mínimo con fechas; interés, devolución parcial y liquidación con pérdida en la fecha efectiva');

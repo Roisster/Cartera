@@ -112,6 +112,7 @@ function sources({carts,summary,sn,sm,quotes,today,docs={}}){
   if(cash&&valid(cashDate))dates.add(cashDate);
   for(const x of assets){
    if(x.alt&&valid(x.alt.inicio))dates.add(x.alt.inicio);
+   if(x.alt)for(const r of x.alt.cobros||[])if(valid(r.fecha)&&r.fecha>=x.alt.inicio)dates.add(r.fecha);
    for(const b of x.aportes||[])if(valid(b.fecha))dates.add(b.fecha);
   }
   const lookup=new Map(quotes.map(q=>[q.fecha,q]));
@@ -129,7 +130,16 @@ function sources({carts,summary,sn,sm,quotes,today,docs={}}){
       else flows.push([d,cents(x.coste||0)]);
      }
     }
-    if(x.alt){if(d>=x.alt.inicio){sum+=Number(x.coste)||0;if(d===x.alt.inicio)changed=true}continue}
+    if(x.alt){
+     if(d>=x.alt.inicio){
+      const cb=(x.alt.cobros||[]).filter(r=>valid(r.fecha)&&r.fecha>=x.alt.inicio&&r.fecha<=d&&['capital','interes','renta','salida'].includes(r.tipo)&&Number.isFinite(+r.importe)&&+r.importe>=0);
+      const cap=cb.filter(r=>r.tipo==='capital').reduce((n,r)=>n+Number(r.importe),0);
+      const vivo=cb.some(r=>r.tipo==='salida')?0:Math.max(0,Number(x.coste||0)-cap);
+      sum+=vivo+cb.reduce((n,r)=>n+Number(r.importe),0);
+      if(d===x.alt.inicio||cb.some(r=>r.fecha===d))changed=true;
+     }
+     continue;
+    }
     if(!prices.has(x.id)){complete=false;continue}
     sum+=Number(x.part)*prices.get(x.id);
    }
@@ -138,7 +148,7 @@ function sources({carts,summary,sn,sm,quotes,today,docs={}}){
   const row=summary.find(x=>x.id===c.id),cost=c.tipo==='Roboadvisor'&&assets.length&&!rawMode(c,docs)?cash+assets.reduce((n,x)=>n+cents(x.coste||0),0):cents(row?.I||0);
   if(cash)flows.push([cashDate||marks.keys().next().value||today,cash]);
   if(!flows.length&&cost)flows.push([today,cost]);
-  if(row&&assets.some(x=>x.alt)&&cents(row.V+(row.R||0))!==[...marks.values()].at(-1))marks.set(today,cents(row.V+(row.R||0)));
+  // Dated actual receipts are already in marks; never assign cumulative receipts to today.
   accounts.push({id:c.id,name:c.nombre,cost,flows,marks,constant,cashAt:d=>cashAt(c,docs,d)});
  }
  return accounts;
