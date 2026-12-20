@@ -98,11 +98,30 @@ function view({carts,quotes,docs,today,flows,bases={},unitsAt,commonDates=null})
   return {...spec,c,latest,calc};
  });
 }
+// Descriptive monitoring only. No change to the final quarantine decision or real strategy.
+const MONITOR={marginPP:0.25,minSessions:60,persistence:0.60,tiePP:0.005};
+function monitor(r){
+ const P=(r?.series||[]).filter(p=>p&&date(p.date)&&ok(p.a)&&ok(p.b)).slice().sort((a,b)=>a.date.localeCompare(b.date));
+ const points=P.filter(p=>p.date>r.base), seen=new Set(),diffs=[];
+ for(const p of points){if(seen.has(p.date))continue;seen.add(p.date);diffs.push({date:p.date,pp:(p.a-p.b)*100})}
+ const n=diffs.length,up=diffs.filter(p=>p.pp>=MONITOR.tiePP),down=diffs.filter(p=>p.pp<=-MONITOR.tiePP),equal=n-up.length-down.length;
+ const maxUp=up.reduce((a,b)=>!a||b.pp>a.pp?b:a,null),maxDown=down.reduce((a,b)=>!a||b.pp<a.pp?b:a,null);
+ const early=n<MONITOR.minSessions,detail=early?'Provisional · '+n+'/'+MONITOR.minSessions+' sesiones':'Seguimiento · '+n+' sesiones';
+ let tone='neutral',label='Sin evaluación',sub=detail;
+ if(r.partial){label='Datos pendientes';sub=detail}
+ else if(n&&ok(r.delta)&&ok(r.eur)){
+  if(Math.abs(r.delta)<MONITOR.marginPP)label='Sin diferencia material';
+  else if(r.delta>=MONITOR.marginPP&&r.eur>0){label='Aporta valor';tone='pos';if(!early)sub+=(up.length/n>=MONITOR.persistence?' · persistente':' · irregular')}
+  else if(r.delta<=-MONITOR.marginPP&&r.eur<0){label='Resta valor';tone='neg';if(!early)sub+=(down.length/n>=MONITOR.persistence?' · persistente':' · irregular')}
+  else label='Resultado mixto';
+ }
+ return {n,up:up.length,down:down.length,equal,upPct:n?up.length/n*100:null,downPct:n?down.length/n*100:null,maxUp,maxDown,tone,label,detail:sub};
+}
 function review(r,today){
  if(today<=END)return null;
  if(r.state!=='review'||r.partial||!ok(r.delta)||!ok(r.eur)||!r.date||days(r.date,END)>7)return {tone:'neutral',label:'Revisar datos',text:'Faltan cierres o conciliación para decidir.'};
  if(r.delta<=0||r.eur<=0)return {tone:'neg',label:'Proponer consolidación',text:'No acredita valor añadido. Revisar costes, fiscalidad y riesgo antes de decidir.'};
  return {tone:'pos',label:'Revisar continuidad',text:'Valor añadido positivo. Contrastar riesgo, costes y persistencia antes de mantener.'};
 }
-const api={review,START,END,BASE,APPROVAL,SPECS,getSpec,nucleoSeries,firstCommon,calculate,view};host.XpQuarantine=api;if(typeof module!=='undefined')module.exports=api;
+const api={monitor,MONITOR,review,START,END,BASE,APPROVAL,SPECS,getSpec,nucleoSeries,firstCommon,calculate,view};host.XpQuarantine=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);
