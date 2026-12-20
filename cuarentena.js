@@ -16,10 +16,10 @@ function getSpec(c){
 }
 function drawdown(P,k){let top=1,dd=0;for(const p of P){top=Math.max(top,p[k]);dd=Math.min(dd,p[k]/top-1)}return dd*100}
 // Rendimiento del Núcleo real: unidades históricas al cierre previo, VL propios en los cuatro fondos.
-function nucleoSeries(quotes,unitsAt,today){
+function nucleoSeries(quotes,unitsAt,today,baseDate=BASE){
  const validUnits=u=>Array.isArray(u)&&u.length===4&&u.every(x=>ok(x)&&x>=0)&&u.some(x=>x>0);
- const full=(quotes||[]).filter(q=>date(q.fecha)&&q.fecha>=BASE&&q.fecha<=today&&Array.isArray(q.vl)&&q.vl.length===4&&q.vl.every(x=>ok(x)&&x>0)).sort((a,b)=>a.fecha.localeCompare(b.fecha));
- if(!full.length||full[0].fecha!==BASE||typeof unitsAt!=='function')return {rows:[],note:'Faltan VL propios o participaciones del Núcleo S70 al 07/12/2026.'};
+ const full=(quotes||[]).filter(q=>date(q.fecha)&&q.fecha>=baseDate&&q.fecha<=today&&Array.isArray(q.vl)&&q.vl.length===4&&q.vl.every(x=>ok(x)&&x>0)).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+ if(!full.length||full[0].fecha!==baseDate||typeof unitsAt!=='function')return {rows:[],note:'Faltan VL propios o participaciones del Núcleo S70 en la fecha base.'};
  let prev=full[0],u=unitsAt(prev.fecha),acc=1;
  if(!validUnits(u))return {rows:[],note:'Faltan participaciones históricas del Núcleo S70.'};
  const rows=[{date:prev.fecha,value:1}],same=(x,y)=>validUnits(x)&&x.every((v,i)=>Math.abs(v-y[i])<1e-8);
@@ -32,16 +32,16 @@ function nucleoSeries(quotes,unitsAt,today){
  }
  return {rows,note:''};
 }
-function calculate({weights,closes,flows=[],prices,today,frozenBase=null,benchmark=null}){
+function calculate({weights,closes,flows=[],prices,today,frozenBase=null,benchmark=null,baseDate=BASE}){
  const result={state:'pending',series:[],note:'La comparación usa la fecha común fijada por el titular: 07/12/2026.'};
- if(!date(today)||today<START)return result;
+ if(!date(today)||!date(baseDate)||today<baseDate)return result;
  const upper=today<END?today:END, qmap=new Map(), cmap=new Map(), estimates=new Set();
  if(benchmark!==null){for(const x of benchmark.rows||[])if(date(x.date)&&x.date<=upper&&ok(x.value)&&x.value>0)qmap.set(x.date,x.value)}
  else for(const x of prices||[])if(date(x.date)&&x.date<=upper&&Array.isArray(x.v)&&x.v.length===4&&ok(x.v[1])&&x.v[1]>0)qmap.set(x.date,x.v[1]);
  for(const x of closes||[])if(date(x.date)&&x.date<=upper&&(!x.legacy||x.exactQuote)&&ok(x.value)&&x.value>=0){cmap.set(x.date,x.value);if(x.legacy)estimates.add(x.date);else estimates.delete(x.date)}
  const common=[...cmap.keys()].filter(f=>qmap.has(f)).sort();
- const base=common.includes(BASE)&&cmap.get(BASE)>0?BASE:null;
- if(!base)return {...result,state:'missing',note:benchmark?.note||'Falta el cierre de la inversión o del comparador del 07/12/2026. Pendiente de conciliación.'};
+ const base=common.includes(baseDate)&&cmap.get(baseDate)>0?baseDate:null;
+ if(!base)return {...result,state:'missing',note:benchmark?.note||'Falta el cierre de la inversión o del comparador en la fecha base. Pendiente de conciliación.'};
  const v0=cmap.get(base),actualFlows=flows.filter(f=>date(f.date)&&f.date>base&&f.date<=upper);
  if(actualFlows.some(f=>!ok(f.value)))return {...result,state:'missing',base,note:'Hay movimientos sin importe conciliado.'};
  const all=common.filter(f=>f>=base),max=all.at(-1),flowMap=new Map();
@@ -60,19 +60,32 @@ function calculate({weights,closes,flows=[],prices,today,frozenBase=null,benchma
  delta:(z.a-z.b)*100,eur:z.va-z.vb,actualDD:drawdown(P,'a'),refDD:drawdown(P,'b'),elapsed,
  partial:unmatched||stale||!!benchmark?.note||P.some(p=>estimates.has(p.date)),note:[P.some(p=>estimates.has(p.date))?'Incluye valoraciones reconstruidas de VL comunes; confirma los cierres de cuenta antes de decidir.':'',benchmark?.note||'',unmatched?'Hay movimientos posteriores al corte.':'',stale?'Último cierre común desactualizado.':''].filter(Boolean).join(' ')};
 }
+// Histórico separado: primera coincidencia verificable de los dos instrumentos.
+function firstCommon(closes,quotes,unitsAt=null){
+ const eligible=new Set(closes.filter(r=>date(r.date)&&r.value>0&&(!r.legacy||r.exactQuote)).map(r=>r.date));
+ for(const q of [...(quotes||[])].sort((a,b)=>a.fecha.localeCompare(b.fecha))){
+  if(!eligible.has(q.fecha)||!Array.isArray(q.vl)||q.vl.length!==4)continue;
+  if(unitsAt){const u=unitsAt(q.fecha);if(q.vl.every(x=>ok(x)&&x>0)&&Array.isArray(u)&&u.length===4&&u.every(x=>ok(x)&&x>=0)&&u.some(x=>x>0))return q.fecha}
+  else if(ok(q.vl[1])&&q.vl[1]>0)return q.fecha;
+ }return null;
+}
 function view({carts,quotes,docs,today,flows,bases={},unitsAt}){
  const found=new Map();for(const c of carts||[]){const spec=getSpec(c);if(!spec)continue;if(found.has(spec.id))found.set(spec.id,null);else found.set(spec.id,c)}
  const upper=today<END?today:END,benchmark=nucleoSeries(quotes,unitsAt,upper);
  const price=(quotes||[]).map(q=>({date:q.fecha,v:q.vl})).filter(q=>Array.isArray(q.v)&&q.v.length===4);
  return SPECS.map(spec=>{
   const c=found.get(spec.id);if(!c)return {...spec,c:null,calc:{state:'missing',note:found.has(spec.id)?'Hay más de una cartera con esta identificación.':'Cartera no identificada en los datos locales.'}};
-  let data,latest,calc;
+  let data,latest,calc,history=null;
   try{
    if(spec.id==='robeco'){
     const asset=(c.fondos||[]).find(x=>String(x.isin||'').toUpperCase()==='LU0329355670')||((c.fondos||[]).length===1?c.fondos[0]:null);
     if(!asset||!(Number(asset.part)>0))throw Error('Faltan las participaciones de Robeco.');
     const closes=(quotes||[]).filter(q=>ok(q.otros?.[asset.id])&&q.otros[asset.id]>0&&q.fecha<=today).map(q=>({date:q.fecha,value:q.otros[asset.id]*Number(asset.part)})).sort((a,b)=>a.date.localeCompare(b.date));
     latest=closes.at(-1);
+    // La rentabilidad histórica de Robeco es del VL de la clase, no del capital personal.
+    const dated=closes.map(r=>({...r,value:r.value/Number(asset.part)})),historyBase=firstCommon(dated,(quotes||[]).filter(q=>q.fecha<=upper));
+    if(historyBase)history=calculate({closes:dated,prices:price,today,baseDate:historyBase});
+
     const raw=flows.live(docs).filter(r=>r.account===c.id||r.to===c.id).filter(r=>r.kind!=='mark');
     // Históricos por VL x unidades actuales. Si hay cambios de unidades durante el periodo, se necesitan cierres reales.
     const buy=(asset.aportes||[]).some(a=>a.fecha>START&&a.fecha<=upper);
@@ -81,10 +94,13 @@ function view({carts,quotes,docs,today,flows,bases={},unitsAt}){
    }else{
     data=flows.external(c,quotes,docs,today);
     latest=data.end?{date:data.end.date,value:data.end.money/100,legacy:!!data.end.legacy}:null;
-    calc=calculate({weights:spec.weights,closes:data.closes.map(r=>({date:r.date,value:r.money/100,legacy:!!r.legacy,exactQuote:!!r.legacy&&(c.fondos||[]).length>0&&(c.fondos||[]).every(f=>quotes.some(q=>q.fecha===r.date&&ok(q.otros?.[f.id])&&q.otros[f.id]>0))})),flows:data.payments.map(r=>({date:r.date,value:r.money/100})),prices:price,benchmark,today,frozenBase:bases[spec.id]});
+    const closes=data.closes.map(r=>({date:r.date,value:r.money/100,legacy:!!r.legacy,exactQuote:!!r.legacy&&(c.fondos||[]).length>0&&(c.fondos||[]).every(f=>quotes.some(q=>q.fecha===r.date&&ok(q.otros?.[f.id])&&q.otros[f.id]>0))})),cashFlows=data.payments.map(r=>({date:r.date,value:r.money/100}));
+    calc=calculate({closes,flows:cashFlows,prices:price,benchmark,today,frozenBase:bases[spec.id]});
+    const historyBase=typeof unitsAt==='function'?firstCommon(closes,(quotes||[]).filter(q=>q.fecha<=upper),unitsAt):null;
+    if(historyBase)history=calculate({closes,flows:cashFlows,prices:price,benchmark:nucleoSeries(quotes,unitsAt,upper,historyBase),today,baseDate:historyBase});
    }
   }catch(e){calc={state:'missing',note:'No se pudieron conciliar los datos de esta cartera.'}}
-  return {...spec,c,latest,calc};
+  return {...spec,c,latest,calc,history};
  });
 }
 function review(r,today){
@@ -93,5 +109,5 @@ function review(r,today){
  if(r.delta<=0||r.eur<=0)return {tone:'neg',label:'Proponer consolidación',text:'No acredita valor añadido. Revisar costes, fiscalidad y riesgo antes de decidir.'};
  return {tone:'pos',label:'Revisar continuidad',text:'Valor añadido positivo. Contrastar riesgo, costes y persistencia antes de mantener.'};
 }
-const api={review,START,END,BASE,APPROVAL,SPECS,getSpec,nucleoSeries,calculate,view};host.XpQuarantine=api;if(typeof module!=='undefined')module.exports=api;
+const api={review,START,END,BASE,APPROVAL,SPECS,getSpec,nucleoSeries,firstCommon,calculate,view};host.XpQuarantine=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);
