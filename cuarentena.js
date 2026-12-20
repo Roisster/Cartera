@@ -4,8 +4,8 @@
 const START='2026-12-07', END='2027-12-31', BASE='2026-12-07', APPROVAL='2026-12-20';
 const SPECS=[
  {id:'robeco',label:'Robeco',subtitle:'Gestión activa · renta variable emergente',benchmark:'MSCI Emerging Markets · iShares S',weights:[0,1,0,0,0],proxy:false},
- {id:'rock',label:'Rock',subtitle:'Roboadvisor · cartera diversificada',benchmark:'78 % World · 22 % bonos globales EUR H',weights:[.78,0,0,.22,0],proxy:true},
- {id:'revolut',label:'Revolut',subtitle:'Roboadvisor · renta variable global',benchmark:'99 % World · 1 % liquidez (proxy)',weights:[.99,0,0,0,.01],proxy:true}
+ {id:'rock',label:'Rock',subtitle:'Roboadvisor · cartera diversificada',benchmark:'Núcleo S70 real',kind:'s70',proxy:false},
+ {id:'revolut',label:'Revolut',subtitle:'Roboadvisor · renta variable global',benchmark:'Núcleo S70 real',kind:'s70',proxy:false}
 ];
 const ok=n=>typeof n==='number'&&Number.isFinite(n),date=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
 const d0=s=>Date.parse(s),days=(a,b)=>(d0(b)-d0(a))/864e5,quarter=s=>s.slice(0,4)+'-'+Math.floor((Number(s.slice(5,7))-1)/3);
@@ -15,40 +15,54 @@ function getSpec(c){
  if(/\brock\b/i.test(s))return SPECS[1];if(/\brevolut\b/i.test(s))return SPECS[2];return null;
 }
 function drawdown(P,k){let top=1,dd=0;for(const p of P){top=Math.max(top,p[k]);dd=Math.min(dd,p[k]/top-1)}return dd*100}
-function calculate({weights,closes,flows=[],prices,today,frozenBase=null}){
+// Rendimiento del Núcleo real: unidades históricas al cierre previo, VL propios en los cuatro fondos.
+function nucleoSeries(quotes,unitsAt,today){
+ const validUnits=u=>Array.isArray(u)&&u.length===4&&u.every(x=>ok(x)&&x>=0)&&u.some(x=>x>0);
+ const full=(quotes||[]).filter(q=>date(q.fecha)&&q.fecha>=BASE&&q.fecha<=today&&Array.isArray(q.vl)&&q.vl.length===4&&q.vl.every(x=>ok(x)&&x>0)).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+ if(!full.length||full[0].fecha!==BASE||typeof unitsAt!=='function')return {rows:[],note:'Faltan VL propios o participaciones del Núcleo S70 al 07/12/2026.'};
+ let prev=full[0],u=unitsAt(prev.fecha),acc=1;
+ if(!validUnits(u))return {rows:[],note:'Faltan participaciones históricas del Núcleo S70.'};
+ const rows=[{date:prev.fecha,value:1}],same=(x,y)=>validUnits(x)&&x.every((v,i)=>Math.abs(v-y[i])<1e-8);
+ for(const q of full.slice(1)){
+  // Si cambian unidades en un día sin cierre completo, no inferir los precios del movimiento.
+  for(let t=d0(prev.fecha)+864e5;t<d0(q.fecha);t+=864e5){const day=new Date(t).toISOString().slice(0,10);if(!same(unitsAt(day),u))return {rows,note:'Cambio de participaciones del Núcleo sin los cuatro VL del día; comparación detenida hasta conciliación.'};}
+  const v0=u.reduce((sum,n,i)=>sum+n*prev.vl[i],0),v1=u.reduce((sum,n,i)=>sum+n*q.vl[i],0),next=unitsAt(q.fecha);
+  if(!(v0>0&&v1>0)||!validUnits(next))return {rows,note:'Participaciones históricas del Núcleo incompletas.'};
+  acc*=v1/v0;rows.push({date:q.fecha,value:acc});prev=q;u=next;
+ }
+ return {rows,note:''};
+}
+function calculate({weights,closes,flows=[],prices,today,frozenBase=null,benchmark=null}){
  const result={state:'pending',series:[],note:'La comparación usa la fecha común fijada por el titular: 07/12/2026.'};
  if(!date(today)||today<START)return result;
  const upper=today<END?today:END, qmap=new Map(), cmap=new Map(), estimates=new Set();
- for(const x of prices||[])if(date(x.date)&&x.date<=upper&&Array.isArray(x.v)&&x.v.length===4&&weights.slice(0,4).every((w,i)=>w===0||ok(x.v[i])&&x.v[i]>0))qmap.set(x.date,[...x.v,1]);
+ if(benchmark!==null){for(const x of benchmark.rows||[])if(date(x.date)&&x.date<=upper&&ok(x.value)&&x.value>0)qmap.set(x.date,x.value)}
+ else for(const x of prices||[])if(date(x.date)&&x.date<=upper&&Array.isArray(x.v)&&x.v.length===4&&ok(x.v[1])&&x.v[1]>0)qmap.set(x.date,x.v[1]);
  for(const x of closes||[])if(date(x.date)&&x.date<=upper&&(!x.legacy||x.exactQuote)&&ok(x.value)&&x.value>=0){cmap.set(x.date,x.value);if(x.legacy)estimates.add(x.date);else estimates.delete(x.date)}
  const common=[...cmap.keys()].filter(f=>qmap.has(f)).sort();
- const base=common.includes(BASE)&&cmap.get(BASE)>0?BASE:null; // Fecha única: no sustituir por cierres posteriores, ni por una base heredada.
- if(!base)return {...result,state:'missing',note:'Falta el cierre de la inversión o del comparador del 07/12/2026. Pendiente de conciliación.'};
- const v0=cmap.get(base),basePrices=qmap.get(base),actualFlows=flows.filter(f=>date(f.date)&&f.date>base&&f.date<=upper);
+ const base=common.includes(BASE)&&cmap.get(BASE)>0?BASE:null;
+ if(!base)return {...result,state:'missing',note:benchmark?.note||'Falta el cierre de la inversión o del comparador del 07/12/2026. Pendiente de conciliación.'};
+ const v0=cmap.get(base),actualFlows=flows.filter(f=>date(f.date)&&f.date>base&&f.date<=upper);
  if(actualFlows.some(f=>!ok(f.value)))return {...result,state:'missing',base,note:'Hay movimientos sin importe conciliado.'};
- // El protocolo usa flujos fin de día. No se asigna un precio a un movimiento sin cierre común.
  const all=common.filter(f=>f>=base),max=all.at(-1),flowMap=new Map();
  for(const f of actualFlows){if(f.date>max)continue;if(!cmap.has(f.date)||!qmap.has(f.date))return {...result,state:'missing',base,note:'Hay movimientos sin cierre común: completa los registros antes de comparar.'};flowMap.set(f.date,(flowMap.get(f.date)||0)+f.value)}
- let units=weights.map((w,i)=>w?v0*w/basePrices[i]:0),a=1,b=1,oldA=v0,oldB=v0,prev=base;
+ let a=1,b=1,oldA=v0,oldB=v0,prev=base;
  const P=[{date:base,a,b,va:v0,vb:v0}];
  for(const f of all.slice(1)){
-  const px=qmap.get(f),raw=units.reduce((s,u,i)=>s+(u?u*px[i]:0),0),flow=flowMap.get(f)||0,va=cmap.get(f),vb=raw+flow;
+  const gross=qmap.get(f)/qmap.get(prev),raw=oldB*gross,flow=flowMap.get(f)||0,va=cmap.get(f),vb=raw+flow;
   if(oldA<=0||oldB<=0||raw<=0||va-flow<0||vb<0)return {...result,state:'missing',base,note:'Saldo o movimiento incompatible con el cálculo. Revisa los cierres.'};
-  a*=((va-flow)/oldA);b*=raw/oldB;
-  // Movimiento: se reparte según la composición de referencia vigente. Rebalanceo en el primer cierre común del trimestre.
-  if(quarter(prev)!==quarter(f))units=weights.map((w,i)=>w&&vb>0?w*vb/px[i]:0);
-  else units=units.map(u=>u*vb/raw);
+  a*=((va-flow)/oldA);b*=gross;
   P.push({date:f,a,b,va,vb});oldA=va;oldB=vb;prev=f;
  }
- if(P.length<2)return {...result,state:'base',base,v0,note:'Base disponible'+(estimates.has(base)?' (valoración reconstruida pendiente de confirmar)':'')+'. Falta un segundo cierre común.'};
- const z=P.at(-1),elapsed=days(base,z.date),late=base>BASE,unmatched=actualFlows.some(f=>f.date>z.date);
- const stale=days(z.date,upper)>7;
+ if(P.length<2)return {...result,state:'base',base,v0,note:'Base disponible'+(estimates.has(base)?' (valoración reconstruida pendiente de confirmar)':'')+'. Falta un segundo cierre común.'+(benchmark?.note?' '+benchmark.note:'')};
+ const z=P.at(-1),elapsed=days(base,z.date),unmatched=actualFlows.some(f=>f.date>z.date),stale=days(z.date,upper)>7;
  return {state:today>END?'review':'observing',base,date:z.date,series:P,v0,actual:(z.a-1)*100,ref:(z.b-1)*100,
-  delta:(z.a-z.b)*100,eur:z.va-z.vb,actualDD:drawdown(P,'a'),refDD:drawdown(P,'b'),elapsed,
-  partial:late||unmatched||stale||P.some(p=>estimates.has(p.date)),note:[P.some(p=>estimates.has(p.date))?'Incluye valoraciones reconstruidas de VL comunes; confirma los cierres de cuenta antes de decidir.':'',late?'Base posterior a la fecha fijada.':'',unmatched?'Hay movimientos posteriores al corte.':'',stale?'Último cierre común desactualizado.':''].filter(Boolean).join(' ')};
+ delta:(z.a-z.b)*100,eur:z.va-z.vb,actualDD:drawdown(P,'a'),refDD:drawdown(P,'b'),elapsed,
+ partial:unmatched||stale||!!benchmark?.note||P.some(p=>estimates.has(p.date)),note:[P.some(p=>estimates.has(p.date))?'Incluye valoraciones reconstruidas de VL comunes; confirma los cierres de cuenta antes de decidir.':'',benchmark?.note||'',unmatched?'Hay movimientos posteriores al corte.':'',stale?'Último cierre común desactualizado.':''].filter(Boolean).join(' ')};
 }
-function view({carts,quotes,docs,today,flows,bases={}}){
+function view({carts,quotes,docs,today,flows,bases={},unitsAt}){
  const found=new Map();for(const c of carts||[]){const spec=getSpec(c);if(!spec)continue;if(found.has(spec.id))found.set(spec.id,null);else found.set(spec.id,c)}
+ const upper=today<END?today:END,benchmark=nucleoSeries(quotes,unitsAt,upper);
  const price=(quotes||[]).map(q=>({date:q.fecha,v:q.vl})).filter(q=>Array.isArray(q.v)&&q.v.length===4);
  return SPECS.map(spec=>{
   const c=found.get(spec.id);if(!c)return {...spec,c:null,calc:{state:'missing',note:found.has(spec.id)?'Hay más de una cartera con esta identificación.':'Cartera no identificada en los datos locales.'}};
@@ -61,17 +75,23 @@ function view({carts,quotes,docs,today,flows,bases={}}){
     latest=closes.at(-1);
     const raw=flows.live(docs).filter(r=>r.account===c.id||r.to===c.id).filter(r=>r.kind!=='mark');
     // Históricos por VL x unidades actuales. Si hay cambios de unidades durante el periodo, se necesitan cierres reales.
-    const buy=(asset.aportes||[]).some(a=>a.fecha>START&&a.fecha<=today);
-    if(buy||raw.some(r=>r.date>START&&r.date<=today))calc={state:'missing',note:'Hay cambios de capital en Robeco; se necesitan saldos históricos reconciliados.'};
-    else {calc=calculate({weights:spec.weights,closes,prices:price,today,frozenBase:bases[spec.id]});if(calc.base&&((asset.aportes||[]).some(a=>a.fecha>calc.base&&a.fecha<=today)||raw.some(r=>r.date>calc.base&&r.date<=today)))calc={state:'missing',base:calc.base,note:'Hay cambios de capital en Robeco desde la base; se necesitan saldos históricos reconciliados.'}}
+    const buy=(asset.aportes||[]).some(a=>a.fecha>START&&a.fecha<=upper);
+    if(buy||raw.some(r=>r.date>START&&r.date<=upper))calc={state:'missing',note:'Hay cambios de capital en Robeco; se necesitan saldos históricos reconciliados.'};
+    else {calc=calculate({weights:spec.weights,closes,prices:price,today,frozenBase:bases[spec.id]});if(calc.base&&((asset.aportes||[]).some(a=>a.fecha>calc.base&&a.fecha<=upper)||raw.some(r=>r.date>calc.base&&r.date<=upper)))calc={state:'missing',base:calc.base,note:'Hay cambios de capital en Robeco desde la base; se necesitan saldos históricos reconciliados.'}}
    }else{
     data=flows.external(c,quotes,docs,today);
     latest=data.end?{date:data.end.date,value:data.end.money/100,legacy:!!data.end.legacy}:null;
-    calc=calculate({weights:spec.weights,closes:data.closes.map(r=>({date:r.date,value:r.money/100,legacy:!!r.legacy,exactQuote:!!r.legacy&&(c.fondos||[]).length>0&&(c.fondos||[]).every(f=>quotes.some(q=>q.fecha===r.date&&ok(q.otros?.[f.id])&&q.otros[f.id]>0))})),flows:data.payments.map(r=>({date:r.date,value:r.money/100})),prices:price,today,frozenBase:bases[spec.id]});
+    calc=calculate({weights:spec.weights,closes:data.closes.map(r=>({date:r.date,value:r.money/100,legacy:!!r.legacy,exactQuote:!!r.legacy&&(c.fondos||[]).length>0&&(c.fondos||[]).every(f=>quotes.some(q=>q.fecha===r.date&&ok(q.otros?.[f.id])&&q.otros[f.id]>0))})),flows:data.payments.map(r=>({date:r.date,value:r.money/100})),prices:price,benchmark,today,frozenBase:bases[spec.id]});
    }
   }catch(e){calc={state:'missing',note:'No se pudieron conciliar los datos de esta cartera.'}}
   return {...spec,c,latest,calc};
  });
 }
-const api={START,END,BASE,APPROVAL,SPECS,getSpec,calculate,view};host.XpQuarantine=api;if(typeof module!=='undefined')module.exports=api;
+function review(r,today){
+ if(today<=END)return null;
+ if(r.state!=='review'||r.partial||!ok(r.delta)||!ok(r.eur)||!r.date||days(r.date,END)>7)return {tone:'neutral',label:'Revisar datos',text:'Faltan cierres o conciliación para decidir.'};
+ if(r.delta<=0||r.eur<=0)return {tone:'neg',label:'Proponer consolidación',text:'No acredita valor añadido. Revisar costes, fiscalidad y riesgo antes de decidir.'};
+ return {tone:'pos',label:'Revisar continuidad',text:'Valor añadido positivo. Contrastar riesgo, costes y persistencia antes de mantener.'};
+}
+const api={review,START,END,BASE,APPROVAL,SPECS,getSpec,nucleoSeries,calculate,view};host.XpQuarantine=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);
