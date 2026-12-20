@@ -3373,9 +3373,11 @@ function homeExtrema131(real,comparison,xf,Y,xr,T,yb){
  const candidates=observed.flatMap(q=>comparison?[
   {q,value:q.core,raw:q.corePnl,scope:'Núcleo'},{q,value:q.v,raw:q.pnl,scope:'Satélites'}
  ]:[{q,value:q.v,raw:q.W-q.B,scope:'Patrimonio total'}]).filter(p=>Number.isFinite(p.value)&&Number.isFinite(p.raw));
- if(candidates.length<2)return '';
- const high=candidates.reduce((a,b)=>b.value>a.value?b:a),low=candidates.reduce((a,b)=>b.value<a.value?b:a);
- const points=high.value===low.value?[[high,'high']]:[[high,'high'],[low,'low']];
+ // A gain marker only above economic break-even; a loss marker only below.
+ // Ignore zero and amounts rounded to zero. At most one marker on each side.
+ const high=candidates.filter(p=>p.value>0&&p.raw>=.005).reduce((a,b)=>!a||b.value>a.value?b:a,null);
+ const low=candidates.filter(p=>p.value<0&&p.raw<=-.005).reduce((a,b)=>!a||b.value<a.value?b:a,null);
+ const points=[...(high?[[high,'high']]:[]),...(low?[[low,'low']]:[])];
  return points.map(([p,which])=>{
   const {q,raw,scope}=p,amount=Math.round(Math.abs(raw)*100)/100*(raw<0?-1:1),v=amount===0?0:amount;
   const x=xf(q.f),y=Y(p.value),ty=which==='high'?Math.max(T+1,y-6):Math.min(yb+14,y+13),color=v<0?'var(--bad)':v>0?'var(--ok)':'var(--ink2)';
@@ -3414,6 +3416,8 @@ function drawHome114(){
  let g=vix?.markup||'';
  // A neutral fill runs from zero to the nearest actual series. Break at crossings and
  // at zero so the neutral fill and the relative-performance band never overlap.
+ // Fill the same connecting segments as the visible lines, even across an omitted close;
+ // this is graphical continuity only, not a stored or inferred valuation.
  const fillSegment=(a,b)=>{
   const cuts=[0,1],cross=(p,q)=>{if(p*q<0)cuts.push(p/(p-q))};
   cross(a.v,b.v);if(comparison){cross(a.core,b.core);cross(a.v-a.core,b.v-b.core)}
@@ -3427,12 +3431,12 @@ function drawHome114(){
    g+='<path data-home-neutral="true" d="M'+p.x+' '+Y(0)+'L'+p.x+' '+Y(p[key])+'L'+q.x+' '+Y(q[key])+'L'+q.x+' '+Y(0)+'Z" fill="currentColor" fill-opacity=".09"/>';
   }
  };
- for(let i=1;i<real.length;i++){const a={...real[i-1],x:xf(real[i-1].f)},b={...real[i],x:xf(real[i].f)};if(comparison&&b.index!==a.index+1)continue;fillSegment(a,b)}
+ for(let i=1;i<real.length;i++){const a={...real[i-1],x:xf(real[i-1].f)},b={...real[i],x:xf(real[i].f)};fillSegment(a,b)}
  g+='<path data-home-zero="true" aria-label="Equilibrio: resultado cero" d="M'+L+' '+Y(0)+'H'+xr+'" stroke="currentColor" stroke-width="1" opacity=".27"/>';
  if(curve.length>1)g+='<path data-band="true" d="M'+path(curve,'hi')+'L'+path(curve.slice().reverse(),'lo')+'Z" fill="#5998df" fill-opacity=".09"/><path d="M'+path(curve,'mid')+'" fill="none" stroke="#6594c7" stroke-width="1.5"/>';
  // With satellites ON, white is the independent core return; blue the independent satellite return.
  const area=(a,b)=>{const positive=a.delta+b.delta>=0;return '<path data-satellite-area="'+(positive?'positive':'negative')+'" d="M'+a.x+' '+Y(a.v)+'L'+b.x+' '+Y(b.v)+'L'+b.x+' '+Y(b.core)+'L'+a.x+' '+Y(a.core)+'Z" fill="'+(positive?'#21966a':'#d24c40')+'" fill-opacity=".20"/>'};
- for(let i=1;i<S.length;i++){const a={...S[i-1],x:xf(S[i-1].f)},b={...S[i],x:xf(S[i].f)};if(b.index!==a.index+1)continue;if(a.delta*b.delta<0){const t=a.delta/(a.delta-b.delta),v=a.v+(b.v-a.v)*t,m={x:a.x+(b.x-a.x)*t,v,core:v,delta:0};g+=area(a,m)+area(m,b)}else g+=area(a,b)}
+ for(let i=1;i<S.length;i++){const a={...S[i-1],x:xf(S[i-1].f)},b={...S[i],x:xf(S[i].f)};if(a.delta*b.delta<0){const t=a.delta/(a.delta-b.delta),v=a.v+(b.v-a.v)*t,m={x:a.x+(b.x-a.x)*t,v,core:v,delta:0};g+=area(a,m)+area(m,b)}else g+=area(a,b)}
  const whiteKey=comparison?'core':'v';
  g+=homeExtrema131(real,comparison,xf,Y,xr,T,yb);
  g+='<path data-home-white="'+(comparison?'nucleo':'total')+'" d="M'+path(real,whiteKey)+'" fill="none" stroke="var(--ink)" stroke-width="1.7" stroke-linejoin="round"/>';
