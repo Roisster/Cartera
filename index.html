@@ -460,7 +460,8 @@ body.priv #oAlt :is(.upMetrics strong,.upChart,.upDates td:not(:first-child),tab
 }
 </script>
 <script src="./movimientos.js?v=6"></script>
-<script src="./proyeccion.js?v=10"></script>
+<script src="./proyeccion.js?v=11"></script>
+<script src="./escenarios.js?v=1"></script>
 <script src="./aporte-satelite.js?v=1"></script>
 <script src="./cuarentena.js?v=5"></script>
 <script src="./urbanitae-pagos.js?v=1"></script>
@@ -3198,6 +3199,31 @@ function coreProjection95(){
  real:F.map((q,i)=>({d:q.f,v:q.W,unit:D.vl[i],flow:i?q.B-F[i-1].B:0,noClose:!!q.noClose,estimate:!!q.estimated})),
  from:start.f,ledger:true,allow:p.allow};
 }
+// XP-SCEN-01. Solo lectura de cierres propios posteriores al periodo reservado.
+let refreshScenarios112;
+function scenarioSnapshot112(){
+ const today=hoyM(),p=coreProjection95();
+ const units=d=>{
+  const k=RR.findLastIndex(r=>fechaDe(r)<=d);
+  if(k<0||!Array.isArray(SM[k].partInicio))return null;
+  return unEn(d);
+ };
+ const eligible=d=>{
+  const k=RR.findLastIndex(r=>fechaDe(r)<=d);
+  if(k<0)return false;
+  const t=transito(k,d);
+  return !t.falta&&!t.pend&&!t.tran;
+ };
+ const quotes=Object.keys(RAW).filter(d=>d>='2026-12-01'&&d<=today).sort().filter(d=>RAW[d]?.fecha===d&&eligible(d)).map(d=>RAW[d])
+ .filter(r=>Array.isArray(r.vl)&&r.vl.length===4&&!r.estimated&&!r.estimate&&!r.estimado&&!r.provisional&&!r.noClose&&r.conciliado!==false&&r.reconciled!==false&&
+  r.vl.every((v,i)=>Number.isFinite(+v)&&+v>0&&propios(r).includes(i))&&![0,6].includes(new Date(r.fecha).getUTCDay()))
+ .map(r=>({fecha:r.fecha,vl:r.vl.map(Number)}));
+ let catalog=null;
+ try{catalog=JSON.parse(localStorage.getItem('motorPatrimonial.xperity.cma.v1')||$('xpDefault').textContent)}catch{}
+ return {today,quotes,units,isin:S70.ISIN.slice(),ter:NUC_TER.slice(),demo:p.demo,total:p.total,latest:NOW?.f,
+  ready:!!(p.allow&&!NOW?.falta&&!p.cash&&!p.alts?.length&&LDB?.estado().persistente),
+  catalog};
+}
 let xpApp,homeXpApp;
 function xpSetup(){
  if(!window.XpHorizons)return;
@@ -3292,6 +3318,7 @@ function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)retu
    drawTot95();
   });
   try{xpSetup()}catch(err){console.error('Proyecciones',err)}
+  try{refreshScenarios112=window.XpScenarios?.mount({get:scenarioSnapshot112,xp:window.XpHorizons,container:$('xpBody'),download:descargar,series:window.XpQuarantine?.nucleoSeries})}catch(err){console.error('Escenarios',err)}
   $('monthLevelToggle').addEventListener('click',()=>{MONTHLEVELON=!MONTHLEVELON;
    if(!MONTHLEVELON&&!ranges95(serie(),hoyM(),false).available.has(TOT95R)){
     TOT95R='todo';try{localStorage.setItem('motorPatrimonial.coreChart.range','todo')}catch(_){}
@@ -3628,6 +3655,7 @@ function drawTot95(){const s=$('gTot95');if(!s||!s.clientWidth)return;
  }
  if(!MONTHLEVELON)xpApp?.hide();
  const layer=MONTHLEVELON&&xpApp?xpApp.show(mode):null;
+ if(MONTHLEVELON)refreshScenarios112?.();
  if(MONTHLEVELON&&!xpApp)$('monthLevelNote').textContent='Recarga la página para activar la proyección.';
  const rg=TOT95R==='1m'?31:TOT95R==='3m'?92:null;
  let Q=page?page.rows:cut?P.filter(q=>q.f>=cut):P.slice(),until=null,calendarStart=null;
