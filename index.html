@@ -3308,8 +3308,8 @@ function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)retu
  try{drawTot95()}catch(e){console.error('Gráfica Núcleo',e)}
  try{renderHome114();drawHome114()}catch(e){console.error('Gráfica Inicio',e)}}
 
-let home114Mode=xpDeep?'projection':'value',home114Years=1,home114Satellite=false;
-try{if(localStorage.getItem('motorPatrimonial.monthLevels.on')==='1')home114Mode='projection';home114Satellite=localStorage.getItem('xp.home.view')==='satelite'}catch{}
+let home114Mode=xpDeep?'projection':'value',home114Years=1,home114Satellite=false,home114Vix=false;
+try{if(localStorage.getItem('motorPatrimonial.monthLevels.on')==='1')home114Mode='projection';home114Satellite=localStorage.getItem('xp.home.view')==='satelite';home114Vix=localStorage.getItem('xp.home.vix')==='1'}catch{}
 function homeSwitch114(id,name){return '<button type="button" id="'+id+'" role="switch" aria-label="'+name+'" aria-checked="false"><span>'+name+'</span><span class="monthLevelTrack" aria-hidden="true"><span class="monthLevelState">OFF</span><span class="monthLevelThumb"></span></span></button>'}
 function homeSwitchState114(id,on){const b=$(id);b.setAttribute('aria-checked',String(on));b.querySelector('.monthLevelState').textContent=on?'ON':'OFF'}
 function homeUnits114(F){
@@ -3329,16 +3329,45 @@ function homeCurve118(curve,actual){
 function renderHome114(){
  if($('home114'))return;
  const c=document.createElement('div');c.id='home114';c.className='card';
- c.innerHTML=`<div class="monthLevelHead"><h2>Evolución patrimonial</h2><div id="home114Modes" class="home95Toggles">${homeSwitch114('homeProjectionToggle','Proyección')}${homeSwitch114('homeSatelliteToggle','Satélites')}</div></div><div class="chips" id="home114Years" role="group" aria-label="Horizonte" hidden>${[1,3,5,10].map(y=>'<button data-year="'+y+'" aria-pressed="'+(y===1)+'">'+y+'A</button>').join('')}</div><p id="h_monthLevelNote" class="small" role="status"></p><div class="fig" style="height:280px"><svg id="home114Graph" role="img" aria-label="Evolución porcentual ajustada por aportaciones"></svg><div class="tip" id="home114Tip" hidden></div></div><div class="legend" id="h_tot95L"></div><p class="small" id="home114Status"></p>`;
+ c.innerHTML=`<div class="monthLevelHead"><h2>Evolución patrimonial</h2><div id="home114Modes" class="home95Toggles">${homeSwitch114('homeProjectionToggle','Proyección')}${homeSwitch114('homeSatelliteToggle','Satélites')}${homeSwitch114('homeVixToggle','VIX')}</div></div><div class="chips" id="home114Years" role="group" aria-label="Horizonte" hidden>${[1,3,5,10].map(y=>'<button data-year="'+y+'" aria-pressed="'+(y===1)+'">'+y+'A</button>').join('')}</div><p id="h_monthLevelNote" class="small" role="status"></p><div class="fig" style="height:280px"><svg id="home114Graph" role="img" aria-label="Evolución porcentual ajustada por aportaciones"></svg><div class="tip" id="home114Tip" hidden></div></div><div class="legend" id="h_tot95L"></div><p class="small" id="home114Status"></p>`;
  $('balance').after(c);watchPlot95($('home114Graph'),drawHome114);
  $('homeProjectionToggle').onclick=()=>{home114Mode=home114Mode==='value'?'projection':'value';try{localStorage.setItem('motorPatrimonial.monthLevels.on',home114Mode==='projection'?'1':'0')}catch{}drawHome114()};
  $('homeSatelliteToggle').onclick=()=>{home114Satellite=!home114Satellite;try{localStorage.setItem('xp.home.view',home114Satellite?'satelite':'valor')}catch{}drawHome114()};
+ $('homeVixToggle').onclick=()=>{home114Vix=!home114Vix;try{localStorage.setItem('xp.home.vix',home114Vix?'1':'0')}catch{}drawHome114()};
  c.querySelector('#home114Years').onclick=e=>{const b=e.target.closest('button[data-year]');if(b){home114Years=+b.dataset.year;drawHome114()}};
  try{homeXpApp=window.XpHorizons.init({$:id=>$('h_'+id),prefix:'h_',esc,fd,fp,eur,e2,today:hoyM,history:RSK.R.filter((_,i)=>{const [yr,mo]=RSK.desde.split('-').map(Number);return new Date(Date.UTC(yr,mo-1+i,1)).toISOString().slice(0,7)<hoyM().slice(0,7)}),get:ledgerProjection,fallback:JSON.parse($('xpDefault').textContent),redraw:drawHome114,download:descargar})}catch(err){console.error('Proyección total',err)}
 }
+// Exact dated daily VIX observations, presentation only. No carry-forward or imputation.
+function homeVixRegime130(v){return v>35?{label:'Alerta',color:'#9B1C1C',alpha:.14}:v>30?{label:'Miedo',color:'#E0533F',alpha:.12}:v>=20?{label:'Tensión',color:'#D99A2B',alpha:.085}:{label:'Calma',color:'#2E8B57',alpha:.085}}
+function homeVixLayer130(real,comparison,xf,Y,yb,observations){
+ const byDate=new Map(observations.filter(q=>q&&Number.isFinite(q.v)&&q.v>0).map(q=>[q.f,q.v]));
+ let defs='',paths='';const drawn=new Set(),lower=q=>comparison?Math.min(q.v,q.core):q.v;
+ // A session owns only the half-interval next to its observed neighbour.
+ // Do not fill missing dates or project volatility into the future.
+ for(let i=1;i<real.length;i++){
+  const a=real[i-1],b=real[i];
+  if(session95(Date.parse(b.f))-session95(Date.parse(a.f))!==1||(comparison&&b.index!==a.index+1))continue;
+  const x0=xf(a.f),x1=xf(b.f);
+  if(!(x1>x0))continue;
+  const val=(t,k)=>a[k]+(b[k]-a[k])*t;
+  const cross=comparison&&(a.v-a.core)*(b.v-b.core)<0?(a.v-a.core)/((a.v-a.core)-(b.v-b.core)):null;
+  [[a,0,.5],[b,.5,1]].forEach(([q,t0,t1])=>{
+   const v=byDate.get(q.f);if(!v)return;
+   const cuts=[t0,...(cross!==null&&cross>t0&&cross<t1?[cross]:[]),t1];
+   const coords=cuts.map(t=>[x0+(x1-x0)*t,Y(comparison?Math.min(val(t,'v'),val(t,'core')):val(t,'v'))]);
+   const id='homeVix130-'+q.f,reg=homeVixRegime130(v);
+   if(!drawn.has(q.f)){
+    drawn.add(q.f);
+    defs+='<linearGradient id="'+id+'" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="'+Y(lower(q))+'" y2="'+yb+'"><stop offset="0%" stop-color="'+reg.color+'" stop-opacity="'+reg.alpha+'"/><stop offset="55%" stop-color="'+reg.color+'" stop-opacity="'+(reg.alpha*.28)+'"/><stop offset="100%" stop-color="'+reg.color+'" stop-opacity="0"/></linearGradient>';
+   }
+   paths+='<path data-home-vix="'+q.f+'" d="M'+coords.map(p=>p.join(' ')).join('L')+'L'+coords.at(-1)[0]+' '+yb+'L'+coords[0][0]+' '+yb+'Z" fill="url(#'+id+')"/>';
+  });
+ }
+ return {markup:paths?'<defs>'+defs+'</defs>'+paths:'',byDate,drawn};
+}
 function drawHome114(){
  const s=$('home114Graph');if(!s||!s.clientWidth)return;const project=home114Mode==='projection';
- homeSwitchState114('homeProjectionToggle',project);homeSwitchState114('homeSatelliteToggle',home114Satellite);
+ homeSwitchState114('homeProjectionToggle',project);homeSwitchState114('homeSatelliteToggle',home114Satellite);homeSwitchState114('homeVixToggle',home114Vix);
  $('home114Years').hidden=!project;
  $('home114Years').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.year===home114Years)));
  $('home114Tip').hidden=true;$('h_monthLevelNote').textContent='';
@@ -3362,7 +3391,8 @@ function drawHome114(){
  const start=real[0].f,end=curve.at(-1)?.f>real.at(-1).f?curve.at(-1).f:real.at(-1).f,X=tradingAxis95(Date.parse(start),Math.max(Date.parse(end),Date.parse(start)+864e5),L,xr),xf=f=>X(Date.parse(f));
  let lo=Math.min(0,...real.map(q=>q.v),...S.map(q=>q.core),...curve.map(q=>q.lo)),hi=Math.max(0,...real.map(q=>q.v),...S.map(q=>q.core),...curve.map(q=>q.hi)),pad=Math.max((hi-lo)*.12,.1);lo-=pad;hi+=pad;
  const Y=v=>T+(yb-T)*(1-(v-lo)/(hi-lo)),path=(rows,key)=>rows.map(q=>xf(q.f).toFixed(2)+' '+Y(q[key]).toFixed(2)).join('L');
- let g='';
+ const vix=home114Vix?homeVixLayer130(real,comparison,xf,Y,yb,typeof VIXD!=='undefined'&&Array.isArray(VIXD.c)?VIXD.c:[]):null;
+ let g=vix?.markup||'';
  // A neutral fill runs from zero to the nearest actual series. Break at crossings and
  // at zero so the neutral fill and the relative-performance band never overlap.
  const fillSegment=(a,b)=>{
@@ -3391,7 +3421,7 @@ function drawHome114(){
  s.innerHTML=g;$('h_tot95L').innerHTML=!(curve.length||comparison)?'':'<span><i class="lg" style="background:var(--ink)"></i>'+(comparison?'Núcleo':'Patrimonio total')+'</span>'+(comparison?'<span><i class="lg" style="background:#80b7ff"></i>Satélites</span><span><i class="lg" style="background:#21966a55"></i>Superan al Núcleo</span><span><i class="lg" style="background:#d24c4055"></i>Por debajo del Núcleo</span>':'')+(curve.length?'<span><i class="lg" style="background:var(--xpBlue)"></i>'+(layer.personal?'Proyección total · ajuste congelado':'Proyección total · gestoras')+'</span><span><i class="lg" style="background:#5998df25"></i>Banda P10–P90</span>':'');
  const omitted=F.some(q=>q.f>=start&&q.f<=real.at(-1).f&&weekday95(q.f)&&Object.values(q.byAccount||{}).some(a=>a.estimated));
  const estimated=real.some(q=>q.estimated||q.provisional||Object.values(q.byAccount||{}).some(a=>a.estimated));
- $('home114Status').textContent=(project&&!curve.length?'Proyección no disponible. ':'')+(home114Satellite&&!comparison?sat.note+' ':'')+(omitted?'Se omiten cierres incompletos. ':'')+(estimated?'Incluye valoraciones estimadas.':'');
+ $('home114Status').textContent=(project&&!curve.length?'Proyección no disponible. ':'')+(home114Satellite&&!comparison?sat.note+' ':'')+(omitted?'Se omiten cierres incompletos. ':'')+(estimated?'Incluye valoraciones estimadas. ':'')+(home114Vix&&!vix?.drawn.size?'VIX: sin tramos con datos comunes.':'');
 
  const tip=$('home114Tip'),hit=s.querySelector('[data-home-hit]'),cursor=s.querySelector('[data-home-cursor]'),clear=()=>{tip.hidden=true;cursor?.setAttribute('visibility','hidden')},move=e=>{
   const x=(e.touches?e.touches[0].clientX:e.clientX)-s.getBoundingClientRect().left;
@@ -3400,6 +3430,7 @@ function drawHome114(){
   if(!q&&!ref){clear();return}
   const date=q?q.f:ref.f,band=q?curve.find(r=>r.f===q.f):ref,ext=q?S.find(r=>r.f===q.f):null,details=[];
   if(q){if(!comparison)details.push('Patrimonio total · evolución '+esc(fmt(q.v)));details.push('Patrimonio total '+esc(e2(q.W)),'Resultado total '+esc(e2(q.W-q.B)));details.push('Base '+esc(fd(start))+' · ajustada por flujos.')}
+  if(home114Vix&&q){const vx=vix.byDate.get(q.f);details.push(vx?'VIX '+esc(vx.toLocaleString('es-ES',{maximumFractionDigits:2}))+' · '+homeVixRegime130(vx).label:'VIX · sin dato de ese cierre')}
   if(band)details.push('Proyección '+esc(fp(band.mid)),'Rango '+esc(fp(band.lo))+' – '+esc(fp(band.hi)));
   if(ext)details.unshift('Núcleo '+esc(fp(ext.core)),'Satélites '+esc(fp(ext.v)),'Diferencia '+esc(fp(ext.delta).replace(' %',' pp')),'Resultado satélites '+esc(e2(ext.pnl))+(ext.estimated?' (estimado)':''));
   else if(q&&home114Satellite&&S.length&&q.f>S.at(-1).f)details.push('Satélites: último cierre '+esc(fd(S.at(-1).f)));
@@ -6991,6 +7022,18 @@ body.priv :is(#home114Graph,#home114Status,#h_monthLevelNote,#gTot95,#tot95V,#to
 #home114 .legend{gap:7px 12px;font-size:12px;line-height:1.35}
 #home114 .tip{max-width:100%;white-space:normal;border:1px solid var(--line);font-variant-numeric:tabular-nums}
 @media(max-width:620px){#home114 .fig{height:258px!important}#home114 h2{font-size:clamp(16px,4.6vw,19px)}#home114 .legend{font-size:11.5px}}
+</style><style id="xp-home-vix">
+#home114 .monthLevelHead{flex-direction:column;align-items:stretch;gap:4px}
+#home114 #home114Modes.home95Toggles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:4px;margin:0;width:100%}
+#home114 #home114Modes.home95Toggles button{display:inline-flex;align-items:center;justify-content:center;gap:4px;width:auto;min-width:0;min-height:44px;padding:0 3px;border:0;border-radius:9px;background:var(--bg);color:var(--ink);font-weight:600;font-size:clamp(10px,2.7vw,12px);white-space:nowrap;box-shadow:none}
+#home114 #home114Modes .monthLevelTrack{flex:none;width:27px;height:15px;background:#797d80;box-shadow:none}
+#home114 #home114Modes .monthLevelState{display:none}
+#home114 #home114Modes .monthLevelThumb{width:11px;height:11px;top:2px;left:2px;transform:none;box-shadow:none}
+#home114 #home114Modes button[aria-checked=true] .monthLevelTrack{background:#b69a52}
+#home114 #home114Modes button[aria-checked=true] .monthLevelThumb{transform:translateX(12px)}
+#home114 #home114Modes button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+#home114 .fig{margin-top:5px}
+@media(min-width:1050px){#home114 #home114Modes.home95Toggles{width:min(100%,390px)}}
 </style></body>
 </html>
 
