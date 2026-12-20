@@ -3534,8 +3534,10 @@ function drawHome114(){
  const area=(a,b)=>{const positive=a.delta+b.delta>=0;return '<path data-satellite-area="'+(positive?'positive':'negative')+'" d="M'+a.x+' '+Y(a.v)+'L'+b.x+' '+Y(b.v)+'L'+b.x+' '+Y(b.core)+'L'+a.x+' '+Y(a.core)+'Z" fill="'+(positive?'#21966a':'#d24c40')+'" fill-opacity=".20"/>'};
  for(let i=1;i<S.length;i++){const a={...S[i-1],x:xf(S[i-1].f)},b={...S[i],x:xf(S[i].f)};if(a.delta*b.delta<0){const t=a.delta/(a.delta-b.delta),v=a.v+(b.v-a.v)*t,m={x:a.x+(b.x-a.x)*t,v,core:v,delta:0};g+=area(a,m)+area(m,b)}else g+=area(a,b)}
  const whiteKey=comparison?'core':'v';
- g+=homeExtrema131(real,comparison,xf,Y,xr,T,yb);
- renderHomeRecovery142(real,comparison);
+ if(!project&&!home114Satellite){
+  g+=homeExtrema131(real,false,xf,Y,xr,T,yb);
+  renderHomeRecovery142(real,false);
+ }
  g+='<path data-home-white="'+(comparison?'nucleo':'total')+'" d="M'+path(real,whiteKey)+'" fill="none" stroke="var(--ink)" stroke-width="1.7" stroke-linejoin="round"/>';
  if(comparison)g+='<path data-satellite-line="satellites" d="M'+path(real,'v')+'" stroke="#80b7ff" stroke-width="1.7" fill="none" stroke-linejoin="round"/>';
  const z=real.at(-1);g+='<g data-home-cursor visibility="hidden" pointer-events="none"></g>'+'<text x="'+L+'" y="'+(H-5)+'" font-size="11" fill="currentColor">'+esc(fd(start))+'</text><text x="'+xr+'" y="'+(H-5)+'" text-anchor="end" font-size="11" fill="currentColor">'+esc(fd(end))+'</text><rect data-home-hit width="'+W+'" height="'+H+'" fill="transparent" style="touch-action:pan-y"/>';
