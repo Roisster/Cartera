@@ -466,7 +466,7 @@ body.priv #oAlt :is(.upMetrics strong,.upChart,.upDates td:not(:first-child),tab
 <script src="./cuarentena.js?v=8"></script>
 <script src="./urbanitae-pagos.js?v=1"></script>
 <script src="./recuperacion.js?v=2"></script>
-<script src="./calendario-orden.js?v=1"></script>
+<script src="./calendario-orden.js?v=2"></script>
 <script>
 /* XP-REC visual experimental · modelo B — exclusivamente observación. */
 (function(host){
@@ -6505,11 +6505,11 @@ function estadoOrden(v){try{const {ST,fd}=window.mp91();const e=ST(v);return e==
 function pintar(){
  try{
   const {SM,RR,NOW,ST,fm,fd,e2,NL,S70}=window.mp91?window.mp91():{};if(!SM)return;
-  // X11-C (20/12/2026, apruebo del titular): día recomendado para dar la orden del Núcleo. Solo informa; S70, importes y reparto no cambian.
+  // X11 regla C (20/12/2026, fijada por el titular): día recomendado para dar la orden del Núcleo. Solo informa; S70, importes y reparto no cambian.
   try{const x=id('x11Ord'),C=window.XpOrdenX11;if(x&&C){const hoy=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}),o=C.proximaOrden(hoy),
    dd=f=>new Date(f+'T12:00:00Z').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'numeric',timeZone:'UTC'});
-   x.replaceChildren(el('b',o.hoy?'Da la orden hoy':'Da la orden el '+dd(o.orden)),document.createTextNode(o.vlUltimoDia?' (penúltima sesión del mes): entrará al VL del último día del mes.':' (día de la nómina, que llega tarde este mes): entrará al primer VL posible.'));
-   x.title='Regla X11-C, Maestro p. 249: ordenar en la penúltima sesión del mes, o el día de la nómina si llega después, compró +0,30 % más participaciones por aportación en 2003–2021 y +0,45 % en 2022–2026.'}}catch(_){}
+   x.replaceChildren(el('b',o.hoy?'Da la orden hoy':'Da la orden el '+dd(o.orden)),document.createTextNode(' (día de la nómina): entrará al VL de la sesión siguiente'+(o.vlUltimoDia?', el último del mes.':'.')));
+   x.title='Regla C de X11 (Maestro p. 249), fijada por el titular el 20/12/2026: ordenar el día de la nómina compró +0,36 % más participaciones por aportación en 2003–2021 y +0,48 % en 2022–2026 frente a hacerlo a principios de mes.'}}catch(_){}
   const ord=id('mes91Ord'),L=id('mes91L'),N=id('mes91N'),B=id('mes91B'),T=id('mes91T');
   // Plan registrado con órdenes sin terminar
   ord.replaceChildren();B.replaceChildren();
