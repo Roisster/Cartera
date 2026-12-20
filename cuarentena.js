@@ -90,38 +90,52 @@ function view({carts,quotes,docs,today,flows,bases={},unitsAt,commonDates=null})
     else {calc=calculate({weights:spec.weights,closes,prices:price,today,frozenBase:bases[spec.id],commonDates});if(calc.base&&((asset.aportes||[]).some(a=>a.fecha>calc.base&&a.fecha<=upper)||raw.some(r=>r.date>calc.base&&r.date<=upper)))calc={state:'missing',base:calc.base,note:'Hay cambios de capital en Robeco desde la base; se necesitan saldos históricos reconciliados.'}}
    }else{
     data=flows.external(c,quotes,docs,today);
+    // Los cierres de fondos más efectivo y los saldos totales son alternativas.
+    // Una discrepancia sin conciliar impide emitir un veredicto.
+    const conflict=data.closes.some(r=>r.date>=BASE&&r.date<=upper&&r.conflict);
     const last=data.closes.filter(r=>r.date>=BASE&&r.confirmed).at(-1);latest=last?{date:last.date,value:last.money/100,confirmed:true}:null;
     const closes=data.closes.filter(r=>r.confirmed&&r.date>=BASE).map(r=>({date:r.date,value:r.money/100,confirmed:true})),cashFlows=data.payments.map(r=>({date:r.date,value:r.money/100}));
     calc=calculate({closes,flows:cashFlows,prices:price,benchmark,today,frozenBase:bases[spec.id],commonDates});
+    if(conflict)calc={...calc,partial:true,note:'Hay saldos distintos para el mismo cierre. Revisa la cartera.'};
    }
   }catch(e){calc={state:'missing',note:'No se pudieron conciliar los datos de esta cartera.'}}
   return {...spec,c,latest,calc};
  });
 }
-// Descriptive monitoring only. No change to the final quarantine decision or real strategy.
-const MONITOR={marginPP:0.25,minSessions:60,persistence:0.60,tiePP:0.005};
+// Los saldos ya incluyen gastos cargados. Solo se neutralizan flujos externos.
+// El periodo fijo 07/12/2026–31/12/2027 no contiene ningún 29 de febrero.
+const MONITOR=Object.freeze({targetPP:1,minDays:365,tiePP:0.005});
+function assess(r){
+ const wait={tone:'neutral',label:'Datos pendientes',detail:'Faltan cierres comunes',pass:null,annualPP:null};
+ if(!r||r.partial||![r.actual,r.ref,r.delta,r.eur,r.elapsed].every(ok)||r.elapsed<=0||
+    r.actual< -100||r.ref< -100)return {...wait,detail:r?.note?'':'Pendiente de conciliación'};
+ const eps=1e-10;
+ if(r.elapsed<MONITOR.minDays){
+  const label=r.actual<=eps?'Sin beneficio':r.delta>eps?'Por encima':r.delta< -eps?'Por debajo':'En línea';
+  return {...wait,label,tone:r.actual< -eps||r.delta< -eps?'neg':'neutral',detail:'Provisional · '+r.elapsed+' de 365 días'};
+ }
+ // Diferencia de dos rentabilidades compuestas, antes de redondear.
+ const annual=p=>100*Math.expm1(Math.log1p(p/100)*365/r.elapsed);
+ const annualPP=annual(r.actual)-annual(r.ref);
+ if(!ok(annualPP))return wait;
+ const pass=r.actual>eps&&annualPP>=MONITOR.targetPP-eps;
+ const label=r.actual<=eps?'Sin beneficio':pass?'Cumple el objetivo':annualPP< -eps?'Resta valor':'Ventaja insuficiente';
+ return {pass,annualPP,label,tone:pass?'pos':r.actual< -eps||annualPP< -eps?'neg':'neutral',detail:r.state==='review'?'Cierre de cuarentena':'Provisional'};
+}
 function monitor(r){
  const P=(r?.series||[]).filter(p=>p&&date(p.date)&&ok(p.a)&&ok(p.b)).slice().sort((a,b)=>a.date.localeCompare(b.date));
  const points=P.filter(p=>p.date>r.base), seen=new Set(),diffs=[];
  for(const p of points){if(seen.has(p.date))continue;seen.add(p.date);diffs.push({date:p.date,pp:(p.a-p.b)*100})}
  const n=diffs.length,up=diffs.filter(p=>p.pp>=MONITOR.tiePP),down=diffs.filter(p=>p.pp<=-MONITOR.tiePP),equal=n-up.length-down.length;
  const maxUp=up.reduce((a,b)=>!a||b.pp>a.pp?b:a,null),maxDown=down.reduce((a,b)=>!a||b.pp<a.pp?b:a,null);
- const early=n<MONITOR.minSessions,detail=early?'Provisional · '+n+'/'+MONITOR.minSessions+' sesiones':'Seguimiento · '+n+' sesiones';
- let tone='neutral',label='Sin evaluación',sub=detail;
- if(r.partial){label='Datos pendientes';sub=detail}
- else if(n&&ok(r.delta)&&ok(r.eur)){
-  if(Math.abs(r.delta)<MONITOR.marginPP)label='Sin diferencia material';
-  else if(r.delta>=MONITOR.marginPP&&r.eur>0){label='Aporta valor';tone='pos';if(!early)sub+=(up.length/n>=MONITOR.persistence?' · persistente':' · irregular')}
-  else if(r.delta<=-MONITOR.marginPP&&r.eur<0){label='Resta valor';tone='neg';if(!early)sub+=(down.length/n>=MONITOR.persistence?' · persistente':' · irregular')}
-  else label='Resultado mixto';
- }
- return {n,up:up.length,down:down.length,equal,upPct:n?up.length/n*100:null,downPct:n?down.length/n*100:null,maxUp,maxDown,tone,label,detail:sub};
+ return {n,up:up.length,down:down.length,equal,upPct:n?up.length/n*100:null,downPct:n?down.length/n*100:null,maxUp,maxDown,...assess(r)};
 }
 function review(r,today){
  if(today<=END)return null;
- if(r.state!=='review'||r.partial||!ok(r.delta)||!ok(r.eur)||!r.date||days(r.date,END)>7)return {tone:'neutral',label:'Revisar datos',text:'Faltan cierres o conciliación para decidir.'};
- if(r.delta<=0||r.eur<=0)return {tone:'neg',label:'Proponer consolidación',text:'No acredita valor añadido. Revisar costes, fiscalidad y riesgo antes de decidir.'};
- return {tone:'pos',label:'Revisar continuidad',text:'Valor añadido positivo. Contrastar riesgo, costes y persistencia antes de mantener.'};
+ const m=assess(r);
+ if(r.state!=='review'||m.pass===null||!date(r.date)||r.date>END||days(r.date,END)>7)return {tone:'neutral',label:'Revisar datos',text:'Faltan cierres o conciliación para decidir.'};
+ return m.pass?{tone:'pos',label:'Revisar continuidad',text:'Cumple ambos criterios. Se mantiene la revisión manual.'}:
+ {tone:'neg',label:'Revisar consolidación',text:'Antes de decidir, revisar los costes y la fiscalidad de salida.'};
 }
 const api={monitor,MONITOR,review,START,END,BASE,APPROVAL,SPECS,getSpec,nucleoSeries,firstCommon,calculate,view};host.XpQuarantine=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

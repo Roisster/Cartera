@@ -463,7 +463,7 @@ body.priv #oAlt :is(.upMetrics strong,.upChart,.upDates td:not(:first-child),tab
 <script src="./proyeccion.js?v=11"></script>
 <script src="./escenarios.js?v=1"></script>
 <script src="./aporte-satelite.js?v=1"></script>
-<script src="./cuarentena.js?v=7"></script>
+<script src="./cuarentena.js?v=8"></script>
 <script src="./urbanitae-pagos.js?v=1"></script>
 <script type="application/json" id="copiaRecuperacion">{}</script>
 <div class="wrap">
@@ -915,12 +915,12 @@ body.priv #oAlt :is(.upMetrics strong,.upChart,.upDates td:not(:first-child),tab
 <section id="cuarentena" aria-label="Cuarentena de inversiones">
  <div class="qHead"><div><h2>Cuarentena</h2><p>07 dic 2026 – 31 dic 2027</p></div><span class="qState" id="qState">Programada</span></div>
  <div class="card qSummary">
-  <div><p>Posiciones</p><strong>3</strong><p>Robeco · Rock · Revolut</p></div>
+  <div><p>Objetivo anual</p><strong>≥ +1 pp</strong><p>Con beneficio</p></div>
   <div><p>Dinero nuevo</p><strong>0 €</strong><p>Desde 20 dic 2026</p></div>
   <div><p>Decisión</p><strong>Ene 2028</strong><p>Revisión final</p></div>
  </div>
  <div class="qList" id="qList" aria-live="polite"></div>
- <details class="card qRule"><summary>Cómo se evalúa la cuarentena</summary><p class="small">Mismo periodo y flujos. Fecha base común fija: 07/12/2026. Si falta un cierre de ese día, la posición queda pendiente de conciliación, sin cambiar la fecha. Se compara la rentabilidad ponderada en el tiempo después de gastos incluidos en los saldos y el VL. Diferencia en euros con los mismos flujos. Rock y Revolut se comparan con el Núcleo S70 real; Robeco, con Emergentes indexado. No son comparaciones de riesgo equivalente. Solo se muestran cierres comunes confirmados desde el 07/12/2026; no se arrastran valores de días anteriores. En enero de 2028 se revisarán riesgo, fiscalidad y costes de salida. ±0,25 pp es el margen provisional de materialidad. Se cuentan cierres comunes observados después del 07/12, no días sin datos. Un empate corresponde a diferencias inferiores a 0,005 pp en valor absoluto. La señal provisional exige la misma dirección en puntos porcentuales y euros; a partir de 60 sesiones se marca persistente si al menos el 60 % de las sesiones tiene ese mismo signo. Las sesiones no son pruebas independientes. La decisión final y sus controles de riesgo, costes y fiscalidad no cambian. Ninguna venta, aportación o autorización automática.</p><p class="small">Urbanitae se revisa por separado. <a href="#shadow">P1 y pruebas en sombra</a> permanecen disponibles.</p></details>
+ <details class="card qRule"><summary>Cómo se evalúa la cuarentena</summary><p class="small">Desde el 07/12/2026 comparamos cierres comunes confirmados. Rock y Revolut se miden frente al Núcleo S70 y Robeco frente al indexado de emergentes.</p><p class="small">El objetivo exige rentabilidad positiva y al menos +1 punto porcentual anualizado de ventaja. Tras 365 días se anualiza cada rentabilidad compuesta por separado y se restan los resultados sin redondear. Hasta entonces se muestra la evolución acumulada. Revisión en enero de 2028.</p><p class="small">La rentabilidad ponderada en el tiempo elimina el efecto de aportaciones y retiradas. La diferencia en euros replica los mismos movimientos en la referencia. Los gastos incorporados al valor liquidativo y al saldo cuentan una sola vez. No se anticipa el IRPF personal.</p><p class="small">El riesgo y la frecuencia de la ventaja son informativos. Se cuentan cierres posteriores a la base, con empate si la diferencia absoluta es inferior a 0,005 pp. Ninguna señal genera órdenes.</p><p class="small">Urbanitae se revisa por separado. <a href="#shadow">P1 y pruebas en sombra</a> permanecen disponibles.</p></details>
 </section>
 <section id="laboratorio" aria-label="Laboratorio de decisiones">
  <div class="mpSectionHead"><span class="mpKicker">Investigación · sin capital</span><h2>Laboratorio</h2><p>Aprende de los resultados sin cambiar las reglas a mitad de la prueba.</p></div>
@@ -2750,11 +2750,14 @@ function renderQuarantine(){
  }
  root.innerHTML=items.map(x=>{
   const r=x.calc,obs=Number.isFinite(r.delta),m=api.monitor(r),decision=api.review(r,today);
+  const annual=m.annualPP;
+  const annualText=annual==null?'':(annual<1-1e-10&&annual>=0.995?'< +1,00 pp':pp(annual))+' anualizado';
+  const status=[m.detail,annualText].filter(Boolean).join(' · ');
   const count=(n,p)=>m.n?esc(String(n))+' <small>'+esc(p.toLocaleString('es-ES',{maximumFractionDigits:0})+'%')+'</small>':'—';
   const extreme=(p)=>p?esc(pp(p.pp))+'<small>'+esc(fd(p.date))+'</small>':m.n?'0,00 pp':'—';
   const stats='<div class="qStats"><div><span>Por encima</span><b class="pos">'+count(m.up,m.upPct)+'</b></div><div><span>Por debajo</span><b class="neg">'+count(m.down,m.downPct)+'</b></div><div><span>Máxima ventaja</span><b class="pos">'+extreme(m.maxUp)+'</b></div><div><span>Máxima desventaja</span><b class="neg">'+extreme(m.maxDown)+'</b></div></div>'+(m.n?'<div class="qObserved">'+esc(String(m.n))+' sesiones comunes'+(m.equal?' · '+esc(String(m.equal))+' en empate':'')+'</div>':'');
   return '<article class="card qCard"><div><h3>'+esc(x.label)+'</h3><div class="qMeta">'+esc(x.subtitle)+'</div></div>'+
-   '<div class="qMonitor"><b class="'+esc(m.tone)+'">'+esc(m.label)+'</b><span>'+esc(m.detail)+'</span></div><div class="qMetric"><div><span class="qLabel">Valor añadido · cuarentena</span><b class="'+(obs?cl(r.delta):'')+'">'+esc(pp(r.delta))+'</b></div><span class="'+(obs?cl(r.eur):'')+'">'+esc(obs?dif(r.eur):'—')+'</span></div>'+
+   '<div class="qMonitor"><b class="'+esc(m.tone)+'">'+esc(m.label)+'</b><span>'+esc(status)+'</span></div><div class="qMetric"><div><span class="qLabel">Diferencia acumulada</span><b class="'+(obs?cl(r.delta):'')+'">'+esc(pp(r.delta))+'</b></div><span class="'+(obs?cl(r.eur):'')+'">'+esc(obs?dif(r.eur):'—')+'</span></div>'+
    (decision?'<div style="border:1px solid var(--line);border-radius:11px;padding:10px;margin:12px 0"><b class="'+esc(decision.tone)+'">'+esc(decision.label)+'</b><p class="small" style="margin:4px 0 0">'+esc(decision.text)+'</p></div>':'')+chart(r.series,x.label,x.kind==='s70'?'Núcleo S70':'Emergentes indexado')+'<div class="qPair"><div><span>'+esc(x.label)+'</span><b class="'+(obs?cl(r.actual):'')+'">'+esc(pct(r.actual))+'</b></div><div><span>'+esc(x.kind==='s70'?'Núcleo S70':'Emergentes indexado')+'</span><b>'+esc(pct(r.ref))+'</b></div></div>'+
    stats+(r.note?'<p class="small qWarning">'+esc(r.note)+'</p>':'')+
    '<div class="qFoot">'+
