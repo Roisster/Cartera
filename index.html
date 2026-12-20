@@ -1502,6 +1502,11 @@ function roboLinks(){
    SEL=b.dataset.roboOpen;renderCartera();renderExtra();location.hash='#cartera';window.scrollTo(0,0)};
  }
 }
+function syncRoboQuarantineLink133(box,enabled){
+ const links=Array.from(box.querySelectorAll('p[data-robo-quarantine-link]'));
+ for(const duplicate of links.slice(enabled?1:0))duplicate.remove();
+ if(enabled&&!links.length)box.insertAdjacentHTML('beforeend','<p class="small" data-robo-quarantine-link><a href="#cuarentena">Ver comparación en Cuarentena</a></p>');
+}
 function renderCartera(){roboLinks();if(SEL&&SEL!=='s70'&&SEL!=='nueva'&&!CARTS.some(c=>c.id===SEL))SEL=null;
  $('cSel').innerHTML=SEL?'<button type="button" class="sec" data-k="">← Todas las carteras</button>':'';
  const lista=!SEL;$('cLista').hidden=!lista;
@@ -1512,7 +1517,7 @@ function renderCartera(){roboLinks();if(SEL&&SEL!=='s70'&&SEL!=='nueva'&&!CARTS.
  if(ext){
   $('cOtra').hidden=true;
   window.XpFlows.panel({box,c:ext,quotes:VLD,read:flowDocs,save:flowSave,accounts:flowAccounts,today:hoyM,fd,e2,esc,refresh:render});
-   if(window.XpQuarantine?.getSpec(ext))box.insertAdjacentHTML('beforeend','<p class="small"><a href="#cuarentena">Ver comparación en Cuarentena</a></p>');
+   syncRoboQuarantineLink133(box,!!window.XpQuarantine?.getSpec(ext));
   return;
  }
  if(!SEL)return;
@@ -3413,6 +3418,23 @@ function homeExtrema131(real,comparison,xf,Y,xr,T,yb){
  }).join('');
 }
 function homeEconomic132(W,B){return Number.isFinite(W)&&Number.isFinite(B)&&B>0?(W-B)/B*100:NaN}
+// A historical flow-reconciliation flag is not an estimated market close.
+// Report only incomplete closes in the displayed interval; never alter valuation data.
+function homeMissingCloses133(F,sat,start,end){
+ const issues=new Map();
+ const add=(q,id)=>{
+  if(!issues.has(q.f))issues.set(q.f,new Set());
+  issues.get(q.f).add(id);
+ };
+ for(const q of F){
+  if(q.f<start||q.f>end||!weekday95(q.f)||q.ext)continue;
+  const accounts=Object.entries(q.byAccount||{}).filter(([,a])=>a.estimated);
+  for(const [id] of accounts)add(q,id==='s70'?'Núcleo':CARTS.find(c=>c.id===id)?.nombre||id);
+  if(!accounts.length&&(q.estimated||q.noClose))add(q,'Patrimonio');
+ }
+ for(const q of sat)if(q.f>=start&&q.f<=end&&weekday95(q.f)&&q.estimated)add(q,'Satélites');
+ return [...issues.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([d,names])=>fd(d)+' ('+[...names].join(', ')+')').join('; ');
+}
 function drawHome114(){
  const s=$('home114Graph');if(!s||!s.clientWidth)return;const project=home114Mode==='projection';
  homeSwitchState114('homeProjectionToggle',project);homeSwitchState114('homeSatelliteToggle',home114Satellite);homeSwitchState114('homeVixToggle',home114Vix);
@@ -3470,9 +3492,8 @@ function drawHome114(){
  if(comparison)g+='<path data-satellite-line="satellites" d="M'+path(real,'v')+'" stroke="#80b7ff" stroke-width="1.7" fill="none" stroke-linejoin="round"/>';
  const z=real.at(-1);g+='<g data-home-cursor visibility="hidden" pointer-events="none"></g>'+'<text x="'+L+'" y="'+(H-5)+'" font-size="11" fill="currentColor">'+esc(fd(start))+'</text><text x="'+xr+'" y="'+(H-5)+'" text-anchor="end" font-size="11" fill="currentColor">'+esc(fd(end))+'</text><rect data-home-hit width="'+W+'" height="'+H+'" fill="transparent" style="touch-action:pan-y"/>';
  s.innerHTML=g;$('h_tot95L').innerHTML=!(curve.length||comparison)?'':'<span><i class="lg" style="background:var(--ink)"></i>'+(comparison?'Núcleo':'Patrimonio total')+'</span>'+(comparison?'<span><i class="lg" style="background:#80b7ff"></i>Satélites</span><span><i class="lg" style="background:#21966a55"></i>Superan al Núcleo</span><span><i class="lg" style="background:#d24c4055"></i>Por debajo del Núcleo</span>':'')+(curve.length?'<span><i class="lg" style="background:var(--xpBlue)"></i>'+(layer.personal?'Proyección total · ajuste congelado':'Proyección total · gestoras')+'</span><span><i class="lg" style="background:#5998df25"></i>Banda P10–P90</span>':'');
- const omitted=F.some(q=>q.f>=start&&q.f<=real.at(-1).f&&weekday95(q.f)&&(q.estimated||Object.values(q.byAccount||{}).some(a=>a.estimated)))||(comparison&&sat.points.some(q=>q.estimated));
- const estimated=real.some(q=>q.estimated||q.provisional||Object.values(q.byAccount||{}).some(a=>a.estimated));
- $('home114Status').textContent=(project&&!curve.length?'Proyección no disponible. ':'')+(home114Satellite&&!comparison?sat.note+' ':'')+(omitted?'Se omiten cierres incompletos. ':'')+(estimated?'Incluye valoraciones estimadas. ':'')+(home114Vix&&!vix?.drawn.size?'VIX: sin tramos con datos comunes.':'');
+ const omitted=homeMissingCloses133(F,comparison?sat.points:[],start,real.at(-1).f);
+ $('home114Status').textContent=(project&&!curve.length?'Proyección no disponible. ':'')+(home114Satellite&&!comparison?sat.note+' ':'')+(omitted?'Cierres incompletos omitidos: '+omitted+'. ':'')+(home114Vix&&!vix?.drawn.size?'VIX: sin tramos con datos comunes.':'');
 
  const tip=$('home114Tip'),hit=s.querySelector('[data-home-hit]'),cursor=s.querySelector('[data-home-cursor]'),clear=()=>{tip.hidden=true;cursor?.setAttribute('visibility','hidden')},move=e=>{
   const x=(e.touches?e.touches[0].clientX:e.clientX)-s.getBoundingClientRect().left;
