@@ -467,7 +467,7 @@ body.priv #oAlt :is(.upMetrics strong,.upChart,.upDates td:not(:first-child),tab
 <script src="./urbanitae-pagos.js?v=1"></script>
 <script src="./recuperacion.js?v=2"></script>
 <script>
-/* XP-REC visual experimental R128 — exclusivamente observación. */
+/* XP-REC visual experimental · modelo B — exclusivamente observación. */
 (function(host){
 'use strict';
 const VERSION='REC-KM-5-v1', DAY=864e5, THRESHOLD=5, MIN_RISK=10, KEY='xp.rec.visual.forecasts.v1';
@@ -513,40 +513,79 @@ function track(state,storage){
  }
  try{if(records.length||storage.getItem(KEY))storage.setItem(KEY,JSON.stringify(records));}catch{return null;}
  const resolved=records.filter(r=>r.outcome),scores=resolved.filter(r=>Number.isFinite(r.outcome.medianErrorDays)),bands=resolved.filter(r=>typeof r.outcome.covered==='boolean');
- return {total:records.length,resolved:resolved.length,episodes:new Set(resolved.map(r=>r.episode)).size,mae:scores.length?scores.reduce((s,r)=>s+Math.abs(r.outcome.medianErrorDays),0)/scores.length:null,coverage:bands.length?bands.filter(r=>r.outcome.covered).length/bands.length:null};
+ return {records,total:records.length,resolved:resolved.length,episodes:new Set(resolved.map(r=>r.episode)).size,mae:scores.length?scores.reduce((s,r)=>s+Math.abs(r.outcome.medianErrorDays),0)/scores.length:null,coverage:bands.length?bands.filter(r=>r.outcome.covered).length/bands.length:null};
 }
-function draw(svg,state){
- const {points,last,peak,dates}=state,W=svg.clientWidth,H=svg.clientHeight;
+// First complete forecast is frozen per episode; newer estimates remain in the local ledger.
+function selectView(s,records=[]){
+ const valid=records.filter(r=>r.version===VERSION&&r.origin&&r.episode&&Number.isFinite(r.target)&&Array.isArray(r.dates)&&r.dates.length===3&&r.dates.some(Boolean)).sort((a,b)=>a.origin.localeCompare(b.origin));
+ const key=s.open?.start||valid.filter(r=>r.outcome).at(-1)?.episode;
+ const group=valid.filter(r=>r.episode===key);
+ const r=group.find(r=>r.dates.every(Boolean))||group[0]||null;
+ if(r)return {record:r,dates:r.dates,target:r.target,origin:r.origin,outcome:r.outcome||null,historical:!s.open};
+ return {record:null,dates:s.dates,target:s.open?.target??s.peak?.value,origin:s.last?.f,outcome:null,historical:false};
+}
+function verdict(s,v){
+ const [p10,p50,p90]=v.dates,hit=v.outcome?.date,last=s.last?.f;
+ if(hit){
+  const n=p50?days(p50,hit):null,err=n===null?'':n===0?' · coincide con la mediana':' · '+Math.abs(n)+' d '+(n<0?'antes':'después')+' de la mediana';
+  if(p10&&hit<p10)return {text:'Recuperación temprana · '+days(hit,p10)+' d antes del P10'+err,kind:'early'};
+  if(p90&&hit>p90)return {text:'Recuperación tardía · '+days(p90,hit)+' d después del P90'+err,kind:'late'};
+  if(p10&&p90)return {text:'Recuperado dentro del intervalo'+err,kind:'within'};
+  return {text:'Recuperado'+err+' · intervalo N/D',kind:'recovered'};
+ }
+ if(s.block||!last||!v.record)return {text:s.status,kind:'pending'};
+ if(p90&&last>=p90){const n=days(p90,last);return {text:n===0?'P90 alcanzado sin recuperación · episodio abierto':'Intervalo agotado · '+n+' d tras el P90 · episodio abierto',kind:'expired'};}
+ if(p10&&last<p10)return {text:'Pendiente · '+days(last,p10)+' d hasta el P10',kind:'pending'};
+ if(p10&&p90)return {text:'Pendiente dentro del intervalo · '+days(last,p90)+' d hasta el P90',kind:'pending'};
+ return {text:'Recuperación pendiente · intervalo N/D',kind:'pending'};
+}
+function draw(svg,state,view=selectView(state)){
+ const {points,last}=state,{dates,target,origin,outcome}=view,W=svg.clientWidth,H=svg.clientHeight;
  if(!W||!H)return;
  if(!points.length){svg.innerHTML='';return;}
- const L=43,R=9,T=28,B=40,xb=W-R,yb=H-B,lo0=Math.min(0,...points.map(p=>p.value-100)),hi0=Math.max(0,...points.map(p=>p.value-100)),pad=Math.max(.15,(hi0-lo0)*.16),lo=lo0-pad,hi=hi0+pad;
- const start=Date.parse(points[0].f),actual=Date.parse(last.f),future=Math.max(actual,...dates.filter(Boolean).map(Date.parse)),end=Math.max(start+DAY,future),X=f=>L+(Date.parse(f)-start)/(end-start)*(xb-L),Y=v=>T+(hi-v)/(hi-lo)*(yb-T),xlast=X(last.f),yp=Y(peak.value-100);
+ const L=9,R=12,T=32,B=29,xb=W-R,yb=H-B,level=Number.isFinite(target)?target-100:0,
+ lo0=Math.min(0,level,...points.map(p=>p.value-100)),hi0=Math.max(0,level,...points.map(p=>p.value-100)),pad=Math.max(.15,(hi0-lo0)*.14),lo=lo0-pad,hi=hi0+pad;
+ const start=Date.parse(points[0].f),actual=Date.parse(last.f),future=Math.max(actual,...dates.filter(Boolean).map(Date.parse)),end=Math.max(start+DAY,future),
+ X=f=>L+(Date.parse(f)-start)/(end-start)*(xb-L),Y=v=>T+(hi-v)/(hi-lo)*(yb-T),xlast=X(last.f),yp=Y(level),zero=Y(0);
  const line=points.map(p=>X(p.f).toFixed(2)+' '+Y(p.value-100).toFixed(2)).join('L');
- let g='';
- if(future>actual)g+='<rect x="'+xlast+'" y="'+T+'" width="'+(xb-xlast)+'" height="'+(yb-T)+'" fill="var(--xp-rec-band)" opacity=".32"/>';
- for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);g+='<path d="M'+L+' '+y+'H'+xb+'" stroke="var(--line)"/><text x="'+(L-5)+'" y="'+(y+4)+'" text-anchor="end" fill="var(--ink2)" font-size="10">'+safe(v.toLocaleString('es-ES',{maximumFractionDigits:1}))+'%</text>'}
- g+='<path d="M'+L+' '+yp+'H'+xb+'" stroke="var(--ink2)" opacity=".65" stroke-dasharray="4 5"/><text x="'+L+'" y="'+Math.max(12,yp-8)+'" fill="var(--ink2)" font-size="10">Máximo previo · '+safe(percent(peak.value-100))+'</text>';
- if(points.length>1)g+='<path d="M'+line+'L'+xlast+' '+yb+'L'+L+' '+yb+'Z" fill="var(--xp-rec-blue)" opacity=".07"/><path d="M'+line+'" fill="none" stroke="var(--xp-rec-blue)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>';
- g+='<circle cx="'+xlast+'" cy="'+Y(last.value-100)+'" r="4" fill="var(--xp-rec-blue)" stroke="var(--card)" stroke-width="1.5"/>';
- if(future>actual)g+='<path d="M'+xlast+' '+T+'V'+yb+'" stroke="var(--ink2)" stroke-dasharray="3 4" opacity=".6"/>';
- if(dates[0]&&dates[2]){const x1=X(dates[0]),x2=X(dates[2]);g+='<rect data-rec-interval="true" x="'+x1+'" y="'+(yp-9)+'" width="'+Math.max(2,x2-x1)+'" height="18" rx="8" fill="var(--xp-rec-band)" stroke="var(--xp-rec-blue)" stroke-opacity=".4"/><path d="M'+x1+' '+(yp-12)+'V'+(yp+12)+'M'+x2+' '+(yp-12)+'V'+(yp+12)+'" stroke="var(--xp-rec-blue)" opacity=".6"/>'}
- if(dates[1]){const xm=X(dates[1]);g+='<path d="M'+xm+' '+(yp-15)+'V'+(yp+15)+'" stroke="var(--xp-rec-blue)"/><circle data-rec-median="true" cx="'+xm+'" cy="'+yp+'" r="5" fill="var(--xp-rec-blue)" stroke="var(--card)" stroke-width="1.5"><title>'+safe(date(dates[1]))+' · mediana</title></circle>'}
- if(points[0].f!==last.f)g+='<text x="'+L+'" y="'+(H-9)+'" fill="var(--ink2)" font-size="10">'+safe(date(points[0].f,false))+'</text>';
- g+='<text x="'+xlast+'" y="'+(H-9)+'" text-anchor="'+(xlast>xb-35?'end':'middle')+'" fill="var(--ink)" font-size="10">'+safe(date(last.f,false))+'</text>';
- if(future>actual&&xb-xlast>65)g+='<text x="'+xb+'" y="'+(H-9)+'" text-anchor="end" fill="var(--ink2)" font-size="10">'+safe(date(new Date(future).toISOString().slice(0,10),false))+'</text>';
- svg.innerHTML=g;svg.setAttribute('aria-label','Rentabilidad ajustada por aportaciones, máximo previo y fechas de recuperación identificadas');
+ let g='<path d="M'+L+' '+zero+'H'+xb+'" stroke="var(--ink2)" opacity=".25"/>';
+ if(points.length>1)g+='<path d="M'+line+'L'+xlast+' '+zero+'L'+L+' '+zero+'Z" fill="var(--ink)" opacity=".055"/>';
+ g+='<path d="M'+L+' '+yp+'H'+xb+'" stroke="var(--ink2)" opacity=".45"/><text x="'+L+'" y="'+Math.max(12,yp-9)+'" fill="var(--ink2)" font-size="10">Máximo '+(view.historical?'del episodio':'previo')+' · '+safe(percent(level))+'</text>';
+ if(origin&&origin>=points[0].f&&origin<=last.f)g+='<path d="M'+X(origin)+' '+T+'V'+yb+'" stroke="var(--line)"/>';
+ if(dates[0]&&dates[2]){const x1=X(dates[0]),x2=X(dates[2]);g+='<path data-rec-interval="true" d="M'+x1+' '+yp+'H'+x2+'M'+x1+' '+(yp-5)+'V'+(yp+5)+'M'+x2+' '+(yp-5)+'V'+(yp+5)+'" stroke="var(--xp-rec-gold)" stroke-width="1.7" fill="none"><title>'+safe(date(dates[0])+' – '+date(dates[2]))+'</title></path>';}
+ if(dates[1]){const xm=X(dates[1]);g+='<circle data-rec-median="true" cx="'+xm+'" cy="'+yp+'" r="4" fill="var(--card)" stroke="var(--xp-rec-gold)" stroke-width="1.7"><title>'+safe(date(dates[1]))+' · mediana</title></circle>';}
+ // Label dates only when enough space, never overlap the maximum label.
+ const labels=dates.map((f,i)=>f?{f,i,x:X(f),label:date(f,false)}:null).filter(Boolean);
+ let rightEdge=L+Math.min(160,W*.46);
+ for(const l of labels){const half=26,center=Math.min(xb-half,Math.max(L+half,l.x));if(center-half<rightEdge+4)continue;g+='<text x="'+center+'" y="'+Math.max(12,yp-11)+'" text-anchor="middle" fill="'+(l.i===1?'var(--xp-rec-gold)':'var(--ink2)')+'" font-size="10"'+(l.i===1?' font-weight="700"':'')+'>'+safe(l.label)+'</text>';rightEdge=center+half;}
+ if(points.length>1)g+='<path d="M'+line+'" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>';
+ g+='<circle cx="'+xlast+'" cy="'+Y(last.value-100)+'" r="3.2" fill="var(--ink)" stroke="var(--card)" stroke-width="1.4"/>';
+ const hit=outcome&&points.find(p=>p.f===outcome.date);
+ if(hit){const xx=X(hit.f),yy=Y(hit.value-100);g+='<circle data-rec-hit="true" cx="'+xx+'" cy="'+yy+'" r="6.3" fill="var(--card)" stroke="var(--ink)" stroke-width="1.1"/><circle cx="'+xx+'" cy="'+yy+'" r="3.7" fill="var(--ink)"><title>'+safe(date(hit.f))+' · primer cierre de recuperación</title></circle>';}
+ const ticks=[{f:points[0].f,anchor:'start',x:L}];
+ if(origin&&origin>points[0].f&&origin<last.f&&X(origin)-L>70&&xb-X(origin)>70)ticks.push({f:origin,anchor:'middle',x:X(origin)});
+ if(last.f!==points[0].f&&xlast-ticks.at(-1).x>50&& (future===actual||xb-xlast>65))ticks.push({f:last.f,anchor:future===actual?'end':'middle',x:xlast});
+ if(future>actual)ticks.push({f:new Date(future).toISOString().slice(0,10),anchor:'end',x:xb});
+ for(const t of ticks)g+='<text x="'+t.x+'" y="'+(H-9)+'" text-anchor="'+t.anchor+'" fill="var(--ink2)" font-size="10">'+safe(date(t.f,false))+'</text>';
+ svg.innerHTML=g;svg.setAttribute('aria-label','Rentabilidad ajustada por aportaciones, máximo previo, horquilla de recuperación y primer cierre confirmado');
 }
 function render({svg,summary,legend,status,rows,api,today,storage}){
- const s=evaluate(rows,api,today),trackStats=track(s,storage);
+ const s=evaluate(rows,api,today),trackStats=track(s,storage),v=selectView(s,trackStats?.records||[]),z=verdict(s,v),dates=v.dates;
  const cell=(label,value,cls='')=>'<div><span>'+label+'</span><strong class="'+cls+'">'+value+'</strong></div>';
- const interval=s.dates[0]&&s.dates[2]?safe(date(s.dates[0],s.dates[0].slice(0,4)!==s.dates[2].slice(0,4))+' – '+date(s.dates[2])):'N/D';
- summary.hidden=false;summary.innerHTML='<div class="xpRecSubtitle">Rentabilidad ajustada por aportaciones · desde el primer cierre común</div><div class="xpRecMetrics">'+cell('Caída desde máximo',s.dd===null?'N/D':safe(percent(s.dd)),s.dd<0?'xpRecBad':'')+cell('Fecha mediana de recuperación',safe(date(s.dates[1])),'xpRecBlue')+cell('Intervalo estimado · 80 %',interval)+'</div>';
- draw(svg,s);
- legend.innerHTML='<span><i class="lg" style="background:var(--xp-rec-blue)"></i>Rentabilidad observada</span><span><i class="lg" style="background:var(--ink2)"></i>Máximo previo</span>'+(s.dates[0]&&s.dates[2]?'<span><i class="lg" style="background:var(--xp-rec-band)"></i>Intervalo P10–P90</span>':'');
- status.innerHTML='<b>'+safe(s.status)+'</b><br>XP-REC · experimental · '+s.a.sample+' episodios, '+s.a.closed+' recuperados al umbral del 5 %. La ventana no es una trayectoria ni afecta a S70/VIX.'+(trackStats&&trackStats.total?'<br>Registro local: '+trackStats.total+' previsiones congeladas; '+trackStats.resolved+' resueltas en '+trackStats.episodes+' episodios.':'');
+ const interval=dates[0]&&dates[2]?safe(date(dates[0],dates[0].slice(0,4)!==dates[2].slice(0,4))+' – '+date(dates[2])):'N/D';
+ const subtitle=v.record?' · '+(v.historical?'último episodio evaluado':'horquilla congelada')+' · '+date(v.origin,false):' · desde el primer cierre común';
+ summary.hidden=false;summary.innerHTML='<div class="xpRecSubtitle">Rentabilidad ajustada por aportaciones'+safe(subtitle)+'</div><div class="xpRecMetrics">'+
+ (v.outcome?cell('Primer cierre de recuperación',safe(date(v.outcome.date))):cell('Caída desde máximo',s.dd===null?'N/D':safe(percent(s.dd)),s.dd<0?'xpRecBad':''))+
+ cell('Fecha mediana',safe(date(dates[1])),'xpRecGold')+cell('Intervalo '+(v.record?'original':'estimado')+' · 80 %',interval)+'</div>';
+ draw(svg,s,v);
+ legend.innerHTML='<span><i class="lg" style="background:var(--ink)"></i>Rentabilidad observada</span><span><i class="lg" style="background:var(--ink2)"></i>Máximo previo</span>'+(dates[0]&&dates[2]?'<span><i class="lg" style="background:var(--xp-rec-gold)"></i>P10–P90</span>':'');
+ status.innerHTML='<b class="xpRecStatus '+z.kind+'">'+safe(z.text)+'</b><br>XP-REC · experimental · '+s.a.sample+' episodios, '+s.a.closed+' recuperados al umbral del 5 %.'+
+ (s.block&&v.record?'<br>'+safe(s.block):'')+
+ (!trackStats&&dates.some(Boolean)?'<br>Registro local no disponible: previsión sin congelar.':'')+
+ (trackStats&&trackStats.total?'<br>Registro local: '+trackStats.total+' previsiones congeladas; '+trackStats.resolved+' resueltas en '+trackStats.episodes+' episodios.':'');
  return s;
 }
-const api={evaluate,quantiles,track,draw,render,KEY,VERSION};
+const api={evaluate,quantiles,track,selectView,verdict,draw,render,KEY,VERSION};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRecVisual=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
 </script>
@@ -7361,11 +7400,9 @@ nav a[href="#inversion"] .xpInvestOrbit{width:39px;height:39px;flex:none;color:v
 #cuarentena .qWarning{margin:7px 0}
 #cuarentena .qFoot{justify-content:flex-end}
 </style><style id="xp-rec-visual">
-#home114{--xp-rec-blue:#27408b;--xp-rec-band:#dce5fc}
-[data-theme="dark"] #home114,.dark #home114{--xp-rec-blue:#8eb4f7;--xp-rec-band:#3b4e79}
-@media(prefers-color-scheme:dark){#home114{--xp-rec-blue:#7299df;--xp-rec-band:#52699a}}
+#home114{--xp-rec-gold:var(--acc)}
 #home114 #home114Modes.home95Toggles{grid-template-columns:repeat(4,minmax(0,1fr));width:100%;max-width:570px}
-#home114 #homeRecVisualToggle[aria-checked=true] .monthLevelTrack{background:var(--xp-rec-blue)}
+#home114 #homeRecVisualToggle[aria-checked=true] .monthLevelTrack{background:var(--xp-rec-gold)}
 #homeRecVisualSummary{margin:8px 0 10px}
 #homeRecVisualSummary[hidden]{display:none}
 #homeRecVisualSummary .xpRecSubtitle{font-size:11px;color:var(--ink2);margin-bottom:10px}
@@ -7374,7 +7411,10 @@ nav a[href="#inversion"] .xpInvestOrbit{width:39px;height:39px;flex:none;color:v
 #homeRecVisualSummary .xpRecMetrics span{font-size:11px;color:var(--ink2);line-height:1.3}
 #homeRecVisualSummary .xpRecMetrics strong{font-size:clamp(14px,2.4vw,23px);line-height:1.25;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 #homeRecVisualSummary .xpRecBad{color:var(--bad)}
-#homeRecVisualSummary .xpRecBlue{color:var(--xp-rec-blue)}
+#homeRecVisualSummary .xpRecGold{color:var(--xp-rec-gold)}
+#home114 .xpRecStatus.within,#home114 .xpRecStatus.recovered{color:var(--ok)}
+#home114 .xpRecStatus.early,#home114 .xpRecStatus.late{color:var(--acc)}
+#home114 .xpRecStatus.expired{color:var(--bad)}
 @media(max-width:550px){#home114 #home114Modes.home95Toggles{grid-template-columns:repeat(2,minmax(0,1fr));max-width:none}#homeRecVisualSummary .xpRecMetrics{gap:7px}#homeRecVisualSummary .xpRecMetrics span{font-size:10px}#homeRecVisualSummary .xpRecMetrics strong{font-size:14px}}
 </style><style id="xp-home-switches-mobile">
 /* Four equal-height touch targets in one compact toolbar; graph modes unchanged. */
@@ -7407,7 +7447,7 @@ nav a[href="#inversion"] .xpInvestOrbit{width:39px;height:39px;flex:none;color:v
   background:#fff;box-shadow:0 1px 2px #0000001a;transition:transform .16s ease;
  }
  #home114 #home114Modes button[aria-checked=true] .monthLevelTrack{background:#b69a52}
- #home114 #home114Modes #homeRecVisualToggle[aria-checked=true] .monthLevelTrack{background:var(--xp-rec-blue)}
+ #home114 #home114Modes #homeRecVisualToggle[aria-checked=true] .monthLevelTrack{background:var(--xp-rec-gold)}
  #home114 #home114Modes button[aria-checked=true] .monthLevelThumb{transform:translateX(12px)}
  #home114 #home114Modes button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 }
