@@ -466,6 +466,7 @@ body.priv #oAlt :is(.upMetrics strong,.upChart,.upDates td:not(:first-child),tab
 <script src="./cuarentena.js?v=8"></script>
 <script src="./urbanitae-pagos.js?v=1"></script>
 <script src="./recuperacion.js?v=2"></script>
+<script src="./calendario-orden.js?v=2"></script>
 <script>
 /* XP-REC visual experimental · modelo B — exclusivamente observación. */
 (function(host){
@@ -6395,6 +6396,7 @@ input.addEventListener('change',async()=>{
 @media(prefers-color-scheme:dark){.tag91.use,.tag91.def{background:#173f2c;color:#9ee3bd;border-color:#2c6b4c}.tag91.info{background:#24343c;color:#bbd1d3;border-color:#3b525b}.tag91.prov{background:#3d3418;color:#f3d48a;border-color:#6b5a26}.tag91.falta{background:#43221f;color:#ffaaa3;border-color:#7a3a33}}
 .note91{font-size:13px;color:var(--ink2);margin:6px 0 0}
 #mes91{grid-column:1/-1;border:2px solid var(--acc)}
+.x11Ord{margin:8px 0 0;padding:8px 10px;border-left:3px solid var(--acc);border-radius:6px;background:rgba(127,127,127,.08);font-size:14px}
 #mes91 .k91{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--acc)}
 @media(prefers-color-scheme:dark){#mes91{border-color:#a6e8ce}#mes91 .k91{color:#a6e8ce}}
 #mes91 h2{margin:2px 0 6px;font-size:21px}
@@ -6431,7 +6433,7 @@ const cardOf=h=>h&&h.closest('.card');
 // 1 · Recomendar (Invertir): el plan del mes, visible y primero.
 const inv=id('inversion'),planCard=id('pT').closest('.card'),oCard=id('oCard'),review=id('review87'),more=id('more87'),contrib=id('contrib87'),pend=id('pendC');
 const diary=[...id('plan87').children].find(x=>x.tagName==='DETAILS');
-const head=el('div',null,'mpSectionHead');head.innerHTML='<span class="mpKicker">Este mes</span><h2>Qué invertir y dónde</h2><p>El motor S70 reparte el dinero nuevo entre los cuatro fondos del Núcleo. Tú das la orden en MyInvestor y aquí apuntas lo ejecutado.</p>';
+const head=el('div',null,'mpSectionHead');head.innerHTML='<span class="mpKicker">Este mes</span><h2>Qué invertir y dónde</h2><p>El motor S70 reparte el dinero nuevo entre los cuatro fondos del Núcleo. Tú das la orden en MyInvestor y aquí apuntas lo ejecutado.</p><div id="x11Ord" class="x11Ord"></div>';
 inv.prepend(head);
 head.after(planCard);
 planCard.after(oCard);
@@ -6503,6 +6505,11 @@ function estadoOrden(v){try{const {ST,fd}=window.mp91();const e=ST(v);return e==
 function pintar(){
  try{
   const {SM,RR,NOW,ST,fm,fd,e2,NL,S70}=window.mp91?window.mp91():{};if(!SM)return;
+  // X11 regla C (20/12/2026, fijada por el titular): día recomendado para dar la orden del Núcleo. Solo informa; S70, importes y reparto no cambian.
+  try{const x=id('x11Ord'),C=window.XpOrdenX11;if(x&&C){const hoy=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}),o=C.proximaOrden(hoy),
+   dd=f=>new Date(f+'T12:00:00Z').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'numeric',timeZone:'UTC'});
+   x.replaceChildren(el('b',o.hoy?'Da la orden hoy':'Da la orden el '+dd(o.orden)),document.createTextNode(' (día de la nómina): entrará al VL de la sesión siguiente'+(o.vlUltimoDia?', el último del mes.':'.')));
+   x.title='Regla C de X11 (Maestro p. 249), fijada por el titular el 20/12/2026: ordenar el día de la nómina compró +0,36 % más participaciones por aportación en 2003–2021 y +0,48 % en 2022–2026 frente a hacerlo a principios de mes.'}}catch(_){}
   const ord=id('mes91Ord'),L=id('mes91L'),N=id('mes91N'),B=id('mes91B'),T=id('mes91T');
   // Plan registrado con órdenes sin terminar
   ord.replaceChildren();B.replaceChildren();
