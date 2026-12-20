@@ -3338,7 +3338,7 @@ function renderHome114(){
  try{homeXpApp=window.XpHorizons.init({$:id=>$('h_'+id),prefix:'h_',esc,fd,fp,eur,e2,today:hoyM,history:RSK.R.filter((_,i)=>{const [yr,mo]=RSK.desde.split('-').map(Number);return new Date(Date.UTC(yr,mo-1+i,1)).toISOString().slice(0,7)<hoyM().slice(0,7)}),get:ledgerProjection,fallback:JSON.parse($('xpDefault').textContent),redraw:drawHome114,download:descargar})}catch(err){console.error('Proyección total',err)}
 }
 // Exact dated daily VIX observations, presentation only. No carry-forward or imputation.
-function homeVixRegime130(v){return v>35?{label:'Alerta',color:'#9B1C1C',alpha:.14}:v>30?{label:'Miedo',color:'#E0533F',alpha:.12}:v>=20?{label:'Tensión',color:'#D99A2B',alpha:.085}:{label:'Calma',color:'#2E8B57',alpha:.085}}
+function homeVixRegime130(v){return v>35?{label:'Alerta',color:'#9B1C1C',alpha:.18}:v>30?{label:'Miedo',color:'#E0533F',alpha:.16}:v>=20?{label:'Tensión',color:'#D99A2B',alpha:.13}:{label:'Calma',color:'#2E8B57',alpha:.13}}
 function homeVixLayer130(real,comparison,xf,Y,yb,observations){
  const byDate=new Map(observations.filter(q=>q&&Number.isFinite(q.v)&&q.v>0).map(q=>[q.f,q.v]));
  let defs='',paths='';const drawn=new Set(),lower=q=>comparison?Math.min(q.v,q.core):q.v;
@@ -3364,6 +3364,23 @@ function homeVixLayer130(real,comparison,xf,Y,yb,observations){
   });
  }
  return {markup:paths?'<defs>'+defs+'</defs>'+paths:'',byDate,drawn};
+}
+// The extrema are those of the displayed flow-neutral observed series. The amount
+// is the actual cumulative economic result of that same scope and close, not TWR in euros.
+function homeExtrema131(real,comparison,xf,Y,xr,T,yb){
+ const key=comparison?'core':'v';
+ const observed=real.filter(q=>Number.isFinite(q[key])&&!q.estimated&&!q.noClose&&!q.ext&&!Object.values(q.byAccount||{}).some(a=>a.estimated));
+ if(observed.length<2)return '';
+ const high=observed.reduce((a,b)=>b[key]>a[key]?b:a),low=observed.reduce((a,b)=>b[key]<a[key]?b:a);
+ const points=high===low?[[high,'high']]:[[high,'high'],[low,'low']];
+ return points.map(([q,which])=>{
+  const raw=comparison?q.corePnl:(Number.isFinite(q.W)&&Number.isFinite(q.B)?q.W-q.B:NaN);
+  if(!Number.isFinite(raw))return '';
+  const amount=Math.round(Math.abs(raw)*100)/100*(raw<0?-1:1),v=amount===0?0:amount;
+  const x=xf(q.f),y=Y(q[key]),ty=which==='high'?Math.max(T+1,y-6):Math.min(yb+14,y+13),color=v<0?'var(--bad)':v>0?'var(--ok)':'var(--ink2)';
+  const label=(v>0?'+':'')+e2(v);
+  return '<g data-home-extreme="'+which+'" data-date="'+esc(q.f)+'" data-amount="'+v.toFixed(2)+'"><title>'+esc((comparison?'Núcleo':'Patrimonio total')+' · '+fd(q.f)+' · Resultado acumulado del cierre: '+label+(q.provisional?' (histórico provisional)':''))+'</title><path d="M'+x+' '+y+'H'+xr+'" fill="none" stroke="var(--ink)" stroke-width=".8" opacity=".55"/><text x="'+xr+'" y="'+ty+'" text-anchor="end" font-size="10" font-weight="550" fill="'+color+'" style="paint-order:stroke;stroke:var(--card);stroke-width:2px;stroke-linejoin:round">'+esc(label)+'</text></g>';
+ }).join('');
 }
 function drawHome114(){
  const s=$('home114Graph');if(!s||!s.clientWidth)return;const project=home114Mode==='projection';
@@ -3415,6 +3432,7 @@ function drawHome114(){
  const area=(a,b)=>{const positive=a.delta+b.delta>=0;return '<path data-satellite-area="'+(positive?'positive':'negative')+'" d="M'+a.x+' '+Y(a.v)+'L'+b.x+' '+Y(b.v)+'L'+b.x+' '+Y(b.core)+'L'+a.x+' '+Y(a.core)+'Z" fill="'+(positive?'#21966a':'#d24c40')+'" fill-opacity=".20"/>'};
  for(let i=1;i<S.length;i++){const a={...S[i-1],x:xf(S[i-1].f)},b={...S[i],x:xf(S[i].f)};if(b.index!==a.index+1)continue;if(a.delta*b.delta<0){const t=a.delta/(a.delta-b.delta),v=a.v+(b.v-a.v)*t,m={x:a.x+(b.x-a.x)*t,v,core:v,delta:0};g+=area(a,m)+area(m,b)}else g+=area(a,b)}
  const whiteKey=comparison?'core':'v';
+ g+=homeExtrema131(real,comparison,xf,Y,xr,T,yb);
  g+='<path data-home-white="'+(comparison?'nucleo':'total')+'" d="M'+path(real,whiteKey)+'" fill="none" stroke="var(--ink)" stroke-width="1.7" stroke-linejoin="round"/>';
  if(comparison)g+='<path data-satellite-line="satellites" d="M'+path(real,'v')+'" stroke="#80b7ff" stroke-width="1.7" fill="none" stroke-linejoin="round"/>';
  const z=real.at(-1);g+='<g data-home-cursor visibility="hidden" pointer-events="none"></g>'+'<text x="'+L+'" y="'+(H-5)+'" font-size="11" fill="currentColor">'+esc(fd(start))+'</text><text x="'+xr+'" y="'+(H-5)+'" text-anchor="end" font-size="11" fill="currentColor">'+esc(fd(end))+'</text><rect data-home-hit width="'+W+'" height="'+H+'" fill="transparent" style="touch-action:pan-y"/>';
@@ -3432,7 +3450,7 @@ function drawHome114(){
   if(q){if(!comparison)details.push('Patrimonio total · evolución '+esc(fmt(q.v)));details.push('Patrimonio total '+esc(e2(q.W)),'Resultado total '+esc(e2(q.W-q.B)));details.push('Base '+esc(fd(start))+' · ajustada por flujos.')}
   if(home114Vix&&q){const vx=vix.byDate.get(q.f);details.push(vx?'VIX '+esc(vx.toLocaleString('es-ES',{maximumFractionDigits:2}))+' · '+homeVixRegime130(vx).label:'VIX · sin dato de ese cierre')}
   if(band)details.push('Proyección '+esc(fp(band.mid)),'Rango '+esc(fp(band.lo))+' – '+esc(fp(band.hi)));
-  if(ext)details.unshift('Núcleo '+esc(fp(ext.core)),'Satélites '+esc(fp(ext.v)),'Diferencia '+esc(fp(ext.delta).replace(' %',' pp')),'Resultado satélites '+esc(e2(ext.pnl))+(ext.estimated?' (estimado)':''));
+  if(ext)details.unshift('Núcleo '+esc(fp(ext.core)),'Satélites '+esc(fp(ext.v)),'Diferencia '+esc(fp(ext.delta).replace(' %',' pp')),...(Number.isFinite(ext.corePnl)?['Resultado Núcleo '+esc(e2(ext.corePnl))]:[]),'Resultado satélites '+esc(e2(ext.pnl))+(ext.estimated?' (estimado)':''));
   else if(q&&home114Satellite&&S.length&&q.f>S.at(-1).f)details.push('Satélites: último cierre '+esc(fd(S.at(-1).f)));
   tip.innerHTML='<b>'+esc(fd(date))+'</b><br>'+details.join('<br>');tip.hidden=false;
   if(cursor){const cx=xf(date);cursor.innerHTML='<path d="M'+cx+' '+T+'V'+yb+'" stroke="currentColor" stroke-opacity=".28" stroke-width="1"/>';
@@ -3505,7 +3523,7 @@ function satelliteCompare121(F,Q,history){
    if(!Number.isFinite(c)||!Number.isFinite(x)||c<0||x<0)break;
    cu*=c;su*=x;prev=m;
   }
-  if(row){const core=(cu-1)*100,v=(su-1)*100;out.push({...row.q,index:row.index,totalV:row.q.v,core,v,delta:v-core,pnl:m.external.W-m.external.B,estimated:m.estimated})}
+  if(row){const core=(cu-1)*100,v=(su-1)*100;out.push({...row.q,index:row.index,totalV:row.q.v,core,v,delta:v-core,corePnl:m.core.W-m.core.B,pnl:m.external.W-m.external.B,estimated:m.estimated})}
  }
  return out;
 }
