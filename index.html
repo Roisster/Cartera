@@ -461,7 +461,7 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
 <script src="./movimientos.js?v=6"></script>
 <script src="./proyeccion.js?v=10"></script>
 <script src="./aporte-satelite.js?v=1"></script>
-<script src="./cuarentena.js?v=3"></script>
+<script src="./cuarentena.js?v=4"></script>
 <script src="./urbanitae-pagos.js?v=1"></script>
 <script type="application/json" id="copiaRecuperacion">{}</script>
 <div class="wrap">
@@ -2708,7 +2708,7 @@ function renderQuarantine(){
  const root=$('qList'),api=window.XpQuarantine;if(!root||!api)return;
  const today=hoyM(),quotes=VLD.map(q=>({...q,vl:Array.isArray(q.vl)?q.vl.map((n,i)=>propios(q).includes(i)?n:null):q.vl}));
  let bases={};try{const x=JSON.parse(localStorage.getItem('xp.quarantine.base.r110.6')||'{}');if(x&&typeof x==='object'&&!Array.isArray(x))bases=x}catch(_){}
- const items=api.view({carts:CARTS,quotes,docs:flowDocs(),today,flows:window.XpFlows,bases});
+ const items=api.view({carts:CARTS,quotes,docs:flowDocs(),today,flows:window.XpFlows,bases,unitsAt:unEn});
  for(const x of items)if(x.c&&x.calc.base&&!bases[x.id]&&['base','observing','review'].includes(x.calc.state)){bases[x.id]=x.calc.base}
  try{localStorage.setItem('xp.quarantine.base.r110.6',JSON.stringify(bases))}catch(_){}
  $('qState').textContent=today<api.START?'Programada':today<=api.END?'En cuarentena':'Revisión pendiente';
@@ -2723,16 +2723,16 @@ function renderQuarantine(){
  // Preserve expansion during normal price refresh.
  const open=new Set([...root.querySelectorAll('details[open]')].map(d=>d.dataset.qid));
  root.innerHTML=items.map(x=>{
-  const r=x.calc,obs=Number.isFinite(r.delta),cut=r.date||r.base,latest=x.latest,flag=x.proxy?'Referencia provisional':'Referencia fijada';
+  const r=x.calc,obs=Number.isFinite(r.delta),cut=r.date||r.base,latest=x.latest,flag='Referencia fijada',decision=api.review(r,today);
   return '<article class="card qCard"><div><h3>'+esc(x.label)+'</h3><div class="qMeta">'+esc(x.subtitle)+'</div></div>'+
    '<div class="qMetric"><div><span class="qLabel">Valor añadido · cuarentena</span><b class="'+(obs?cl(r.delta):'')+'">'+esc(pp(r.delta))+'</b></div><span class="'+(obs?cl(r.eur):'')+'">'+esc(obs?dif(r.eur):'—')+'</span></div>'+
-   chart(r.series)+'<div class="qPair"><div><span>'+esc(x.label)+'</span><b class="'+(obs?cl(r.actual):'')+'">'+esc(pct(r.actual))+'</b></div><div><span>Comparador</span><b>'+esc(pct(r.ref))+'</b></div></div>'+
+   (decision?'<div style="border:1px solid var(--line);border-radius:11px;padding:10px;margin:12px 0"><b class="'+esc(decision.tone)+'">'+esc(decision.label)+'</b><p class="small" style="margin:4px 0 0">'+esc(decision.text)+'</p></div>':'')+chart(r.series)+'<div class="qPair"><div><span>'+esc(x.label)+'</span><b class="'+(obs?cl(r.actual):'')+'">'+esc(pct(r.actual))+'</b></div><div><span>Comparador</span><b>'+esc(pct(r.ref))+'</b></div></div>'+
    '<div class="qBench"><b>'+esc(x.benchmark)+'</b><br>'+esc(flag)+(cut?' · '+esc(fd(cut)):'')+'</div>'+
    '<p class="small" style="margin:8px 0">'+esc(r.note||'Seguimiento abierto. Decisión al cierre.')+'</p>'+
    '<div class="qFoot"><span class="small">'+(latest?esc(e2(latest.value))+' · '+esc(fd(latest.date))+(latest.legacy?' · estimado':''):'Sin saldo registrado')+'</span>'+
    (x.c?'<button type="button" data-q-open="'+esc(x.c.id)+'">Ver cartera</button>':'<a href="#cartera">Ver carteras</a>')+'</div>'+
    '<details class="qDetail" data-qid="'+esc(x.id)+'"'+(open.has(x.id)?' open':'')+'><summary>Datos y riesgo</summary><p>Caída máxima observada en cortes comunes: '+esc(pct(r.actualDD))+' · referencia '+esc(pct(r.refDD))+'.</p><p>Base: '+esc(r.base?fd(r.base):'pendiente')+'. Gastos incluidos en saldos y VL. Fiscalidad de salida pendiente de revisión.</p>'+
-   (x.proxy?'<p>Comparación orientativa, pendiente de verificar el mandato; no acredita riesgo equivalente.</p>':'<p>Robeco: VL de clase y participaciones registradas; sin suponer nuevos flujos.</p>')+
+   (x.kind==='s70'?'<p>Núcleo S70 real: participaciones históricas y VL propios, sin contar aportaciones como ganancias. No significa riesgo equivalente.</p>':'<p>Robeco: VL de clase y participaciones registradas; sin suponer nuevos flujos.</p>')+
    (r.partial?'<p>Periodo incompleto o corte desactualizado.</p>':'')+'</details></article>';
  }).join('');
 }
