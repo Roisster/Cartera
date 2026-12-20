@@ -461,7 +461,7 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
 <script src="./movimientos.js?v=6"></script>
 <script src="./proyeccion.js?v=10"></script>
 <script src="./aporte-satelite.js?v=1"></script>
-<script src="./cuarentena.js?v=2"></script>
+<script src="./cuarentena.js?v=3"></script>
 <script src="./urbanitae-pagos.js?v=1"></script>
 <script type="application/json" id="copiaRecuperacion">{}</script>
 <div class="wrap">
@@ -905,14 +905,14 @@ header .xw109{font-size:31px}.mpRailHead .xw109{font-size:24px;color:#f8fafc}
 </section>
 
 <section id="cuarentena" aria-label="Cuarentena de inversiones">
- <div class="qHead"><div><h2>Cuarentena</h2><p>Desde el cierre común · hasta dic 2027</p></div><span class="qState" id="qState">Programada</span></div>
+ <div class="qHead"><div><h2>Cuarentena</h2><p>07 dic 2026 – 31 dic 2027</p></div><span class="qState" id="qState">Programada</span></div>
  <div class="card qSummary">
   <div><p>Posiciones</p><strong>3</strong><p>Robeco · Rock · Revolut</p></div>
   <div><p>Dinero nuevo</p><strong>0 €</strong><p>Desde 20 dic 2026</p></div>
   <div><p>Decisión</p><strong>Ene 2028</strong><p>Revisión final</p></div>
  </div>
  <div class="qList" id="qList" aria-live="polite"></div>
- <details class="card qRule"><summary>Cómo se evalúa la cuarentena</summary><p class="small">Mismo periodo y flujos. Base en el último cierre común verificable al 20/12/2026; si falta, primer cierre común posterior. Se conserva la fecha de base registrada en este dispositivo. Se compara la rentabilidad ponderada en el tiempo después de gastos incluidos en los saldos y el VL. Diferencia en euros con los mismos flujos. Los proxies de Rock y Revolut necesitan confirmar el mandato y el riesgo. En enero de 2028 se revisarán riesgo, fiscalidad y costes de salida. +0,25 pp es el margen orientativo de materialidad. Ninguna venta, aportación o autorización automática.</p><p class="small">Urbanitae se revisa por separado. <a href="#shadow">P1 y pruebas en sombra</a> permanecen disponibles.</p></details>
+ <details class="card qRule"><summary>Cómo se evalúa la cuarentena</summary><p class="small">Mismo periodo y flujos. Fecha base común fija: 07/12/2026. Si falta un cierre de ese día, la posición queda pendiente de conciliación, sin cambiar la fecha. Se compara la rentabilidad ponderada en el tiempo después de gastos incluidos en los saldos y el VL. Diferencia en euros con los mismos flujos. Los proxies de Rock y Revolut necesitan confirmar el mandato y el riesgo. En enero de 2028 se revisarán riesgo, fiscalidad y costes de salida. +0,25 pp es el margen orientativo de materialidad. Ninguna venta, aportación o autorización automática.</p><p class="small">Urbanitae se revisa por separado. <a href="#shadow">P1 y pruebas en sombra</a> permanecen disponibles.</p></details>
 </section>
 <section id="laboratorio" aria-label="Laboratorio de decisiones">
  <div class="mpSectionHead"><span class="mpKicker">Investigación · sin capital</span><h2>Laboratorio</h2><p>Aprende de los resultados sin cambiar las reglas a mitad de la prueba.</p></div>
@@ -2707,10 +2707,10 @@ $('oT').addEventListener('change',async()=>{const c=CARTS.find(x=>x.id===SEL);if
 function renderQuarantine(){
  const root=$('qList'),api=window.XpQuarantine;if(!root||!api)return;
  const today=hoyM(),quotes=VLD.map(q=>({...q,vl:Array.isArray(q.vl)?q.vl.map((n,i)=>propios(q).includes(i)?n:null):q.vl}));
- let bases={};try{const x=JSON.parse(localStorage.getItem('xp.quarantine.base.r110.4')||'{}');if(x&&typeof x==='object'&&!Array.isArray(x))bases=x}catch(_){}
+ let bases={};try{const x=JSON.parse(localStorage.getItem('xp.quarantine.base.r110.6')||'{}');if(x&&typeof x==='object'&&!Array.isArray(x))bases=x}catch(_){}
  const items=api.view({carts:CARTS,quotes,docs:flowDocs(),today,flows:window.XpFlows,bases});
  for(const x of items)if(x.c&&x.calc.base&&!bases[x.id]&&['base','observing','review'].includes(x.calc.state)){bases[x.id]=x.calc.base}
- try{localStorage.setItem('xp.quarantine.base.r110.4',JSON.stringify(bases))}catch(_){}
+ try{localStorage.setItem('xp.quarantine.base.r110.6',JSON.stringify(bases))}catch(_){}
  $('qState').textContent=today<api.START?'Programada':today<=api.END?'En cuarentena':'Revisión pendiente';
  const pp=n=>Number.isFinite(n)?(n>=0?'+':'−')+Math.abs(n).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' pp':'—';
  const pct=n=>Number.isFinite(n)?fp(n):'—';
