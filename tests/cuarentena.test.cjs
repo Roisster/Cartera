@@ -43,3 +43,11 @@ console.log('Inicio adelantado, base congelada y cierres reconstruidos controlad
 assert.equal(q.calculate({...args,closes:closes.filter(x=>x.date!==q.BASE),today:'2027-01-04'}).state,'missing');
 assert.equal(q.calculate({...args,today:'2027-01-04',frozenBase:'2026-12-17'}).base,'2026-12-07');
 console.log('Fecha única 07/12 y rechazo de sustitución por otra fecha: OK');
+const older=[{date:'2026-12-04',v:[99,98,100,100]},...prices];
+const olderCloses=[{date:'2026-12-04',value:970},...closes];
+const oldest=q.firstCommon(olderCloses,older.map(p=>({fecha:p.date,vl:p.v})));
+assert.equal(oldest,'2026-12-04');
+const hist=q.calculate({...args,prices:older,closes:olderCloses,baseDate:oldest,today:'2027-01-04'});
+assert.equal(hist.base,'2026-12-04');assert.equal(q.calculate({...args,prices:older,closes:olderCloses,today:'2027-01-04'}).base,'2026-12-07');
+assert.equal(q.nucleoSeries(older.map(p=>({fecha:p.date,vl:p.v})),()=>[8,0,0,2],'2027-01-04',oldest).rows[0].date,oldest);
+console.log('Histórico independiente de la evaluación oficial: OK');
