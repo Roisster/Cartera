@@ -7376,6 +7376,44 @@ nav a[href="#inversion"] .xpInvestOrbit{width:39px;height:39px;flex:none;color:v
 #homeRecVisualSummary .xpRecBad{color:var(--bad)}
 #homeRecVisualSummary .xpRecBlue{color:var(--xp-rec-blue)}
 @media(max-width:550px){#home114 #home114Modes.home95Toggles{grid-template-columns:repeat(2,minmax(0,1fr));max-width:none}#homeRecVisualSummary .xpRecMetrics{gap:7px}#homeRecVisualSummary .xpRecMetrics span{font-size:10px}#homeRecVisualSummary .xpRecMetrics strong{font-size:14px}}
+</style><style id="xp-home-switches-mobile">
+/* Four equal-height touch targets in one compact toolbar; graph modes unchanged. */
+@media(max-width:620px){
+ #home114 .monthLevelHead{gap:8px}
+ #home114 #home114Modes.home95Toggles{
+  display:grid;grid-template-columns:1.10fr 1fr .63fr 1.27fr;
+  gap:2px;max-width:none;width:100%;padding:3px;
+  background:var(--bg);border:1px solid var(--line);border-radius:13px;
+ }
+ #home114 #home114Modes.home95Toggles button{
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  gap:4px;min-height:44px;min-width:0;padding:4px 1px;
+  border:1px solid transparent;border-radius:10px;background:transparent;
+  font-size:clamp(10px,2.7vw,12px);line-height:1.15;letter-spacing:-.12px;
+  color:var(--ink2);font-weight:550;box-shadow:none;
+  transition:background .16s ease,color .16s ease,border-color .16s ease;
+ }
+ #home114 #home114Modes.home95Toggles button[aria-checked=true]{
+  background:var(--card);color:var(--ink);font-weight:700;
+  border-color:var(--line);box-shadow:0 1px 3px #0000000c;
+ }
+ #home114 #home114Modes.home95Toggles button>span:first-child{max-width:100%;white-space:nowrap;line-height:1.15}
+ #home114 #home114Modes .monthLevelTrack{
+  width:26px;height:14px;border:0;border-radius:99px;background:#a0a5ae;
+  box-shadow:none;flex:none;
+ }
+ #home114 #home114Modes .monthLevelThumb{
+  width:10px;height:10px;left:2px;top:2px;transform:translateX(0);
+  background:#fff;box-shadow:0 1px 2px #0000001a;transition:transform .16s ease;
+ }
+ #home114 #home114Modes button[aria-checked=true] .monthLevelTrack{background:#b69a52}
+ #home114 #home114Modes #homeRecVisualToggle[aria-checked=true] .monthLevelTrack{background:var(--xp-rec-blue)}
+ #home114 #home114Modes button[aria-checked=true] .monthLevelThumb{transform:translateX(12px)}
+ #home114 #home114Modes button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+}
+@media(max-width:620px) and (prefers-reduced-motion:reduce){
+ #home114 #home114Modes button,#home114 #home114Modes .monthLevelThumb{transition:none}
+}
 </style></body>
 </html>
 
