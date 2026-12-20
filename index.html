@@ -459,7 +459,7 @@ body.priv #oAlt :is(.upMetrics strong,.upChart,.upDates td:not(:first-child),tab
   }
 }
 </script>
-<script src="./movimientos.js?v=6"></script>
+<script src="./movimientos.js?v=7"></script>
 <script src="./proyeccion.js?v=11"></script>
 <script src="./escenarios.js?v=1"></script>
 <script src="./aporte-satelite.js?v=1"></script>
@@ -2560,7 +2560,7 @@ $('pyA').addEventListener('input',()=>{PYA=Math.max(0,+$('pyA').value||0);pySave
 $('pyR').addEventListener('change',()=>{PYR=$('pyR').checked;pySave();drawProy()});
 function pyUI(){document.querySelectorAll('#pyH button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.h===PYH));$('pyA').value=PYA||0;$('pyR').checked=PYR}pyUI();
 // Serie de una cartera que no es el Núcleo: participaciones de hoy × VL de cierre apuntado en cada fecha (si todos sus fondos tienen VL hasta esa fecha).
-function serieOtra(c){const x=valCart(c),fo=c.fondos||[],P=[];if(!fo.length)return P;if(!fo.some(f=>f.alt)){
+function serieOtra(c){if(c.tipo==="Roboadvisor"&&window.XpFlows?.rawMode(c,flowDocs())){const r=window.XpFlows.external(c,VLD,flowDocs(),hoyM());if(r.payments.length)return r.closes.map(q=>({f:q.date,W:q.money/100,B:r.payments.filter(p=>p.date<=q.date).reduce((n,p)=>n+p.money,0)/100}));}const x=valCart(c),fo=c.fondos||[],P=[];if(!fo.length)return P;if(!fo.some(f=>f.alt)){
  const fs=[...new Set(VLD.filter(v=>v.otros&&fo.some(f=>v.otros[f.id]>0)).map(v=>v.fecha))].sort();
  for(const f of fs){let V=0,ok=true;for(const y of fo){const p=vlOtro(y.id,f);if(!p){ok=false;break}V+=(+y.part||0)*p.vl}if(ok)P.push({f,W:V,B:x.I})}}
  if(!P.length)P.push({f:new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}),W:x.V+x.R,B:x.I});return P}
@@ -2884,6 +2884,21 @@ $('dExp').addEventListener('click',async()=>{const t=JSON.stringify(exportar(),n
 let IMPP=null;
 async function importarTexto(t,origen){if(MODO!=='local'||!LDB){$('dMsg').textContent='Dentro de claude.ai tus datos ya están en la base de la app; «Importar datos» solo se usa con la app abierta fuera de claude.ai.';return}
  let x;try{x=JSON.parse(String(t).replace(/^﻿/,''))}catch(_){$('dMsg').textContent='No se puede leer '+origen+' como JSON. Elige motor_patrimonial_datos.json (descomprímelo antes si está dentro del zip) o una exportación de la app. No se ha cambiado nada.';return}
+ if(x?.formato==='xp-correccion-valor-robo-v1'){
+  try{
+   const d=LDB.todo(),old=JSON.stringify(d),c=d.carteras[x.cartera],a=c?.fondos?.find(a=>a.id===x.fondo),q=d.vl[x.fecha];
+   if(c?.tipo!=='Roboadvisor'||!a||!q||!window.XpFlows.rawMode(c,d.movimientos))throw Error('La corrección no corresponde a esta copia.');
+   if(!Number.isFinite(x.valor)||x.valor<=0||!/^\d{4}-\d{2}-\d{2}$/.test(x.fecha)||x.fecha>hoyM())throw Error('Cierre no válido.');
+   const prev=q.otros?.[a.id]??null;
+   if(prev!==null&&prev!==x.anterior&&prev!==x.valor)throw Error('El VL guardado es distinto del anterior previsto. Revisa antes de corregir.');
+   if(Object.values(d.movimientos).some(r=>!r.deleted&&r.account===c.id&&r.date===x.fecha&&(r.kind==='mark'||r.balance!=null)))throw Error('Ya existe un cierre manual en ese día. Revísalo en la ficha.');
+   if(prev===x.valor){$('dMsg').textContent='La corrección ya está aplicada.';return}
+   if(!confirm('Corregir '+c.nombre+' · '+fd(x.fecha)+' · valor sin efectivo '+e2(x.valor)+'? No se cambian otras carteras.'))return;
+   q.otros={...q.otros,[a.id]:x.valor};q.revisiones=[...(q.revisiones||[]),{cartera:c.id,fondo:a.id,tipo:'Valor reconstruido sin efectivo',anterior:prev,nuevo:x.valor,registro:new Date().toISOString(),fuente:String(x.fuente||'Titular')}];q.ts=Date.now();
+   await LDB.reemplazar(d,old);$('dMsg').textContent='Cierre corregido; histórico y demás datos conservados.';
+  }catch(e){$('dMsg').textContent=e.message}
+  return;
+ }
  const c=x&&x.colecciones, esMapa=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
  if(!x||x.formato!=='motor-patrimonial-datos'||!esMapa(c)||!esMapa(c.s70meses)||!esMapa(c.vl)
   ||COLS.some(k=>Object.hasOwn(c,k)&&!esMapa(c[k]))){$('dMsg').textContent='Ese JSON no es una exportación del Motor Patrimonial (falta formato «motor-patrimonial-datos» o sus colecciones). No se ha cambiado nada.';return}
@@ -3171,7 +3186,7 @@ function shared95(series){
  return common95(series,CARTS,VLD,NOW?.un||[],rows);
 }
 function flowDocs(){return typeof LDB==='undefined'?{}:LDB?.todo().movimientos||{}}
-function flowAccounts(){return window.XpFlows.sources({carts:CARTS,summary:resumenCarteras(),sn:serie(),sm:SM,quotes:VLD,today:hoyM()})}
+function flowAccounts(){return window.XpFlows.sources({carts:CARTS,summary:resumenCarteras(),sn:serie(),sm:SM,quotes:VLD,today:hoyM(),docs:flowDocs()})}
 function flowHistory(){
  if(!window.XpFlows)return null;
  const rows=window.XpFlows.live(flowDocs());if(!rows.length)return null;

@@ -35,7 +35,7 @@ function compute(accounts,rows,today){
   if(r.kind==='move')post(r.to,r.date,r.money);
   if(r.kind==='mark'||r.balance!=null){
    const k=key(r.account,r.date);check(!values.has(k),'Solo se admite un cierre por cartera y fecha.');
-   values.set(k,r.kind==='mark'?r.money:r.balance);
+   const acc=accounts.find(a=>a.id===r.account);values.set(k,(r.kind==='mark'?r.money:r.balance)+(r.excludesCash&&acc?.cashAt?acc.cashAt(r.date):0));
   }
  }
  const plans=accounts.map(a=>{
@@ -77,7 +77,24 @@ function compute(accounts,rows,today){
  }
  return {series,warnings,provisional,plans};
 }
-function sources({carts,summary,sn,sm,quotes,today}){
+// The account's dated cash balances are internal, never additional contributions.
+function cashAt(c,docs,d){
+ if(!rawMode(c,docs))return c.liquidez?.fecha&&d<c.liquidez.fecha?0:cents(c.liquidez?.importe||0);
+ const points=[];
+ if(valid(c.liquidez?.fecha)&&Number.isFinite(+c.liquidez.importe))points.push([c.liquidez.fecha,cents(c.liquidez.importe),0]);
+ for(const r of live(docs||{}).filter(r=>r.account===c.id&&r.kind==='in')){
+  const m=r.detalleInicial||{},a=m.ajusteLiquidez;
+  if(Number.isSafeInteger(m.liquidezIndicadaCentimos)&&m.liquidezIndicadaCentimos>=0)points.push([r.date,m.liquidezIndicadaCentimos,1]);
+  if(valid(a?.fecha)&&Number.isSafeInteger(a.saldoFinalCentimos)&&a.saldoFinalCentimos>=0)points.push([a.fecha,a.saldoFinalCentimos,2]);
+ }
+ if(Array.isArray(c.liquidez?.historial))for(const x of c.liquidez.historial)if(valid(x.fecha)&&Number.isSafeInteger(x.centimos)&&x.centimos>=0)points.push([x.fecha,x.centimos,3]);
+ // Explicit historical records take precedence over a legacy snapshot with uncertain date.
+ const verified=points.filter(p=>p[2]>0);const use=verified.length?verified:points;
+ const p=use.filter(p=>p[0]<=d).sort((a,b)=>a[0].localeCompare(b[0])||a[2]-b[2]).at(-1);
+ return p?p[1]:!use.length?cents(c.liquidez?.importe||0):0;
+}
+const rawMode=(c,docs)=>c.tipo==='Roboadvisor'&&(c.liquidez?.valorSinEfectivo===true||live(docs||{}).some(r=>r.account===c.id&&Number.isSafeInteger(r.detalleInicial?.ajusteLiquidez?.saldoFinalCentimos)));
+function sources({carts,summary,sn,sm,quotes,today,docs={}}){
  const accounts=[];
  if(sn.length){
   const marks=new Map(sn.map(p=>[p.f,cents(p.W)])),flows=[];
@@ -116,13 +133,13 @@ function sources({carts,summary,sn,sm,quotes,today}){
     if(!prices.has(x.id)){complete=false;continue}
     sum+=Number(x.part)*prices.get(x.id);
    }
-   if(changed&&complete)marks.set(d,cents(sum)+(cashDate&&d<cashDate?0:cash));
+   if(changed&&complete)marks.set(d,cents(sum)+cashAt(c,docs,d));
   }
-  const row=summary.find(x=>x.id===c.id),cost=c.tipo==='Roboadvisor'&&assets.length?cash+assets.reduce((n,x)=>n+cents(x.coste||0),0):cents(row?.I||0);
+  const row=summary.find(x=>x.id===c.id),cost=c.tipo==='Roboadvisor'&&assets.length&&!rawMode(c,docs)?cash+assets.reduce((n,x)=>n+cents(x.coste||0),0):cents(row?.I||0);
   if(cash)flows.push([cashDate||marks.keys().next().value||today,cash]);
   if(!flows.length&&cost)flows.push([today,cost]);
   if(row&&assets.some(x=>x.alt)&&cents(row.V+(row.R||0))!==[...marks.values()].at(-1))marks.set(today,cents(row.V+(row.R||0)));
-  accounts.push({id:c.id,name:c.nombre,cost,flows,marks,constant});
+  accounts.push({id:c.id,name:c.nombre,cost,flows,marks,constant,cashAt:d=>cashAt(c,docs,d)});
  }
  return accounts;
 }
@@ -223,19 +240,19 @@ function mount({$,esc,fd,e2,today,read,accounts,save,redraw}){
 function external(c,quotes,docs,today){
  const entries=live(docs).filter(r=>r.account===c.id||r.to===c.id);
  const cash=cents(c.liquidez?.importe||0),assets=c.fondos||[],last=new Map(),prices=new Map();
- for(const q of quotes){
+ for(const q of [...quotes].sort((a,b)=>a.fecha.localeCompare(b.fecha))){
   if(q.fecha>today)continue;
   let changed=false;
   for(const a of assets)if(q.otros?.[a.id]>0){prices.set(a.id,q.otros[a.id]);changed=true}
   if(changed&&prices.size===assets.length){
    const sum=assets.reduce((s,a)=>s+a.part*prices.get(a.id),0);
-   last.set(q.fecha,{date:q.fecha,money:cents(sum)+(q.fecha<c.liquidez?.fecha?0:cash),legacy:true});
+   last.set(q.fecha,{date:q.fecha,money:cents(sum)+cashAt(c,docs,q.fecha),raw:cents(sum),cash:cashAt(c,docs,q.fecha),legacy:true});
   }
  }
  const payments=[];
  for(const r of entries){
   if(r.kind!=='mark')payments.push({...r,money:r.kind==='in'||r.to===c.id?r.money:-r.money});
-  if(r.account===c.id&&(r.kind==='mark'||r.balance!=null))last.set(r.date,{...r,money:r.kind==='mark'?r.money:r.balance});
+  if(r.account===c.id&&(r.kind==='mark'||r.balance!=null))last.set(r.date,{...r,raw:r.excludesCash?(r.kind==='mark'?r.money:r.balance):null,money:(r.kind==='mark'?r.money:r.balance)+(r.excludesCash?cashAt(c,docs,r.date):0)});
  }
  const closes=[...last.values()].sort((a,b)=>a.date.localeCompare(b.date));
  const net=payments.reduce((n,r)=>n+r.money,0),end=closes.at(-1);
@@ -277,14 +294,15 @@ function accountGraph(c,{payments,closes,end},fd,e2,esc){
 }
 function panel({box,c,quotes,read,save,accounts,today,fd,e2,esc,refresh}){
  const docs=read(),raw=JSON.stringify(docs),data=external(c,quotes,docs,today());
- if(box.dataset.key===JSON.stringify([c.id,raw,data.closes,c.nombre]))return;
- box.dataset.key=JSON.stringify([c.id,raw,data.closes,c.nombre]);
+ if(box.dataset.key===JSON.stringify([c.id,raw,data.closes,c.nombre,c.liquidez]))return;
+ box.dataset.key=JSON.stringify([c.id,raw,data.closes,c.nombre,c.liquidez]);
  box.innerHTML='<h2>'+esc(c.nombre)+'</h2>'+accountGraph(c,data,fd,e2,esc);
+ if(rawMode(c,docs)&&data.end&&data.payments.length){const cash=cashAt(c,docs,data.end.date);const pnl=data.value-data.net;box.insertAdjacentHTML('beforeend','<p class="small">Fondos '+esc(e2((data.end.money-cash)/100))+' · Efectivo gestionado '+esc(e2(cash/100))+' · Resultado patrimonial '+esc(e2(pnl/100))+' ('+(data.net?esc((pnl/data.net*100).toLocaleString("es-ES",{maximumFractionDigits:2}))+" %":"—")+')</p>');}
  function section(kind,title,list){
-  const closing=kind==='mark',part=document.createElement('article');
+  const closing=kind==='mark',rawInput=closing&&rawMode(c,docs),part=document.createElement('article');
   box.append(part);
   part.innerHTML='<h3>'+title+'</h3><div class="big">'+(closing?(data.end?e2(data.end.money/100):'—'):data.payments.length?e2(data.net/100):'—')+'</div>'+
-   '<p class="small">'+(closing?'Saldo total de la cuenta al cierre, incluida la liquidez.':'Anota cada ingreso con su fecha original, también los anteriores.')+'</p>'+
+   '<p class="small">'+(closing?(rawInput?'Introduce el valor de mercado SIN efectivo. Se suma automáticamente la liquidez de esa fecha. La lista muestra el patrimonio total.':'Saldo total de la cuenta al cierre, incluida la liquidez.'):'Anota cada ingreso con su fecha original, también los anteriores.')+'</p>'+
    '<form class="frm"><div class="rFields"><label>Fecha<input type="date" required max="'+today()+'"></label><label>Importe (€)<input inputmode="decimal" required placeholder="0,00"></label></div><button type="submit">'+(closing?'Guardar cierre':'Guardar aportación')+'</button> <button type="button" class="sec" hidden>Cancelar</button></form><p role="status" class="small"></p><div class="rRows"></div>';
   const [date,money,submit,cancel]=part.querySelector('form').elements,form=date.form,status=part.querySelector('[role=status]'),rows=part.lastElementChild;
   let editing=null,busy=false;
@@ -296,7 +314,7 @@ function panel({box,c,quotes,read,save,accounts,today,fd,e2,esc,refresh}){
    line.innerHTML='<span>'+esc(fd(r.date))+(r.legacy?' · anterior':(!closing&&r.kind!=='in'?' · '+types[r.kind]:''))+'</span><b>'+esc(e2(r.money/100))+'</b>';
    if(!r.legacy&&r.kind!==kind)continue;
    const b=document.createElement('button');b.type='button';b.className='sec';b.textContent=r.legacy?'Revisar':'Editar';line.append(b);
-   b.onclick=()=>{editing=r;date.value=r.date;money.value=(r.money/100).toFixed(2).replace('.',',');cancel.hidden=false;submit.textContent='Guardar cambio';money.focus()};
+   b.onclick=()=>{editing=r;date.value=r.date;money.value=((rawInput?(r.raw??r.money-cashAt(c,docs,r.date)):r.money)/100).toFixed(2).replace('.',',');cancel.hidden=false;submit.textContent='Guardar cambio';money.focus()};
   }
   if(closing&&list.some(r=>r.legacy))part.insertAdjacentHTML('beforeend','<p class="small">Anterior · saldo reconstruido con los datos guardados. Puedes sustituirlo por el cierre del extracto.</p>');
   form.onsubmit=async ev=>{
@@ -304,14 +322,17 @@ function panel({box,c,quotes,read,save,accounts,today,fd,e2,esc,refresh}){
    try{
     check(box.isConnected&&part.parentNode===box,'Abre otra vez la cartera.');
     const row={account:c.id,kind,date:date.value,money:amount(money.value),ts:Date.now()};
+    if(rawInput)row.excludesCash=true;
     validate(row,today());
     const same=closing&&list.find(r=>r.date===row.date);
     if(same&&same!==editing){
      check(!editing,'Ya hay un cierre para esa fecha.');
      check(same.legacy||same.kind==='mark','Edita el saldo asociado al movimiento en Inicio.');
-     if(!confirm('¿Sustituir el cierre de '+fd(row.date)+' de '+e2(same.money/100)+' por '+e2(row.money/100)+'?'))return;
+     if(!confirm('¿Sustituir el cierre de '+fd(row.date)+' de '+e2(same.money/100)+' por '+e2((row.money+(row.excludesCash?cashAt(c,docs,row.date):0))/100)+'?'))return;
     }
     const original=editing||same;
+    if(original?.detalleInicial)row.detalleInicial=original.detalleInicial;
+    if(original){row.revisiones=[...(original.revisiones||[]),{date:original.date,money:original.money,raw:original.raw??null,excludesCash:!!original.excludesCash,ts:original.ts||null}];}
     if(original?.balance!=null&&kind==='in'){
      check(original.date===row.date,'Cambia la fecha y el saldo asociados en Inicio.');row.balance=original.balance;
     }
@@ -327,6 +348,6 @@ function panel({box,c,quotes,read,save,accounts,today,fd,e2,esc,refresh}){
  section('in','Aportaciones',data.payments);
  section('mark','Valor de mercado al cierre',data.closes);
 }
-const api={accountGraph,external,panel,amount,validate,live,compute,sources,markup,mount};
+const api={accountGraph,external,panel,amount,validate,live,compute,sources,markup,mount,cashAt,rawMode};
 host.XpFlows=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);
