@@ -7,9 +7,10 @@ const n=x=>Number(x),positive=x=>Number.isFinite(n(x))&&n(x)>0;
 const endOf=(y,m)=>iso(new Date(Date.UTC(y,m,0)));
 function addYears(d,y){const x=new Date(d),end=new Date(Date.UTC(x.getUTCFullYear()+y,x.getUTCMonth()+1,0)).getUTCDate();return iso(new Date(Date.UTC(x.getUTCFullYear()+y,x.getUTCMonth(),Math.min(x.getUTCDate(),end))))}
 function isTenerife(f){const a=f?.alt||{};return a.proyecto==='P000534'||/P000534|playa de las am[eé]ricas/i.test(String(f.nombre||''))||(/\btenerife\b/i.test(String(f.nombre||''))&&n(a.objetivo)>=9.7&&n(a.objetivo)<=9.75)}
+function legacyPlan(f){const rows=f?.alt?.previstos||[];return isTenerife(f)&&rows.length>0&&rows.every(p=>/^p\d+$/.test(p.id||'')&&/cash 5,75|4 % PIYC|devoluci[oó]n del principal/i.test(p.nota||''));}
 function plan(f,mode='capital'){
  const a=f?.alt||{},cost=n(f?.coste),ret=.19;
- const manual=(a.previstos||[]).filter(p=>valid(p.fecha)&&positive(p.importe));
+ const manual=(legacyPlan(f)?[]:(a.previstos||[])).filter(p=>valid(p.fecha)&&positive(p.importe));
  if(manual.length){return {source:'Calendario anotado de la ficha · importes netos',rows:manual.map(p=>({date:p.fecha,kind:['interes','renta','capital','salida'].includes(p.tipo)?p.tipo:'indefinido',net:round(n(p.importe)),gross:null})).sort((a,b)=>a.date.localeCompare(b.date)),provisional:false}}
  if(!isTenerife(f)||a.modalidad!=='prestamo'||!positive(cost))return {source:'Falta calendario de cobros de la ficha.',rows:[],provisional:true};
  const confirmed=valid(a.disposicion),start=confirmed?a.disposicion:a.inicio;
@@ -39,5 +40,5 @@ function ledger(f,today,mode='capital',kind='interest'){
  const total=l=>round(l.reduce((s,x)=>s+x.net,0));
  return {...p,kind,forecast,real,points,expected:total(forecast),due:sum(forecast,today),received:total(real),unclassified:actual.some(x=>x.kind==='salida'||x.kind==='indefinido')||p.rows.some(x=>x.kind==='salida'||x.kind==='indefinido')};
 }
-const api={valid,isTenerife,plan,ledger};host.XpUrbanPayments=api;if(typeof module!=='undefined')module.exports=api;
+const api={valid,isTenerife,legacyPlan,plan,ledger};host.XpUrbanPayments=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);
