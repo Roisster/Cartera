@@ -466,6 +466,7 @@ body.priv #oAlt :is(.upMetrics strong,.upChart,.upDates td:not(:first-child),tab
 <script src="./cuarentena.js?v=8"></script>
 <script src="./urbanitae-pagos.js?v=1"></script>
 <script src="./recuperacion.js?v=2"></script>
+<script src="./rec-calibracion.js?v=1"></script>
 <script src="./calendario-orden.js?v=2"></script>
 <script src="./xpc.js?v=1"></script>
 <script>
@@ -498,7 +499,8 @@ function evaluate(rows,api,today){
  const status=block||(dd===null?'Sin serie conciliada.':dd>=-1e-9?'Sin caída activa.':!a.gate?'N/D · recopilando datos (puerta histórica no superada).':!comparable?'N/D · el episodio no alcanza el umbral validado del 5 %.':!dates[1]?'N/D · sin soporte suficiente a la edad actual.':!dates[0]||!dates[2]?'Mediana histórica experimental · intervalo no identificable.':'Estimación histórica experimental · validación prospectiva pendiente.');
  return {points,last,peak,dd,open,a,dates,status,block,version:VERSION};
 }
-function track(state,storage){
+function track(state,storage,today){
+ try{host.XpRecCalibracion?.track(state,storage,today)}catch(_){/* Shadow must not affect the baseline UI. */}
  // Immutable forecast fields; append actual first touch only after a confirmed close.
  // No network uploads, no private reserve or simulated paths, no automatic model selection.
  let records=[];try{records=JSON.parse(storage.getItem(KEY)||'[]');if(!Array.isArray(records))return null;}catch{return null;}
@@ -572,7 +574,7 @@ function draw(svg,state,view=selectView(state)){
  svg.innerHTML=g;svg.setAttribute('aria-label','Rentabilidad ajustada por aportaciones, máximo previo, horquilla de recuperación y primer cierre confirmado');
 }
 function render({svg,summary,legend,status,rows,api,today,storage}){
- const s=evaluate(rows,api,today),trackStats=track(s,storage),v=selectView(s,trackStats?.records||[]),z=verdict(s,v),dates=v.dates;
+ const s=evaluate(rows,api,today),trackStats=track(s,storage,today),v=selectView(s,trackStats?.records||[]),z=verdict(s,v),dates=v.dates;
  const cell=(label,value,cls='')=>'<div><span>'+label+'</span><strong class="'+cls+'">'+value+'</strong></div>';
  const interval=dates[0]&&dates[2]?safe(date(dates[0],dates[0].slice(0,4)!==dates[2].slice(0,4))+' – '+date(dates[2])):'N/D';
  const subtitle=v.record?' · '+(v.historical?'último episodio evaluado':'horquilla congelada')+' · '+date(v.origin,false):' · desde el primer cierre común';
@@ -581,10 +583,18 @@ function render({svg,summary,legend,status,rows,api,today,storage}){
  cell('Fecha mediana',safe(date(dates[1])),'xpRecGold')+cell('Intervalo '+(v.record?'original':'estimado')+' · 80 %',interval)+'</div>';
  draw(svg,s,v);
  legend.innerHTML='<span><i class="lg" style="background:var(--ink)"></i>Rentabilidad observada</span><span><i class="lg" style="background:var(--ink2)"></i>Máximo previo</span>'+(dates[0]&&dates[2]?'<span><i class="lg" style="background:var(--xp-rec-gold)"></i>P10–P90</span>':'');
+ const cal=host.XpRecCalibracion?.report(storage,s.open?.start),pair=cal?.comparacionActual;
+ const calStatus=cal?(cal.calibracion?
+  (cal.evaluacion==='pendiente'?cal.episodiosComparados+'/'+cal.minimoComparacion+' episodios nuevos comparados':
+   cal.evaluacion==='revisión manual'?'corrección candidata a revisión; aún no aplicada':'la corrección no superó la prueba'):
+  cal.episodiosResueltos<cal.minimoCalibracion?cal.episodiosResueltos+'/'+cal.minimoCalibracion+' recuperaciones evaluadas':
+  cal.episodiosResueltos+' recuperaciones evaluadas; aún sin un error sistemático'):'registro no disponible en este navegador';
  status.innerHTML='<b class="xpRecStatus '+z.kind+'">'+safe(z.text)+'</b><br>XP-REC · experimental · '+s.a.sample+' episodios, '+s.a.closed+' recuperados al umbral del 5 %.'+
  (s.block&&v.record?'<br>'+safe(s.block):'')+
  (!trackStats&&dates.some(Boolean)?'<br>Registro local no disponible: previsión sin congelar.':'')+
- (trackStats&&trackStats.total?'<br>Registro local: '+trackStats.total+' previsiones congeladas; '+trackStats.resolved+' resueltas en '+trackStats.episodes+' episodios.':'');
+ (trackStats&&trackStats.total?'<br>Registro local: '+trackStats.total+' previsiones congeladas; '+trackStats.resolved+' resueltas en '+trackStats.episodes+' episodios.':'')+
+ '<br><span id="xpRecCalEstado"><b>Calibración en directo:</b> '+safe(calStatus)+'</span>'+
+ (pair?'<br>Fecha original: '+safe(date(pair.original))+' · En prueba: '+safe(date(pair.prueba)):'');
  return s;
 }
 const api={evaluate,quantiles,track,selectView,verdict,draw,render,KEY,VERSION};
@@ -3745,7 +3755,7 @@ function drawHome114(){
  const P=F.filter(q=>!q.noClose&&!q.ext&&weekday95(q.f)&&(!cutoff||q.f<=cutoff)&&(home114Satellite?!!satelliteSplit121(q)&&!satelliteSplit121(q).estimated:!q.estimated&&!Object.values(q.byAccount||{}).some(a=>a.estimated)));
  const recRows=P.length?F.filter(q=>q.f<=P.at(-1).f):[];
  if(homeRecVisual&&window.XpRecVisual&&window.XpRecovery){homeXpApp?.hide();window.XpRecVisual.render({svg:s,summary:$('homeRecVisualSummary'),legend:$('h_tot95L'),status:$('home114Status'),rows:recRows,api:window.XpRecovery,today:hoyM(),storage:homeRecStorage()});return}
- if(!home114Satellite&&window.XpRecVisual&&window.XpRecovery){try{window.XpRecVisual.track(window.XpRecVisual.evaluate(recRows,window.XpRecovery,hoyM()),homeRecStorage())}catch(e){console.warn('XP-REC local',e)}}
+ if(!home114Satellite&&window.XpRecVisual&&window.XpRecovery){try{const today=hoyM();window.XpRecVisual.track(window.XpRecVisual.evaluate(recRows,window.XpRecovery,today),homeRecStorage(),today)}catch(e){console.warn('XP-REC local',e)}}
  if(!project&&!home114Satellite)renderHomeStats147(P);
  const layer=project&&P.length?homeXpApp?.show('twr'):null;
  if(!project||!P.length)homeXpApp?.hide();
