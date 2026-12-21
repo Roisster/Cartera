@@ -3612,25 +3612,37 @@ function homeSwings146(real,key='v'){
   }
  }
  const absolute=rows.length?{high:rows.reduce((a,b)=>b[key]>a[key]?b:a),low:rows.reduce((a,b)=>b[key]<a[key]?b:a)}:null;
- return {swings,absolute,last};
+ return {swings,absolute,last,rows};
+}
+// Keep a visible vertical gap from the curve, including between sampled closes.
+// Clip at the first return to that gap; the line never crosses the chart curve.
+function homeGuideSpan(real,p,xf,Y,gap=3){
+ const y=Y(p.value),sign=p.kind==='high'?1:-1;
+ const dist=q=>sign*(Y(q.v)-y),x=q=>xf(q.f);
+ const cross=(a,b,da,db)=>x(a)+(x(b)-x(a))*(gap-da)/(db-da);
+ let start=null;
+ for(let i=p.index+1;i<real.length;i++){
+  const a=real[i-1],b=real[i],da=dist(a),db=dist(b);
+  if(start===null){if(da<gap&&db>=gap)start=cross(a,b,da,db)}
+  else if(da>=gap&&db<gap)return [start,cross(a,b,da,db)];
+  if(db<=1e-8&&i>p.index+1&&start===null&&da>1e-8)return null;
+ }
+ return start===null?null:[start,x(real.at(-1))];
 }
 function homeExtrema131(real,comparison,xf,Y,xr,T,yb){
  if(comparison)return '';
- const {swings}=homeSwings146(real);const parts=[];
- const label=v=>(v>0?'+':'')+e2(v);
- for(const which of ['high','low']){
-  const records=swings.filter(r=>r.kind===which).slice(-2);
+ const {swings,rows}=homeSwings146(real);const parts=[];
+ const halo=' style="paint-order:stroke;stroke:var(--card);stroke-width:2px;stroke-linejoin:round"';
+ for(const kind of ['high','low']){
+  const records=swings.filter(r=>r.kind===kind).slice(-2);
   for(const [i,p] of records.entries()){
-   const current=i===records.length-1,x=xf(p.q.f),y=Y(p.value),raw=Math.round(p.raw*100)/100;
-   // At least the interval up to the confirmed crossing is shown, so a preceding
-   // swing cannot degenerate into an invisible dot. No crossing date is invented.
-   const end=current?xr:p.end?xf(p.end):xr;
-   const ty=which==='high'?Math.max(T+1,y-6):Math.min(yb+14,y+13),color=raw<0?'var(--bad)':raw>0?'var(--ok)':'var(--ink2)';
-   const stroke=' style="paint-order:stroke;stroke:var(--card);stroke-width:2px;stroke-linejoin:round"';
-   const oldX=Math.max(9,Math.min(x+3,xr-64)),oldY=which==='high'?Math.min(yb-3,y+14):Math.max(T+9,y-7);
-   const tags=current?'<text x="'+xr+'" y="'+ty+'" text-anchor="end" font-size="10" font-weight="550" fill="'+color+'"'+stroke+'>'+esc(label(raw))+'</text>':
-     '<text x="'+oldX+'" y="'+oldY+'" font-size="9" font-weight="550" fill="var(--ink2)"'+stroke+'>'+(which==='high'?'Máx. ant.':'Mín. ant.')+'</text>';
-   parts.push('<g data-home-extreme="'+which+'" data-level-state="'+(current?'current':'previous')+'" data-date="'+esc(p.q.f)+'" data-amount="'+raw.toFixed(2)+'"><title>'+esc((current?'Último':'Anterior')+' · '+fd(p.q.f)+' · '+label(raw))+'</title><path d="M'+x+' '+y+'H'+end+'" fill="none" stroke="var(--ink)" stroke-width="'+(current?'.8':'1.1')+'" opacity="'+(current?'.55':'.65')+'"'+(current?'':' stroke-dasharray="3 2"')+'/>'+(!current?'<circle cx="'+x+'" cy="'+y+'" r="2.5" fill="var(--card)" stroke="var(--ink)" stroke-width="1"/>':'')+tags+'</g>');
+   const span=homeGuideSpan(rows,p,xf,Y);
+   if(!span||span[1]-span[0]<2)continue;
+   const [start,end]=span,y=Y(p.value),current=i===records.length-1&&!p.end;
+   const tx=Math.max(21,Math.min(xr-14,(start+end)/2)),ty=kind==='high'?Math.max(T+1,y-7):Math.min(yb+14,y+13);
+   const name=kind==='high'?'Máximo':'Mínimo',days=p.duration+' '+(p.duration===1?'día':'días');
+   const raw=Math.round(p.raw*100)/100, amount=(raw>0?'+':'')+e2(raw),caption=p.end?days:amount;
+   parts.push('<g data-home-extreme="'+kind+'" data-level-state="'+(current?'current':'previous')+'" data-date="'+esc(p.q.f)+'" data-duration="'+p.duration+'"><title>'+esc(name+' · '+caption)+'</title><path d="M'+start.toFixed(2)+' '+y.toFixed(2)+'H'+end.toFixed(2)+'" fill="none" stroke="var(--ink)" stroke-width="1" opacity="'+(current?'.55':'.65')+'"'+(current?'':' stroke-dasharray="3 2"')+'/><text x="'+tx+'" y="'+ty+'" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ink2)"'+halo+'>'+esc(caption)+'</text></g>');
   }
  }
  return parts.join('');
@@ -3684,7 +3696,7 @@ function renderHomeStats147(P){
  const {points,reason}=api.series(P),last=points.at(-1),fresh=last&&Date.parse(hoyM())-Date.parse(last.f)<=14*864e5;
  const blocked=reason||(!fresh?'Último cierre común pendiente de actualizar.':'');
  const query=(d,l)=>{const r=api.episodes(points,d,l);return {d,l,r,a:api.analyze(points,r,blocked)}};
- const label=d=>d<0?'Caída':'Subida',fmt=n=>Math.abs(n).toLocaleString('es-ES',{maximumFractionDigits:6}),day=n=>n===null?'N/D':n+' d';
+ const label=d=>d<0?'Caída':'Subida',fmt=n=>Math.abs(n).toLocaleString('es-ES',{maximumFractionDigits:2}),day=n=>n===null?'N/D':n+' d';
  const value=(n)=>n===null?'N/D':day(n);
  const grid=(cells)=>'<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:9px 0">'+cells.map(([k,v])=>'<div style="min-width:0;overflow-wrap:anywhere"><span style="font-size:.84em">'+k+'</span><br><b>'+v+'</b></div>').join('')+'</div>';
  const selected=query(homeQuery147.direction,homeQuery147.level);
