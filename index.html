@@ -319,6 +319,7 @@ details.pzs70>summary{cursor:pointer;padding:4px 0}
 #test94 .t94 tr.ofi td{font-weight:700}#test94{overflow:hidden}#test94 table.t94{table-layout:fixed;width:100%}#test94 .t94 th:nth-child(1){width:46%}#test94 .t94 tr.sdet>td{overflow-x:auto;white-space:normal}#test94 .t94 tr.sdet table{table-layout:auto}#test94 .t94 td{overflow-wrap:anywhere}#test94 table.t94{font-size:13px}#test94 .t94 th{font-size:11px}#test94 .t94>tbody>tr>td:last-child,#test94 .t94>tbody>tr>th:last-child,#test94 .t94>tr>td:last-child,#test94 .t94>tr>th:last-child{padding-right:2px}#test94 .t94 .sdet table{font-size:12px}#test94 .t94 tr.real102 td{font-weight:700;background:color-mix(in srgb,var(--ok,#14714a) 8%,transparent)}
 #test94 .t94 td.pos{color:var(--ok)}#test94 .t94 td.neg{color:var(--bad)}
 #test94 .t99{margin:6px 0 4px}#test94 .t94 .lnk{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+#test94 .esp2{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:12px;color:var(--ink2)}#test94 .esp2 span{display:inline-flex;gap:3px}#test94 .esp2 i{width:9px;height:9px;border-radius:50%;border:1.5px solid currentColor}#test94 .esp2 i.on{background:#c99a2e;border-color:#c99a2e}
 #test94 .t94 tr.sdet td{text-align:left;font-size:13px}#test94 .t94 tr.sdet table{width:100%}
 #board85,details.card.oculto99,#pyC,.oculto99b{display:none!important}
 #satelite,#laboratorio,#noticias{display:none!important}
@@ -469,6 +470,7 @@ body.priv #oAlt :is(.upMetrics strong,.upChart,.upDates td:not(:first-child),tab
 <script src="./rec-calibracion.js?v=1"></script>
 <script src="./calendario-orden.js?v=2"></script>
 <script src="./xpc.js?v=1"></script>
+<script src="./espera2.js?v=1"></script>
 <script>
 /* XP-REC visual experimental · modelo B — exclusivamente observación. */
 (function(host){
@@ -1124,7 +1126,8 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
 const ST=v=>!v?0:(typeof v==='string'&&v[0]==='E')?1:2;
 const S70={
  FONDOS:['World','EM','Small','Bond'],ISIN:['IE000ZYRH0Q7','IE000QAZP7L2','IE00B42W4L06','IE00B18GC888'],
- BRAZOS:[['S70',.70,0],['S65',.65,0],['P50',.50,1],['P65',.65,1],['P80',.80,1],['B80',.80,2],['B89',.89,1],['S70M',.70,0],['SAT1',.70,0],['EU10',.70,0],['EU20',.70,0],['TF10',1,3],['S70A',.70,0],['X9A',.70,0],['XPC',.70,0]],
+ BRAZOS:[['S70',.70,0],['S65',.65,0],['P50',.50,1],['P65',.65,1],['P80',.80,1],['B80',.80,2],['B89',.89,1],['S70M',.70,0],['SAT1',.70,0],['EU10',.70,0],['EU20',.70,0],['TF10',1,3],['S70A',.70,0],['X9A',.70,0],['XPC',.70,0],['ESP2',.70,0]],
+ // ESP2 (sombra, 22/12/2026; PROTOCOLO_XP-ESPERA 0af496a6…, Maestro p. 263): Espera 2 = MIX que solo vende con 3 revisiones mensuales seguidas de señal, sin BAA10Y. Reglas en espera2.js.
  // XPC (sombra, 21/12/2026, «Mételo en sombra»; PROTOCOLO_XP-CREDITO 943487e9…, Maestro pp. 258–259): como X9A (solo aportación + comprar con miedo) más MIX con filtro de crédito BAA10Y. Reglas en xpc.js.
  // Las ventas y vueltas del lote se mueven con el mismo retraso y coste que TF10 (2 sesiones en origen, 10 en tránsito, 9 en destino, 0,10 %).
  // S70A y X9A (sombra, R102 18/12/2026, X09 0695bbe2…): S70A = S70 solo con la aportación (sin traspasos), como tu dinero real. X9A = igual, pero si el VIX cerró el mes anterior por encima de 30
@@ -1162,7 +1165,7 @@ const S70={
    out.push({de:s,a:d,importe:m});sur[s]-=m;need[d]-=m}
   return out},
  calcular(M,f=.70,hasta=null){const res=[];let bsig=0,wt=null,prevHold=null,prevPend=false,worst=0;
-  const sh=S70.BRAZOS.map(([n,ff,p])=>({n,f:ff,p,h:null,wt:null,bsig:0,peor:0,c30:false,c35:false,movil:n==='S70M',M:0,sat:n==='SAT1'?SAT1.nuevo():null,satV:0,satImp:0,e:n==='EU10'?.10:n==='EU20'?.20:0,euV:0,euProxy:0,euRef:null,tf:n==='TF10',tfMov:null,tfLvl:null,tfSen:null,tfCam:0,ap:n==='S70A'||n==='X9A'||n==='XPC',x9:n==='X9A'||n==='XPC',x9e:null,x9n:0,xp:n==='XPC'&&typeof XPC!=='undefined',xs:null,xo:null,xLot:0,xMov:[],xV:[],xB:0,xN:0,xc:null}));
+  const sh=S70.BRAZOS.map(([n,ff,p])=>({n,f:ff,p,h:null,wt:null,bsig:0,peor:0,c30:false,c35:false,movil:n==='S70M',M:0,sat:n==='SAT1'?SAT1.nuevo():null,satV:0,satImp:0,e:n==='EU10'?.10:n==='EU20'?.20:0,euV:0,euProxy:0,euRef:null,tf:n==='TF10',tfMov:null,tfLvl:null,tfSen:null,tfCam:0,ap:n==='S70A'||n==='X9A'||n==='XPC',x9:n==='X9A'||n==='XPC',x9e:null,x9n:0,xp:n==='XPC'&&typeof XPC!=='undefined',e2:n==='ESP2'&&typeof E2!=='undefined'?{apl:'',lote:0,mov:[],ev:[],rev:[],q:null,vix:null}:null,xs:null,xo:null,xLot:0,xMov:[],xV:[],xB:0,xN:0,xc:null}));
   for(let k=0;k<M.length;k++){const m=M[k],v=m.valores.map(Number),a=+m.aportacion||0,ip=+m.ipca,lines=[];
    let r=null;if(prevHold)r=v.map((x,i)=>prevHold[i]>0?x/prevHold[i]-1:0);
    const W0=v.reduce((x,y)=>x+y,0);
@@ -1180,7 +1183,8 @@ const S70={
    for(const l of lines.filter(l=>l.tipo==='aportacion'&&!l.rechazado))if(ST(hechos[l.id])!==2)h[l.a]-=l.importe;
    prevHold=h;prevPend=pend;
    const rEU=k>0?EURO.ret(M[k-1].mes,m.mes):null;
-   for(const s of sh){if(s.tf){
+   for(const s of sh){if(s.e2){try{esp2Mes(s,m,k,W0,a,ip,r)}catch(e){s.e2.err=true;console.error('Espera 2',e)}continue} // un fallo de este brazo nunca detiene S70
+    if(s.tf){
      if(k===0){s.tfLvl=TF.inicio(m.mes);const on=TF.senal(s.tfLvl);s.wt=on?1:0;s.h=on?[W0+a,0,0,0]:[0,0,0,W0+a];s.bsig=(W0+a)/ip;s.tfSen=on}
      else{s.h=s.h.map((x,i)=>x*(1+r[i]));
       if(s.tfMov){const q=s.tfMov;s.h[q.a]+=q.imp*(TF.LAG*r[q.de]+TF.POST*r[q.a]-r[q.a])-TF.COSTE*q.imp;s.tfMov=null}
@@ -1204,7 +1208,7 @@ const S70={
      s.wt=S70.target(s.p,s.f,s.h.reduce((x,y)=>x+y,0)+(s.sat?s.satV:0),(s.movil?Math.max(s.bsig,s.M):s.bsig)*ip);if(!s.ap)for(const t of S70.rebalance(s.h,s.wt,s.p))if(!t.rechazado){s.h[t.de]-=t.importe;s.h[t.a]+=t.importe}}
     const Ws=s.h.reduce((x,y)=>x+y,0)+(s.sat?s.satV:0),d=Ws/(s.bsig*ip)-1;s.peor=Math.min(s.peor,d);s.c30=s.c30||d<=-.30;s.c35=s.c35||d<=-.35;s.W=Ws;s.def=d}
    res.push({mes:m.mes,W,B,def,peor:worst,wt,rv:(vv[0]+vv[1]+vv[2])/W,objetivo:S70.alloc(wt).map(x=>x*W),vv,hold:h.slice(),fecha:m.fecha,lines,skip,noTr,
-    alerta:def<=-.35?'revision':def<=-.30?'alerta':null,sombra:sh.map(s=>({n:s.n,W:s.W,def:s.def,peor:s.peor,c30:s.c30,c35:s.c35,h:s.h.slice(),satV:s.sat?s.satV:0,satImp:s.sat?s.satImp:0,satEv:s.sat?(s.satEv||[]):null,euV:s.e?s.euV:0,euProxy:s.e?s.euProxy:0,euRef:s.e?s.euRef:null,tf:s.tf?{sen:s.tfSen,cam:s.tfCam,mov:!!s.tfMov,lvl:s.tfLvl?s.tfLvl[s.tfLvl.length-1]:null,sma:s.tfLvl?TF.media(s.tfLvl):null}:null,x9:s.x9?{...(s.x9e||{}),n:s.x9n}:null,xpc:s.xp?{o:s.xo,lot:s.xLot,ventas:s.xV.slice(),bloq:s.xB,nd:s.xN,cred:s.xc,activo:s.xs?s.xs.activo:false,sinNivel:!s.xs}:null}))})}
+    alerta:def<=-.35?'revision':def<=-.30?'alerta':null,sombra:sh.map(s=>({n:s.n,W:s.W,def:s.def,peor:s.peor,c30:s.c30,c35:s.c35,h:s.h.slice(),satV:s.sat?s.satV:0,satImp:s.sat?s.satImp:0,satEv:s.sat?(s.satEv||[]):null,euV:s.e?s.euV:0,euProxy:s.e?s.euProxy:0,euRef:s.e?s.euRef:null,tf:s.tf?{sen:s.tfSen,cam:s.tfCam,mov:!!s.tfMov,lvl:s.tfLvl?s.tfLvl[s.tfLvl.length-1]:null,sma:s.tfLvl?TF.media(s.tfLvl):null}:null,x9:s.x9?{...(s.x9e||{}),n:s.x9n}:null,xpc:s.xp?{o:s.xo,lot:s.xLot,ventas:s.xV.slice(),bloq:s.xB,nd:s.xN,cred:s.xc,activo:s.xs?s.xs.activo:false,sinNivel:!s.xs}:null,e2:s.e2?{rev:s.e2.rev,apl:s.e2.apl,lote:s.e2.lote,ev:s.e2.ev.slice(),q:s.e2.q,vix:s.e2.vix,mes:m.mes,err:!!s.e2.err}:null}))})}
   return res}
 };
 // XPC: decisión del mes con la cesta y el crédito; aplica la venta (50 % de cada fondo de bolsa a bonos) o la vuelta del lote. Devuelve true si toca la compra F.
@@ -1213,6 +1217,20 @@ function xpcPaso(s,m,WA,B,r){const corte=m.fecha||m.mes+'-01',cred=XPC.credito(c
  if(o.venta){let lot=0;for(let i=0;i<3;i++){const imp=s.h[i]*XPC.FRAC;if(imp<=1e-8)continue;s.h[i]-=imp;s.h[3]+=imp;s.xMov.push({de:i,a:3,imp});lot+=imp}s.xLot=lot;s.xV.push({mes:m.mes,tipo:'venta',imp:lot})}
  if(o.vuelta){const amt=Math.min(s.xLot,s.h[3]);if(amt>1e-8){s.h[3]-=amt;[.8,.1,.1].forEach((w,i)=>{s.h[i]+=amt*w;s.xMov.push({de:3,a:i,imp:amt*w})});s.xV.push({mes:m.mes,tipo:'vuelta',imp:amt})}s.xLot=0}
  return o.F}
+// ESP2 (Espera 2): un plan del brazo. Las señales salen de E2.revisar (tus VL, última sesión común antes del día 28); aquí se aplican al plan siguiente.
+// Orden del protocolo: la cuota se calcula con las posiciones previas al traspaso y la venta es el 50 % de la bolsa que hay en la revisión. Como los demás brazos, la cuota entra
+// el día del plan y sin redondear a céntimos.
+function esp2Mes(s,m,k,W0,a,ip,r){const z=s.e2,sum=()=>s.h.reduce((x,y)=>x+y,0),mr=E2.sm(m.mes,-1),hoy=X9.hoy();
+ if(k===0){s.wt=S70.target(s.p,s.f,W0+a,W0+a);s.h=S70.alloc(s.wt).map(x=>x*(W0+a));s.bsig=(W0+a)/ip;z.desde=mr;z.apl=mr;z.rev=E2.revisar(mr,hoy)}
+ else{s.h=s.h.map((x,i)=>x*(1+r[i]));let lt=z.lote*(1+r[3]);
+  for(const q of z.mov){const fin=q.imp*(1+E2.PRE*r[q.de])*(1-E2.COSTE)*(1+E2.POST*r[q.a]);s.h[q.a]+=fin-q.imp*(1+r[q.a]);if(q.a===3)lt+=fin-q.imp*(1+r[3])}
+  z.mov=[];z.lote=lt;const B0=s.bsig*ip;s.bsig+=a/ip;z.rev=E2.revisar(z.desde,hoy);
+  const R=z.rev.filter(x=>x.mes>z.apl&&x.mes<=mr&&E2.dias(m.fecha||m.mes+'-01',x.f)<=E2.LIM),u=R.find(x=>x.mes===mr)||null;z.vix=E2.vixMes(E2.sm(mr,-1),VIXD.c,hoy);
+  z.q=E2.cuota(a,s.h,B0,u?u.caida:null,z.vix?z.vix.v:null);s.wt=z.q.obj;const previa=s.h.slice();s.h=s.h.map((x,i)=>x+z.q.x[i]);
+  for(const x of R){z.apl=x.mes;
+   if(x.accion==='SALIDA'){let l=0;for(let i=0;i<3;i++){const imp=previa[i]*E2.FRAC;s.h[i]-=imp;s.h[3]+=imp;z.mov.push({de:i,a:3,imp});l+=imp}z.lote=l;z.ev.push({mes:x.mes,f:x.f,tipo:'salida',imp:l})}
+   else if(x.accion==='REENTRADA'&&z.lote>0){const l=z.lote;s.h[3]-=l;[.8,.1,.1].forEach((w,i)=>{s.h[i]+=l*w;z.mov.push({de:3,a:i,imp:l*w})});z.lote=0;z.ev.push({mes:x.mes,f:x.f,tipo:'reentrada',imp:l})}}}
+ const W=sum(),d=W/(s.bsig*ip)-1;s.peor=Math.min(s.peor,d);s.c30=s.c30||d<=-.30;s.c35=s.c35||d<=-.35;s.W=W;s.def=d}
 // EURO (sombra EU10/EU20): serie mensual de Curvo del iShares Europe Index Fund D Acc (IE00BDRK7L36, MSCI Europe − TER), fija hasta EURO.D.hasta; se renueva con cada relevo.
 // El plan del mes m se valora con el cierre de m−1. Si falta el dato, ese mes Europa se mueve como el World (aproximación) y se avisa; al renovar la serie se recalcula todo.
 const EURO={ISIN:'IE00BDRK7L36',D:{"desde": "2025-12", "hasta": "2026-11", "s": [9937.66, 10231.8, 10667.8, 9866.89, 10381.8, 10706.7, 11043.1, 11130.9, 11180.3, 10895.7, 11116.5, 11081.8]},
@@ -1248,6 +1266,7 @@ const TF={N:10,LAG:2/21,POST:9/21,COSTE:.001,D:{"desde":"2025-12","hasta":"2026-
 const X9={UMBRAL:30,COLCHON:.10,MIN_DIAS:10,D:{"desde":"2025-12","hasta":"2026-11","s":[14.95,17.44,19.86,25.25,16.89,15.32,16.45,15.99,14.92,16.34,19.42,21.85]},
  ant(m){const[y,mm]=m.split('-').map(Number);return mm===1?`${y-1}-12`:`${y}-${String(mm-1).padStart(2,'0')}`},
  mi(m){const[y,mm]=m.split('-').map(Number);return y*12+mm-1},
+ hoy(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'})},
  H(){try{const d=JSON.parse(localStorage.getItem(typeof LSK!=='undefined'?LSK:'motorPatrimonial.personal.R89')||'null');return(d&&d.s70&&d.s70.vix102&&d.s70.vix102.meses)||{}}catch(_){return{}}},
  // R103: orden de fuentes = cierres de Cboe del relevo → tu VIX apuntado en Precios (último del mes, en su última semana) → cierres del informe semanal.
  cierre(m){const i=X9.mi(m)-X9.mi(X9.D.desde);if(i>=0&&i<X9.D.s.length)return{v:X9.D.s[i],f:'Cboe (serie del relevo)',fecha:null};
@@ -1358,7 +1377,7 @@ function normVL(){const docs=Object.values(RAW).sort((x,y)=>x.fecha<y.fecha?-1:1
   const vl=OWN.map(serie=>serie.findLast(x=>x.fecha<=v.fecha)?.vl ?? null);
   return {...v,vl,...(duplicateVL.has(v.fecha)?{duplicateConflict:true}:{})};
  });
- VL=VLD.filter(d=>Array.isArray(d.vl)&&d.vl.length===4&&d.vl.every(x=>x>0));EUD.deRAW(RAW);VIXD.deRAW(RAW)}
+ VL=VLD.filter(d=>Array.isArray(d.vl)&&d.vl.length===4&&d.vl.every(x=>x>0));EUD.deRAW(RAW);VIXD.deRAW(RAW);if(typeof E2!=='undefined')E2.deVL(VL.filter(v=>!v.duplicateConflict&&[0,1,2,3].every(i=>propios(v).includes(i))))}
 
 // ── Participaciones (regla: un precio nunca cambia participaciones) ─────
 // partInicio = participaciones al abrir el plan. mov[orden] = [{i fondo, s +1 entra/−1 sale, f fecha, eur, u participaciones escritas por ti, ts}].
@@ -2136,7 +2155,7 @@ function sombraDias(){const out=S70.BRAZOS.map(()=>({ad:0,n:0}));const K=RR.leng
  RR.forEach((r,k)=>{const f0=fechaDe(r),f1=RR[k+1]?fechaDe(RR[k+1]):'9999';
   for(const d of VL){if(d.fecha<=f0||d.fecha>=f1)continue;const P=valorNucleoEn(k,d);if(P==null)continue;
    brazosEn(k,d).forEach((A,j)=>{out[j].n++;if(A>P+0.005)out[j].ad++})}});return out}
-const nomB=n=>n==='S70'?'S70 modelo':n==='S70M'?'S70 suelo móvil':n==='SAT1'?'S70 + satélite SAT-1':n==='EU10'?'S70 + Europa 10 %':n==='EU20'?'S70 + Europa 20 %':n==='TF10'?'Filtro de tendencia 10 m':n==='S70A'?'S70 solo aportación':n==='X9A'?'Comprar con miedo (VIX)':n==='XPC'?'XP-CRÉDITO (MIX + crédito)':n;
+const nomB=n=>n==='S70'?'S70 modelo':n==='S70M'?'S70 suelo móvil':n==='SAT1'?'S70 + satélite SAT-1':n==='EU10'?'S70 + Europa 10 %':n==='EU20'?'S70 + Europa 20 %':n==='TF10'?'Filtro de tendencia 10 m':n==='S70A'?'S70 solo aportación':n==='X9A'?'Comprar con miedo (VIX)':n==='XPC'?'XP-CRÉDITO (MIX + crédito)':n==='ESP2'?'Espera 2 (MIX, 3 señales)':n;
 function renderShadow(){if(!NOW)return;const n=NOW,K=RR.length-1,u=n.u,L=VL[VL.length-1],A=brazosEn(K,L),dd=sombraDias();
  const rows=[`<tr><td><button type="button" class="lnk" data-b="-1" aria-expanded="${SDET===-1}">S70 real</button><div class="small">principal · dinero real</div></td><td><b>${esc(eur(n.W))}</b></td><td>—</td><td class="${cl(n.def)}">${esc(fp(n.def*100))}</td><td>—</td></tr>`];if(SDET===-1)rows.push(`<tr class="sdet"><td colspan="5">${detBrazo(-1)}</td></tr>`);
  u.sombra.forEach((s,j)=>{const W=A[j],df=W-n.W,de=W/n.B-1,bate=df>0.5;
@@ -2204,10 +2223,10 @@ function renderInd(){const n=NOW;if(!n){$('cInd').hidden=true;return}$('cInd').h
   +`Histórico: tus pesos de hoy (World ${Math.round(w[0]*100)} · EM ${Math.round(w[1]*100)} · Small ${Math.round(w[2]*100)} · Bond ${Math.round(w[3]*100)} %) con las medias y covarianzas mensuales del panel R28 (${FR.n} meses, ${FR.desde.slice(0,7)} a ${FR.hasta.slice(0,7)}). Informativo: no entra en la regla S70.`}
 
 // ── 08/12/2026 · Shadow: detalle de cada estrategia y gráfica de evolución ──
-const DESC_B={S70:'CPPI con suelo del 70 % (la misma regla que la real), sin retrasos ni redondeos de ejecución.',S65:'CPPI con suelo del 65 %.',P50:'50 % bolsa fijo, reajuste cada mes.',P65:'65 % bolsa fijo, reajuste cada mes.',P80:'80 % bolsa fijo, reajuste cada mes.',B80:'80 % bolsa; solo reajusta si un fondo se sale de su banda.',B89:'89 % bolsa fijo, reajuste cada mes.',S70M:'CPPI 70 con suelo móvil: protege también lo ganado.',SAT1:'S70 modelo + hasta el 20 % de la aportación a ETF de factores si pasan las puertas.',EU10:'S70 modelo con bolsa World 70 / Europa 10 / EM 10 / Small 10.',EU20:'S70 modelo con bolsa World 60 / Europa 20 / EM 10 / Small 10.',TF10:'100 % World si el World cerró el mes por encima de su media de 10 meses; si no, 100 % bonos. Incluye el retraso real del traspaso (12 sesiones) y 0,10 % de coste.',XPC:'Como «Comprar con miedo», más MIX con filtro de crédito: si la cesta 80/10/10 cae un 15 % desde su máximo y está bajo su media de 10 meses, pasa la mitad de la bolsa a bonos, pero solo si el crédito de EE. UU. (BAA10Y) lleva 15 de sus 20 últimos días por encima de su percentil 90 de 5 años; vuelve a bolsa cuando la cesta supera su media. Con caída ≥ 20 % y colchón ≥ 10 %, toda la aportación a bolsa. Reglas selladas de XP-CRÉDITO (Maestro pp. 258–259): en 2003–2026 vendió una sola vez (2008).',S70A:'S70 solo con la aportación, sin traspasos: la misma forma de invertir que tu dinero real. Es la referencia justa de «Comprar con miedo».',X9A:'Como S70 solo aportación, pero si el VIX cerró el mes anterior por encima de 30 (y el colchón es de al menos el 10 %), toda la aportación va a bolsa 80/10/10. Regla X09-A: en 2001–2026 sumó en el 98 % de los periodos de 15 años, pero solo +0,06 puntos al año, por debajo del mínimo para el dinero real.'};
+const DESC_B={S70:'CPPI con suelo del 70 % (la misma regla que la real), sin retrasos ni redondeos de ejecución.',S65:'CPPI con suelo del 65 %.',P50:'50 % bolsa fijo, reajuste cada mes.',P65:'65 % bolsa fijo, reajuste cada mes.',P80:'80 % bolsa fijo, reajuste cada mes.',B80:'80 % bolsa; solo reajusta si un fondo se sale de su banda.',B89:'89 % bolsa fijo, reajuste cada mes.',S70M:'CPPI 70 con suelo móvil: protege también lo ganado.',SAT1:'S70 modelo + hasta el 20 % de la aportación a ETF de factores si pasan las puertas.',EU10:'S70 modelo con bolsa World 70 / Europa 10 / EM 10 / Small 10.',EU20:'S70 modelo con bolsa World 60 / Europa 20 / EM 10 / Small 10.',TF10:'100 % World si el World cerró el mes por encima de su media de 10 meses; si no, 100 % bonos. Incluye el retraso real del traspaso (12 sesiones) y 0,10 % de coste.',XPC:'Como «Comprar con miedo», más MIX con filtro de crédito: si la cesta 80/10/10 cae un 15 % desde su máximo y está bajo su media de 10 meses, pasa la mitad de la bolsa a bonos, pero solo si el crédito de EE. UU. (BAA10Y) lleva 15 de sus 20 últimos días por encima de su percentil 90 de 5 años; vuelve a bolsa cuando la cesta supera su media. Con caída ≥ 20 % y colchón ≥ 10 %, toda la aportación a bolsa. Reglas selladas de XP-CRÉDITO (Maestro pp. 258–259): en 2003–2026 vendió una sola vez (2008).',ESP2:'Como MIX, pero espera: si la cesta 80/10/10 cae un 15 % desde su máximo y está bajo su media de 10 revisiones, cuenta una señal al mes. Con 3 seguidas pasa la mitad de la bolsa a bonos; si una falla, vuelve a 0. Regresa a bolsa cuando la cesta supera su media. Con caída ≥ 20 %, o VIX medio del mes anterior por encima de 30, y colchón ≥ 10 %, toda la aportación va a bolsa. No usa el crédito (BAA10Y). Reglas selladas de XP-ESPERA (Maestro p. 263): en 2003–2026 vendió dos veces, en 2008 (acierto) y en 2011 (fallo).',S70A:'S70 solo con la aportación, sin traspasos: la misma forma de invertir que tu dinero real. Es la referencia justa de «Comprar con miedo».',X9A:'Como S70 solo aportación, pero si el VIX cerró el mes anterior por encima de 30 (y el colchón es de al menos el 10 %), toda la aportación va a bolsa 80/10/10. Regla X09-A: en 2001–2026 sumó en el 98 % de los periodos de 15 años, pero solo +0,06 puntos al año, por debajo del mínimo para el dinero real.'};
 let SDET=null,SHM='eur',SHV=null;
 try{SHV=JSON.parse(localStorage.getItem('motorPatrimonial.shadowVis'))}catch(_){SHV=null}
-const COLB=['#257de0','#f47230','#00b894','#f2a600','#ee7fac','#008a17','#6a4ce2','#ec4647','#257de0','#8a5a00','#0f9fb4','#3f4b5b','#9b6b00','#b5179e','#c9a227'],DASHB=[0,0,0,0,0,0,0,0,1,0,1,0,0,0,1];
+const COLB=['#257de0','#f47230','#00b894','#f2a600','#ee7fac','#008a17','#6a4ce2','#ec4647','#257de0','#8a5a00','#0f9fb4','#3f4b5b','#9b6b00','#b5179e','#c9a227','#12806a'],DASHB=[0,0,0,0,0,0,0,0,1,0,1,0,0,0,1,1];
 function euTxt(euP,s,pv,L){const u=EUD.ok?EUD.ult():null,an=EUD.cierreMes(EURO.D.hasta),dia=u&&s&&pv&&L&&L.fecha>fechaDe(RR[RR.length-1])&&EUD.fac(s.euRef,L.fecha)!=null;
  return 'Serie mensual de Curvo hasta '+fm(EURO.D.hasta)+(an?'; después, los VL que apuntas en Precios, empalmados con el VL del '+fd(an.f)+'.':'.')
   +(!an?' Para empalmar, apunta en Precios el VL del último día hábil de '+fm(EURO.D.hasta)+' (botón «Otra» fecha).':'')
@@ -2220,8 +2239,15 @@ function euCel(r,L,V0){const c=x=>x==null?'<td>—</td>':`<td class="${cl(x)}">$
 function xpcTxt(x){const o=x.o,c=x.cred,pc1=v=>(v*100).toLocaleString('es-ES',{maximumFractionDigits:1})+' %';if(!o)return'';if(x.sinNivel)return' Sin niveles de la cesta para tu primer mes: hasta renovar el relevo, hace lo mismo que «Comprar con miedo».';
  const cr=c&&c.C!=null?`crédito ${c.n} de 20 días sobre su percentil 90 (${c.p90.toLocaleString('es-ES')} %; último dato ${fd(c.ult)})${c.viejo?' · serie BAA10Y vieja: renovar con el relevo':''}`:'crédito sin dato (N/D): no vende';
  return ` Último plan (${o.mes}): caída de la cesta ${pc1(o.caida)} (señal desde 15 %), ${o.nivel<o.media?'por debajo':'por encima'} de su media de 10 meses; ${cr}. `+(o.venta?'VENDE la mitad de la bolsa a bonos.':o.vuelta?'Vuelve el lote a bolsa.':o.bloqueada?'Señal de bolsa bloqueada por el crédito.':o.nd?'Señal de bolsa sin dato de crédito: no vende.':x.activo?'Lote en bonos, esperando la vuelta.':'Sin señal.')+(o.F?' Caída ≥ 20 %: aportación a bolsa.':'')+` Ventas: ${x.ventas.filter(v=>v.tipo==='venta').length} · señales bloqueadas: ${x.bloq}.`}
+// Contador de señales de Espera 2 (0 a 3), siempre a la vista en Shadow.
+function esp2Cnt(e){const u=e.rev[e.rev.length-1],n=u?u.cont:0,fuera=!!u&&u.fuera,c=fuera?3:n;
+ return'<div class="esp2"><span aria-hidden="true">'+[1,2,3].map(i=>'<i class="'+(i<=c?'on':'')+'"></i>').join('')+'</span>'+(fuera?'Señales 3 de 3 · mitad de la bolsa en bonos':'Señales '+n+' de 3')+'</div>'}
+function esp2Txt(e){if(e.err)return' Error al calcular este brazo: no uses sus cifras.';const u=e.rev[e.rev.length-1],p=v=>(v*100).toLocaleString('es-ES',{maximumFractionDigits:1})+' %',sg=E2.sm(u?u.mes:E2.sm(e.mes,-1),1);
+ const uv=e.ev.filter(x=>x.tipo==='salida').length;let t=u?` Última revisión (cierre del ${fd(u.f)}): `+(u.ok?`cesta ${p(u.caida)} bajo su máximo (señal desde 15 %) y ${u.nivel<u.media?'por debajo':'por encima'} de su media. Contador: ${u.cont} de 3. `+(u.accion==='SALIDA'?'Tercera señal: VENDE la mitad de la bolsa a bonos.':u.accion==='REENTRADA'?'Vuelve el lote a bolsa.':u.fuera?'Lote en bonos, esperando la vuelta.':u.senal?'Hay señal: espera a la siguiente revisión.':u.armado?'Sin señal.':'Sin rearmar: no cuenta señales hasta que la caída baje del 10 %.'):'N/D: falta un cierre de los cuatro fondos en los 7 días anteriores al 28. El contador vuelve a 0.'):' Aún no hay ninguna revisión.';
+ if(e.q)t+=` Último plan (${e.mes}): VIX medio ${e.vix?e.vix.v.toLocaleString('es-ES',{maximumFractionDigits:1})+' ('+e.vix.f+')':'N/D, sin regla de VIX'}, colchón ${pc(e.q.col*100)} → ${e.q.miedo||e.q.contra?'toda la aportación a bolsa':'reparto S70'}.`;
+ return t+` Próxima revisión: último cierre antes del ${fd(sg+'-28')}; apunta los cuatro VL de ese cierre. Ventas: ${uv}.`}
 function detBrazo(j){const n=NOW,K=RR.length-1,r=RR[K],L=VL[VL.length-1],pv=vlEn(fechaDe(r)),V0=VL[0];let h,sat=0,eu=0,euP=0,nom,desc;
- if(j<0){h=n.v.slice();nom='Tu Núcleo real';desc='Dinero real: tus participaciones × último VL.';try{const w=wPlan100();if(w!=null){const o=S70.alloc(w).map(x=>x*100),T0=h.reduce((a,b)=>a+b,0);desc+=' Objetivo del último plan: '+NL.map((x,i)=>x+' '+pc(o[i])).join(' · ')+'. Ahora: '+NL.map((x,i)=>x+' '+pc(T0>0?h[i]/T0*100:0)).join(' · ')+'. La diferencia se corrige solo con las próximas aportaciones (tu S70 real no hace traspasos).'}}catch(_){}}else{const s=r.sombra[j];h=s.h.map((x,i)=>L&&pv&&L.fecha>fechaDe(r)?x*L.vl[i]/pv.vl[i]:x);sat=s.satV||0;eu=(s.euV||0)*(L&&pv&&L.fecha>fechaDe(r)?euFac(s,pv,L):1);euP=s.euProxy||0;nom=nomB(s.n);desc=DESC_B[s.n]||'';if(s.xpc)desc+=xpcTxt(s.xpc);if(s.tf)desc+=s.tf.lvl==null?' Sin cierres mensuales suficientes para la señal: mantiene la última posición.':` Señal del último plan: ${s.tf.sen?'EN BOLSA':'EN BONOS'} (World ${e2(s.tf.lvl).replace(' €','')} frente a media ${e2(s.tf.sma).replace(' €','')}). Cambios desde el inicio: ${s.tf.cam}${s.tf.mov?' · traspaso en curso este mes':''}.`;if(s.x9)desc+=s.x9.mes?(s.x9.vix==null?` Último plan (${s.x9.mes}): sin cierre del VIX de ${s.x9.mesVix}, así que hizo lo mismo que S70 solo aportación.`:` Último plan (${s.x9.mes}): VIX al cierre de ${s.x9.mesVix} ${s.x9.vix.toLocaleString('es-ES')} (${s.x9.fuente}), colchón ${pc(s.x9.col*100)} → ${s.x9.miedo?'MIEDO: aportación a bolsa':'sin miedo: reparto S70'}. Meses con miedo: ${s.x9.n}.`):' Aún no ha pasado ningún plan tras el inicio: hasta el próximo, igual que S70 solo aportación.'}
+ if(j<0){h=n.v.slice();nom='Tu Núcleo real';desc='Dinero real: tus participaciones × último VL.';try{const w=wPlan100();if(w!=null){const o=S70.alloc(w).map(x=>x*100),T0=h.reduce((a,b)=>a+b,0);desc+=' Objetivo del último plan: '+NL.map((x,i)=>x+' '+pc(o[i])).join(' · ')+'. Ahora: '+NL.map((x,i)=>x+' '+pc(T0>0?h[i]/T0*100:0)).join(' · ')+'. La diferencia se corrige solo con las próximas aportaciones (tu S70 real no hace traspasos).'}}catch(_){}}else{const s=r.sombra[j];h=s.h.map((x,i)=>L&&pv&&L.fecha>fechaDe(r)?x*L.vl[i]/pv.vl[i]:x);sat=s.satV||0;eu=(s.euV||0)*(L&&pv&&L.fecha>fechaDe(r)?euFac(s,pv,L):1);euP=s.euProxy||0;nom=nomB(s.n);desc=DESC_B[s.n]||'';if(s.xpc)desc+=xpcTxt(s.xpc);if(s.e2)desc=esp2Txt(s.e2).trim()+' Reglas: '+desc[0].toLowerCase()+desc.slice(1);if(s.tf)desc+=s.tf.lvl==null?' Sin cierres mensuales suficientes para la señal: mantiene la última posición.':` Señal del último plan: ${s.tf.sen?'EN BOLSA':'EN BONOS'} (World ${e2(s.tf.lvl).replace(' €','')} frente a media ${e2(s.tf.sma).replace(' €','')}). Cambios desde el inicio: ${s.tf.cam}${s.tf.mov?' · traspaso en curso este mes':''}.`;if(s.x9)desc+=s.x9.mes?(s.x9.vix==null?` Último plan (${s.x9.mes}): sin cierre del VIX de ${s.x9.mesVix}, así que hizo lo mismo que S70 solo aportación.`:` Último plan (${s.x9.mes}): VIX al cierre de ${s.x9.mesVix} ${s.x9.vix.toLocaleString('es-ES')} (${s.x9.fuente}), colchón ${pc(s.x9.col*100)} → ${s.x9.miedo?'MIEDO: aportación a bolsa':'sin miedo: reparto S70'}. Meses con miedo: ${s.x9.n}.`):' Aún no ha pasado ningún plan tras el inicio: hasta el próximo, igual que S70 solo aportación.'}
  const T=h.reduce((a,b)=>a+b,0)+sat+eu;
  const filas=N.map((x,i)=>{const rIni=L&&V0?L.vl[i]/V0.vl[i]-1:null,rPl=L&&pv?L.vl[i]/pv.vl[i]-1:null,P=VL[VL.length-2],rD=L&&P?L.vl[i]/P.vl[i]-1:null;
   return `<tr><td>${NL[i]}</td><td>${esc(e2(h[i]))}<div class="small">${esc(pc(T>0?h[i]/T*100:0))}</div></td><td class="${cl(rD||0)}">${rD==null?'—':esc(fp(rD*100))}</td><td class="${cl(rPl||0)}">${rPl==null?'—':esc(fp(rPl*100))}</td><td class="${cl(rIni||0)}">${rIni==null?'—':esc(fp(rIni*100))}</td></tr>`}).join('')
@@ -3213,7 +3239,7 @@ function aviso94(){const el=$('sync93');if(el&&window.mp93LDB&&!(window.mp93&&mp
  const E=$('cop94E');if(E){const d=diasCopia94();E.textContent=d==null?'Todavía no has guardado ninguna copia de seguridad.':(localStorage.getItem(CK94+'.imp')==='1'?'Tu copia es el archivo que importaste: ':'Última copia: ')+(d===0?'hoy':'hace '+d+' día'+(d>1?'s':''))+'.'}}
 setTimeout(aviso94,500);
 // ── R94 · Test en tiempo real (sombra) desde el 14/12/2026: cuánto ha ganado o perdido cada estrategia desde ese día frente a S70.
-const T94='2026-12-14',NOMB94={S70:'S70 (oficial)',S65:'Suelo 65 %',P50:'Fija 50 % bolsa',P65:'Fija 65 % bolsa',P80:'Fija 80 % bolsa',B80:'Bandas 80/20',B89:'Fija 89 % bolsa',S70M:'Suelo móvil',SAT1:'Satélite SAT-1',EU10:'Europa 10 %',EU20:'Europa 20 %',TF10:'Tendencia TF10',S70A:'S70 solo aportación',X9A:'Comprar con miedo (VIX)',XPC:'XP-CRÉDITO'};
+const T94='2026-12-14',NOMB94={S70:'S70 (oficial)',S65:'Suelo 65 %',P50:'Fija 50 % bolsa',P65:'Fija 65 % bolsa',P80:'Fija 80 % bolsa',B80:'Bandas 80/20',B89:'Fija 89 % bolsa',S70M:'Suelo móvil',SAT1:'Satélite SAT-1',EU10:'Europa 10 %',EU20:'Europa 20 %',TF10:'Tendencia TF10',S70A:'S70 solo aportación',X9A:'Comprar con miedo (VIX)',XPC:'XP-CRÉDITO',ESP2:'Espera 2'};
 (()=>{const s=$('shadow');if(!s)return;const c=document.createElement('div');c.className='card';c.id='test94';
  c.innerHTML='<span class="k94">Test en tiempo real</span><h2>Estrategias desde el 14/12/2026</h2><p class="small">Dinero real: solo S70. Las demás se simulan con tus mismos VL y aportaciones. Si alguna gana a S70 de forma sostenida, la verás arriba.</p><div id="test94T"></div>';
  const hd=s.querySelector('.mpSectionHead');(hd||s.firstElementChild).after(c);
@@ -3235,12 +3261,12 @@ function tramo99(d0,L){const nb=S70.BRAZOS.length,g=Array(nb).fill(0),f=Array(nb
    if(s0>0&&e0!=null){gR+=e0-s0;fR*=e0/s0}else okR=false}catch(_){okR=false}});return{g,r:f.map(x=>x-1),gR,rR:fR-1,okR}}
 function renderTest94(){const box=$('test94T');if(!box)return;if(!NOW||!RR.length||!VL.length){box.innerHTML='<p class="small">Faltan datos: importa tu copia en Más → Tus datos.</p>';return}
  const L=VL[VL.length-1],I=inicio99(),b=I,{g,r,gR,rR,okR}=tramo99(b,L),i0=S70.BRAZOS.findIndex(x=>x[0]==='S70');
- const F=S70.BRAZOS.map(([n],i)=>({j:i,n:NOMB94[n]||n,r:r[i],g:g[i]-g[i0],ofi:i===i0})).concat(okR?[{j:-1,n:'Tu Núcleo real',r:rR,g:gR-g[i0],real:true}]:[]).sort((x,y)=>y.g-x.g||y.r-x.r);
+ const F=S70.BRAZOS.map(([n],i)=>({j:i,n:NOMB94[n]||n,r:r[i],g:g[i]-g[i0],ofi:i===i0,e2:RR[RR.length-1].sombra[i].e2})).concat(okR?[{j:-1,n:'Tu Núcleo real',r:rR,g:gR-g[i0],real:true}]:[]).sort((x,y)=>y.g-x.g||y.r-x.r);
  const pr=x=>(x>=0?'+':'−')+Math.abs(x*100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' %',ini=fd(I.fecha).slice(0,5);
  const h=$('test94')&&$('test94').querySelector('h2');if(h)h.textContent='Estrategias en seguimiento';const kk=$('test94').querySelector('.k94');if(kk)kk.textContent='Shadow · en tiempo real';
  box.innerHTML=
  (b.fecha===L.fecha?'<p class="small">Aún no hay VL posterior al '+esc(fd(b.fecha))+'.</p>':'<p class="small">Del VL del '+esc(fd(b.fecha))+' al del '+esc(fd(L.fecha))+'. El '+esc(ini)+' es el primer día con VL de los cuatro fondos ya comprados (se ejecutó la última compra). Pulsa una estrategia para ver sus fondos.</p>')+
- '<table class="t94"><tr><th>Estrategia</th><th>Desde '+esc(ini)+'</th><th>Frente a S70</th></tr>'+F.map(x=>'<tr data-j99="'+x.j+'"'+(x.ofi?' class="ofi"':x.real?' class="real102"':'')+'><td><button type="button" class="lnk">'+esc(x.n)+'</button></td><td>'+esc(pr(x.r))+'</td><td class="'+(x.ofi?'':x.g>=0?'pos':'neg')+'">'+(x.ofi?'referencia':(x.g>=0?'+':'−')+esc(e2(Math.abs(x.g)).replace('−','')))+'</td></tr>'+(T99D===x.j?'<tr class="sdet"><td colspan="3">'+detBrazo(x.j)+'</td></tr>':'')).join('')+'</table>'+
+ '<table class="t94"><tr><th>Estrategia</th><th>Desde '+esc(ini)+'</th><th>Frente a S70</th></tr>'+F.map(x=>'<tr data-j99="'+x.j+'"'+(x.ofi?' class="ofi"':x.real?' class="real102"':'')+'><td><button type="button" class="lnk">'+esc(x.n)+'</button>'+(x.e2?esp2Cnt(x.e2):'')+'</td><td>'+esc(pr(x.r))+'</td><td class="'+(x.ofi?'':x.g>=0?'pos':'neg')+'">'+(x.ofi?'referencia':(x.g>=0?'+':'−')+esc(e2(Math.abs(x.g)).replace('−','')))+'</td></tr>'+(T99D===x.j?'<tr class="sdet"><td colspan="3">'+detBrazo(x.j)+'</td></tr>':'')).join('')+'</table>'+
  '<p class="small">Todas reciben tus mismas aportaciones; la diferencia en € no las cuenta. S70 aquí es el modelo; «Tu Núcleo real» es tu dinero (compras reales, con sus fechas y precios de ejecución). Pocas semanas no bastan para cambiar de estrategia.</p>';
  try{p1_99()}catch(e){console.error('p1',e)}}
 document.addEventListener('click',e=>{
