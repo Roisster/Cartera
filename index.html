@@ -1291,16 +1291,18 @@ const X9={UMBRAL:30,COLCHON:.10,MIN_DIAS:10,D:{"desde":"2025-12","hasta":"2026-1
  hoy(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'})},
  H(){try{const d=JSON.parse(localStorage.getItem(typeof LSK!=='undefined'?LSK:'motorPatrimonial.personal.R89')||'null');return(d&&d.s70&&d.s70.vix102&&d.s70.vix102.meses)||{}}catch(_){return{}}},
  // R103: orden de fuentes = cierres de Cboe del relevo → tu VIX apuntado en Precios (último del mes, en su última semana) → cierres del informe semanal.
- cierre(m){const i=X9.mi(m)-X9.mi(X9.D.desde);if(i>=0&&i<X9.D.s.length)return{v:X9.D.s[i],f:'Cboe (serie del relevo)',fecha:null};
+ // real=true (tu compra): nunca usa el informe semanal, solo Cboe y tus VIX. Decisión del titular, 22/12/2026. El informe solo llega a la sombra X9A.
+ cierre(m,real){const i=X9.mi(m)-X9.mi(X9.D.desde);if(i>=0&&i<X9.D.s.length)return{v:X9.D.s[i],f:'Cboe (serie del relevo)',fecha:null};
   const t=VIXD.cierreMes(m);if(t)return{v:t.v,f:'tu dato del '+t.f.slice(8,10)+'/'+t.f.slice(5,7)+'/'+t.f.slice(0,4),fecha:t.f};
+  if(real)return null;
   const x=X9.H()[m];return x&&+x.cierre>0?{v:+x.cierre,f:x.fuente||'informe semanal',fecha:x.fecha||null}:null},
  decide(mes,h,a,B){const W=h.reduce((x,y)=>x+y,0);return X9.decideWB(mes,W+a,B)},
  // W y B ya con la aportación del mes (como el backtest X09: colchón = (W + A − 0,7·B) / (W + A)).
  // R103 · Plan real (orden = hoy): el titular invierte el día 28 con su nómina. Como en el backtest (cierre de la víspera de la orden),
- // vale la MEDIA de sus VIX apuntados en los 31 días antes de la orden (mínimo 10 días; exploratorio 18/12: media ≥ cierre); si no lo hay, el último cierre de mes ya terminado antes de la orden (Cboe/tu dato/informe). La sombra X9A sigue con cierres de mes.
+ // vale la MEDIA de sus VIX apuntados en los 31 días antes de la orden (mínimo 10 días; exploratorio 18/12: media ≥ cierre); si no lo hay, el último cierre de mes ya terminado antes de la orden (Cboe/tu dato, nunca el informe). La sombra X9A sigue con cierres de mes.
  decideWB(mes,WA,B,orden){const col=WA>0?(WA-.7*B)/WA:0;let c=null,mp=X9.ant(mes);
   if(orden){const M=X9.media(orden);if(M.n>=X9.MIN_DIAS){c={v:M.v,f:'media de tus '+M.n+' VIX del '+M.desde.slice(8,10)+'/'+M.desde.slice(5,7)+' al '+M.hasta.slice(8,10)+'/'+M.hasta.slice(5,7),fecha:M.hasta,n:M.n};mp=null}}
-  if(!c){if(orden)mp=X9.ant(orden.slice(0,7));c=X9.cierre(mp)}
+  if(!c){if(orden)mp=X9.ant(orden.slice(0,7));c=X9.cierre(mp,!!orden)}
   return{mes,mesVix:mp,vix:c?c.v:null,fuente:c?c.f:null,fechaVix:c?c.fecha:null,col,miedo:!!c&&c.v>X9.UMBRAL&&col>=X9.COLCHON,regla:'X09-A'}},
  // Media de los VIX apuntados en Precios en los 31 días antes de la orden (sin contar el día de la orden).
  media(orden){const d0=new Date(Date.parse(orden)-31*864e5).toISOString().slice(0,10),L=VIXD.c.filter(z=>z.f>=d0&&z.f<orden);
@@ -7179,7 +7181,7 @@ function pasos(){const vg=!!(ACT&&ACT.v.vigente),P=[],t=vg?'<span class="tag101"
   P.push({t:'Estado de la bolsa',v:arriba===B.length?'Alcista':arriba?'Mixta':'Bajista',k:arriba===B.length?'ok':arriba?'warn':'bad',
    d:arriba+' de '+B.length+' índices por encima de su media de 200 sesiones (cierres hasta el '+h(fd(B[0].fecha))+') '+t+'. Solo informa: no cambia tu compra.',
    tabla:'<table class="pz"><tr><th>Índice</th><th>vs media 200 s.</th><th>Desde máx. 12 m</th><th>1 mes</th></tr>'+B.map(b=>'<tr><td>'+h(b.indice)+'</td><td>'+pc(b.vs_media_200)+'</td><td>'+pc(b.desde_max_12m)+'</td><td>'+pc(b.cambio_1m)+'</td></tr>').join('')+'</table>'})}
- {const hoy=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}),M=X9.media(hoy),ok=M.n>=X9.MIN_DIAS,dd=f=>f.slice(8,10)+'/'+f.slice(5,7),mc=X9.ant(hoy.slice(0,7)),C=ok?null:X9.cierre(mc);
+ {const hoy=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}),M=X9.media(hoy),ok=M.n>=X9.MIN_DIAS,dd=f=>f.slice(8,10)+'/'+f.slice(5,7),mc=X9.ant(hoy.slice(0,7)),C=ok?null:X9.cierre(mc,true);
   const base=ok?M.v:C?C.v:null;
   {const z=base==null?['Faltan datos','warn']:base<20?['Calma','ok']:base<=X9.UMBRAL?['Tensión','warn']:['Miedo','bad'];
    P.push({t:'Miedo del mercado (VIX)',v:z[0]+(base==null?'':' · '+nf(base,1)),k:z[1],
@@ -7192,7 +7194,7 @@ function candTxt(x){if(!x.p)return h(x.n)+': sin datos suficientes';return h(x.n
 function resumen(){const B=ACT.v.bolsa,X=ACT.v.vix,p=[];if(B.length){const a=B.filter(b=>b.vs_media_200>0).length;p.push('bolsa '+(a===B.length?'alcista':a?'mixta':'bajista')+' ('+a+' de '+B.length+')')}
  {const M=X9.media(new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'})),et=v=>v<20?'calma':v<=X9.UMBRAL?'tensión':'miedo';
   if(M.n>=X9.MIN_DIAS)p.push('tu VIX medio '+nf(M.v,1)+' ('+et(M.v)+', '+M.n+' días; es el que usa la regla)');
-  else{const C=X9.cierre(X9.ant(new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}).slice(0,7)));
+  else{const C=X9.cierre(X9.ant(new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}).slice(0,7)),true);
    p.push('VIX para la regla '+(C?nf(C.v,1)+' ('+et(C.v)+', último cierre de mes; usará tu media cuando lleves 10 días)':'sin dato')+(X?' · informe '+nf(X.valor,1):''))}}const ce=candEstado();if(ce.length)p.push('candidato '+ce.map(candTxt).join('; '));return p.join(' · ')}
 function caja(){if(!ACT)return'<div class="inf101 off"><b>Sin informe de mercado</b>Uso tus VL y las reglas de siempre. Faltan los pasos «Estado de la bolsa» y «Miedo del mercado». Puedes cargar uno en Más → Informe de mercado.</div>';
  if(!ACT.v.vigente)return'<div class="inf101 warn"><b>⚠ Informe del '+h(fd(ACT.r.generado))+' caducado (valía hasta el '+h(fd(ACT.v.hasta))+')</b>No lo uso. Sigo con tus VL y las reglas de siempre.</div>';
