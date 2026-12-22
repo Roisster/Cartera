@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),X=require('
 const st0=()=>({L:X.D.L.slice(),MX:X.D.MX,armado:true,activo:false});
 test('Crédito en la decisión del 27/11/2026: igual que el motor sellado (p90 2,19 %, 0 de 20)',()=>{
  const c=X.credito('2026-11-27');assert.equal(c.C,0);assert.equal(c.n,0);assert.ok(Math.abs(c.p90-2.19)<1e-9);assert.equal(c.ult,'2026-11-25');
- assert.equal(X.ultimaFecha(),'2026-12-17');assert.equal(X.credito('2021-01-01').C,null);
+ assert.equal(X.ultimaFecha(),'2026-12-18');assert.equal(X.credito('2021-01-01').C,null);
 });
 test('Plan 2026-12: cesta 3,1 % bajo su máximo, sin señal',()=>{
  const s=st0(),o=X.paso(s,.2,X.credito('2026-11-27'));

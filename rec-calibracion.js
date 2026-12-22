@@ -12,7 +12,9 @@ const plus=(date,n)=>new Date(day(date)+n*DAY).toISOString().slice(0,10);
 const diff=(a,b)=>(day(b)-day(a))/DAY;
 const mdn=a=>{const b=[...a].sort((x,y)=>x-y),i=Math.floor(b.length/2);return b.length%2?b[i]:(b[i-1]+b[i])/2;};
 const mean=a=>a.reduce((s,n)=>s+n,0)/a.length;
-const validBand=a=>Array.isArray(a)&&a.length===3&&a.every(x=>Number.isFinite(day(x)))&&a[0]<=a[1]&&a[1]<=a[2];
+// La corrección se mide sobre la mediana: es lo único imprescindible. P10 o P90 pueden faltar (hacen falta más de cien episodios para fijar el P90).
+const validBand=a=>Array.isArray(a)&&a.length===3&&Number.isFinite(day(a[1]))&&[a[0],a[2]].every(x=>x===null||Number.isFinite(day(x)))&&(a[0]===null||a[0]<=a[1])&&(a[2]===null||a[1]<=a[2]);
+const fullBand=a=>a[0]!==null&&a[2]!==null;
 const within=(b,date)=>b[0]<=date&&date<=b[2];
 const empty=()=>({version:VERSION,records:[],trial:null});
 function load(storage){
@@ -34,7 +36,8 @@ function load(storage){
 }
 function score(records,key){
  const errors=records.map(r=>Math.abs(diff(r[key][1],r.hit)));
- return {errorMedioDias:mean(errors),cobertura:mean(records.map(r=>Number(within(r[key],r.hit))))};
+ const full=records.filter(r=>fullBand(r[key]));
+ return {errorMedioDias:mean(errors),cobertura:full.length?mean(full.map(r=>Number(within(r[key],r.hit)))):null};
 }
 function summary(v,episode){
  if(!v)return null;
@@ -45,7 +48,7 @@ function summary(v,episode){
  const current=episode&&v.records.find(r=>r.episode===episode&&r.shadow&&!r.invalid);
  return {version:VERSION,minimoCalibracion:TRAIN,minimoComparacion:TEST,comparacionActual:current?{original:current.base[1],prueba:current.shadow[1]}:null,episodiosRegistrados:v.records.length,episodiosResueltos:resolved.length,
   calibracion:v.trial,episodiosComparados:n,original:base,candidato:shadow,
-  evaluacion:n<TEST?'pendiente':(base.errorMedioDias-shadow.errorMedioDias>=1&&shadow.cobertura>=base.cobertura?'revisión manual':'no supera el criterio')};
+  evaluacion:n<TEST?'pendiente':(base.errorMedioDias-shadow.errorMedioDias>=1&&(shadow.cobertura===null||shadow.cobertura>=base.cobertura)?'revisión manual':'no supera el criterio')};
 }
 function track(state,storage,today){
  if(!storage)return null;
@@ -77,11 +80,12 @@ function track(state,storage,today){
   }
  }
  const ep=state.open?.start,origin=state.last.f,target=state.open?.target;
- if(validBand(state.dates)&&state.dates[0]>today&&Number.isFinite(day(ep))&&Number.isFinite(day(origin))&&
+ // Basta con que la mediana sea futura: el VL llega con un día o más de retraso y un P10 cercano ya habría pasado al emitirla.
+ if(validBand(state.dates)&&state.dates[1]>today&&Number.isFinite(day(ep))&&Number.isFinite(day(origin))&&
     ep<=origin&&origin<=today&&Number.isFinite(target)&&target>0&&!v.records.some(r=>r.episode===ep)){
   const base=state.dates.slice();
   const shift=v.trial&&ep>v.trial.frozenOn?v.trial.shift:null;
-  const shadow=shift===null?null:base.map(d=>{const q=plus(d,shift);return q>today?q:plus(today,1);});
+  const shadow=shift===null?null:base.map(d=>{if(d===null)return null;const q=plus(d,shift);return q>today?q:plus(today,1);});
   v.records.push({episode:ep,origin,issuedOn:today,target,base,shadow,shift,hit:null});
   changed=true;
  }

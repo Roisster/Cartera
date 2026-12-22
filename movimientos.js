@@ -34,7 +34,9 @@ const types={in:'Aportación',out:'Retirada',move:'Traspaso interno',mark:'Saldo
 function check(ok,msg){if(!ok)throw Error(msg)}
 function amount(s){
  s=String(s).trim().replace(/\s|€/g,'');
- if(/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(s))s=s.replaceAll('.','');
+ // El punto solo separa miles si delante hay un número de verdad: «0.500» no son 500 €.
+ if(/^[1-9]\d{0,2}(\.\d{3})+(,\d{1,2})?$/.test(s))s=s.replaceAll('.','');
+ check(!/[.,]\d{3,}$/.test(s),'El importe tiene más de dos decimales. Escríbelo en euros y céntimos, por ejemplo 1.234,56. No se ha guardado nada.');
  check(/^\d+(?:[.,]\d{1,2})?$/.test(s),'Usa un importe en euros con hasta dos decimales.');
  return cents(s.replace(',','.'));
 }

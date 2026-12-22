@@ -1,5 +1,5 @@
 // Carga el código principal de index.html en Node con una pantalla simulada, para probar la app entera sin navegador.
-// Uso: const app=await cargar({datos,hoy}); app.t('expresión dentro de la app'). Los datos son siempre inventados.
+// Uso: const app=await cargar({datos,hoy}); app.t('expresión dentro de la app'); await app.carga('texto de otro bloque'). Los datos son siempre inventados.
 // INDEX=/ruta/index.html permite pasar la misma prueba a otra versión de la app.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const raiz=process.env.INDEX?path.dirname(path.resolve(process.env.INDEX)):path.join(__dirname,'..');
@@ -39,7 +39,9 @@ async function cargar({datos={},hoy='2026-12-22T09:00:00Z',XpIpca}={}){
  vm.runInContext(src.replace(ancla,()=>'globalThis.__t=s=>eval(s);\n'+ancla),g,{filename:'index.html'});
  // Espera a que la app termine lo que dejó pendiente, sin depender de lo rápido que vaya el equipo.
  const espera=async(ms=5)=>{do{await new Promise(r=>setTimeout(r,ms))}while(vivos>0)};await espera();
- return{$,espera,t:s=>g.__t(s),datos:()=>JSON.parse(guardado[LSK]||'{}'),async importa(x){const t=JSON.stringify(x);g.__txt=t;for(let i=0;i<2;i++){await g.__t("importarTexto(__txt,'la copia')");await espera()}},
+ // Ejecuta además otro bloque <script> de index.html, el que contiene «texto» (por ejemplo, el del análisis o el del informe de mercado).
+ const carga=async texto=>{const b=[...html.matchAll(/<script(?![^>]*(?:src=|json))[^>]*>([\s\S]*?)<\/script>/g)].filter(x=>x[1].includes(texto));if(b.length!==1)throw Error('No hay un único bloque con: '+texto);vm.runInContext(b[0][1],g,{filename:'index.html'});await espera()};
+ return{$,espera,carga,g,t:s=>g.__t(s),datos:()=>JSON.parse(guardado[LSK]||'{}'),async importa(x){const t=JSON.stringify(x);g.__txt=t;for(let i=0;i<2;i++){await g.__t("importarTexto(__txt,'la copia')");await espera()}},
   async escribe(id,texto){const el=$(id);el.value='';for(const c of texto){el.value+=c;await el.emite('input',{inputType:'insertText',data:c})}}}}
 // Cartera inventada: 100 participaciones de cada fondo a 10 € el día del plan (4.000 € aportados) y los VL que se pidan.
 function cartera({vl={},meses={},mov=[],creado=1,extra={}}={}){const f=(d,v)=>({fecha:d,vl:v,propios:[0,1,2,3],otros:{},ts:1});

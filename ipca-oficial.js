@@ -30,16 +30,15 @@ function decode(j,m){
 }
 async function consultar(m,request=host.fetch.bind(host)){
  const u=url(m);const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),8000);
- let payload;
  try{
   const r=await request(u,{signal:ac.signal,credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});
   if(!r.ok)throw Error('Consulta no disponible');
-  payload=await r.json();
+  return decode(await r.json(),m);
  }catch(e){
+  // Sin red, o con una respuesta sin dato utilizable: el dato oficial ya contrastado, si lo hay para ese mes.
   if(Object.hasOwn(BACKUP,m))return {mes:m,nivel:BACKUP[m],base:2025,serie:'Eurostat prc_hicp_minr / ES / TOTAL / I25',url:WEB,fuente:'Eurostat (dato oficial contrastado)',fechaConsulta:CHECKED,archivado:true};
   throw e;
  }finally{clearTimeout(timer)}
- return decode(payload,m);
 }
 const api={url,decode,consultar,WEB};host.XpIpca=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

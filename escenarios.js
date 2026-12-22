@@ -11,7 +11,13 @@ function due(origin,m){
  if(m===0)return origin;
  const d=new Date(origin),end=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+m+1,0));
  while([0,6].includes(end.getUTCDay()))end.setUTCDate(end.getUTCDate()-1);
- return end.toISOString().slice(0,10);
+ return sesionPrevia(end.toISOString().slice(0,10));
+}
+// Última sesión con VL hasta esa fecha. Marzo de 2029 acaba en Viernes Santo y su cierre es el del jueves.
+function sesionPrevia(f){
+ const c=(host||globalThis).XpOrdenX11;if(!c)return f;
+ while(!c.sesion(f))f=new Date(Date.parse(f)-86400000).toISOString().slice(0,10);
+ return f;
 }
 const monthEnd=d=>d===due(new Date(Date.parse(d.slice(0,7)+'-01')-86400000).toISOString().slice(0,10),1);
 function classify(x,q){
@@ -87,7 +93,7 @@ async function verify(doc,xp,today){
  check(Array.isArray(b.isin)&&b.isin.length===4&&b.isin.every(x=>typeof x==='string'&&/^[A-Z]{2}[A-Z0-9]{10}$/.test(x))&&vec(b.prices)&&vec(b.units,v=>ok(v)&&v>=0)&&vec(b.ter,t=>ok(t)&&t>=0&&t<100));
  check(pos(b.base)&&vec(b.w,v=>ok(v)&&v>=0)&&Math.abs(sum(b.w)-1)<1e-8&&b.w.every((w,i)=>Math.abs(w-b.units[i]*b.prices[i]/b.base)<1e-8)&&ok(b.flow)&&b.flow>=0&&b.flow<=1e8);
  const ordered=a=>Array.isArray(a)&&a.length===5&&a.every((v,i)=>pos(v)&&(!i||v>=a[i-1]));
- check(Array.isArray(b.points)&&b.points.length===121&&b.points.every((p,m)=>p.d===due(b.origin,m)&&ordered(p.q)&&ordered(p.eur)&&(!m?p.q.every(v=>v===1)&&p.eur.every(v=>v===b.base):p.q[1]<p.q[3])));
+ check(Array.isArray(b.points)&&b.points.length===121&&b.points.every((p,m)=>(!m?p.d===b.origin:sesionPrevia(p.d)===due(b.origin,m))&&ordered(p.q)&&ordered(p.eur)&&(!m?p.q.every(v=>v===1)&&p.eur.every(v=>v===b.base):p.q[1]<p.q[3])));
  xp.validate(b.catalog,b.created);
  check(sha256===await xp.fingerprint(b),'Huella SHA-256 incorrecta. Se conserva el archivo anterior.');
  return doc;
@@ -99,7 +105,8 @@ function track(a,x,series){
  if(!same(a.prices,quotes[0]?.vl)||!same(a.units,x.units(a.origin))||quotes[0]?.fecha!==a.origin)return missing('Falta el ancla o se ha corregido.');
  const t=series(quotes,x.units,x.today,a.origin);
  const observed=new Map(t.rows.map(v=>[v.date,v.value])),prices=new Map(quotes.map(v=>[v.fecha,v.vl]));
- for(const p of a.points.slice(1)){
+ for(const p0 of a.points.slice(1)){
+  const p={...p0,d:sesionPrevia(p0.d)}; // versiones guardadas antes de contar los festivos
   if(p.d>x.today)break;
   const v=p.d>a.created?observed.get(p.d):null;
   const wealth=pos(v)?sum(x.units(p.d).map((u,i)=>u*prices.get(p.d)[i])):null;

@@ -212,9 +212,12 @@ const panel=`
 function verdict(actual,band){
  return actual<band.lo?'Por debajo':actual>band.hi?'Por encima':'Dentro';
 }
+const calendario=()=>(typeof window==='undefined'?globalThis:window).XpOrdenX11;
 function lastSession(end){
  const d=new Date(end);
- while([0,6].includes(d.getUTCDay()))d.setUTCDate(d.getUTCDate()-1);
+ // Última sesión con VL: ni fin de semana ni cierre del calendario (marzo de 2029 acaba en Viernes Santo).
+ const abre=f=>calendario()?calendario().sesion(f):![0,6].includes(new Date(f).getUTCDay());
+ while(!abre(d.toISOString().slice(0,10)))d.setUTCDate(d.getUTCDate()-1);
  return d.toISOString().slice(0,10);
 }
 function calendarReport(records,origin,created,now,stop){
