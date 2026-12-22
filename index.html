@@ -2144,9 +2144,9 @@ $('pU').addEventListener('click',async()=>{if(!db||SM.length<2)return;const m=SM
 $('sSteps').addEventListener('click',async e=>{const b=e.target.closest('button[data-s]');if(!b||!db||!SM.length)return;
  const j=SM.findIndex(x=>x.mes===b.dataset.m),m=SM[j],r=RR[j],id=b.dataset.s,l=r&&r.lines.find(x=>x.id===id);if(!m||!l)return;
  const box=b.closest('.act'),say=t=>{const s=box.querySelector('[data-r]');if(s)s.textContent=t},q=k=>{const x=box.querySelector(`[data-q="${k}"]`);return x&&x.value!==''?parseFloat(x.value):null};
- const h=Object.assign({},m.hechos||{}),M=Object.assign({},m.mov||{}),hoyS=hoyM(),e0=ST(h[id]),a=b.dataset.a,ts=Date.now();
- if(a==='env'){h[id]='E:'+hoyS;M[id]=[]}
- else if(a==='undo'){if(e0===2&&!(M[id]||[]).some(x=>x.u==null)&&b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Pulsa otra vez para deshacer';return}h[id]=false;delete M[id]}
+ const h=Object.assign({},m.hechos||{}),M=Object.assign({},m.mov||{}),hoyS=hoyM(),e0=ST(h[id]),a=b.dataset.a,ts=Date.now(),xpEnvios=Object.assign({},m.xpEnvios||{});
+ if(a==='env'){h[id]='E:'+hoyS;M[id]=[];if(l.tipo==='aportacion')xpEnvios[id]=ts}
+ else if(a==='undo'){if(e0===2&&!(M[id]||[]).some(x=>x.u==null)&&b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Pulsa otra vez para deshacer';return}h[id]=false;delete M[id];delete xpEnvios[id]}
  else{const f=e0===2&&typeof h[id]==='string'?h[id].slice(2):hoyS;
   if(l.tipo==='aportacion'){const nu=q('n'),tt=q('t'),cur=NOW&&NOW.un?NOW.un[l.a]:0;let u=nu;
    if(u==null&&tt!=null)u=r6(tt-cur);
@@ -2156,7 +2156,7 @@ $('sSteps').addEventListener('click',async e=>{const b=e.target.closest('button[
    M[id]=[{i:l.de,s:-1,f,eur:l.importe,u:r6(o),manual:true,ts},{i:l.a,s:1,f,eur:l.importe,u:r6(d),manual:true,ts}]}
   h[id]='L:'+f}
  b.disabled=true;
- try{await db.doc('s70meses/'+m.mes).set(Object.assign({},m,{hechos:h,mov:M}))}catch(_){b.disabled=false;say('No se ha podido guardar. Inténtalo de nuevo.')}});
+ try{await db.doc('s70meses/'+m.mes).set(Object.assign({},m,{hechos:h,mov:M,...(Object.keys(xpEnvios).length||m.xpEnvios?{xpEnvios}:{})}))}catch(_){b.disabled=false;say('No se ha podido guardar. Inténtalo de nuevo.')}});
 
 // Otros movimientos de participaciones (s70/participaciones.lista): {id, fecha, tipo, d:[[fondo, participaciones con signo]], eur, ts}.
 function uForm(){const t=$('uT').value,tr=t==='traspaso';$('uAL').hidden=$('uNAL').hidden=!tr;$('uEL').hidden=t!=='compra';$('uFoL').textContent=tr?'Fondo origen':'Fondo';
@@ -7648,7 +7648,7 @@ function calibration(i,records,cutoff,exclude){
 function deliveryForecast(i,date,phase,records=[],cutoff=date,exclude){
  const v=estimate(i,date,phase);if(!v)return null;
  const base=shiftBank(v.vigencia,settlement[i]);if(!base)return null;
- const c=calibration(i,records,cutoff,exclude),adjusted=shiftBank(base,c.correction),alt=v.alternativo&&v.alternativo>base?v.alternativo:null;
+ const c=calibration(i,records,cutoff,exclude),adjusted=shiftBank(base,c.correction),alt=v.alternativo||null;
  const expected=[adjusted||base,v.vl,alt||v.vl].sort().at(-1);
  return {...v,base,expected,n:c.n,correction:c.correction};
 }
@@ -7664,7 +7664,8 @@ function calendarText(records,stamp){
  return out.concat('END:VCALENDAR','').join('\r\n');
 }
 
-const api={funds,open,estimate,nowMadrid,phaseAt,shiftBank,diffBank,calibration,deliveryForecast,orderState,observedPrice,dateOK,calendarText};host.XpCortesVL=api;
+function stampMadrid(ts){if(typeof ts!=='number'||!Number.isFinite(ts)||ts<=0)return null;try{const t=nowMadrid(new Date(ts));return valid(t.fecha)&&Number.isInteger(t.min)?t:null}catch(_){return null}}
+const api={funds,open,estimate,nowMadrid,phaseAt,stampMadrid,shiftBank,diffBank,calibration,deliveryForecast,orderState,observedPrice,dateOK,calendarText};host.XpCortesVL=api;
 if(typeof module!=='undefined')module.exports=api;
 if(!host.document)return;
 const id=x=>document.getElementById(x),KEY='motorPatrimonial.infoCorteVL.v1';
@@ -7674,54 +7675,44 @@ function save(q){memory=q;try{localStorage.setItem(KEY,JSON.stringify(q));return
 function el(tag,txt){let e=document.createElement(tag);if(txt!=null)e.textContent=txt;return e}
 function textDate(d){return d?new Date(d+'T12:00:00Z').toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'N/D'}
 function hh(n){return String(Math.floor(n/60)).padStart(2,'0')+':00'}
+// Retroactive annotations remain in this browser, and are not sent to any server.
+const TK='motorPatrimonial.horaEnvioRetro.v1';
+function loadT(){try{const x=JSON.parse(localStorage.getItem(TK)||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}}catch(_){return {}}}
+function saveT(x){try{localStorage.setItem(TK,JSON.stringify(x));return true}catch(_){return false}}
 function rows(){
- const ctx=host.mp91?.();if(!ctx||!Array.isArray(ctx.SM)||!ctx.SM.length||!Array.isArray(ctx.RR))return{plans:[],pend:[]};
+ const ctx=host.mp91?.();if(!Array.isArray(ctx?.SM)||!Array.isArray(ctx?.RR))return {plans:[],pend:[]};
  const plans=[],pend=[];
  for(let j=0;j<ctx.SM.length;j++){const m=ctx.SM[j],r=ctx.RR[j];if(!r)continue;
   for(const l of r.lines||[]){if(l.rechazado||l.tipo!=='aportacion'||!funds[l.a])continue;const h=m.hechos?.[l.id],state=ctx.ST(h),date=typeof h==='string'?h.slice(2):'';
-   const item={i:l.a,mes:m.mes,state,date,key:[m.mes,m.creado||'',l.id,l.importe,date].join('|')};
+   const item={i:l.a,mes:m.mes,state,date,key:[m.mes,m.creado||'',l.id,l.importe,date].join('|'),sent:stampMadrid(m.xpEnvios?.[l.id])};
    if(state===1&&valid(date))plans.push(item);else if(state===0&&j===ctx.SM.length-1)pend.push(item);
   }}
  return{plans,pend};
 }
-function setTodayBand(date){const k=rows().plans.filter(r=>r.date===date);if(!k.length)return 0;let q=load();for(const r of k)if(!['antes','despues'].includes(q[r.key]))q[r.key]=phaseAt(r.i,540);save(q);return k.length}
-const deep=()=>/^#inversion\?cortes=(\d{4}-\d{2}-\d{2}),09-12$/.exec(location.hash);
+// Preserve existing 09–12 annotations; a user-reported exact time can be supplied once via a generic link.
+// Never replace a time captured automatically by the actual "Marcar enviada" action.
+const deep=()=>/^#inversion\?cortes=(\d{4}-\d{2}-\d{2}),(09-12|(?:[01]\d|2[0-3])-(?:[0-5]\d))$/.exec(location.hash);
 function applyLink(panel,records){
- const m=deep();if(!m||linkDone)return;
- if(!valid(m[1])){linkDone=true;return}
- const found=records.some(r=>r.date===m[1]);if(!found){panel.querySelector('[data-vl-msg]').textContent='No hay compras enviadas de esa fecha anotadas todavía. Marca solo las que realmente enviaste.';return}
- const n=setTodayBand(m[1]);linkDone=true;panel.open=true;
- panel.querySelector('[data-vl-msg]').textContent='Franja 09:00–12:00 anotada de forma informativa para '+n+' compras enviadas el '+textDate(m[1])+'.';
- try{history.replaceState(null,'','#inversion')}catch(_){}
+ const m=deep();if(!m||linkDone)return;if(!valid(m[1])){linkDone=true;return}
+ const eligible=records.filter(r=>r.date===m[1]);if(!eligible.length)return;
+ const q=load(),times=loadT(),legacy=m[2]==='09-12',minute=legacy?540:(+m[2].slice(0,2))*60+(+m[2].slice(3));
+ for(const r of eligible){if(r.sent?.fecha===r.date)continue;
+  if(legacy){if(!['antes','despues'].includes(q[r.key]))q[r.key]=phaseAt(r.i,minute)}
+  else{times[r.key]={fecha:r.date,min:minute,origen:'hora comunicada'};q[r.key]=phaseAt(r.i,minute)}
+ }
+ const ok=save(q)&&(legacy||saveT(times));if(!ok)return;
+ linkDone=true;try{history.replaceState(null,'','#inversion')}catch(_){}
 }
 function mount(){
  const inv=id('inversion'),anchor=id('pz94')||inv?.querySelector('.mpSectionHead');if(!inv||!anchor)return null;
- let p=id('calendarioVLfondo');if(p)return p;
- p=el('details');p.className='card';p.id='calendarioVLfondo';p.innerHTML='<summary>Horas de corte y ajustes de envío</summary><p class="small" data-vl-intro>Estimaciones por fondo · hora peninsular española. No son confirmaciones del bróker.</p><div data-vl-rows></div><p class="small" data-vl-msg role="status"></p><button class="sec" type="button" data-vl-band hidden>Aplicar franja 09:00–12:00 a envíos de hoy</button><details><summary>Calendario y fuentes</summary><p class="small">Cortes Inversis recopilados 06/12/2026: iShares 09:00; Vanguard Global Bond 12:00; Small-Cap 16:00 según captura anterior. Si MyInvestor muestra otra hora, prevalece la de MyInvestor. Fechas aproximadas D+0/D+1 desde el inicio de vigencia. Se excluyen cierres TARGET y los publicados de cada gestora. No es la fecha a la que verás las participaciones.</p><p class="small"><a href="https://fund-docs.vanguard.com/holiday-calendar-vanguard-investment-series-plc-irish-funds.pdf" target="_blank" rel="noopener">Vanguard 2026–27</a> · <a href="https://www.blackrock.com/gls-download/literature/prospectus/blackrock-index-selection-fund-prospectus-en.pdf#page=10" target="_blank" rel="noopener">BlackRock</a> · <a href="https://www.londonstockexchange.com/en/resources/markets-products/business-days" target="_blank" rel="noopener">Londres</a> · <a href="https://www.euronext.com/en/trading/trading-hours-holidays" target="_blank" rel="noopener">Dublín</a></p></details>';
- anchor.after(p);
- p.querySelector('[data-vl-band]').onclick=()=>{const t=nowMadrid(),n=setTodayBand(t.fecha);p.querySelector('[data-vl-msg]').textContent=n?'Franja aplicada a '+n+' compras enviadas. No se modifican las órdenes.':'No hay órdenes enviadas de hoy.';lastSig='';paint()};
- p.addEventListener('change',e=>{const s=e.target.closest('select[data-vl-key]');if(!s)return;const found=rows().plans.find(x=>x.key===s.dataset.vlKey);if(!found)return;const q=load();if(['antes','despues'].includes(s.value))q[found.key]=s.value;else delete q[found.key];p.querySelector('[data-vl-msg]').textContent=save(q)?'Previsión anotada en este navegador.':'Previsión de esta sesión; no se ha podido guardar.';lastSig='';paint()});
- return p;
+ let p=id('calendarioVLfondo');if(!p){p=el('span');p.id='calendarioVLfondo';anchor.after(p)}
+ p.hidden=true;p.style.display='none';return p;
 }
-function fmt(v){if(!v)return'VL previsto: N/D · renovar calendario';return 'VL estimado: '+textDate(v.vl)+(v.reducida?' (sesión reducida; si no hay VL, siguiente: '+textDate(v.alternativo)+')':'')}
-function block(parent,r,current,saved){
- const q=funds[r.i],box=el('div');box.style.cssText='padding:10px 0;border-top:1px solid var(--line);font-size:.92em';
- const h=el('b',q.name),k=el('span',' · corte '+hh(q.corte));k.className='small';box.append(h,k);
- const note=el('p');note.className='small';note.style.margin='4px 0';
- if(r.state===1){
-  const phase=saved[r.key];note.textContent='Enviada '+textDate(r.date)+' · '+(phase==='antes'?'antes del corte':phase==='despues'?'después del corte':'hora sin registrar');
-  box.append(note);
-  if(['antes','despues'].includes(phase))box.append(el('div',fmt(estimate(r.i,r.date,phase))));
-  else{
-   const a=estimate(r.i,r.date,'antes'),b=estimate(r.i,r.date,'despues');
-   box.append(el('div',a?.vl===b?.vl?fmt(a):'Antes: '+textDate(a?.vl)+' · después: '+textDate(b?.vl)));
-  }
-  const sel=el('select');sel.dataset.vlKey=r.key;sel.setAttribute('aria-label','Franja de envío '+q.name);
-  for(const [v,t] of [['','Hora sin registrar'],['antes','Antes de '+hh(q.corte)],['despues','A partir de '+hh(q.corte)]]){const o=el('option',t);o.value=v;sel.append(o)}sel.value=phase||'';sel.style.cssText='margin-top:7px;min-height:36px;width:100%';box.append(sel);
- }else{
-   const phase=phaseAt(r.i,current.min);note.textContent='Si ordenas ahora · '+(phase==='antes'?'antes del corte':'después del corte');box.append(note,el('div',fmt(estimate(r.i,current.fecha,phase))));
- }
- parent.append(box);
+function phaseInfo(row,phases,times){
+ const auto=row.sent,retro=times[row.key];
+ if(auto?.fecha===row.date)return {phase:phaseAt(row.i,auto.min),hora:auto.min,origen:'marca de envío xPerity'};
+ if(retro?.fecha===row.date&&Number.isInteger(retro.min)&&retro.min>=0&&retro.min<1440)return {phase:phaseAt(row.i,retro.min),hora:retro.min,origen:'hora comunicada'};
+ const phase=phases[row.key];return {phase:['antes','despues'].includes(phase)?phase:null,hora:null,origen:phase?'franja comunicada':null};
 }
 const LK='motorPatrimonial.seguimientoLiquidaciones.v1';
 let cacheL={};
@@ -7734,26 +7725,28 @@ function ledgerRows(){
   const m=c.SM[j];if(l.rechazado||l.tipo!=='aportacion'||!funds[l.a])continue;
   const h=m.hechos?.[l.id],state=c.ST(h),date=typeof h==='string'?h.slice(2):'',baseKey=[m.mes,m.creado||'',l.id,l.importe].join('|');
   const mov=(m.mov?.[l.id]||[]).find(x=>x.i===l.a&&x.s===1&&observedPrice(x)!==null);
-  result.push({i:l.a,baseKey,key:baseKey+'|'+date,state,date,mov});
+  result.push({i:l.a,baseKey,key:baseKey+'|'+date,state,date,mov,sent:stampMadrid(m.xpEnvios?.[l.id])});
  }
  return result;
 }
 function syncL(today,phases){
- const ledger=ledgerRows(),data=loadL();if(!ledger)return [];
+ const ledger=ledgerRows(),data=loadL(),times=loadT();if(!ledger)return [];
  const keep=new Set();let changed=false;
  for(const row of ledger){
   const {baseKey,state,i,date,mov}=row;let r=data[baseKey];if(state===0){if(r){delete data[baseKey];changed=true}continue}
   if(state===1&&valid(date)){
-   const phase=phases[row.key]||null;
+   const info=phaseInfo(row,phases,times),phase=info.phase;
    if(!r||r.date!==date||r.observed){r={i,baseKey,date,phase:null,active:true};data[baseKey]=r;changed=true}
+   if(r.hora!==info.hora||r.origenHora!==info.origen){r.hora=info.hora;r.origenHora=info.origen;changed=true}
    if(r.phase!==phase||!Object.hasOwn(r,'forecast')){
     r.phase=phase||null;r.forecast=deliveryForecast(i,date,phase,Object.values(data),date,baseKey);r.lastNotSeen=null;changed=true;
    }
   }else if(state===2&&mov&&valid(date)){
    // Si se registró la franja antes de esta actualización, conservar el envío aun si el diario ya es L:.
    if(!r){const matches=Object.keys(phases).filter(k=>k.startsWith(baseKey+'|')&&valid(k.slice(-10))&&k.slice(-10)<=date&&['antes','despues'].includes(phases[k]));
-    if(matches.length!==1)continue;
-    const k=matches[0],send=k.slice(-10);r={i,baseKey,date:send,phase:phases[k],active:true,forecast:deliveryForecast(i,send,phases[k],[],send,baseKey),retrospective:true};data[baseKey]=r;changed=true;
+    const send=row.sent?.fecha&&row.sent.fecha<=date?row.sent.fecha:matches.length===1?matches[0].slice(-10):null;if(!send)continue;
+    const info=phaseInfo({...row,date:send,key:baseKey+'|'+send},phases,times);if(!info.phase)continue;
+    r={i,baseKey,date:send,phase:info.phase,hora:info.hora,origenHora:info.origen,active:true,forecast:deliveryForecast(i,send,info.phase,[],send,baseKey),retrospective:true};data[baseKey]=r;changed=true;
    }
    if(date<r.date||date>today)continue;
    const price=observedPrice(mov);
@@ -7781,7 +7774,7 @@ function deliveryLine(parent,r,today){
   box.append(el('div','Participaciones previstas: '+textDate(u.expected)+(u.correction?' · ajustado con tu historial':'')));
   const quote=currentQuote(r.i,u.vl,today);
   if(!r.observed&&quote){const q=el('p',(quote.exact?'VL anotado para la fecha prevista: ':'Último VL anotado, solo referencia: ')+money(quote.vl)+' € · '+textDate(quote.fecha));q.className='small';q.style.margin='4px 0';box.append(q)}
- }else box.append(el('div','Falta registrar la franja de envío para estimar la fecha.'));
+ }else box.append(el('div','Previsión N/D: la hora de envío no está registrada.'));
  if(r.observed){
   const p=el('p','✓ Participaciones registradas '+textDate(r.observed)+' · VL implícito '+money(r.price)+' €');p.className='small';p.style.margin='6px 0';box.append(p);
   const actual=el('label','Fecha real de llegada (si la conoces)');const field=el('input');field.type='date';field.min=r.date;field.max=r.observed;field.value=r.realArrival||'';field.dataset.liqActual=r.baseKey;field.style.cssText='display:block;width:100%;margin-top:5px';actual.append(field);box.append(actual);
@@ -7797,7 +7790,7 @@ function deliveryLine(parent,r,today){
 let sigL='';
 function mountL(panel){
  let p=id('liquidacionesXP');if(p)return p;
- p=el('details');p.id='liquidacionesXP';p.className='card';p.innerHTML='<summary>Seguimiento de compras</summary><p class="small">Fechas orientativas de MyInvestor. Cuando anotes las participaciones de una orden, desaparecerá su aviso. El VL futuro en euros no se conoce de antemano.</p><div data-liq-current></div><button type="button" class="sec" data-liq-calendar hidden>Guardar avisos en Calendario</button><p class="small" data-liq-note></p><details data-liq-history><summary>Historial y ajuste de plazos</summary><div data-liq-archive></div><p class="small" data-liq-learn></p><p class="small">Las fechas solo se ajustan tras al menos tres llegadas confirmadas por fondo (mediana, máximo dos días hábiles de corrección). Registrar tarde no demuestra que llegara tarde. Los festivos bancarios y de las gestoras pueden causar variaciones. Los registros se guardan en este navegador; no se envían a terceros.</p></details>';
+ p=el('details');p.id='liquidacionesXP';p.className='card';p.innerHTML='<summary>Seguimiento de compras</summary><p class="small">Fechas orientativas. La hora se registra automáticamente al marcar la orden como enviada en xPerity. Al anotar las participaciones, desaparecerá su aviso. El VL futuro en euros no se conoce de antemano.</p><div data-liq-current></div><button type="button" class="sec" data-liq-calendar hidden>Guardar avisos en Calendario</button><p class="small" data-liq-note></p><details data-liq-history><summary>Historial y ajuste de plazos</summary><div data-liq-archive></div><p class="small" data-liq-learn></p><p class="small">Las fechas solo se ajustan tras al menos tres llegadas confirmadas por fondo (mediana, máximo dos días hábiles de corrección). Registrar tarde no demuestra que llegara tarde. Los festivos bancarios y de las gestoras pueden causar variaciones. Los registros se guardan en este navegador; no se envían a terceros.</p></details>';
  panel.before(p);
  p.addEventListener('change',e=>{const x=e.target.closest('[data-liq-actual]');if(!x)return;const d=loadL(),r=d[x.dataset.liqActual],t=nowMadrid().fecha;if(!r||!r.observed)return;if(!x.value){r.realArrival=null;r.verifiedAt=null}else if(dateOK(r,x.value,t)){r.realArrival=x.value;r.verifiedAt=t}else{x.value=r.realArrival||'';return}saveL(d);sigL='';paint()});
  p.addEventListener('click',e=>{let b=e.target.closest('[data-liq-confirm],[data-liq-absent]');if(!b)return;const d=loadL(),r=d[b.dataset.liqConfirm||b.dataset.liqAbsent],t=nowMadrid().fecha;if(!r)return;if(b.dataset.liqConfirm&&r.observed&&dateOK(r,r.observed,t)){r.realArrival=r.observed;r.verifiedAt=t}else if(b.dataset.liqAbsent&&!r.observed){r.lastNotSeen=t}else return;saveL(d);sigL='';paint()});
@@ -7829,16 +7822,9 @@ function renderL(panel,today,phases){
 }
 
 function paint(){
- const p=mount();if(!p)return;const R=rows(),t=nowMadrid();applyLink(p,R.plans);const saved=load(),targets=R.plans.concat(R.pend);
- // No simular nuevas compras para fondos ya enviados. Antes de registrar el plan, mostrar los cuatro.
- const ctx=host.mp91?.(),latest=ctx?.SM?.at(-1),latestResult=ctx?.RR?.at(-1),hasPlan=!!latestResult?.lines?.some(l=>l.tipo==='aportacion'&&!l.rechazado&&ctx.ST(latest.hechos?.[l.id])<2);
- const display=hasPlan||R.plans.length?targets:funds.map((_,i)=>({i,state:0}));
+ const p=mount();if(!p)return;const R=rows(),t=nowMadrid();applyLink(p,R.plans);const saved=load();
  try{renderL(p,t.fecha,saved)}catch(e){console.warn("XP liquidaciones:",e)}
- const signature=JSON.stringify([display,saved,t.fecha,t.min]);
- if(lastSig===signature)return;lastSig=signature;
- const container=p.querySelector('[data-vl-rows]');container.replaceChildren();for(const r of display)block(container,r,t,saved);
- const band=p.querySelector('[data-vl-band]');band.hidden=!R.plans.some(r=>r.date===t.fecha&&!saved[r.key]);
- if(R.plans.length&&!p.dataset.opened){p.open=R.plans.some(r=>!['antes','despues'].includes(saved[r.key]));p.dataset.opened='1'}
+ const ctx=host.mp91?.(),latest=ctx?.SM?.at(-1),latestResult=ctx?.RR?.at(-1),hasPlan=!!latestResult?.lines?.some(l=>l.tipo==='aportacion'&&!l.rechazado&&ctx.ST(latest.hechos?.[l.id])<2);
  const banner=id('x11Ord');if(banner){if(hasPlan&&R.plans.length)banner.hidden=true;else banner.hidden=false}
 }
 function start(){paint();const obs=new MutationObserver(()=>{clearTimeout(start.timer);start.timer=setTimeout(paint,50)});for(const n of [id('sSteps'),id('mes91Ord'),id('pT')])if(n)obs.observe(n,{childList:true,subtree:true,characterData:true});host.addEventListener('hashchange',()=>{if(deep())linkDone=false;lastSig='';paint()});setInterval(paint,1500)}
