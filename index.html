@@ -469,6 +469,7 @@ body.priv #oAlt :is(.upMetrics strong,.upChart,.upDates td:not(:first-child),tab
 <script src="./recuperacion.js?v=2"></script>
 <script src="./rec-calibracion.js?v=1"></script>
 <script src="./calendario-orden.js?v=2"></script>
+<script src="./ipca-oficial.js?v=1"></script>
 <script src="./xpc.js?v=2"></script>
 <script src="./espera2.js?v=1"></script>
 <script>
@@ -907,13 +908,16 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <details id="pDatos75" open><summary>Datos para comprobar la recomendación</summary>
    <p class="small" id="pFechas75"></p>
    <label>Mes del IPCA <input id="pMes75" type="month"></label>
-   <label>IPCA general España · nivel del índice (IPCA8091, base 2025) <input id="pI" type="number" inputmode="decimal" step="0.01" min="0.01"></label>
-   <label>Si el INE solo muestra la tasa: el índice <select id="pTasaSigno"><option value="-1">bajó (−)</option><option value="1">subió (+)</option></select></label>
-   <label>Variación mensual (%), sin signo <input id="pTasa" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej.: 0,7"></label>
+   <button type="button" class="sec" id="pIpcaBuscar" style="margin:8px 0">Consultar IPCA oficial</button>
+   <p class="small" id="pIpcaAutoStatus" role="status" aria-live="polite"></p>
+   <label>IPCA general España · índice (base 2025) <input id="pI" type="number" inputmode="decimal" step="0.01" min="0.01"></label>
+   <label>Estado del dato <select id="pEstado75"><option value="">Selecciona</option><option value="definitivo">Nivel definitivo oficial</option><option value="provisional">Provisional (avance o estimación)</option></select></label>
+   <details id="pTasaManual"><summary>Si solo tienes la variación mensual</summary>
+   <label>El índice <select id="pTasaSigno"><option value="-1">bajó (−)</option><option value="1">subió (+)</option></select></label>
+   <label>Variación mensual (%), sin signo <input id="pTasa" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej.: 0,8"></label>
    <label>Tipo de esa tasa <select id="pTasaTipo"><option value="avance">Avance</option><option value="definitivo">Definitivo</option></select></label>
-   <p class="small" id="pIPCAinfo"></p>
-   <label>Estado del dato <select id="pEstado75"><option value="">Selecciona</option><option value="definitivo">Nivel definitivo publicado por el INE</option><option value="provisional">Provisional (avance o estimación)</option></select></label>
-   <p class="small"><a href="https://www.ine.es/jaxiT3/Tabla.htm?t=76102" target="_blank" rel="noopener noreferrer">INE, tabla 76102 · IPCA8091</a></p>
+   <p class="small" id="pIPCAinfo"></p></details>
+   <p class="small"><a href="https://ec.europa.eu/eurostat/databrowser/view/prc_hicp_minr/default/table?lang=es" target="_blank" rel="noopener noreferrer">Eurostat · índice España</a> · <a href="https://www.ine.es/jaxiT3/Tabla.htm?t=76102" target="_blank" rel="noopener noreferrer">INE · IPCA8091</a></p>
    <label style="display:block"><input id="pConcilia75" type="checkbox" style="width:auto"> He comprobado en MyInvestor las participaciones, los últimos VL por ISIN y los mínimos aplicables.</label>
   </details>
   <button type="button" id="pG" style="margin-top:10px" disabled>Registrar en el diario local</button>
@@ -1986,6 +1990,31 @@ const PROV_OK89=true; // decisión del titular pendiente (14/12/2026): guardar c
 const mesAnt89=m=>{const[y,mm]=m.split('-').map(Number);return mm===1?`${y-1}-12`:`${y}-${String(mm-1).padStart(2,'0')}`};
 function ipcaPrevio89(esperado){if(!esperado)return null;const pm=mesAnt89(esperado),m=SM.find(x=>mesIPCA75(x.mes)===pm&&+x.ipca>0);return m?{mes:pm,nivel:+m.ipca}:null}
 let origen89=null,pend89=null,cmp89=null;
+// IPCA oficial: solo el mes que pide el plan, nunca cambia órdenes ya registradas.
+let ipcaAutoIntento='',ipcaEnCurso=null;
+async function ipcaOficial75(manual=false){
+ const mes=$('pMes75').value,plan=sig(),esperado=plan?mesIPCA75(plan):'',msg=$('pIpcaAutoStatus'),btn=$('pIpcaBuscar');
+ if(!mes||mes!==esperado||!window.XpIpca){if(manual)msg.textContent='Comprueba el mes del índice que pide el plan.';return}
+ if(ipcaEnCurso===mes)return;
+ if(!manual&&($('pI').value||$('pEstado75').value||$('pTasa').value||ipcaAutoIntento===mes))return;
+ const original=[$('pI').value,$('pEstado75').value,$('pTasa').value];
+ ipcaAutoIntento=mes;ipcaEnCurso=mes;btn.disabled=true;msg.textContent='Consultando Eurostat…';
+ try{
+  const x=await window.XpIpca.consultar(mes);
+  if(sig()!==plan||$('pMes75').value!==mes)return;
+  if(original.some((v,i)=>v!==[$('pI').value,$('pEstado75').value,$('pTasa').value][i])){msg.textContent='Se conservó lo que has escrito durante la consulta.';return}
+  const cambiado=Number($('pI').value)!==x.nivel||$('pEstado75').value!=='definitivo';
+  $('pI').value=x.nivel.toFixed(2);$('pEstado75').value='definitivo';$('pTasa').value='';$('pIPCAinfo').textContent='';$('pTasaManual').open=false;
+  origen89={tipo:'nivel oficial',fuente:x.fuente,serie:x.serie,fechaConsulta:x.fechaConsulta,archivado:x.archivado};
+  if(cambiado)$('pConcilia75').checked=false;
+  msg.textContent=x.nivel.toFixed(2).replace('.',',')+' · '+fm(mes)+' · Definitivo, Eurostat'+(x.archivado?' (dato contrastado guardado el 22/12/2026).':'.');
+  planner();
+ }catch(_){if($('pMes75').value===mes)msg.textContent='No se ha podido confirmar el índice de '+fm(mes)+'. Puedes reintentar o escribir el nivel oficial manualmente.';}
+ finally{if(ipcaEnCurso===mes){ipcaEnCurso=null;btn.disabled=false;}}
+}
+$('pIpcaBuscar').addEventListener('click',()=>ipcaOficial75(true));
+window.XpIpcaAuto75=ipcaOficial75;
+
 function revision89(){const box=$('pRev75'),m=SM[SM.length-1],rec=m&&m.recomendacionR75;
  if(!rec||!rec.ipca||rec.ipca.estado!=='provisional'){box.hidden=true;return}
  const enviada=Object.values(m.hechos||{}).some(v=>ST(v)>0),niv=String(rec.ipca.nivel??m.ipca).replace('.',',');box.hidden=false;
@@ -2000,6 +2029,7 @@ function desdeTasa89(){const raw=String($('pTasa').value).trim().replace(/\s/g,'
  if(!pv){origen89=null;$('pIPCAinfo').textContent='No hay nivel guardado del mes anterior para aplicar la tasa. Escribe el nivel del índice.';return}
  const n=Math.round(pv.nivel*(1+t/100)*100)/100;$('pI').value=n.toFixed(2);$('pEstado75').value='provisional';
  origen89={tipo:'tasa',tasa:t,tipoTasa:$('pTasaTipo').value,sobre:pv};
+ $('pIpcaAutoStatus').textContent='Estimación mediante tasa mensual, no es el índice definitivo.';
  $('pIPCAinfo').textContent='Nivel estimado '+n.toFixed(2).replace('.',',')+' = '+String(pv.nivel).replace('.',',')+' ('+fm(pv.mes)+') × (1 '+(t<0?'−':'+')+' '+String(Math.abs(t)).replace('.',',')+' %). Tasa '+$('pTasaTipo').value+'. Es provisional porque el INE redondea la tasa a un decimal; el definitivo es el nivel que publica en la serie IPCA8091.'}
 function datos75(){
  const mes=sig(), centimos=importe75($('pA').value), ip=+$('pI').value, estado=$('pEstado75').value;
@@ -2041,7 +2071,7 @@ function planner(){
  save.disabled=true;$('pPor75').textContent='';save.textContent='Registrar en el diario local';
  $('pT').textContent=d.mes?'Aportación de '+fm(d.mes):'Tu próxima aportación';
  if(d.esperado&&$('pMes75').dataset.mes!==d.mes){
-  $('pMes75').dataset.mes=d.mes;$('pMes75').value=d.esperado;$('pI').value='';$('pEstado75').value='';
+  $('pMes75').dataset.mes=d.mes;$('pMes75').value=d.esperado;$('pI').value='';$('pEstado75').value='';$('pTasa').value='';$('pIPCAinfo').textContent='';$('pIpcaAutoStatus').textContent='';origen89=null;ipcaAutoIntento='';
   return planner();
  }
  if(pend89&&d.mes===pend89.mes){const q=pend89;pend89=null;cmp89=q;$('pA').value=(q.centimos/100).toFixed(2);$('pMes75').value=q.mesIPCA;$('pI').value=String(q.ip);$('pEstado75').value='definitivo';origen89=null;return planner()}
@@ -2082,7 +2112,9 @@ function renderInversion(){if(!NOW)return;const n=NOW,u=n.u,m=SM[SM.length-1],H=
  $('pU').hidden=SM.length<2||!db;$('pU').textContent='Anular el plan de '+fm(m.mes);try{revision89()}catch(_){}planner()}
 
 ['pA','pI','pMes75','pEstado75','pConcilia75'].forEach(id=>$(id).addEventListener('input',planner));
-$('pI').addEventListener('input',()=>{origen89=null;$('pTasa').value='';$('pIPCAinfo').textContent=''});
+$('pI').addEventListener('input',()=>{origen89=null;$('pTasa').value='';$('pIPCAinfo').textContent='';$('pIpcaAutoStatus').textContent='Nivel escrito manualmente.'});
+$('pMes75').addEventListener('input',()=>{origen89=null;$('pIpcaAutoStatus').textContent='Mes cambiado manualmente.';$('pConcilia75').checked=false;planner()});
+$('pEstado75').addEventListener('input',()=>{if(origen89?.tipo==='nivel oficial'){origen89=null;$('pIpcaAutoStatus').textContent='Estado cambiado manualmente.'} $('pConcilia75').checked=false;planner()});
 ['pTasa','pTasaTipo','pTasaSigno'].forEach(id=>{const f=()=>{desdeTasa89();planner()};$(id).addEventListener('input',f);$(id).addEventListener('change',f)});
 $('fP').addEventListener('submit',e=>e.preventDefault());
 $('pG').addEventListener('click',async()=>{
@@ -2090,7 +2122,7 @@ $('pG').addEventListener('click',async()=>{
  const d=datos75();let r=null;
  try{r=candidato75(d)}catch(_){}
  if(!db||!r||!(d.estado==='definitivo'||(d.estado==='provisional'&&PROV_OK89))||!d.conciliado||!r.compras.length){msg.textContent='No se ha registrado. Comprueba los datos.';planner();return}
- const rec={version:'R75',calculo:'R80',ipca:{mes:d.mesDato,estado:d.estado,nivel:d.ip,fuente:'INE 76102 / IPCA8091',base:2025,origen:d.estado==='provisional'?(origen89||{tipo:'nivel escrito'}):{tipo:'nivel definitivo'},anotado:new Date().toISOString()},
+ const rec={version:'R75',calculo:'R80',ipca:{mes:d.mesDato,estado:d.estado,nivel:d.ip,fuente:origen89?.tipo==='nivel oficial'?origen89.serie:'INE 76102 / IPCA8091',base:2025,origen:origen89?.tipo==='nivel oficial'?origen89:d.estado==='provisional'?(origen89||{tipo:'nivel escrito'}):{tipo:'nivel definitivo'},anotado:new Date().toISOString()},
   vl:d.precios.map((x,i)=>({...x,isin:S70.ISIN[i]})),compras:r.compras,cajaCentimos:r.cajaCentimos};
  const doc={...r.plan,aportacion:r.compras.reduce((s,x)=>s+x.centimos,0)/100,hechos:{},creado:Date.now(),partInicio:NOW.un.map(r6),guardado:d.hoy,recomendacionR75:rec};
  b.disabled=true;
@@ -6556,16 +6588,8 @@ for(const [sec,txt] of [['shadow','Nada de esta pestaña cambia la recomendació
 }
 
 // 5 · Estado vivo de la tarjeta y de la tabla del motor.
-const TASA91={'2026-11':{t:-0.7,tipo:'avance',txt:'avance del INE (−0,7 % sobre octubre, Maestro p. 210)'}};
 let prefilled=false;
-function prefill(){
- try{
-  const mesD=id('pMes75').value;if(!mesD||id('pI').value||id('pTasa').value)return;
-  const t=TASA91[mesD];if(!t)return;
-  id('pTasaSigno').value=t.t<0?'-1':'1';id('pTasaTipo').value=t.tipo;id('pTasa').value=String(Math.abs(t.t)).replace('.',',');
-  id('pTasa').dispatchEvent(new Event('input',{bubbles:true}));prefilled=t.txt;
- }catch(_){}
-}
+function prefill(){try{window.XpIpcaAuto75?.(false)}catch(_){}}
 function estadoOrden(v){try{const {ST,fd}=window.mp91();const e=ST(v);return e===0?['Pendiente de enviar','falta']:e===1?['Enviada '+fd(String(v).slice(2)),'prov']:['Ejecutada '+fd(String(v).slice(2)),'def']}catch(_){return ['—','info']}}
 function pintar(){
  try{
