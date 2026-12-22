@@ -37,10 +37,11 @@ a{color:var(--navy);text-decoration:none}a:hover{text-decoration:underline}
 .big{font-size:46px;font-weight:600;line-height:1.05;letter-spacing:-.035em}
 .big small{font-size:16px;font-weight:500;color:var(--ink2);letter-spacing:0;margin-left:6px}
 .gauge{position:relative;height:34px;margin:18px 0 6px;background:linear-gradient(var(--line),var(--line)) 0 50%/100% 2px no-repeat}
-.gauge .z{position:absolute;top:8px;bottom:8px;border-radius:99px}
+.gauge .z{position:absolute;top:8px;bottom:8px;border-radius:99px}#gauge .z:first-child{border-radius:99px 0 0 99px}#gauge .z:nth-child(3){border-radius:0 99px 99px 0}
 .gauge .cur{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--ok);border:3px solid #fff;box-shadow:0 1px 4px rgba(16,24,40,.3)}
 .gauge .cur.wa{background:var(--amber)}.gauge .cur.bad{background:var(--bad)}
 .scale{display:flex;justify-content:space-between;font-size:11px;color:var(--ink2)}
+.scale.s70scale{display:block;position:relative;height:34px}.s70scale span{position:absolute;transform:translateX(-50%);white-space:nowrap;top:0}.s70scale span:first-child{transform:none}.s70scale span:last-child{transform:translateX(-100%)}.s70scale span:nth-child(3){top:17px}.s70scale span::before{content:"";position:absolute;left:50%;top:-4px;height:4px;border-left:1px solid currentColor}.s70scale span:first-child::before{left:0}.s70scale span:last-child::before{left:100%}.s70scale span:nth-child(3)::before{top:-4px;height:4px}
 .state{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;margin-top:8px}
 .state.wa{background:var(--amberBg);color:#7A4A00}.state.ok{background:var(--okBg);color:var(--ok)}.state.bad{background:var(--badBg);color:var(--bad)}
 ol.steps{list-style:none;margin:0;padding:0;counter-reset:s}
@@ -162,6 +163,15 @@ button.sec{border:1px solid var(--line)}
 th{font-size:.75rem}
 td,.crow .s,.ccard .s{font-size:.85rem}
 #sTab,#oTab{font-size:.86rem}
+#sTab{table-layout:fixed;font-size:clamp(11px,3.2vw,14px)}
+#sTab th{font-size:clamp(10px,2.7vw,12px);white-space:normal}
+#sTab th:first-child{width:29%}#sTab th:nth-child(2){width:27%}#sTab th:nth-child(3){width:25%}#sTab th:nth-child(4){width:19%}
+#sTab td:not(:first-child){white-space:nowrap}#sTab td:first-child{overflow-wrap:anywhere}
+#sTab td .small{font-size:clamp(10px,2.8vw,12px)}
+#sRes{grid-template-columns:minmax(0,1fr) max-content;gap:8px 10px}
+#sRes dd{white-space:nowrap;font-variant-numeric:tabular-nums}
+#sRes .s70Group{grid-column:1/-1;color:var(--ink);font-weight:600;border-top:1px solid var(--line);padding-top:10px;margin-top:3px}
+#sRes .s70Group dd{display:none}
 button.lnk{min-height:unset}
 summary{padding-block:7px}
 :focus-visible{outline:2px solid var(--navy);outline-offset:3px}
@@ -463,7 +473,7 @@ body.priv #oAlt :is(.upMetrics strong,.upChart,.upDates td:not(:first-child),tab
 <script src="./movimientos.js?v=12"></script>
 <script src="./nucleo-datos.js?v=2"></script>
 <script src="./proyeccion.js?v=13"></script>
-<script src="./escenarios.js?v=3"></script>
+<script src="./escenarios.js?v=4"></script>
 <script src="./aporte-satelite.js?v=2"></script>
 <script src="./cuarentena.js?v=9"></script>
 <script src="./urbanitae-pagos.js?v=2"></script>
@@ -673,16 +683,16 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
  <div id="cS70">
   <div class="card">
    <h2>Núcleo S70 · RV 80/10/10 con regla CPPI 70 <span class="tag">Dinero real</span></h2>
-   <div class="big" id="cVal">—</div>
+   <p class="small" id="cValLabel">Patrimonio del motor (incl. órdenes registradas)</p><div class="big" id="cVal">—</div>
    <div class="kpi">
-    <div><span>Invertido</span><b id="cInv">—</b></div>
+    <div><span>Coste ejecutado</span><b id="cInv">—</b></div>
     <div><span>PnL</span><b id="cPnl">—</b></div>
    </div>
    <p class="small" id="cTr" style="margin-top:8px" hidden></p>
   </div>
   <div class="card">
    <h2>Por fondo</h2>
-   <div style="overflow-x:auto"><table id="sTab"><thead><tr><th>Fondo</th><th>Valor · peso</th><th>Invertido</th><th>PnL</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+   <div style="overflow-x:auto"><table id="sTab"><thead><tr><th>Fondo</th><th>Valor · peso</th><th>Coste ejecut.</th><th>PnL</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
    <p class="small" id="tabNota" style="margin-top:8px"></p>
    <details id="coD"><summary>Corregir lo invertido en cada fondo</summary>
     <p class="small" style="margin-top:8px">Escribe lo que de verdad se invirtió en cada fondo (lo que compró participaciones, el importe del cargo). Lo que pediste en la orden y no se invirtió volvió a la cuenta y no cuenta como coste. Confirma también la fecha de ejecución de cada compra inicial, anterior o igual al 07/12/2026. Cambiar estos datos no toca las participaciones ni los precios.</p>
@@ -700,7 +710,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <div class="card">
    <h2>Reparto frente al objetivo</h2>
    <div id="repo"></div>
-   <p class="small" style="margin-top:8px">La marca vertical es el peso objetivo de hoy según el motor. Un desvío se corrige con la aportación del mes (Inversión).</p>
+   <p class="small" style="margin-top:8px">Pesos sobre el valor de las participaciones, sin órdenes pendientes o en tránsito. La marca vertical es el objetivo del último plan guardado (o el objetivo CPPI actual si no hay plan). Los desvíos se corrigen mediante aportaciones.</p>
   </div>
   <div class="card" id="cMapa">
    <h2>Dónde invierte tu dinero · regiones</h2>
@@ -719,9 +729,9 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
    <div class="big" id="sDef" style="font-size:34px">—</div>
    <p class="small" id="sReal" style="margin:2px 0 8px"></p>
    <div class="gauge" id="gauge" role="img" aria-label="">
-    <div class="z" style="left:0;width:50%;background:var(--badBg)"></div><div class="z" style="left:50%;width:7.14%;background:var(--amberBg)"></div><div class="z" style="left:57.14%;right:0;background:var(--okBg)"></div>
+    <div class="z" style="left:0;width:35%;background:var(--badBg)"></div><div class="z" style="left:35%;width:5%;background:var(--amberBg);border-radius:0"></div><div class="z" style="left:40%;right:0;background:var(--okBg)"></div>
     <div class="cur" id="gCur"></div></div>
-   <div class="scale"><span>−70 %</span><span>−35 %</span><span>0</span><span>+30 %</span></div>
+   <div class="scale s70scale" aria-hidden="true"><span style="left:0">−70 %</span><span style="left:35%">−35 %</span><span style="left:40%">−30 %</span><span style="left:70%">0</span><span style="left:100%">+30 %</span></div>
    <span class="state" id="sEst"></span>
    <dl id="sRes" style="margin-top:12px"></dl>
   </div>
@@ -1007,8 +1017,8 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
  <div class="card">
   <h2>Estado del proyecto</h2>
   <dl>
-   <dt>Maestro de referencia</dt><dd>R146 · 22/12/2026 · 274 pp.</dd>
-   <dt>App</dt><dd>v69 · 22/12/2026 · Conciliación de órdenes, copias y precios</dd>
+   <dt>Maestro de referencia</dt><dd>R132 · Anexo XP-UI-01 · 23/12/2026</dd>
+   <dt>App</dt><dd>v70 · 23/12/2026 · Reparto, protección y ancla de escenarios</dd>
    <dt>Motor sellado</dt><dd>motor_r34.py 8bf75a92…</dd>
    <dt>Capital real</dt><dd>S70 desde dic. 2026</dd>
    <dt>Equilibrado inicial</dt><dd>Solo aportaciones hasta ene. 2027</dd>
@@ -1797,20 +1807,47 @@ function renderCartera(){roboLinks();if(SEL&&SEL!=='s70'&&SEL!=='nueva'&&!CARTS.
  $('oTab').tBodies[0].innerHTML=x.fo.map(f=>`<tr><td><a href="#fondo" data-fc="${esc(c.id)}" data-ff="${esc(f.id)}">${esc(f.nombre)}</a><div class="small">${f.alt?esc((ALT_MOD[f.alt.modalidad]||'Proyecto').replace(/ \(.*/,'')):esc(fu(f.part))+' part.'}${f.isin?' · '+esc(f.isin):''}</div></td><td>${esc(e2(f.val))}${f.sin?'<div class="small">sin precio</div>':''}${f.alt?'<div class="small">'+(f.rc>0?'+ '+esc(e2(f.rc))+' cobrado':'sin cobros')+'</div>':''}</td><td>${esc(e2(f.co))}</td><td class="${cl(f.pnl)}">${esc(dif(f.pnl))}<div class="small">${f.co>0?esc(fp(f.pnl/f.co*100)):''}</div></td><td><button type="button" class="sec" data-ef="${esc(f.id)}">Editar</button></td></tr>`).join('')||'<tr><td colspan="5" class="small">Añade su primer fondo abajo.</td></tr>'}
 const abrirCartera=e=>{const b=e.target.closest('button[data-k]');if(!b)return;SEL=b.dataset.k||null;OED=null;resetO();resetUrban124();renderCartera();renderExtra();window.scrollTo(0,0)};
 $('cSel').addEventListener('click',abrirCartera);$('cLista').addEventListener('click',abrirCartera);
-function renderS70(){const n=NOW,u=n.u;
- $('cVal').textContent=e2(n.W);$('cInv').textContent=e2(n.inv);$('cPnl').textContent=dif(n.pnl)+(n.inv>0?' · '+fp(n.pnl/n.inv*100):'');$('cPnl').className=cl(n.pnl);$('cTr').hidden=!(n.sinEj>0.005);$('cTr').textContent=n.sinEj>0.005?txtSinEjecutar(n.sinEj):'';
+// XP-UI-01: las vistas no cambian NOW ni el motor. Los pesos de fondos usan solo participaciones.
+function vistaNucleoUI(n){
+ const valor=n.v.reduce((s,v)=>s+v,0),coste=n.co.reduce((s,v)=>s+v,0)+n.com.reduce((s,v)=>s+v,0);
+ const pesos=valor>0?n.v.map(v=>v/valor):n.v.map(()=>null);
+ const ap=n.pend+n.tran,nov=n.sinEj,compras=[0,0,0,0];let previs=ap>0.005&&!n.falta&&n.tras<0.005;
+ if(previs)for(let j=0;j<SM.length;j++)for(const l of RR[j].lines){
+  if(l.rechazado)continue;const h=(SM[j].hechos||{})[l.id],e=ST(h),ms=movs(l,h,SM[j].mov);
+  if(l.tipo==='aportacion'&&((!e&&j===SM.length-1)||(e&&ms[0]?.u==null))){
+   if(e===2||!Number.isInteger(l.a)||l.a<0||l.a>=4){previs=false;continue}
+   compras[l.a]+=l.importe;
+  }
+ }
+ const compra= compras.reduce((s,v)=>s+v,0);
+ const previsto=previs&&Math.abs(compra-ap)<.005&&valor+compra>0?n.v.map((v,i)=>(v+compras[i])/(valor+compra)):null;
+ const baseSin=n.B-nov,patSin=n.W-nov;
+ return {valor,coste,pnl:valor-coste,pesos,previsto,ap,nov,baseSin,patSin};
+}
+function vistaCPPI(n){
+ const valido=Number.isFinite(n.B)&&n.B>0&&Number.isFinite(n.W)&&Number.isFinite(n.def);
+ if(!valido)return {valido:false,nivel:'',pos:null};
+ return {valido:true,nivel:n.def<=-.35?'bad':n.def<=-.30?'wa':'ok',pos:Math.max(0,Math.min(100,(n.def+.7)*100))};
+}
+function renderS70(){const n=NOW,u=n.u,vista=vistaNucleoUI(n);
+ $('cValLabel').textContent=vista.ap>0.005?'Patrimonio del motor (incl. órdenes registradas)':'Patrimonio del Núcleo';
+ $('cVal').textContent=e2(n.W);$('cInv').textContent=e2(n.inv);$('cPnl').textContent=dif(n.pnl)+(n.inv>0?' · '+fp(n.pnl/n.inv*100):'');$('cPnl').className=cl(n.pnl);$('cTr').hidden=!(vista.ap>0.005);$('cTr').textContent=vista.ap>0.005?'Valor en fondos: '+e2(vista.valor)+' · Pendiente de enviar: '+e2(n.pend)+' · En tránsito: '+e2(n.tran)+'. Solo las participaciones confirmadas generan PnL de fondos.':'';
  const est=costeInicialPendiente;
- $('sTab').tBodies[0].innerHTML=N.map((x,i)=>{const p=n.v[i]-n.co[i]-n.com[i];return `<tr><td><a href="#fondo" data-fc="s70" data-ff="${i}">${NL[i]}</a><div class="small">${n.un?esc(fu(n.un[i]))+' part.':S70.ISIN[i]}</div></td><td>${esc(e2(n.v[i]))}<div class="small">${esc(pc(n.v[i]/n.W*100))} · obj. ${esc(pc(n.obj[i]*100))}</div></td><td>${esc(e2(n.co[i]))}${n.com[i]>0.004?`<div class="small">+ ${esc(e2(n.com[i]))} com.</div>`:''}${est(i)?'<div class="small">sin confirmar</div>':''}</td><td class="${cl(p)}">${esc(dif(p))}<div class="small">${n.co[i]>0?esc(fp(p/(n.co[i]+n.com[i])*100)):''}</div></td></tr>`}).join('');
- $('sTab').tFoot.innerHTML=(n.pend>0.005?`<tr><td>Pendiente de enviar</td><td>${esc(e2(n.pend))}</td><td>—</td><td></td></tr>`:'')+(n.tran>0.005?`<tr><td>En tránsito</td><td>${esc(e2(n.tran))}</td><td>${n.tras>0.005?esc(e2(n.tras)):'—'}</td><td></td></tr>`:'')+(n.com.reduce((a,b)=>a+b,0)>0.004?`<tr><td>Comisiones pagadas</td><td></td><td>${esc(e2(n.com.reduce((a,b)=>a+b,0)))}</td><td></td></tr>`:'')+`<tr><td><b>Total</b></td><td><b>${esc(e2(n.W))}</b></td><td><b>${esc(e2(n.inv))}</b></td><td class="${cl(n.pnl)}"><b>${esc(dif(n.pnl))}</b></td></tr>`;
- $('tabNota').textContent=`Núcleo valorado con el cierre común del ${fd(n.f)}. ${avisoCierreActual()}Pulsa el nombre de cada fondo para ver su ficha. Invertido = el dinero que se convirtió en participaciones de cada fondo (compras iniciales y órdenes ejecutadas); «sin confirmar» = importe de la orden sin confirmar (corrígelo abajo). Las participaciones solo cambian en Inversión; un precio nuevo cambia el valor y el PnL, nunca las participaciones.`+(n.falta?' Hay órdenes ejecutadas sin participaciones: escríbelas en Inversión (mientras, cuentan como «en tránsito»).':'');
+ $('sTab').tBodies[0].innerHTML=N.map((x,i)=>{const p=n.v[i]-n.co[i]-n.com[i];return `<tr><td><a href="#fondo" data-fc="s70" data-ff="${i}">${NL[i]}</a><div class="small">${n.un?esc(fu(n.un[i]))+' part.':S70.ISIN[i]}</div></td><td>${esc(e2(n.v[i]))}<div class="small">${esc(pc(vista.pesos[i]==null?null:vista.pesos[i]*100))}</div></td><td>${esc(e2(n.co[i]))}${n.com[i]>0.004?`<div class="small">+ ${esc(e2(n.com[i]))} com.</div>`:''}${est(i)?'<div class="small">sin confirmar</div>':''}</td><td class="${cl(p)}">${esc(dif(p))}<div class="small">${n.co[i]>0?esc(fp(p/(n.co[i]+n.com[i])*100)):''}</div></td></tr>`}).join('');
+ const subtotal=`<tr><td><b>Solo fondos</b></td><td><b>${esc(e2(vista.valor))}</b></td><td><b>${esc(e2(vista.coste))}</b></td><td class="${cl(vista.pnl)}"><b>${esc(dif(vista.pnl))}</b></td></tr>`;
+ $('sTab').tFoot.innerHTML=subtotal+(n.pend>0.005?`<tr><td>Pendiente de enviar</td><td>${esc(e2(n.pend))}</td><td>—</td><td></td></tr>`:'')+(n.tran>0.005?`<tr><td>En tránsito</td><td>${esc(e2(n.tran))}</td><td>${n.tras>0.005?esc(e2(n.tras)):'—'}</td><td></td></tr>`:'')+(vista.ap>0.005?`<tr><td><b>Total incl. órdenes</b></td><td><b>${esc(e2(n.W))}</b></td><td><b>${esc(e2(n.inv))}</b></td><td class="${cl(n.pnl)}"><b>${esc(dif(n.pnl))}</b></td></tr>`:'');
+ $('tabNota').textContent=`Cierre común del ${fd(n.f)}. ${avisoCierreActual()}Los pesos suman el 100 % del valor de los fondos. El coste ejecutado incluye las compras confirmadas y las comisiones; las aportaciones sin ejecutar se muestran aparte. «Total incl. órdenes» incorpora esas órdenes al valor del motor, no al coste ejecutado ni al PnL. Un nuevo VL no cambia las participaciones.`+(n.falta?' Hay órdenes ejecutadas sin participaciones: escríbelas en Inversión (mientras, cuentan como «en tránsito»).':'');
  if(faltaCosteInicial()){$('tabNota').textContent=avisoCosteInicial;$('coD').open=true}
- $('sDef').textContent=fp(n.def*100);
- $('sReal').textContent='Esta cifra descuenta la inflación (IPCA) y solo sirve para el suelo de S70. Tu resultado en euros es '+dif(n.pnl)+(n.inv>0?' ('+fp(n.pnl/n.inv*100)+')':'')+'.';
- const lvl=n.def<=-.35?'bad':n.def<=-.30?'wa':'ok';const g=$('gCur');g.className='cur'+(lvl==='ok'?'':' '+lvl);g.style.left=Math.max(0,Math.min(100,(n.def+.7)*100))+'%';
- $('gauge').setAttribute('aria-label','Déficit '+fp(n.def*100));
- const st=$('sEst');st.className='state '+lvl;st.textContent=lvl==='bad'?'≥35 %: revisión personal (sin venta automática)':lvl==='wa'?'≥30 %: alerta':'Dentro de tu límite';
- const rv=(n.v[0]+n.v[1]+n.v[2])/n.W;
- $('sRes').innerHTML=`<dt>Aportado con inflación (solo para el suelo)</dt><dd>${esc(e2(n.B))}</dd><dt>Suelo del 70 %</dt><dd>${esc(e2(.7*n.B))}</dd><dt>Bolsa ahora / objetivo</dt><dd>${esc(pc(rv*100))} / ${esc(pc(n.wt*100))}</dd>`;
+ const cp=vistaCPPI(n),g=$('gCur'),st=$('sEst');
+ $('sDef').textContent=cp.valido?fp(n.def*100):'N/D';
+ $('sReal').textContent=(cp.valido?'Resultado frente a lo aportado con IPCA'+(vista.ap>0.005?' (incl. órdenes registradas)':'')+'. ':'Falta una base S70 válida. ')+'PnL nominal: '+dif(n.pnl)+(n.inv>0?' ('+fp(n.pnl/n.inv*100)+')':'')+'.';
+ g.hidden=!cp.valido;g.className='cur'+(cp.nivel&&cp.nivel!=='ok'?' '+cp.nivel:'');g.style.left=cp.valido?cp.pos+'%':'0%';
+ $('gauge').setAttribute('aria-label',cp.valido?'Déficit real '+fp(n.def*100)+'; alerta −30 %, revisión −35 %':'Déficit no disponible');
+ st.className='state '+cp.nivel;st.textContent=!cp.valido?'N/D · falta base válida':cp.nivel==='bad'?'≥35 %: revisión personal (sin venta automática)':cp.nivel==='wa'?'≥30 %: alerta':'Dentro de tu límite';
+ const rv=n.v[0]+n.v[1]+n.v[2],pcv=(a,b)=>pc(b>0?a/b*100:null),term=(k,v)=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`,group=k=>`<div class="s70Group"><dt>${esc(k)}</dt><dd></dd></div>`;
+ $('sRes').innerHTML=term('Patrimonio del motor'+(vista.ap>0.005?' (incl. órdenes)':''),e2(n.W))+term('Aportado con inflación (base S70)',cp.valido?e2(n.B):'N/D')+term('Suelo del 70 %'+(vista.ap>0.005?' (incl. órdenes)':''),cp.valido?e2(.7*n.B):'N/D')+term('Margen sobre ese suelo',cp.valido?e2(n.W-.7*n.B):'N/D')+
+ (vista.nov>0.005?group('Excluyendo aportaciones sin ejecutar')+term('Patrimonio',e2(vista.patSin))+term('Base IPCA',vista.baseSin>0?e2(vista.baseSin):'N/D')+term('Suelo 70 %',vista.baseSin>0?e2(.7*vista.baseSin):'N/D')+term('Margen',vista.baseSin>0?e2(vista.patSin-.7*vista.baseSin):'N/D'):'')+
+ group('Exposición a bolsa')+term('Entre fondos',pcv(rv,vista.valor))+term('Sobre patrimonio del motor',pcv(rv,n.W))+term('Objetivo CPPI actual',pc(n.wt*100));
  renderCoForm();renderInd();
  const EU=serieEuros();
  $('tMes').tBodies[0].innerHTML=RR.slice().reverse().map(r=>`<tr><td>${fm(r.mes)}</td><td>${eur(+SM.find(x=>x.mes===r.mes).aportacion||0)}</td><td>${eur(r.W)}</td>${(p=>{const x=p?p.W-p.B:null;return `<td class="${x==null?'':cl(x)}">${x==null?'—':(x<0?'−':'+')+eur(Math.abs(x))}<div class="small" style="white-space:normal">con IPCA ${esc(fp(r.def*100))}</div></td>`})(EU.find(p=>p.f===fechaDe(r)))}<td>${pc(r.wt*100)}</td></tr>`).join('')}
@@ -3059,7 +3096,10 @@ function renderTop(){const w=eqW();if(!w){$('top5').innerHTML='';return}const S=
  const T=L.sort((a,b)=>b.peso-a.peso).slice(0,5),mx=T[0]?T[0].peso:1;
  $('top5').innerHTML='<table class="rt"><tbody>'+T.map((x,i)=>`<tr><td>${i+1}. ${esc(x.n)}</td><td><i style="width:${(x.peso/mx*100).toFixed(0)}%"></i></td><td>${esc(pc(x.peso*100))}<div class="small">≈ ${esc(e2(x.eur))}</div></td></tr>`).join('')+'</tbody></table>';
  $('topN').textContent='Peso de la empresa en toda la cartera del Núcleo = peso del fondo × peso de la empresa en su índice (MSCI World y MSCI Emerging Markets, 30/11/2026, orientativo: no es la cartera exacta del fondo). Small-Cap y bonos no se incluyen. Dato fijo: se renueva con cada relevo.'}
-function renderReparto(){const n=NOW;if(!n)return;$('repo').innerHTML=N.map((x,i)=>{const r=n.v[i]/n.W*100,o=n.obj[i]*100;return `<div class="rrow"><div class="rh"><span>${NL[i]}</span><span>${esc(pc(r))} · obj. ${esc(pc(o))}</span></div><div class="rbar"><i style="width:${Math.min(100,r).toFixed(1)}%"></i><u style="left:${Math.min(100,o).toFixed(1)}%"></u></div></div>`}).join('')}
+function renderReparto(){const n=NOW;if(!n)return;const v=vistaNucleoUI(n);
+ const bars=pesos=>N.map((x,i)=>{const r=pesos[i]==null?null:pesos[i]*100,o=n.obj[i]*100;return `<div class="rrow"><div class="rh"><span>${NL[i]}</span><span>${esc(pc(r))} · obj. ${esc(pc(o))}</span></div><div class="rbar"><i style="width:${r==null?0:Math.min(100,r).toFixed(1)}%"></i><u style="left:${Math.min(100,o).toFixed(1)}%"></u></div></div>`}).join('');
+ $('repo').innerHTML='<p class="small">Invertido en fondos · '+esc(e2(v.valor))+'</p>'+bars(v.pesos)+(v.ap>0.005?'<p class="small">Pendiente de enviar: '+esc(e2(n.pend))+' · En tránsito: '+esc(e2(n.tran))+' (fuera de estos pesos).</p>':'')+(v.previsto?'<details><summary>Reparto previsto tras las órdenes</summary><p class="small">Simulación al último VL, suponiendo que las órdenes se ejecutan por el importe registrado. No son participaciones confirmadas.</p>'+bars(v.previsto)+'</details>':v.ap>0.005?'<p class="small">Reparto previsto N/D hasta conciliar las órdenes.</p>':'');
+}
 function renderExtra(){
  document.body.classList.toggle('priv',PRIV);$('bPriv').setAttribute('aria-pressed',PRIV);$('bPct').setAttribute('aria-pressed',PCT);$('bPriv').textContent=PRIV?'Mostrar':'Ocultar';
  // Inicio: PnL global en el modo elegido
@@ -3077,8 +3117,7 @@ function renderExtra(){
   $('mNota').textContent=`El patrimonio del Núcleo (${e2(n.W)}) puede bajar un ${pc(pm)} antes de llegar al suelo de ${e2(sue)}. Es lo que queda por encima del 70 % de lo aportado con inflación.`}
  // Cartera (lista y detalle)
  if(!SEL){$('cLista').innerHTML=L.map(x=>`<button type="button" class="ccard" data-k="${esc(x.id)}">${x.id==='s70'?(RR.length?spark(serieEuros()):''):sparkO99(x.id)}<span class="weight86">${esc(homeGroup142(x.id))} · ${V>0?esc(pc(patrimony142(x)/V*100)):"—"}</span><b>${esc(x.nombre)}</b><span class="v">${esc(e2(x.V))}</span><span class="s ${cl(x.pnl)}">${esc(pn(x.pnl,x.I))}</span></button>`).join('')+'<button type="button" class="ccard nueva" data-k="nueva">+ Añadir cartera</button>'}
- if(SEL==='s70'&&n){$('cPnl').textContent=pn(n.pnl,n.inv);renderReparto();renderMapa();renderTop();
-  $('sRes').innerHTML+=`<dt>Margen sobre el suelo</dt><dd>${esc(e2(n.W-.7*n.B))}</dd>`}
+ if(SEL==='s70'&&n){$('cPnl').textContent=pn(n.pnl,n.inv);renderReparto();renderMapa();renderTop()}
  if(SEL&&SEL!=='s70'&&SEL!=='nueva'){const c=CARTS.find(x=>x.id===SEL);if(c&&!urbanOnly124(c)){const x=valCart(c);$('oPnl').textContent=pn(x.pnl,x.I);$('oT').value=c.tipo||''}}
  fondoExtra()
 }
@@ -3499,7 +3538,7 @@ function unirSeguimiento(local,archivo,elegidos){
 }
 function exportar(){const col=MODO==='local'&&LDB?LDB.todo():{s70:Object.assign({config:CFG},MUD?{participaciones:MUD}:{}),s70meses:Object.fromEntries(SM.map(m=>[m.mes,m])),vl:JSON.parse(JSON.stringify(RAW)),carteras:Object.fromEntries(CARTS.map(c=>[c.id,c])),proyecciones:Object.fromEntries(PYS.map(p=>[p.fecha,p]))};
  return{formato:'motor-patrimonial-datos',version_formato:1,exportado:new Date().toISOString(),origen:MODO==='local'?'app en modo local (almacenamiento del navegador)':'base de datos del artefacto Motor Patrimonial (claude.ai)',
-  app_version:'R146',version_web:69,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),
+  app_version:'R147',version_web:70,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),
   calculado:{nota:'Calculado por la app al exportar (S70.calcular, sin cambios). Informativo: no se importa.',meses:RR.map(r=>({mes:r.mes,fecha:r.fecha,W:r.W,B:r.B,def:r.def,peor:r.peor,wt:r.wt,rv:r.rv,alerta:r.alerta,sombra:r.sombra.map(s=>({n:s.n,W:s.W,def:s.def,peor:s.peor,c30:s.c30,c35:s.c35}))})),
    ahora:NOW?{fecha:hoyM(),fecha_posiciones:hoyM(),fecha_ultimo_vl:VL.at(-1)?.fecha||null,fechas_vl:OWN.map(x=>x.at(-1)?.fecha||null),fecha_valoracion_comun:VL.at(-1)?.fecha||null,aviso_valoracion:avisoCierreActual(),coste_inicial_pendiente:faltaCosteInicial(),sin_cierre_posterior:OWN.map((x,i)=>SM.some(m=>Object.values(m.mov||{}).flat().some(r=>r.i===i&&r.f>(VL.at(-1)?.fecha||'')))||MU.some(m=>m.fecha>(VL.at(-1)?.fecha||'')&&m.d.some(([k])=>k===i))),valores:NOW.v,participaciones:NOW.un,invertido_fondo:NOW.co,invertido:NOW.inv,pnl:NOW.pnl,pendiente:NOW.pend,transito:NOW.tran,sin_ejecutar:NOW.sinEj,W:NOW.W,B:NOW.B,def:NOW.def,wt:NOW.wt}:null,
    otras_carteras:CARTS.map(c=>{const x=valCart(c);return{id:c.id,nombre:c.nombre,valor:x.V,invertido:x.I,pnl:x.pnl}}),
@@ -3981,26 +4020,41 @@ function coreProjection95(){
 }
 // XP-SCEN-01. Solo lectura de cierres propios posteriores al periodo reservado.
 let refreshScenarios112;
+// Un plan nuevo puede usar el VL de un día anterior. No existía en el histórico de ese día.
+function scenarioPlan112(d){
+ const registrado=m=>Number.isFinite(+m.creado)&&+m.creado>0?horaMadrid(+m.creado).fecha:'';
+ const k=RR.findLastIndex((r,i)=>fechaDe(r)<=d&&(!registrado(SM[i])||registrado(SM[i])<=d));
+ if(k<0)return -1;
+ // Si un plan posterior contiene una ejecución retroactiva, no reconstruir unidades a ciegas.
+ for(let j=k+1;j<SM.length;j++){
+  const m=SM[j];
+  if(!registrado(m)||registrado(m)<=d)continue;
+  for(const [id,h] of Object.entries(m.hechos||{}))
+   if(ST(h)===2&&typeof h==='string'&&fechaOK(h.slice(2))&&h.slice(2)<=d)return -1;
+  if(Object.values(m.mov||{}).flat().some(x=>x.u!=null&&fechaOK(x.f)&&x.f<=d))return -1;
+ }
+ return k;
+}
 function scenarioSnapshot112(){
  const today=hoyM(),p=coreProjection95();
  const units=d=>{
-  const k=RR.findLastIndex(r=>fechaDe(r)<=d);
-  if(k<0||!Array.isArray(SM[k].partInicio))return null;
-  return unEn(d);
+  const k=scenarioPlan112(d);
+  return k<0?null:partes(k,d);
  };
  const eligible=d=>{
-  const k=RR.findLastIndex(r=>fechaDe(r)<=d);
-  if(k<0)return false;
+  const k=scenarioPlan112(d);
+  if(k<0||!units(d))return false;
   const t=transito(k,d);
   return !t.falta&&!t.pend&&!t.tran;
  };
- const quotes=Object.keys(RAW).filter(d=>d>='2026-12-01'&&d<=today).sort().filter(d=>RAW[d]?.fecha===d&&!duplicateVL.has(d)&&eligible(d)).map(d=>RAW[d])
+ const confirmedQuotes=Object.keys(RAW).filter(d=>d>='2026-12-01'&&d<=today).sort().filter(d=>RAW[d]?.fecha===d&&!duplicateVL.has(d)).map(d=>RAW[d])
  .filter(r=>Array.isArray(r.vl)&&r.vl.length===4&&!r.estimated&&!r.estimate&&!r.estimado&&!r.provisional&&!r.noClose&&r.conciliado!==false&&r.reconciled!==false&&
   r.vl.every((v,i)=>Number.isFinite(+v)&&+v>0&&propios(r).includes(i))&&![0,6].includes(new Date(r.fecha).getUTCDay()))
  .map(r=>({fecha:r.fecha,vl:r.vl.map(Number)}));
+ const quotes=confirmedQuotes.filter(r=>eligible(r.fecha));
  let catalog=null;
  try{catalog=JSON.parse(localStorage.getItem('motorPatrimonial.xperity.cma.v1')||$('xpDefault').textContent)}catch{}
- return {today,quotes,units,isin:S70.ISIN.slice(),ter:NUC_TER.slice(),demo:p.demo,total:p.total,latest:NOW?.f,
+ return {today,quotes,confirmedQuotes,units,isin:S70.ISIN.slice(),ter:NUC_TER.slice(),demo:p.demo,total:p.total,latest:NOW?.f,
   ready:!!(p.allow&&!NOW?.falta&&!p.cash&&!p.alts?.length&&LDB?.estado().persistente),
   catalog};
 }
