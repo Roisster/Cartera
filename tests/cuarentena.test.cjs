@@ -25,10 +25,16 @@ const bc=q.nucleoSeries(quotes,unitChanges,'2027-01-06');assert.ok(Math.abs(bc.r
 const noClose=q.nucleoSeries(quotes,f=>f>='2026-12-10'?[1,0,0,9]:[8,0,0,2],'2027-01-06');assert.equal(noClose.rows.length,1);assert.match(noClose.note,/sin los cuatro VL/);
 assert.equal(q.nucleoSeries(quotes,()=>null,'2027-01-04').rows.length,0);
 assert.equal(q.calculate({...args,benchmark:{rows:[]},today:'2027-01-04'}).state,'missing');
-assert.equal(q.review({state:'review',delta:-.3,eur:-5,date:'2027-12-30'},'2028-01-01').label,'Proponer consolidación');
-assert.equal(q.review({state:'review',delta:.3,eur:5,date:'2027-12-30'},'2028-01-01').label,'Revisar continuidad');
-assert.equal(q.review({state:'review',delta:.3,eur:5,date:'2027-12-30',partial:true},'2028-01-01').label,'Revisar datos');
-assert.equal(q.review({state:'review',delta:.3,eur:5,date:'2027-12-30'},'2027-12-30'),null);
+// Regla vigente: beneficio positivo y al menos +1 pp anualizado de ventaja, con el resultado completo.
+const final=(actual,ref,extra={})=>({state:'review',date:'2027-12-30',elapsed:388,actual,ref,delta:actual-ref,eur:(actual-ref)*10,...extra});
+assert.equal(q.review(final(4.7,5),'2028-01-01').label,'Revisar consolidación');
+assert.equal(q.review(final(5.3,5),'2028-01-01').label,'Revisar consolidación'); // ventaja menor de 1 pp
+assert.equal(q.review(final(-1,-5),'2028-01-01').label,'Revisar consolidación'); // gana al comparador, pero pierde dinero
+assert.equal(q.review(final(7,5),'2028-01-01').label,'Revisar continuidad');
+assert.equal(q.review(final(7,5,{partial:true}),'2028-01-01').label,'Revisar datos');
+assert.equal(q.review(final(7,5,{date:'2027-12-20'}),'2028-01-01').label,'Revisar datos');
+assert.equal(q.review({state:'review',delta:.3,eur:5,date:'2027-12-30'},'2028-01-01').label,'Revisar datos'); // faltan rentabilidades
+assert.equal(q.review(final(7,5),'2027-12-30'),null);
 assert.equal(q.getSpec({nombre:'Urbanitae'}),null);
 assert.equal(q.getSpec({nombre:'Robeco',fondos:[]}).id,'robeco');
 assert.equal(q.getSpec({nombre:'Rock',fondos:[]}).id,'rock');
@@ -37,8 +43,11 @@ const two=q.view({carts:[{id:'one',nombre:'Rock'},{id:'two',nombre:'Rock'}],quot
 console.log('14 casos superados: cortes, flujos, Núcleo S70 real, base, datos faltantes, fechas y exclusión Urbanitae.');
 let before=q.calculate({...args,today:'2026-12-20'});assert.equal(before.state,'base');assert.equal(before.base,'2026-12-07');
 let frozen=q.calculate({...args,closes:[...closes,{date:'2026-12-18',value:1001}],prices:[...prices,{date:'2026-12-18',v:[100,100,100,100]}],frozenBase:'2026-12-07',today:'2027-01-04'});assert.equal(frozen.base,'2026-12-07');
-let provisional=q.calculate({...args,closes:closes.map(x=>({...x,legacy:true,exactQuote:true})),today:'2027-01-04'});assert.equal(provisional.base,'2026-12-07');assert.equal(provisional.partial,true);assert.match(provisional.note,/reconstruidas/);
-console.log('Inicio adelantado, base congelada y cierres reconstruidos controlados.');
+// Un registro antiguo solo entra si es un cierre confirmado; uno reconstruido no llega a compararse.
+const rebuilt=x=>q.calculate({...args,closes:closes.map(c=>({...c,legacy:true,exactQuote:true,...x})),today:'2027-01-04'});
+for(const x of [{},{confirmed:false}]){const r=rebuilt(x);assert.equal(r.state,'missing');assert.equal(r.base,undefined);assert.match(r.note,/Falta el cierre/)}
+const exact=rebuilt({confirmed:true});assert.equal(exact.base,'2026-12-07');assert.equal(exact.partial,false);assert.ok(Math.abs(exact.delta-1)<1e-10);
+console.log('Inicio adelantado, base congelada y cierres sin confirmar rechazados.');
 
 assert.equal(q.calculate({...args,closes:closes.filter(x=>x.date!==q.BASE),today:'2027-01-04'}).state,'missing');
 assert.equal(q.calculate({...args,today:'2027-01-04',frozenBase:'2026-12-17'}).base,'2026-12-07');
