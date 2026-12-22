@@ -7554,6 +7554,127 @@ nav a[href="#inversion"] .xpInvestOrbit{width:39px;height:39px;flex:none;color:v
 @media(max-width:620px) and (prefers-reduced-motion:reduce){
  #home114 #home114Modes button,#home114 #home114Modes .monthLevelThumb{transition:none}
 }
-</style></body>
+</style>
+<script data-calendario-vl-fondos>
+/* Previsión informativa de VL de compras; las órdenes y la contabilidad no se modifican. */
+(function(host){
+'use strict';
+const funds=[
+ {name:'iShares World',isin:'IE000ZYRH0Q7',corte:540,lag:1,tipo:'world'},
+ {name:'iShares Emergentes',isin:'IE000QAZP7L2',corte:540,lag:1,tipo:'em'},
+ {name:'Vanguard Small-Cap',isin:'IE00B42W4L06',corte:960,lag:1,tipo:'small'},
+ {name:'Vanguard Global Bond',isin:'IE00B18GC888',corte:720,lag:0,tipo:'bond'}
+];
+// Fuente: Inversis, matriz comunicada y contrastada el 6/12/2026. Horas Madrid.
+// Vanguard Investment Series PLC: PDF oficial, actualización 02/11/26 y 17/12/26 (2027).
+const small=new Set('2026-01-01 2026-01-19 2026-02-16 2026-04-03 2026-04-06 2026-05-25 2026-06-19 2026-07-03 2026-09-07 2026-11-26 2026-12-25 2027-01-01 2027-01-18 2027-02-15 2027-03-26 2027-03-29 2027-05-31 2027-06-18 2027-07-05 2027-09-06 2027-11-25 2027-12-24 2027-12-27 2028-01-01'.split(' '));
+const bond=new Set('2026-01-01 2026-01-19 2026-02-16 2026-04-03 2026-04-06 2026-05-01 2026-05-25 2026-06-19 2026-07-03 2026-09-07 2026-10-12 2026-11-11 2026-11-26 2026-12-24 2026-12-25 2026-12-31 2027-01-01 2027-01-18 2027-02-15 2027-03-26 2027-03-29 2027-05-28 2027-05-31 2027-06-18 2027-07-02 2027-07-05 2027-09-06 2027-10-11 2027-11-11 2027-11-25 2027-12-23 2027-12-24 2027-12-27 2027-12-31 2028-01-01'.split(' '));
+// BlackRock: apertura de Irlanda + Inglaterra y Nueva York para World; otros mercados relevantes para EM.
+const ukie=new Set('2026-12-25 2026-12-28 2027-01-01 2027-03-26 2027-03-29 2027-05-03 2027-05-31 2027-08-30 2027-12-27 2027-12-28'.split(' '));
+const ny=new Set('2026-12-25 2027-01-01 2027-01-18 2027-02-15 2027-03-26 2027-05-31 2027-06-18 2027-07-05 2027-09-06 2027-11-25 2027-12-24'.split(' '));
+const half=new Set('2026-12-24 2026-12-31 2027-12-24 2027-12-31'.split(' '));
+const valid=f=>typeof f==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(f)&&Number.isFinite(Date.parse(f))&&new Date(Date.parse(f)).toISOString().slice(0,10)===f;
+const day=f=>{const d=new Date(f+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10)};
+const target=f=>{if(host.XpOrdenX11?.sesion)return host.XpOrdenX11.sesion(f);const d=new Date(f+'T12:00:00Z');return ![0,6].includes(d.getUTCDay())&&!['01-01','05-01','12-25','12-26'].includes(f.slice(5))};
+function open(i,f){
+ const q=funds[i];if(!q||!valid(f)||f<'2026-12-01'||f>'2027-12-31')return null;
+ if(!target(f))return false;
+ if(q.tipo==='small')return !small.has(f);
+ if(q.tipo==='bond')return !bond.has(f);
+ return !ukie.has(f)&&(q.tipo!=='world'||!ny.has(f));
+}
+function next(i,f,inclusive){
+ let d=inclusive?f:day(f);
+ for(let n=0;n<40;n++,d=day(d)){const v=open(i,d);if(v===null)return null;if(v)return d}return null;
+}
+function estimate(i,date,phase){
+ if(!funds[i]||!valid(date)||!['antes','despues'].includes(phase))return null;
+ const ini=next(i,date,phase==='antes'||open(i,date)===false);if(!ini)return null;
+ let vl=ini;for(let n=0;n<funds[i].lag;n++){vl=next(i,vl,false);if(!vl)return null}
+ const reduced=(funds[i].tipo==='world'||funds[i].tipo==='em')&&half.has(vl);
+ return {vigencia:ini,vl,reducida:reduced,alternativo:reduced?next(i,vl,false):null};
+}
+function nowMadrid(d=new Date()){
+ const p=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d),a=Object.fromEntries(p.map(x=>[x.type,x.value]));
+ return {fecha:a.year+'-'+a.month+'-'+a.day,min:+a.hour*60+(+a.minute)}
+}
+const phaseAt=(i,min)=>min<funds[i].corte?'antes':'despues';
+const api={funds,open,estimate,nowMadrid,phaseAt};host.XpCortesVL=api;
+if(typeof module!=='undefined')module.exports=api;
+if(!host.document)return;
+const id=x=>document.getElementById(x),KEY='motorPatrimonial.infoCorteVL.v1';
+let memory={},linkDone=false,lastSig='';
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}}catch(_){return memory}}
+function save(q){memory=q;try{localStorage.setItem(KEY,JSON.stringify(q));return true}catch(_){return false}}
+function el(tag,txt){let e=document.createElement(tag);if(txt!=null)e.textContent=txt;return e}
+function textDate(d){return d?new Date(d+'T12:00:00Z').toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'N/D'}
+function hh(n){return String(Math.floor(n/60)).padStart(2,'0')+':00'}
+function rows(){
+ const ctx=host.mp91?.();if(!ctx||!Array.isArray(ctx.SM)||!ctx.SM.length||!Array.isArray(ctx.RR))return{plans:[],pend:[]};
+ const plans=[],pend=[];
+ for(let j=0;j<ctx.SM.length;j++){const m=ctx.SM[j],r=ctx.RR[j];if(!r)continue;
+  for(const l of r.lines||[]){if(l.rechazado||l.tipo!=='aportacion'||!funds[l.a])continue;const h=m.hechos?.[l.id],state=ctx.ST(h),date=typeof h==='string'?h.slice(2):'';
+   const item={i:l.a,mes:m.mes,state,date,key:[m.mes,m.creado||'',l.id,l.importe,date].join('|')};
+   if(state===1&&valid(date))plans.push(item);else if(state===0&&j===ctx.SM.length-1)pend.push(item);
+  }}
+ return{plans,pend};
+}
+function setTodayBand(date){const k=rows().plans.filter(r=>r.date===date);if(!k.length)return 0;let q=load();for(const r of k)if(!['antes','despues'].includes(q[r.key]))q[r.key]=phaseAt(r.i,540);save(q);return k.length}
+const deep=()=>/^#inversion\?cortes=(\d{4}-\d{2}-\d{2}),09-12$/.exec(location.hash);
+function applyLink(panel,records){
+ const m=deep();if(!m||linkDone)return;
+ if(!valid(m[1])){linkDone=true;return}
+ const found=records.some(r=>r.date===m[1]);if(!found){panel.querySelector('[data-vl-msg]').textContent='No hay compras enviadas de esa fecha anotadas todavía. Marca solo las que realmente enviaste.';return}
+ const n=setTodayBand(m[1]);linkDone=true;panel.open=true;
+ panel.querySelector('[data-vl-msg]').textContent='Franja 09:00–12:00 anotada de forma informativa para '+n+' compras enviadas el '+textDate(m[1])+'.';
+ try{history.replaceState(null,'','#inversion')}catch(_){}
+}
+function mount(){
+ const inv=id('inversion'),anchor=id('pz94')||inv?.querySelector('.mpSectionHead');if(!inv||!anchor)return null;
+ let p=id('calendarioVLfondo');if(p)return p;
+ p=el('details');p.className='card';p.id='calendarioVLfondo';p.innerHTML='<summary>Horas de corte y VL previsto</summary><p class="small" data-vl-intro>Estimaciones por fondo · hora peninsular española. No son confirmaciones del bróker.</p><div data-vl-rows></div><p class="small" data-vl-msg role="status"></p><button class="sec" type="button" data-vl-band hidden>Aplicar franja 09:00–12:00 a envíos de hoy</button><details><summary>Calendario y fuentes</summary><p class="small">Cortes Inversis recopilados 06/12/2026: iShares 09:00; Vanguard Global Bond 12:00; Small-Cap 16:00 según captura anterior. Si MyInvestor muestra otra hora, prevalece la de MyInvestor. Fechas aproximadas D+0/D+1 desde el inicio de vigencia. Se excluyen cierres TARGET y los publicados de cada gestora. No es la fecha a la que verás las participaciones.</p><p class="small"><a href="https://fund-docs.vanguard.com/holiday-calendar-vanguard-investment-series-plc-irish-funds.pdf" target="_blank" rel="noopener">Vanguard 2026–27</a> · <a href="https://www.blackrock.com/gls-download/literature/prospectus/blackrock-index-selection-fund-prospectus-en.pdf#page=10" target="_blank" rel="noopener">BlackRock</a> · <a href="https://www.londonstockexchange.com/en/resources/markets-products/business-days" target="_blank" rel="noopener">Londres</a> · <a href="https://www.euronext.com/en/trading/trading-hours-holidays" target="_blank" rel="noopener">Dublín</a></p></details>';
+ anchor.after(p);
+ p.querySelector('[data-vl-band]').onclick=()=>{const t=nowMadrid(),n=setTodayBand(t.fecha);p.querySelector('[data-vl-msg]').textContent=n?'Franja aplicada a '+n+' compras enviadas. No se modifican las órdenes.':'No hay órdenes enviadas de hoy.';lastSig='';paint()};
+ p.addEventListener('change',e=>{const s=e.target.closest('select[data-vl-key]');if(!s)return;const found=rows().plans.find(x=>x.key===s.dataset.vlKey);if(!found)return;const q=load();if(['antes','despues'].includes(s.value))q[found.key]=s.value;else delete q[found.key];p.querySelector('[data-vl-msg]').textContent=save(q)?'Previsión anotada en este navegador.':'Previsión de esta sesión; no se ha podido guardar.';lastSig='';paint()});
+ return p;
+}
+function fmt(v){if(!v)return'VL previsto: N/D · renovar calendario';return 'VL estimado: '+textDate(v.vl)+(v.reducida?' (sesión reducida; si no hay VL, siguiente: '+textDate(v.alternativo)+')':'')}
+function block(parent,r,current,saved){
+ const q=funds[r.i],box=el('div');box.style.cssText='padding:10px 0;border-top:1px solid var(--line);font-size:.92em';
+ const h=el('b',q.name),k=el('span',' · corte '+hh(q.corte));k.className='small';box.append(h,k);
+ const note=el('p');note.className='small';note.style.margin='4px 0';
+ if(r.state===1){
+  const phase=saved[r.key];note.textContent='Enviada '+textDate(r.date)+' · '+(phase==='antes'?'antes del corte':phase==='despues'?'después del corte':'hora sin registrar');
+  box.append(note);
+  if(['antes','despues'].includes(phase))box.append(el('div',fmt(estimate(r.i,r.date,phase))));
+  else{
+   const a=estimate(r.i,r.date,'antes'),b=estimate(r.i,r.date,'despues');
+   box.append(el('div',a?.vl===b?.vl?fmt(a):'Antes: '+textDate(a?.vl)+' · después: '+textDate(b?.vl)));
+  }
+  const sel=el('select');sel.dataset.vlKey=r.key;sel.setAttribute('aria-label','Franja de envío '+q.name);
+  for(const [v,t] of [['','Hora sin registrar'],['antes','Antes de '+hh(q.corte)],['despues','A partir de '+hh(q.corte)]]){const o=el('option',t);o.value=v;sel.append(o)}sel.value=phase||'';sel.style.cssText='margin-top:7px;min-height:36px;width:100%';box.append(sel);
+ }else{
+   const phase=phaseAt(r.i,current.min);note.textContent='Si ordenas ahora · '+(phase==='antes'?'antes del corte':'después del corte');box.append(note,el('div',fmt(estimate(r.i,current.fecha,phase))));
+ }
+ parent.append(box);
+}
+function paint(){
+ const p=mount();if(!p)return;const R=rows(),t=nowMadrid();applyLink(p,R.plans);const saved=load(),targets=R.plans.concat(R.pend);
+ // No simular nuevas compras para fondos ya enviados. Antes de registrar el plan, mostrar los cuatro.
+ const ctx=host.mp91?.(),latest=ctx?.SM?.at(-1),latestResult=ctx?.RR?.at(-1),hasPlan=!!latestResult?.lines?.some(l=>l.tipo==='aportacion'&&!l.rechazado&&ctx.ST(latest.hechos?.[l.id])<2);
+ const display=hasPlan||R.plans.length?targets:funds.map((_,i)=>({i,state:0}));
+ const signature=JSON.stringify([display,saved,t.fecha,t.min]);
+ if(lastSig===signature)return;lastSig=signature;
+ const container=p.querySelector('[data-vl-rows]');container.replaceChildren();for(const r of display)block(container,r,t,saved);
+ const band=p.querySelector('[data-vl-band]');band.hidden=!R.plans.some(r=>r.date===t.fecha&&!saved[r.key]);
+ if(R.plans.length&&!p.dataset.opened){p.open=true;p.dataset.opened='1'}
+ const banner=id('x11Ord');if(banner){if(hasPlan&&R.plans.length)banner.hidden=true;else banner.hidden=false}
+}
+function start(){paint();const obs=new MutationObserver(()=>{clearTimeout(start.timer);start.timer=setTimeout(paint,50)});for(const n of [id('sSteps'),id('mes91Ord'),id('pT')])if(n)obs.observe(n,{childList:true,subtree:true,characterData:true});host.addEventListener('hashchange',()=>{if(deep())linkDone=false;lastSig='';paint()});setInterval(paint,1500)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(start,800));else setTimeout(start,800);
+})(typeof window==='undefined'?globalThis:window);
+
+</script>
+</body>
 </html>
 
