@@ -29,15 +29,17 @@ test('Inicio común: empieza el 07/12/2026 y solo usa cierres confirmados de tod
  const carts=[{id:'a',fondos:[{id:'a',part:1}]},{id:'b',tipo:'Roboadvisor',fondos:[]}];
  const mark=n=>({kind:'mark',account:'b',date:D(n),money:3000});
  const run=(days,{series=rows,q=quotes,c=carts}={})=>Array.from(env.common95(series,c,q,[1],days.map(mark)),p=>p.f);
- assert.deepEqual(run([]),[]);
- assert.deepEqual(run([9,10]),[]); // sin el cierre del 07/12 no se cambia la fecha base
+ // Desde el 22/12/2026 (fallo 5) una cartera cuenta desde su primer cierre: antes no se le exige.
+ assert.deepEqual(run([]),[D(7),D(9),D(10)]);
+ assert.deepEqual(run([9,10]),[D(7),D(9),D(10)]);
+ assert.deepEqual(run([7,9,10],{q:quotes.slice(1)}),[]); // sin el cierre del Núcleo del 07/12 no se cambia la fecha base
  assert.deepEqual(run([7,8,9,10]),[D(7),D(9),D(10)]); // el 08/12 se omite y los siguientes se conservan
  assert.deepEqual(run([7,10]),[D(7),D(10)]); // el 09/12 falta el saldo del robo
  assert.deepEqual(run([7,9,10],{q:quotes.map(q=>q.fecha===D(9)?{...q,otros:{}}:q)}),[D(7),D(10)]); // falta el fondo «a»
  assert.deepEqual(run([7,9,10],{q:[...quotes,quote(D(9))]}),[D(7),D(10)]); // fecha duplicada
  assert.deepEqual(run([7,9,10],{series:rows.map(p=>p.f===D(9)?{...p,estimated:true}:p)}),[D(7),D(10)]);
- // Si la aportación cambia en un día sin cierre común, la serie se corta: no se infiere.
- assert.deepEqual(run([7,9,10],{series:rows.map((p,i)=>i?{...p,W:150,B:150}:p)}),[D(7)]);
+ // Una aportación en un día sin cierre común entra en el siguiente (fallo 6): la serie no se corta.
+ assert.deepEqual(run([7,9,10],{series:rows.map((p,i)=>i?{...p,W:150,B:150}:p)}),[D(7),D(9),D(10)]);
  // Fines de semana fuera, aunque haya datos.
  const sat=D(12);assert.deepEqual(run([7,12],{series:[rows[0],{f:sat,W:100,B:100}],q:[quotes[0],quote(sat)]}),[D(7)]);
  assert.equal(rows.length,4);assert.deepEqual(rows.map(p=>p.f),[D(7),D(8),D(9),D(10)]);
