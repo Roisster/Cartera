@@ -16,11 +16,12 @@ async function compra(a,dia){
  for(const [k,v] of Object.entries({uT:'compra',uF:dia,uFo:'0',uN:'10,000000',uE:'100,00'}))a.$(k).value=v;
  await a.$('fU').emite('submit');await a.espera();
 }
-async function toca(a,accion,campos={},id='ap0'){
+// «veces»: toques seguidos en el mismo botón, para confirmar un aviso.
+async function toca(a,accion,campos={},id='ap0',veces=1){
  const say=elemento('span');
  const box={querySelector:s=>{const k=/data-q="(\w+)"/.exec(s);if(k)return Object.hasOwn(campos,k[1])?{value:campos[k[1]]}:null;return say},querySelectorAll:()=>[]};
  const b=Object.assign(elemento('button'),{dataset:{s:id,a:accion,m:mes},closest:s=>/button/.test(s)?b:box});
- await a.$('sSteps').emite('click',{target:b});await a.espera();return say.textContent;
+ for(;veces>0;veces--){say.textContent='';await a.$('sSteps').emite('click',{target:b});await a.espera()}return say.textContent;
 }
 test('A01 editar el importe cancela incluso una propuesta que se sigue calculando',async()=>{
  const a=await cargar({datos:base()});await a.carga('MERCADO94=');
@@ -37,7 +38,8 @@ test('A02–05 una sola orden requiere importe completo y unidades inequívocas'
  for(const intento of [{eur:''},{eur:'300'},{eur:'600,001'},{n:'0.0000001'},{n:'0'},{t:'160'},{n:'54abc'},{n:'',t:'99'}]){
   assert.ok(await toca(a,'liq',{...campos,...intento}));assert.deepEqual(plan(a),pendiente);assert.equal(a.t('NOW.inv'),4000);
  }
- await toca(a,'liq',campos);
+ // 11 € por participación frente a un VL de 10 €: avisa (N3) y se guarda al confirmarlo.
+ await toca(a,'liq',campos,'ap0',2);
  assert.equal(plan(a).mov.ap0[0].u,54.545455);assert.equal(a.t('NOW.inv'),4600);
 });
 test('A06 el IPCA admite coma decimal y rechaza el índice sin separador o malformado',async()=>{
@@ -118,7 +120,7 @@ test('El VL aplicado procede del justificante y queda separado del cierre',async
  const campos={eur:'600,00',n:'54,545455',f:'2026-12-22'};
  assert.match(await toca(a,'liq',{...campos,vl:'10'}),/no cuadra/);
  assert.equal(a.t('NOW.inv'),4000);
- await toca(a,'liq',campos);
+ await toca(a,'liq',campos,'ap0',2);
  assert.equal(plan(a).mov.ap0[0].vl,null);
  assert.equal(a.t('entradas(0).at(-1).vl'),null);
  assert.match(a.$('sSteps').innerHTML,/Falta confirmar el VL/);
@@ -127,7 +129,7 @@ test('El VL aplicado procede del justificante y queda separado del cierre',async
  assert.equal(a.t('entradas(0).at(-1).vl'),11);
  assert.equal(a.t('OWN[0].at(-1).vl'),10);
  assert.equal(a.t('NOW.inv'),4600);
- const b=await registrar();await toca(b,'env');await toca(b,'liq',{...campos,vl:'11,00'});
+ const b=await registrar();await toca(b,'env');await toca(b,'liq',{...campos,vl:'11,00'},'ap0',2);
  assert.equal(plan(b).mov.ap0[0].vl,11);
  assert.equal(plan(b).mov.ap0[0].u,54.545455);
 });

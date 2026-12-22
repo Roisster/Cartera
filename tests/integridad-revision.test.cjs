@@ -47,13 +47,13 @@ test('A19 · Dos correcciones del mismo día conservan los dos VL y sus revision
   assert.equal(app.t('NOW.W'),4320);assert.equal(app.t('NOW.inv'),4000);
  }
 });
-test('A19 y A22 · Unir órdenes independientes y rechazar un céntimo de diferencia',async()=>{
+test('A19 y A22 · Unir órdenes independientes y rechazar un importe que no es el de la orden',async()=>{
  const datos=await conPlan(),a=await cargar({datos,hoy:hora(5)}),b=await cargar({datos,hoy:hora(10)});
  await procesar(a,'ap0','128','1280');await procesar(b,'ap3','40','400');
  await a.importa(b.t('exportar()'));
  assert.deepEqual(Object.keys(a.datos().s70meses[mes].hechos).sort(),['ap0','ap3']);assert.equal(a.t('NOW.inv'),5680);
  for(const corromper of [
-  m=>m.aportacion+=.01,m=>m.mov.ap3[0].eur-=.01,m=>m.mov.ap3[0].vl+=1,m=>m.hechos.ap3='E:'+ejec,m=>m.mov.ap3[0].i=7,
+  m=>m.aportacion+=.01,m=>m.mov.ap3[0].eur-=1,m=>m.mov.ap3[0].eur+=1,m=>m.mov.ap3[0].vl+=1,m=>m.hechos.ap3='E:'+ejec,m=>m.mov.ap3[0].i=7,
   m=>m.recomendacionR75.compras.push(m.recomendacionR75.compras[0]),m=>m.recomendacionR75.compras[0].a=7,
   m=>m.hechos.ap3='L:2026-12-32',m=>m.xpFechasEnvio={ap3:'2026-12-23'}
  ]){
