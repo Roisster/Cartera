@@ -16,7 +16,7 @@ test('reparto solo en fondos; previsión de aportaciones y patrimonio sin altera
  close(n.W,6100);close(n.inv,4000);close(n.pnl,100);
  assert.ok(v.previsto);close(v.previsto.reduce((s,x)=>s+x,0),1);
  render(a);assert.deepEqual(a.datos(),before);assert.deepEqual(ledger(a),n);
- assert.match(a.$('repo').innerHTML,/26,8 %/);assert.match(a.$('repo').innerHTML,/Reparto previsto/);assert.match(a.$('sTab').tFoot.innerHTML,/Solo fondos/);
+ assert.match(a.$('repo').innerHTML,/26,83 %/);assert.match(a.$('repo').innerHTML,/18,03 %/);assert.match(a.$('repo').innerHTML,/Reparto previsto/);assert.match(a.$('sTab').tFoot.innerHTML,/Solo fondos/);
  assert.match(a.$('sTab').tFoot.innerHTML,/Total incl. órdenes/);
  assert.match(a.$('sRes').innerHTML,/Excluyendo aportaciones sin ejecutar/);
 });

@@ -68,6 +68,7 @@ function simulate(R,w,ter,c,base,flow,origin){
 }
 const source='AD98 · MSCI Net EUR · FTSE WGBI DM EUR H hasta 05/2019, Bloomberg Global Aggregate FA&S EUR H desde 06/2019 · 2001-01 a 2024-01';
 function anchor(x){
+ check(!x.abiertas,'Nueva proyección pendiente de conciliar las órdenes. El seguimiento de las versiones guardadas se muestra aparte.');
  check(x.ready&&!x.demo&&x.isin?.length===4&&x.quotes.length,'N/D · No se puede emitir una nueva versión sin los cuatro VL, participaciones y órdenes conciliadas. Las versiones guardadas se conservan.');
  const row=x.quotes.at(-1),d=row.fecha,u=x.units(d);
  check(date(d)&&d>='2026-12-01'&&d<=x.today&&Date.parse(x.today)-Date.parse(d)<=10*86400000&&vec(row.vl)&&vec(u,v=>ok(v)&&v>=0),'N/D · Comprueba que el último cierre tenga 10 días o menos y participaciones válidas.');
@@ -121,7 +122,9 @@ function track(a,x,series){
  const last=t.rows.at(-1),first=sesionPrevia(a.points[1].d);
  if(x.today>sesionPrevia(a.points.at(-1).d))return {rows,reason:'Horizonte terminado.',state:'ended',anchorValid:true,last,first};
  if(!rows.length&&!t.note)return {rows,reason:'Primer cierre mensual previsto el '+first+'.',state:'waiting',anchorValid:true,last,first};
- return {rows,reason:t.note||(!pos(rows.at(-1)?.v)?'Falta el cierre mensual exacto o su conciliación.':''),state:'tracking',anchorValid:true,last,first};
+ const fin=rows.at(-1)?.d,confirmado=x.confirmedQuotes?.some(q=>q.fecha===fin);
+ const falta=fin&&!prices.has(fin)?(confirmado?'Órdenes o participaciones sin conciliar el ':'Falta el cierre completo del ')+fin+'.':'Falta la conciliación del cierre mensual.';
+ return {rows,reason:t.note||(!pos(rows.at(-1)?.v)?falta:''),state:'tracking',anchorValid:true,last,first};
 }
 // Las versiones congeladas son inmutables. La escritura se hará con el
 // resto de la copia, solo después de comprobar todos los documentos.

@@ -54,7 +54,7 @@ async function registra(app,euros,ipca){const pon=async(id,v)=>{app.$(id).value=
  await app.$('pG').click();await app.espera()}
 // Pulsa un botón de «Órdenes» con lo escrito en sus casillas. Devuelve el aviso y el botón, para poder pulsarlo otra vez.
 async function toca(app,mes,id,accion,campos={},boton=null){const say=elemento('span'),lee=s=>/data-q="(\w+)"/.exec(s)?.[1];
- const box={querySelector:s=>{const k=lee(s);return k?Object.hasOwn(campos,k)?{value:campos[k]}:null:say},querySelectorAll:()=>[]};
+ const box={querySelector:s=>{const k=lee(s);return k?Object.hasOwn(campos,k)?{value:campos[k],checked:campos[k]===true}:null:say},querySelectorAll:()=>[]};
  const b=boton||elemento('button');Object.assign(b.dataset,{s:id,a:accion,m:mes});b.closest=s=>/button/.test(s)?b:box;b.disabled=false;
  await app.$('sSteps').emite('click',{target:b});await app.espera();return{aviso:say.textContent,boton:b}}
 module.exports={cargar,registra,cartera,elemento,toca};

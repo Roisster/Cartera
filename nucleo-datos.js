@@ -25,8 +25,6 @@ function marcaBorrado(datos,ruta,ts){const l={...listaBorr(datos.s70)};if(ts)l[r
 // Primer día en que pudo enviarse una orden del plan: el plan puede registrarse tarde, con precios posteriores al envío,
 // pero la orden nunca es anterior al corte del plan previo ni al mes anterior al del plan. El primer plan no tiene previo: vale su propia fecha.
 const pisoOrden=(mes,previo,propia)=>{if(!previo)return propia;const a=suma(mes,-1)+'-01';return previo>a?previo:a};
-// El neto puede quedar por debajo de lo pedido: el fondo vende participaciones con dos decimales y devuelve el resto. Margen normal: una centésima de participación.
-const margenNeto=(eur,u)=>.01*eur/u+.01;
 // Antes de escribir se contrasta el archivo y también el resultado de la unión.
 // Las fechas de precio y de ejecución son hechos pasados. Un plan futuro sí
 // puede existir con corte, órdenes y datos disponibles hasta hoy.
@@ -114,8 +112,7 @@ function validarCopia(d,hoy,op={}){
     const x=L[0];
     // Las versiones antiguas redondeaban por separado las unidades y el VL a seis decimales.
     if(x.vl!=null)exigir(Math.abs(x.vl*x.u-x.eur)<=.005+.00000051*(x.vl+x.u),orden+'El VL aplicado no coincide con los euros y las participaciones.');
-    const falta=r?linea.get(id).centimos/100-x.eur:0,margen=margenNeto(x.eur,x.u);
-    exigir(x.s===1&&id==='ap'+x.i&&(!r||importe(x.eur)&&falta>=-margen&&(falta<=margen||x.confirmado===true)),orden+'El importe o fondo de la compra no coincide con el plan.');
+    exigir(x.s===1&&id==='ap'+x.i&&(!r||importe(x.eur)&&(Math.round(x.eur*100)===linea.get(id).centimos||x.netoFinal===true&&x.vlConfirmado===true&&positivo(x.vl)&&Math.round(x.eur*100)<linea.get(id).centimos)),orden+'El importe o fondo de la compra no coincide con el plan.');
    }else exigir(L[0].s===-1&&L[1].s===1&&L[0].i!==L[1].i,orden+'Traspaso incoherente.');
   }
  }
@@ -305,6 +302,6 @@ function factor(flujos,valor){let fac=1;const propios=[];
  for(const x of flujos||[]){const V=valor(x)*fac;if(!(V>0)){propios.push({...x,frac:0});continue}const q=Math.max(0,1+x.eur/V);propios.push(x.eur>0?x:{...x,frac:1-q});fac*=q}
  return{fac,flujos:propios}}
 
-const api={pisoOrden,margenNeto,validarCopia,fechaReal,fechaDoc,sinSello,iguales,sellar,marcaBorrado,unir,formatoFecha,leerFecha,suma,mesNatural,mesQueToca,mesesSinPlan,corteMes,base,factor};
+const api={pisoOrden,validarCopia,fechaReal,fechaDoc,sinSello,iguales,sellar,marcaBorrado,unir,formatoFecha,leerFecha,suma,mesNatural,mesQueToca,mesesSinPlan,corteMes,base,factor};
 host.XpNucleo=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);
