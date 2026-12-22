@@ -72,7 +72,7 @@ function firstCommon(closes,quotes,unitsAt=null){
 function view({carts,quotes,docs,today,flows,bases={},unitsAt,commonDates=null}){
  const found=new Map();for(const c of carts||[]){const spec=getSpec(c);if(!spec)continue;if(found.has(spec.id))found.set(spec.id,null);else found.set(spec.id,c)}
  const upper=today<END?today:END,benchmark=nucleoSeries(quotes,unitsAt,upper);
- const price=(quotes||[]).filter(q=>flows.confirmedRecord(q)&&flows.coreClose(q)).map(q=>({date:q.fecha,v:q.vl})).filter(q=>Array.isArray(q.v)&&q.v.length===4);
+ const price=(quotes||[]).filter(q=>flows.confirmedRecord(q)&&flows.ownIndex(q,1)).map(q=>({date:q.fecha,v:q.vl})).filter(q=>Array.isArray(q.v)&&q.v.length===4);
  return SPECS.map(spec=>{
   const c=found.get(spec.id);if(!c)return {...spec,c:null,calc:{state:'missing',note:found.has(spec.id)?'Hay más de una cartera con esta identificación.':'Cartera no identificada en los datos locales.'}};
   let data,latest,calc;
@@ -85,9 +85,10 @@ function view({carts,quotes,docs,today,flows,bases={},unitsAt,commonDates=null})
 
     const raw=flows.live(docs).filter(r=>r.account===c.id||r.to===c.id).filter(r=>r.kind!=='mark');
     // Históricos por VL x unidades actuales. Si hay cambios de unidades durante el periodo, se necesitan cierres reales.
-    const buy=(asset.aportes||[]).some(a=>a.fecha>START&&a.fecha<=upper);
+    const changes=[...(asset.aportes||[]),...(asset.partHist||[]).filter(h=>+h.part!==+h.anterior)];
+    const buy=changes.some(a=>a.fecha>START&&a.fecha<=upper);
     if(buy||raw.some(r=>r.date>START&&r.date<=upper))calc={state:'missing',note:'Hay cambios de capital en Robeco; se necesitan saldos históricos reconciliados.'};
-    else {calc=calculate({weights:spec.weights,closes,prices:price,today,frozenBase:bases[spec.id],commonDates});if(calc.base&&((asset.aportes||[]).some(a=>a.fecha>calc.base&&a.fecha<=upper)||raw.some(r=>r.date>calc.base&&r.date<=upper)))calc={state:'missing',base:calc.base,note:'Hay cambios de capital en Robeco desde la base; se necesitan saldos históricos reconciliados.'}}
+    else {calc=calculate({weights:spec.weights,closes,prices:price,today,frozenBase:bases[spec.id],commonDates});if(calc.base&&(changes.some(a=>a.fecha>calc.base&&a.fecha<=upper)||raw.some(r=>r.date>calc.base&&r.date<=upper)))calc={state:'missing',base:calc.base,note:'Hay cambios de capital en Robeco desde la base; se necesitan saldos históricos reconciliados.'}}
    }else{
     data=flows.external(c,quotes,docs,today);
     // Los cierres de fondos más efectivo y los saldos totales son alternativas.

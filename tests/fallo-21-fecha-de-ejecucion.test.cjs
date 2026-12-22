@@ -9,7 +9,7 @@ const toca=async(a,accion,campos={})=>{const say=elemento('span'),box={querySele
  const nueva=()=>cargar({hoy:'2027-01-04T09:00:00Z',datos:cartera({vl:{'2026-12-18':[10,10,10,10],'2026-12-30':[11,10,10,10]},meses:{'2027-01':structuredClone(plan)}})});
  let a=await nueva();const m=()=>a.datos().s70meses['2027-01'];
  assert.match(a.$('sSteps').innerHTML,/data-q="f"/,'hay casilla de fecha de ejecución');
- await toca(a,'liq',{n:'90.909091',f:'2026-12-30'});assert.equal(m().hechos.ap0,'L:2026-12-30','se guarda la fecha real');assert.equal(m().mov.ap0[0].f,'2026-12-30');
+ await toca(a,'liq',{eur:'1.000,00',n:'90.909091',f:'2026-12-30'});assert.equal(m().hechos.ap0,'L:2026-12-30','se guarda la fecha real');assert.equal(m().mov.ap0[0].f,'2026-12-30');
  // Se corrige sin tocar participaciones ni euros.
  const antes=m().mov.ap0[0];await toca(a,'liqf',{f:'2026-12-31'});assert.equal(m().hechos.ap0,'L:2026-12-31');assert.deepEqual({...m().mov.ap0[0],f:0},{...antes,f:0});
  // Fechas imposibles: no se guardan.

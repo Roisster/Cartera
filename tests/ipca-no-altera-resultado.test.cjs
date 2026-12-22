@@ -1,6 +1,6 @@
 // El IPCA solo mueve el suelo de S70 (y los brazos con suelo). Valor, invertido, resultado y rentabilidad son euros reales, sea cual sea el índice.
 const assert=require('node:assert/strict'),{cargar,cartera}=require('./app-simulada.cjs');
-const vl={'2026-12-18':[11,10,10,10],'2026-12-21':[11.5,10,9,10]};
+const vl={'2026-12-07':[10,10,10,10],'2026-12-18':[11,10,10,10],'2026-12-21':[11.5,10,9,10]};
 const caso=ip=>cargar({datos:cartera({vl,meses:{'2027-01':{mes:'2027-01',fecha:'2026-12-18',valores:[1100,1000,1000,1000],partInicio:[100,100,100,100],aportacion:400,ipca:ip,sinTraspasos:true,creado:2,
  recomendacionR75:{version:'R75',ipca:{mes:'2026-11',estado:'definitivo',nivel:ip},vl:[11,10,10,10].map(v=>({vl:v})),compras:[{id:'ap0',a:0,centimos:40000}],cajaCentimos:0},hechos:{ap0:'L:2026-12-18'},mov:{ap0:[{i:0,s:1,f:'2026-12-18',eur:400,u:36.363636,ts:3}]}}}})});
 (async()=>{const [a,b]=await Promise.all([caso(100),caso(130)]);

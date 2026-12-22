@@ -22,5 +22,27 @@ function ordenMes(y,m,diaNomina=28){const S=sesionesMes(y,m),nom=S.filter(f=>+f.
 // Próxima orden a partir de hoy (incluido). Si ya pasó la de este mes, la del mes siguiente.
 function proximaOrden(hoy,diaNomina=28){let y=+hoy.slice(0,4),m=+hoy.slice(5,7);const a=ordenMes(y,m,diaNomina);if(hoy<=a.orden)return Object.assign({hoy:hoy===a.orden},a);
  m++;if(m>12){m=1;y++}return Object.assign({hoy:false},ordenMes(y,m,diaNomina))}
-const api={pascua,festivos,sesion,sesionesMes,ordenMes,proximaOrden};host.XpOrdenX11=api;if(typeof module!=='undefined')module.exports=api;
+// Nunca repetir la nómina de un plan ya registrado. El plan de enero se financia en diciembre.
+function avisoOrden(hoy,ultimoPlan) {
+ const siguiente=proximaOrden(hoy);
+ if(!ultimoPlan||siguiente.orden.slice(0,7)>=ultimoPlan)return siguiente;
+ const [y,m]=ultimoPlan.split('-').map(Number);
+ const o=ordenMes(y,m);
+ return {...o,hoy:o.orden===hoy};
+}
+// Misma relación de cierres neoyorquinos que usa la previsión de VL.
+// TARGET y Nueva York no comparten todos los festivos.
+const ny=new Set('2026-12-25 2027-01-01 2027-01-18 2027-02-15 2027-03-26 2027-05-31 2027-06-18 2027-07-05 2027-09-06 2027-11-25 2027-12-24'.split(' '));
+function sesionVix(f) {
+ const d=new Date(f+'T12:00:00Z');
+ return Number.isFinite(+d)&&iso(d)===f&&d.getUTCDay()>0&&d.getUTCDay()<6&&!ny.has(f)&&!['01-01','12-25'].includes(f.slice(5));
+}
+function ultimoCierre(mes,abierto=sesion) {
+ const [y,m]=mes.split('-').map(Number);
+ if(!(y>=1900&&y<9999&&m>=1&&m<=12))return null;
+ const d=new Date(Date.UTC(y,m,0,12));
+ for(;d.getUTCMonth()===m-1;d.setUTCDate(d.getUTCDate()-1))if(abierto(iso(d)))return iso(d);
+ return null;
+}
+const api={avisoOrden,ultimoCierre,sesionVix,pascua,festivos,sesion,sesionesMes,ordenMes,proximaOrden};host.XpOrdenX11=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

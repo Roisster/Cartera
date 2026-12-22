@@ -1,7 +1,7 @@
 // Fallo 3: una compra o venta en «Otros movimientos» también cambia lo aportado, el suelo y la Sombra. Un traspaso o un ajuste, no.
 const assert=require('node:assert/strict'),{cargar,registra,cartera}=require('./app-simulada.cjs');
 const cerca=(a,b,m,e=.01)=>assert(Math.abs(a-b)<e,`${m}: ${a} en vez de ${b}`);
-const vl={'2026-12-15':[11,10,10,10],'2026-12-18':[11,10,10,10],'2026-12-21':[11,10,10,10]};
+const vl={'2026-12-07':[10,10,10,10],'2026-12-15':[11,10,10,10],'2026-12-18':[11,10,10,10],'2026-12-21':[11,10,10,10]};
 const caso=mov=>cargar({datos:cartera({vl,mov})});
 const mov=(tipo,d,eur)=>[{id:'m1',fecha:'2026-12-18',tipo,d,eur,ts:100}];
 (async()=>{

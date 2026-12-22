@@ -2,8 +2,10 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const api=require('./movimientos.js'),html=fs.readFileSync(__dirname+'/index.html','utf8');
 const take=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
 const ctx={setTimeout,localStorage:new class extends Map{getItem(k){return this.get(k)??null}setItem(k,v){this.set(k,v)}removeItem(k){this.delete(k)}},window:{XpFlows:api},hoyM:()=>today,navigator:{},addEventListener(){}};
+ctx.XpNucleo=require('./nucleo-datos.js');
 vm.createContext(ctx);
-vm.runInContext(take('function base106(F)','function periods95(')+take("const LSK='motorPatrimonial.personal.",'const copiaRecuperacion='),ctx);
+vm.runInContext(take('function base106(F)','function periods95(')+take("const LSK='motorPatrimonial.personal.",'const copiaRecuperacion=')+
+ take("const CPK89=",'function resumen89(')+take('const SEGXP=','const validarDatos89='),ctx);
 const today='2026-10-25',d=n=>'2026-10-'+String(n).padStart(2,'0');
 const acc=(id,cost,flows=[],prices=[])=>({id,name:id,cost,flows,marks:new Map(prices)});
 const r=(day,account,money,kind='in',balance=null,to='')=>({date:d(day),account,money,kind,balance,to});

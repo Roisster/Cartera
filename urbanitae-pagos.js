@@ -32,7 +32,7 @@ function plan(f,mode='capital'){
 }
 function ledger(f,today,mode='capital',kind='interest'){
  const p=plan(f,mode),a=f?.alt||{};
- const actual=(a.cobros||[]).filter(x=>valid(x.fecha)&&x.fecha<=today&&positive(x.importe)).map(x=>({date:x.fecha,kind:x.tipo,net:round(n(x.importe))}));
+ const actual=(a.cobros||[]).filter(x=>valid(x.fecha)&&x.fecha<=today&&(positive(x.importe)||x.tipo==='salida'&&x.importe===0&&x.perdidaConfirmada===true)).map(x=>({date:x.fecha,kind:x.tipo,net:round(n(x.importe))}));
  const interest=x=>x.kind==='interes'||x.kind==='renta',include=kind==='interest'?interest:()=>true;
  const forecast=p.rows.filter(include),real=actual.filter(include),sum=(l,d)=>round(l.filter(x=>x.date<=d).reduce((s,x)=>s+x.net,0));
  const dates=[...new Set([...(p.start?[p.start]:[]),...forecast.map(x=>x.date),...real.map(x=>x.date),...(valid(today)?[today]:[])])].sort();

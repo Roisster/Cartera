@@ -185,7 +185,7 @@ async function frozen(doc,today){
  check(integridad?.algoritmo==='SHA-256'&&typeof doc.id==='string'&&doc.id.length<100&&per&&r,'Elige el JSON de una referencia mensual congelada.');
  check(await fingerprint(body)===integridad.sha256,'La huella de la referencia no coincide.');
  const month=per.desde.slice(0,7);
- check(validDate(per.desde)&&per.desde===month+'-01'&&validDate(per.hasta)&&Date.parse(per.hasta)+day===Date.parse(step(per.desde,1))&&validDate(per.baseline_fecha)&&Date.parse(per.baseline_fecha)+day===Date.parse(per.desde));
+ check(validDate(per.desde)&&per.desde===month+'-01'&&validDate(per.hasta)&&Date.parse(per.hasta)+day===Date.parse(step(per.desde,1))&&validDate(per.baseline_fecha)&&(Date.parse(per.baseline_fecha)+day===Date.parse(per.desde)||per.baseline_fecha===lastSession(Date.parse(per.desde)-day)));
  check(validDate(doc.fecha_congelacion)&&doc.fecha_congelacion<=today&&doc.fecha_congelacion<per.desde&&[r.inferior,r.central,r.superior].every(x=>finite(x)&&x> -1)&&r.inferior<=r.central&&r.central<=r.superior);
  return {original:doc,id:doc.id,month,created:doc.fecha_congelacion,anchor:per.baseline_fecha,end:per.hasta,low:r.inferior,central:r.central,high:r.superior,digest:integridad.sha256};
 }
@@ -482,7 +482,7 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download,pre
   const months=indexFixed().map(f=>{
    const r=fixedSeries(f.month),last=r.series.at(-1),due=today()>=f.end;
    const val=due&&last?.date===lastSession(f.end)&&!r.pending?last.ret:null;
-   const wait=!due?'Pendiente':r.pending?'Por conciliar':'Falta cierre';
+   const wait=!r.model.base?'Falta cierre base del '+fd(r.model.baseDate):!due?'Pendiente':r.pending?'Por conciliar':'Falta cierre del '+fd(lastSession(f.end));
    return row(f.month.slice(5)+'/'+f.month.slice(0,4),'Mes',{lo:f.low,mid:f.central,hi:f.high},val,v=>fp(v*100),wait);
   });
   for(const m of legacyMonths()){
@@ -589,12 +589,14 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download,pre
  function fixedSeries(month){
   const f=getFixed(month);if(!f)return null;
   let p=null;try{p=get()}catch(_){}
-  const available=p&&!p.coverageBlocked&&!p.demo&&p.allow&&p.from<=f.anchor&&today()>=f.anchor;
-  const start=available?p.real.find(q=>q.d===f.anchor&&!q.noClose&&!q.estimate&&q.v>0):null;
-  const rows=start?p.real.filter(r=>r.d>f.anchor&&r.d<=f.end&&r.d<=today()):[];
+  // El documento congelado conserva su fecha. Buscamos exclusivamente la sesión que le corresponde.
+  const baseDate=lastSession(f.anchor);
+  const available=p&&!p.coverageBlocked&&!p.demo&&p.allow&&p.from<=baseDate&&today()>=baseDate;
+  const start=available?p.real.find(q=>q.d===baseDate&&!q.noClose&&!q.estimate&&!q.estimated&&!q.provisional&&q.v>0):null;
+  const rows=start?p.real.filter(r=>r.d>baseDate&&r.d<=f.end&&r.d<=today()&&lastSession(r.d)===r.d):[];
   const series=rows.filter(r=>!r.noClose&&![0,6].includes(new Date(r.d).getUTCDay())).map(r=>({date:r.d,value:r.v,ret:r.v/start.v-1,oldest:r.d}));
   const pending=!!(rows.some(q=>q.flow)||rows.find(q=>q.d===series.at(-1)?.date)?.estimate);
-  return {ok:true,locked:true,pending,model:{...f,base:start?.v||null},series,lastDay:+f.end.slice(-2)};
+  return {ok:true,locked:true,pending,model:{...f,baseDate,base:start?.v||null},series,lastDay:+f.end.slice(-2)};
  }
  function origin(){
   const cur=record();return (cur.entries[choice]||cur.entries.at(-1))?.origin||cur.p.opening?.date;

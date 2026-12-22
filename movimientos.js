@@ -9,20 +9,20 @@ const ownIndex=(q,i)=>Array.isArray(q?.propios)?q.propios.map(Number).includes(i
 const coreClose=q=>confirmedRecord(q)&&Array.isArray(q.vl)&&q.vl.length===4&&q.vl.every((v,i)=>Number.isFinite(+v)&&+v>0&&ownIndex(q,i));
 const assetClose=(q,id)=>confirmedRecord(q)&&Number.isFinite(+q.otros?.[id])&&+q.otros[id]>0;
 // Participaciones de un fondo en cada fecha. Una compra nueva no cambia las que había antes.
-// partHist: cambios anotados al editar el fondo. Sin ellos, si las compras fechadas explican las participaciones de hoy (±5 %), se reparten según su VL.
-const r6=n=>Math.round(n*1e6)/1e6,cambios=x=>(Array.isArray(x.partHist)?x.partHist:[]).filter(h=>valid(h?.fecha)&&Number.isFinite(+h.part)&&Number.isFinite(+h.anterior));
+// partHist registra unidades documentadas. Los importes y los VL no prueban cuántas se compraron.
+const r6=n=>Math.round(n*1e6)/1e6,cambios=x=>(Array.isArray(x.partHist)?x.partHist:[]).filter(h=>valid(h?.fecha)&&h.part!=null&&h.anterior!=null&&Number.isFinite(+h.part)&&Number.isFinite(+h.anterior));
 const compras=x=>(Array.isArray(x.aportes)?x.aportes:[]).filter(b=>valid(b?.fecha));
-function unidadesDe(x,quotes){
- const now=Number(x.part)||0,H=cambios(x),desde=H.map(h=>h.fecha).sort()[0],tras=d=>r6(H.reduce((n,h)=>h.fecha>d?n-(h.part-h.anterior):n,now));
- const antes=H.length?Math.max(0,tras('')):now,A=compras(x).filter(b=>+b.importe>0&&(!desde||b.fecha<desde));
- let partes=null;
- if(A.length>1&&antes>0&&antes!==1){ // con 1 participación el precio es el saldo total: no hay nada que repartir
-  const P=quotes.filter(q=>q.otros?.[x.id]>0).sort((a,b)=>a.fecha.localeCompare(b.fecha)),vl=f=>(P.findLast(q=>q.fecha<=f)||P[0])?.otros[x.id];
-  partes=A.map(b=>[b.fecha,b.importe/vl(b.fecha)]);const total=partes.reduce((n,p)=>n+p[1],0);
-  partes=Math.abs(total/antes-1)<=.05?partes.map(p=>[p[0],p[1]/total]):null;
- }
- const u=d=>desde&&d>=desde?Math.max(0,tras(d)):partes?antes*partes.reduce((n,p)=>p[0]<=d?n+p[1]:n,0):antes;
- u.sabe=d=>!!H.length||!!partes||!compras(x).some(b=>b.fecha>d);
+function unidadesDe(x,quotes,saldo=false){
+ const now=Number(x.part)||0,H=cambios(x);
+ const dates=[...new Set(compras(x).filter(b=>+b.importe>0).map(b=>b.fecha))].sort();
+ const sinUnidades=dates.slice(1).filter(d=>!H.some(h=>h.fecha===d&&h.part!==h.anterior)).at(-1);
+ const u=d=>{
+  if(saldo&&now===1&&!H.length)return 1;
+  if(d<dates[0]&&!H.length)return 0;
+  if(d<sinUnidades)return null;
+  return Math.max(0,r6(H.reduce((n,h)=>h.fecha>d?n-(h.part-h.anterior):n,now)));
+ };
+ u.sabe=d=>u(d)!=null;
  return u;
 }
 // Lo invertido en el fondo hasta esa fecha.
@@ -87,6 +87,9 @@ function compute(accounts,rows,today){
    a.net+=diff;
    if(mark!=null){
     check(Number.isSafeInteger(mark)&&mark>=0,'Saldo no válido en '+a.name);
+    // El libro guarda efectivo en céntimos. Para sumar varias valoraciones se conservan
+    // sus fracciones hasta el redondeo del patrimonio completo.
+    a.fraccion=custom==null&&a.precise?.has(f)?a.precise.get(f)*100-mark:0;
     hasMark=true;a.value=mark;a.priced=true;a.lastClose=f;used=true;
    }else{
     a.value+=diff;if(diff){a.priced=false;used=true}
@@ -95,9 +98,10 @@ function compute(accounts,rows,today){
    check(a.value>=0,'Revisa el saldo de '+a.name+' antes de la retirada o del traspaso.');
    if(a.value&&!a.priced&&!a.constant)estimated=true;
    byAccount[a.id]={W:a.value/100,B:a.net/100,noClose:mark==null,lastClose:a.lastClose||null,estimated:!!(a.value&&mark==null&&!a.constant)};
-   B+=a.net;W+=a.value;
+   B+=a.net;W+=a.value+(a.fraccion||0);
   }
   if(!used)continue;
+  W=Math.round(W);
   if(!series.length)check(B>0&&W>0,'Empieza por una aportación externa con saldo positivo.');
   if(B!==previous&&!observed)provisional=true;
   const prev=series.at(-1),delta=B-previous;
@@ -130,14 +134,14 @@ function sources({carts,summary,sn,sm,quotes,today,docs={}}){
   const marks=new Map(sn.map(p=>[p.f,cents(p.W)])),flows=[];
   const buys=sm[0]?.comprasIniciales||[];
   if(buys.length&&buys.every(x=>valid(x.fechaEjecucion)&&x.fechaEjecucion<=sn[0].f&&Number(x.eurReal)>0)){
-   for(const b of buys)flows.push([b.fechaEjecucion,cents(b.eurReal)]);
+   for(const b of buys)flows.push([b.fechaEjecucion,cents(b.eurReal)+cents(b.comision||0)]);
   }else flows.push([sn[0].f,cents(sn[0].B)]);
   for(let i=1;i<sn.length;i++)if(cents(sn[i].B)!==cents(sn[i-1].B))flows.push([sn[i].f,cents(sn[i].B)-cents(sn[i-1].B)]);
-  accounts.push({id:'s70',name:'Núcleo S70',cost:cents(summary.find(x=>x.id==='s70')?.I??sn.at(-1).B),marks,flows});
+  accounts.push({id:'s70',name:'Núcleo S70',cost:cents(summary.find(x=>x.id==='s70')?.I??sn.at(-1).B),marks,precise:new Map(sn.map(p=>[p.f,p.W])),flows});
  }
  for(const c of carts){
   const assets=c.fondos||[],cash=cents(c.liquidez?.importe||0),cashDate=c.liquidez?.fecha;
-  const marks=new Map(),flows=[],prices=new Map(),constant=assets.length>0&&assets.every(x=>x.alt);
+  const marks=new Map(),precise=new Map(),flows=[],prices=new Map(),constant=assets.length>0&&assets.every(x=>x.alt);
   const funded=new Set(),dates=new Set(quotes.map(q=>q.fecha));
   if(cash&&valid(cashDate))dates.add(cashDate);
   for(const x of assets){
@@ -146,7 +150,7 @@ function sources({carts,summary,sn,sm,quotes,today,docs={}}){
    for(const b of x.aportes||[])if(valid(b.fecha))dates.add(b.fecha);
    if(!x.alt)for(const h of cambios(x))dates.add(h.fecha);
   }
-  const lookup=new Map(quotes.map(q=>[q.fecha,q])),units=new Map(assets.map(x=>[x.id,unidadesDe(x,quotes)]));
+  const lookup=new Map(quotes.map(q=>[q.fecha,q])),units=new Map(assets.map(x=>[x.id,unidadesDe(x,quotes,c.tipo==='Roboadvisor')]));
   for(const d of [...dates].sort()){
    if(d>today)continue;
    let changed=false,complete=true,sum=0;
@@ -178,21 +182,25 @@ function sources({carts,summary,sn,sm,quotes,today,docs={}}){
     if(!funded.has(x.id))continue;
     if(!prices.has(x.id)){complete=false;continue}
     const u=units.get(x.id)(d);
+    if(u==null){complete=false;continue}
     if(cambios(x).some(h=>h.fecha===d)&&u===0)changed=true;
     sum+=u*prices.get(x.id);
    }
-   if(changed&&complete&&assets.some(x=>funded.has(x.id)))marks.set(d,cents(sum)+cashAt(c,docs,d));
+   if(changed&&complete&&assets.some(x=>funded.has(x.id))){
+    const cash=cashAt(c,docs,d);marks.set(d,cents(sum)+cash);
+    if(c.tipo!=='Roboadvisor')precise.set(d,sum+cash/100);
+   }
   }
   // Same exact dated roboadvisor closes used by Cartera and Cuarentena.
   if(c.tipo==='Roboadvisor'){
    for(const d of marks.keys())if(d>=COMMON_BASE)marks.delete(d);
    for(const r of external(c,quotes,docs,today,true).closes)if(r.date>=COMMON_BASE&&r.confirmed)marks.set(r.date,r.money);
   }
-  const row=summary.find(x=>x.id===c.id),cost=c.tipo==='Roboadvisor'&&assets.length&&!rawMode(c,docs)?cash+assets.reduce((n,x)=>n+cents(x.coste||0),0):cents(row?.I||0);
+  const row=summary.find(x=>x.id===c.id),cost=c.tipo==='Roboadvisor'&&assets.length&&!rawMode(c,docs)?cash+assets.reduce((n,x)=>n+cents(costeEn(x,today)),0):cents(row?.I||0);
   if(cash)flows.push([cashDate||marks.keys().next().value||today,cash]);
   if(!flows.length&&cost)flows.push([today,cost]);
   // Dated actual receipts are already in marks; never assign cumulative receipts to today.
-  accounts.push({id:c.id,name:c.nombre,cost,flows,marks,constant,cashAt:d=>cashAt(c,docs,d)});
+  accounts.push({id:c.id,name:c.nombre,cost,flows,marks,precise,constant,cashAt:d=>cashAt(c,docs,d)});
  }
  return accounts;
 }
@@ -293,7 +301,7 @@ function mount({$,esc,fd,e2,today,read,accounts,save,redraw}){
 // fechada: cada cierre con las participaciones de su día (gráficas). Sin ella, con las de hoy (valor actual de la cartera).
 function external(c,quotes,docs,today,fechada=false){
  const entries=live(docs).filter(r=>r.account===c.id||r.to===c.id);
- const cash=cents(c.liquidez?.importe||0),assets=c.fondos||[],last=new Map(),prices=new Map(),units=new Map(assets.map(a=>[a.id,fechada?unidadesDe(a,quotes):Object.assign(()=>a.part,{sabe:d=>!(a.aportes||[]).some(b=>b.fecha>d)})]));
+ const cash=cents(c.liquidez?.importe||0),assets=c.fondos||[],last=new Map(),prices=new Map(),units=new Map(assets.map(a=>[a.id,fechada?unidadesDe(a,quotes,true):Object.assign(()=>a.part,{sabe:d=>!(a.aportes||[]).some(b=>b.fecha>d)})]));
  for(const q of [...quotes].sort((a,b)=>a.fecha.localeCompare(b.fecha))){
   if(q.fecha>today)continue;
   let changed=false;
@@ -412,6 +420,6 @@ function panel({box,c,quotes,read,save,accounts,today,fd,e2,esc,refresh}){
  section('in','Aportaciones',data.payments);
  section('mark','Valor de mercado al cierre',data.closes);
 }
-const api={COMMON_BASE,unidadesDe,costeEn,confirmedRecord,coreClose,assetClose,accountGraph,external,panel,amount,validate,live,compute,sources,markup,mount,cashAt,rawMode};
+const api={COMMON_BASE,ownIndex,unidadesDe,costeEn,confirmedRecord,coreClose,assetClose,accountGraph,external,panel,amount,validate,live,compute,sources,markup,mount,cashAt,rawMode};
 host.XpFlows=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

@@ -115,6 +115,31 @@ function track(a,x,series){
  if(x.today>a.points.at(-1).d)return missing('Horizonte terminado.');
  return {rows,reason:t.note||(!rows.length?'Pendiente del primer cierre.':!pos(rows.at(-1).v)?'Falta el cierre exacto o su conciliación.':'')};
 }
+// Las versiones congeladas son inmutables. La escritura se hará con el
+// resto de la copia, solo después de comprobar todos los documentos.
+function respaldo(storage){
+ const versiones={};
+ for(let i=0;i<storage.length;i++){
+  const k=storage.key(i);
+  if(!k?.startsWith(prefix))continue;
+  const doc=JSON.parse(storage.getItem(k));
+  check(doc&&k===prefix+doc.id,'Revisa las versiones guardadas en Tres escenarios.');
+  versiones[k]=doc;
+ }
+ return versiones;
+}
+async function conciliar(archivo,storage,xp,hoy){
+ check(archivo&&typeof archivo==='object'&&!Array.isArray(archivo),'La copia de escenarios está incompleta.');
+ const nuevos={};
+ for(const [k,doc] of Object.entries(archivo)){
+  check(doc&&k===prefix+doc.id,'Identificador de escenario incorrecto.');
+  await verify(doc,xp,hoy);
+  const old=storage.getItem(k);
+  if(old===null)nuevos[k]=doc;
+  else check(same(JSON.parse(old),doc),'Conflicto de escenarios. Se conserva la versión local.');
+ }
+ return nuevos;
+}
 function store(doc,storage){
  const key=prefix+doc.id,old=storage.getItem(key),raw=JSON.stringify(doc);
  if(old){check(old===raw,'Conflicto de versión. El original se conserva.');return false}
@@ -147,7 +172,7 @@ const template=`
 <div class="sxGraph" id="sxGraph"></div><p class="small" id="sxInfo"></p>
 <details><summary>Cierres y evolución real</summary><div id="sxLog"></div></details>
 <details><summary>Supuestos y versiones</summary><div class="small" id="sxMethod"></div></details></div>
-<div class="sxRow"><label>Aportación prevista al cierre de mes (€) <input id="sxFlow" type="number" step=".01" min="0" max="100000000" value="0" style="width:95px"></label><button id="sxNew" type="button">Guardar nueva versión</button></div>
+<div class="sxRow"><label>Aportación prevista al cierre de mes (€) <input id="sxFlow" type="text" inputmode="decimal" autocomplete="off" value="0" style="width:95px"></label><button id="sxNew" type="button">Guardar nueva versión</button></div>
 <p id="sxStatus" role="status" aria-live="polite" class="small"></p>
 <details><summary>Copia privada</summary><p class="small">Solo en este navegador. La copia contiene participaciones y valoraciones. Exporta cada versión antes de cambiar de dispositivo.</p><div class="sxRow"><button type="button" id="sxExport" disabled>Exportar versión</button><input id="sxImport" type="file" accept=".json,application/json" aria-label="Importar versión"></div></details>`;
 const pct=v=>(100*(v-1)).toLocaleString('es-ES',{maximumFractionDigits:2})+' %',money=x=>x.toLocaleString('es-ES',{maximumFractionDigits:0})+' €';
@@ -232,13 +257,14 @@ function mount({get,xp,container,download,series}){
   status(added?'Versión guardada en este navegador. Exporta una copia privada.':'Esta versión ya está guardada.');
  }
  el('New').onclick=async()=>{
-  el('New').disabled=true;status('Calculando 10.000 trayectorias…');
+  el('New').disabled=true;el('Flow').disabled=true;status('Calculando 10.000 trayectorias…');
   try{
+   const mensual=host.XpFlows.amount(el('Flow').value)/100;
    await new Promise(resolve=>setTimeout(resolve,30));
-   const x=get(),start=anchor(x),v=await issue(x,xp,host.mp98ad1?.D,el('Flow').valueAsNumber,new Date().toISOString());
+   const x=get(),start=anchor(x),v=await issue(x,xp,host.mp98ad1?.D,mensual,new Date().toISOString());
    const now=get();check(same(start,anchor(now))&&same(x.catalog,now.catalog),'Datos modificados. Vuelve a calcular.');
    await commit(v);
-  }catch(e){status('Sin guardar. '+e.message)}finally{el('New').disabled=false}
+  }catch(e){status('Sin guardar. '+e.message)}finally{el('New').disabled=false;el('Flow').disabled=false}
  };
  el('Export').onclick=async()=>{
   try{const a=docs.find(v=>v.id===el('Version').value);await verify(a,xp,get().today);
@@ -256,6 +282,6 @@ function mount({get,xp,container,download,series}){
  host.addEventListener('resize',()=>{if(root.open)paint()});
  return refresh;
 }
-host.XpScenarios={mount};
-if(typeof module!=='undefined'&&module.exports)module.exports={classify,due,monthEnd,simulate,issue,panel,anchor,track,verify,store};
+host.XpScenarios={mount,respaldo,conciliar};
+if(typeof module!=='undefined'&&module.exports)module.exports={classify,due,monthEnd,simulate,issue,panel,anchor,track,verify,store,respaldo,conciliar};
 })(typeof window==='undefined'?globalThis:window);

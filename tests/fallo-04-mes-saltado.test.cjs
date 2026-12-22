@@ -13,7 +13,7 @@ const pulsa=(a,q)=>a.$('pAtras').emite('click',{target:{closest:()=>({dataset:{a
  assert.equal(a.t('SM[1].aportacion+SM[2].aportacion'),0);assert.equal(a.t('NOW.un.join()'),'100,100,100,100','Las participaciones no cambian');assert(Math.abs(a.t('NOW.inv')-4000)<1e-9,'Lo invertido no cambia');
  assert.equal(a.t('sinPlan().length'),0);await registra(a,600,103);assert.equal(a.t('SM.at(-1).mes'),'2027-03');
  // Si sí invertiste, se registra ese mes con su IPCA.
- a=await cargar({datos:cartera({vl:{'2026-12-18':vl['2026-12-18']}}),hoy:'2027-01-26T09:00:00Z',XpIpca});assert.equal(a.t('sig()'),'2027-02');await pulsa(a,'si');await a.espera();assert.equal(a.t('sig()'),'2027-01');assert.equal(a.t('mesIPCA75(sig())'),'2026-11');await registra(a,600,101);assert.equal(a.t('SM.at(-1).mes+" "+sig()'),'2027-01 2027-02');
+ a=await cargar({datos:cartera({vl:{'2026-12-18':vl['2026-12-18']}}),hoy:'2027-01-26T09:00:00Z',XpIpca});assert.equal(a.t('sig()'),'2027-02');await pulsa(a,'si');await a.espera();assert.equal(a.t('sig()'),'2027-01');assert.equal(a.t('mesIPCA75(sig())'),'2026-11');a.$('pOrdenHistorica').value='2026-12-28';a.$('pCorteHistorico').value='2026-12-18';await registra(a,600,101);assert.equal(a.t('SM.at(-1).mes+" "+sig()'),'2027-01 2027-02');
  // Sin meses saltados nada cambia: el siguiente al último plan.
  for(const [hoy,m] of [['2026-12-14','2027-01'],['2026-12-22','2027-01'],['2027-01-10','2027-01']]){a=await cargar({datos:cartera({vl:{'2026-12-10':[10,10,10,10]}}),hoy:hoy+'T09:00:00Z'});assert.equal(a.t('sig()'),m,hoy);assert.equal(a.t('sinPlan().length'),0)}
  console.log('PASS: el mes del plan sigue la fecha real y los meses saltados se cierran con 0 €');

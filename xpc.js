@@ -29,7 +29,8 @@ const XPC={
   const need=XPC.REF+XPC.K;if(v.length<need)return{C:null,motivo:'faltan observaciones',ult:f[f.length-1]||null};
   const base=v.slice(v.length-need,v.length-XPC.K),p90=XPC.p(base,.90),ult20=v.slice(-XPC.K),n=ult20.filter(x=>x>p90).length;
   const dias=(Date.parse(corte)-Date.parse(f[f.length-1]))/864e5;
-  return{C:n>=XPC.MIN?1:0,p90,n,ult:f[f.length-1],viejo:dias>31}},
+  if(dias>31)return{C:null,p90,n,ult:f[f.length-1],viejo:true,motivo:'serie de crédito caducada'};
+  return{C:n>=XPC.MIN?1:0,p90,n,ult:f[f.length-1],viejo:false}},
  inicio(mes){return mes===XPC.D.hasta?{L:XPC.D.L.slice(),MX:XPC.D.MX,emp:XPC.D.EMP.slice()}:null},
  // Añade el nivel del plan siguiente. r: rendimiento de cada fondo entre planes. El primer paso incluye además el tramo 27/11 → 03/12/2026 (emp).
  encadena(st,r){const e=st.emp||[1,1,1];st.emp=null;st.L.push(st.L[st.L.length-1]*(.8*e[0]*(1+r[0])+.1*e[1]*(1+r[1])+.1*e[2]*(1+r[2])))},

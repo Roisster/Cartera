@@ -21,6 +21,194 @@ function sellar(nuevo,previo,ahora){if(!nuevo||typeof nuevo!=='object'||Array.is
 const listaBorr=s=>{const l=s&&s[BORR]&&s[BORR].lista;return l&&typeof l==='object'?l:{}};
 function marcaBorrado(datos,ruta,ts){const l={...listaBorr(datos.s70)};if(ts)l[ruta]=ts;else if(l[ruta]===undefined)return;else delete l[ruta];
  if(Object.keys(l).length)datos.s70[BORR]={lista:l};else delete datos.s70[BORR]}
+// Antes de escribir se contrasta el archivo y también el resultado de la unión.
+// Las fechas de precio y de ejecución son hechos pasados. Un plan futuro sí
+// puede existir con corte, órdenes y datos disponibles hasta hoy.
+const mapa=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+const fechaReal=(f,hoy)=>typeof f==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(f)&&f<=hoy&&
+ Number.isFinite(Date.parse(f+'T12:00:00Z'))&&new Date(f+'T12:00:00Z').toISOString().slice(0,10)===f;
+const numero=x=>typeof x==='number'&&Number.isFinite(x);
+const positivo=x=>numero(x)&&x>0, noNeg=x=>numero(x)&&x>=0;
+const importe=x=>noNeg(x)&&Number.isSafeInteger(Math.round(x*100))&&Math.abs(x*100-Math.round(x*100))<1e-6;
+const cuatro=(a,test)=>Array.isArray(a)&&a.length===4&&a.every(test);
+const idx=i=>Number.isInteger(i)&&i>=0&&i<4;
+const indices=a=>Array.isArray(a)&&a.every(idx)&&new Set(a).size===a.length;
+const exigir=(ok,msg)=>{if(!ok)throw Error(msg)};
+function validarCopia(d,hoy,op={}){
+ const fecha=x=>fechaReal(x,hoy);
+ exigir(mapa(d)&&mapa(d.vl)&&mapa(d.s70meses),'Faltan precios o planes de la copia.');
+ for(const k of COLS)if(Object.hasOwn(d,k)){
+  exigir(mapa(d[k]),'Colección inválida ('+k+').');
+  for(const id of Object.keys(d[k]))exigir(id&&!['__proto__','constructor','prototype'].includes(id)&&mapa(d[k][id]),'Registro inválido ('+k+').');
+ }
+ for(const [f,v] of Object.entries(d.vl)){
+  const err='Revisa el cierre del '+f+'. ';
+  exigir(fecha(f)&&v.fecha===f,err+'Fecha inválida o posterior a hoy.');
+  for(const k of ['propios','repetido','desdeEuros'])if(v[k]!=null)exigir(indices(v[k]),err+'Índice de fondo inválido o repetido.');
+  const propios=v.propios??(v.vl==null?[]:[0,1,2,3].filter(i=>!v.repetido?.includes(i)));
+  if(v.vl!=null)exigir(cuatro(v.vl,x=>x==null||noNeg(x)),err+'Los VL deben tener cuatro posiciones.');
+  exigir(propios.every(i=>positivo(v.vl?.[i])&&!v.repetido?.includes(i)),err+'Falta el precio de un fondo marcado como propio.');
+  if(v.otros!=null)exigir(mapa(v.otros)&&Object.values(v.otros).every(noNeg),err+'Hay valores externos no válidos.');
+  if(v.vix!=null)exigir(numero(v.vix)&&v.vix>=8&&v.vix<=90,err+'VIX fuera de rango.');
+  if(v.euVL!=null)exigir(positivo(v.euVL),err+'VL europeo no válido.');
+  if(v.revisiones!=null)exigir(Array.isArray(v.revisiones)&&v.revisiones.every(mapa),err+'Revisiones no válidas.');
+ }
+ const meses=Object.keys(d.s70meses).sort();
+ if(op.completa&&meses.length){
+  exigir(meses[0]==='2026-12','Falta el plan inicial de diciembre de 2026 o la serie comienza en otro mes. Revisa la copia.');
+  meses.slice(1).forEach((m,i)=>exigir(m===suma(meses[i],1),'Falta el plan de '+suma(meses[i],1)+'. Revisa la copia.'));
+ }
+ for(const mes of meses){
+  const m=d.s70meses[mes],err='Plan '+mes+'. ',H=m.hechos??{},M=m.mov??{},r=m.recomendacionR75;
+  exigir(/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)&&m.mes===mes&&fecha(m.fecha),err+'Mes o fecha de corte inválidos.');
+  for(const k of ['fechaOrden','fechaVl','guardado'])if(m[k])exigir(fecha(m[k]),err+'Fecha inválida ('+k+').');
+  exigir(cuatro(m.valores,noNeg)&&positivo(m.ipca)&&importe(m.aportacion??0)&&(m.base==null||noNeg(m.base)),err+'Valoración, IPCA, base o aportación inválidos.');
+  exigir(cuatro(m.partInicio,noNeg),err+'Faltan participaciones iniciales verificadas. No se calcularán con los precios.');
+  exigir((!m.fechaOrden||m.fechaOrden>=m.fecha)&&(!m.guardado||m.guardado>=m.fecha),err+'El plan está fechado antes de su corte.');
+  if(m.creado!=null)exigir(noNeg(m.creado),err+'Fecha de registro inválida.');
+  if(m.vlPlan!=null)exigir(cuatro(m.vlPlan,positivo),err+'Precios de partida inválidos.');
+  if(m.comprasIniciales!=null){
+   exigir(Array.isArray(m.comprasIniciales),err+'Compras iniciales inválidas.');
+   for(const c of m.comprasIniciales){
+    exigir(mapa(c)&&(!op.isin||op.isin.includes(c.isin)),err+'Fondo inicial desconocido.');
+    for(const k of ['fecha','fechaEjecucion'])if(c[k]!=null)exigir(fecha(c[k]),err+'Fecha inicial inválida.');
+    exigir(!(c.fecha&&c.fechaEjecucion&&c.fechaEjecucion<c.fecha)&&(!c.fechaEjecucion||c.fechaEjecucion<='2026-12-07'),err+'Revisa la fecha de ejecución inicial y su orden.');
+    for(const k of ['part','vl','eurReal','eurEstimado','comision'])if(c[k]!=null&&c[k]!=='')exigir(noNeg(c[k]),err+'Dato de compra inicial inválido.');
+   }
+  }
+  exigir(mapa(H)&&mapa(M)&&mapa(m.xpFechasEnvio??{})&&mapa(m.xpEnvios??{}),err+'Órdenes o movimientos inválidos.');
+  const linea=new Map();
+  if(r!=null){
+   exigir(r.version==='R75'&&m.sinTraspasos===true&&Array.isArray(r.compras)&&r.compras.length,err+'Recomendación sin desglose válido.');
+   if(r.cajaCentimos!=null)exigir(Number.isSafeInteger(r.cajaCentimos)&&r.cajaCentimos>=0,err+'Caja sin asignar no válida.');
+   let total=0;
+   for(const z of r.compras){
+    exigir(mapa(z)&&idx(z.a)&&!linea.has(z.id)&&z.id==='ap'+z.a&&Number.isSafeInteger(z.centimos)&&z.centimos>=(op.minimos?.[z.a]??1),err+'Orden duplicada, fuera de rango o inválida.');
+    linea.set(z.id,z);total+=z.centimos;
+   }
+   exigir(Number.isSafeInteger(total)&&total===Math.round(m.aportacion*100),err+'Las órdenes no suman la aportación en céntimos.');
+   if(r.vl!=null)exigir(cuatro(r.vl,(p,i)=>mapa(p)&&positivo(p.vl)&&(!p.fecha||fecha(p.fecha)&&p.fecha<=m.fecha)&&(!p.isin||!op.isin||p.isin===op.isin[i])),err+'VL de referencia inválido.');
+   if(r.ipca?.nivel!=null)exigir(r.ipca.nivel===m.ipca,err+'El IPCA no coincide con la recomendación.');
+  }
+  const claves=new Set([...Object.keys(H),...Object.keys(M),...Object.keys(m.xpFechasEnvio||{}),...Object.keys(m.xpEnvios||{})]);
+  for(const id of claves){
+   const h=H[id],L=M[id]??[],ap=/^ap[0-3]$/.test(id),orden=err+'Orden '+id+'. ';
+   exigir((ap||/^tr\d+$/.test(id))&&(!r||linea.has(id))&&Array.isArray(L),orden+'No está en el desglose.');
+   if(!h){exigir(!L.length&&(h===undefined||h===false)&&!m.xpFechasEnvio?.[id]&&!m.xpEnvios?.[id],orden+'Hay movimientos sin estado.');continue}
+   exigir(typeof h==='string'&&/^[EL]:/.test(h)&&fecha(h.slice(2)),orden+'Falta una fecha real de envío o ejecución.');
+   const f=h.slice(2),env=m.xpFechasEnvio?.[id],ts=m.xpEnvios?.[id];
+   const fechaHora=positivo(ts)&&Number.isFinite(new Date(ts).getTime())?new Date(ts).toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}):null;
+   exigir((ts==null||fechaHora&&fecha(fechaHora))&&(!env||fecha(env))&&(!env||!fechaHora||env===fechaHora),orden+'Envío incoherente.');
+   const salida=env||fechaHora;
+   exigir(f>=(m.fechaOrden||m.fecha)&&(!salida||salida>=(m.fechaOrden||m.fecha)&&salida<=f&&(h[0]==='L'||salida===f)),orden+'Fecha anterior al envío o al plan.');
+   if(h[0]==='E'){exigir(!L.length,orden+'En tránsito con movimientos ejecutados.');continue}
+   exigir(L.length===(ap?1:2),orden+'Falta el detalle de la ejecución.');
+   for(const x of L)exigir(mapa(x)&&x.f===f&&idx(x.i)&&positivo(x.u)&&positivo(x.eur)&&(x.ts==null||positivo(x.ts))&&(x.vl==null||positivo(x.vl)),orden+'Revisa fecha, unidades y efectivo ejecutado.');
+   if(ap){
+    const x=L[0];
+    // Las versiones antiguas redondeaban por separado las unidades y el VL a seis decimales.
+    if(x.vl!=null)exigir(Math.abs(x.vl*x.u-x.eur)<=.005+.00000051*(x.vl+x.u),orden+'El VL aplicado no coincide con los euros y las participaciones.');
+    exigir(x.s===1&&id==='ap'+x.i&&(!r||importe(x.eur)&&Math.round(x.eur*100)===linea.get(id).centimos),orden+'El importe o fondo de la compra no coincide con el plan.');
+   }else exigir(L[0].s===-1&&L[1].s===1&&L[0].i!==L[1].i,orden+'Traspaso incoherente.');
+  }
+ }
+ const lista=d.s70?.participaciones?.lista??[],vistos=new Set();
+ exigir(Array.isArray(lista),'Lista de movimientos manuales inválida.');
+ for(const m of lista){
+  exigir(mapa(m)&&fecha(m.fecha)&&typeof m.id==='string'&&m.id&&!vistos.has(m.id)&&['compra','venta','ajuste','traspaso'].includes(m.tipo),'Movimiento manual inválido, repetido o posterior a hoy.');
+  exigir(positivo(m.ts),'Falta la fecha de registro del movimiento manual del '+m.fecha+'.');
+  vistos.add(m.id);
+  const a=m.d;
+  exigir(Array.isArray(a)&&a.length===(m.tipo==='traspaso'?2:1)&&a.every(z=>Array.isArray(z)&&z.length===2&&idx(z[0])&&numero(z[1])&&z[1]!==0),'Participaciones de movimiento manual inválidas.');
+  if(m.tipo==='compra'||m.tipo==='venta')exigir(positivo(m.eur)&&importe(m.eur)&&(m.tipo==='compra'?a[0][1]>0:a[0][1]<0),'Revisa el importe pagado o recibido del movimiento del '+m.fecha+'.');
+  if(m.tipo==='traspaso')exigir(a[0][0]!==a[1][0]&&a[0][1]<0&&a[1][1]>0,'Traspaso manual incoherente.');
+ }
+ // La apertura de cada mes ya contiene los movimientos registrados antes
+ // de abrir ese plan. Se contrasta el diario, sin calcular unidades a partir
+ // de un precio que puede haberse corregido después.
+ if(op.completa&&meses.length){
+  const planes=meses.map(k=>d.s70meses[k]),primero=planes[0],inicio=primero.creado||0;
+  exigir(lista.every(x=>x.ts>inicio),'Hay movimientos anteriores al registro de la primera apertura. Revisa el diario.');
+  const eventos=lista.map(x=>({ts:x.ts,d:x.d}));
+  for(const [j,m] of planes.entries()){
+   if(j){
+    const antes=planes[j-1];
+    exigir(!m.creado||!antes.creado||m.creado>=antes.creado,'El orden de registro de los planes no es válido.');
+    const un=primero.partInicio.slice();
+    for(const ev of eventos)if(ev.ts<=(m.creado||0))for(const [i,n] of ev.d)un[i]+=n;
+    exigir(m.partInicio.every((u,i)=>Math.abs(un[i]-u)<.000001),'Las participaciones de apertura de '+m.mes+' no cuadran con el diario. Revisa las ejecuciones y movimientos manuales.');
+   }
+   for(const lista of Object.values(m.mov||{}))for(const x of lista)eventos.push({ts:x.ts||0,d:[[x.i,x.s*x.u]]});
+  }
+  const saldo=primero.partInicio.slice();
+  for(const ev of eventos)for(const [i,n] of ev.d)saldo[i]+=n;
+  exigir(saldo.every(n=>n>=-.0000005),'El diario dejaría participaciones negativas.');
+ }
+ for(const [id,c] of Object.entries(d.carteras||{})){
+  exigir(c.id===id&&typeof c.nombre==='string'&&Array.isArray(c.fondos),'Cartera externa no válida ('+id+').');
+  if(c.liquidez!=null)exigir(noNeg(c.liquidez.importe)&&(!c.liquidez.fecha||fecha(c.liquidez.fecha)),'Liquidez o fecha inválida ('+id+').');
+  const fondos=new Set();
+  for(const f of c.fondos){
+   exigir(mapa(f)&&typeof f.id==='string'&&f.id&&!fondos.has(f.id)&&noNeg(f.part)&&noNeg(f.coste),'Fondo inválido o repetido ('+id+').');fondos.add(f.id);
+   if(f.alt?.cobros!=null)exigir(Array.isArray(f.alt.cobros)&&f.alt.cobros.every(x=>mapa(x)&&fecha(x.fecha)&&
+    (positivo(x.importe)||x.tipo==='salida'&&x.importe===0&&x.perdidaConfirmada===true)),'Cobros inválidos ('+id+').');
+   for(const [k,campo] of [['aportes','importe'],['partHist','part'],['costeHist','coste']])if(f[k]!=null)
+    exigir(Array.isArray(f[k])&&f[k].every(x=>mapa(x)&&fecha(x.fecha)&&noNeg(x[campo])),'Histórico inválido ('+k+', '+id+').');
+  }
+ }
+ for(const [id,x] of Object.entries(d.movimientos||{})){
+  exigir(/^m[a-f0-9]{32}$/.test(id)&&Number.isSafeInteger(x.ts),'Registro de movimientos externos inválido.');
+  if(!x.deleted)op.validarFlujo(x,hoy);
+ }
+ return d;
+}
+
+// Dos dispositivos pueden corregir fondos distintos del mismo cierre. Solo
+// unimos automáticamente si podemos reconstruir el mismo punto de partida
+// con las revisiones registradas y las ramas editan índices disjuntos.
+function unirCierre(m,a){
+ const base=x=>{const {vl,propios,repetido,ts,_mod,apuntado,revisiones,...otros}=x;return otros};
+ if(!iguales(base(m),base(a))||!cuatro(m.vl,positivo)||!cuatro(a.vl,positivo))return null;
+ const enteros=x=>x.propios?.length===4&&indices(x.propios)&&!x.repetido?.length;
+ if(!enteros(m)||!enteros(a))return null;
+ const M=m.revisiones||[],A=a.revisiones||[];let k=0;
+ while(k<M.length&&k<A.length&&iguales(M[k],A[k]))k++;
+ const origen=x=>{
+  const vl=x.vl.slice(),campos=new Set(),fechas={...x.apuntado};
+  for(const z of (x.revisiones||[]).slice(k).reverse()){
+   const i=+z.fondo;
+   if(z.cartera!=='s70'||!idx(i)||vl[i]!==z.nuevo||!positivo(z.anterior))return null;
+   campos.add(i);vl[i]=z.anterior;delete fechas[i];
+  }
+  return{vl,campos,fechas};
+ };
+ const u=origen(m),v=origen(a);
+ if(!u||!v||!iguales(u.vl,v.vl)||[...u.campos].some(i=>v.campos.has(i)))return null;
+ for(const i of v.campos)delete u.fechas[i];
+ for(const i of u.campos)delete v.fechas[i];
+ if(!iguales(u.fechas,v.fechas))return null;
+ if(!v.campos.size)return u.campos.size?m:null;
+ if(!u.campos.size)return a;
+ const r={...m,vl:m.vl.slice(),apuntado:{...m.apuntado},ts:Math.max(fechaDoc(a),fechaDoc(m)),revisiones:M.concat(A.slice(k))};
+ for(const i of v.campos){r.vl[i]=a.vl[i];if(a.apuntado?.[i])r.apuntado[i]=a.apuntado[i]}
+ return r;
+}
+// Una corrección de otra orden no puede borrar una ejecución. Partimos de
+// un mismo plan identificado y solo se agregan órdenes independientes.
+function unirPlan(m,a){
+ const campos=['hechos','mov','xpEnvios','xpEnviosOrigen','xpFechasEnvio'];
+ const base=x=>Object.fromEntries(Object.entries(x).filter(([k])=>!campos.includes(k)&&k!=='_mod'));
+ if(!m.creado||!iguales(base(m),base(a)))return null;
+ const ids=x=>new Set(campos.flatMap(k=>Object.keys(x[k]||{})));
+ const M=ids(m),A=ids(a),r={...m};
+ for(const id of M)if(A.has(id)&&campos.some(k=>!iguales(m[k]?.[id],a[k]?.[id])))return null;
+ if([...M].every(i=>A.has(i)))return a;
+ if([...A].every(i=>M.has(i)))return m;
+ for(const k of campos)if(m[k]||a[k])r[k]={...m[k],...a[k]};
+ r._mod=Math.max(fechaDoc(a),fechaDoc(m));
+ return r;
+}
+
 /* Une archivo y móvil. Gana el cambio más reciente. Si no se puede saber cuál lo es, se queda el del móvil y se avisa (conflictos).
    Lo que borraste en el móvil después de esa copia no vuelve (borrados). «usarArchivo» = rutas en las que eliges el archivo. */
 function unir({movil,archivo,exportado=0,usarArchivo=[]}){
@@ -32,7 +220,12 @@ function unir({movil,archivo,exportado=0,usarArchivo=[]}){
    if(!Object.hasOwn(M,id)){const b=num(BM[ruta]);if(b&&b>=(fa||exp)){borrados.push(ruta);continue}datos[c][id]=a;continue}
    if(iguales(a,m)){if(fa>fechaDoc(m))datos[c][id]=a;continue}
    const fm=fechaDoc(m);
-   if(fa>fm)datos[c][id]=a;
+   const u=c==='vl'?unirCierre(m,a):c==='s70meses'?unirPlan(m,a):null;
+   if(u){datos[c][id]=u;continue}
+   // La fecha de creación de un archivo antiguo no demuestra que su contenido sea posterior.
+   const distintaCreacion=m.creado!==a.creado&&(!num(m._mod)||!num(a._mod));
+   if(!fm||!fa||distintaCreacion||c==='vl'||c==='s70meses'||ruta==='s70/participaciones')conflictos.push(ruta);
+   else if(fa>fm)datos[c][id]=a;
    else if(fm>fa&&(fa||(exp&&num(m._mod)>exp)))movilNuevo.push(ruta);
    else conflictos.push(ruta)}}
  const l={};for(const [r,t] of [...Object.entries(BA),...Object.entries(BM)]){const i=r.indexOf('/'),c=r.slice(0,i),id=r.slice(i+1);if(datos[c]&&!Object.hasOwn(datos[c],id))l[r]=Math.max(num(l[r]),num(t))}
@@ -74,6 +267,6 @@ function factor(flujos,valor){let fac=1;const propios=[];
  for(const x of flujos||[]){const V=valor(x)*fac;if(!(V>0)){propios.push({...x,frac:0});continue}const q=Math.max(0,1+x.eur/V);propios.push(x.eur>0?x:{...x,frac:1-q});fac*=q}
  return{fac,flujos:propios}}
 
-const api={fechaDoc,sinSello,iguales,sellar,marcaBorrado,unir,formatoFecha,leerFecha,suma,mesNatural,mesQueToca,mesesSinPlan,corteMes,base,factor};
+const api={validarCopia,fechaReal,fechaDoc,sinSello,iguales,sellar,marcaBorrado,unir,formatoFecha,leerFecha,suma,mesNatural,mesQueToca,mesesSinPlan,corteMes,base,factor};
 host.XpNucleo=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

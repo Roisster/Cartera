@@ -1,7 +1,7 @@
 // Fallo 15: «Tu Núcleo real» en % se diluía con las órdenes sin ejecutar. El % mide solo lo invertido; los euros no cambian.
 const assert=require('node:assert/strict'),{cargar,cartera}=require('./app-simulada.cjs');
 const cerca=(a,b,m)=>assert(Math.abs(a-b)<1e-6,`${m}: ${a} en vez de ${b}`);
-const vl={'2026-12-18':[10,10,10,10],'2026-12-21':[11,11,11,11],'2026-12-22':[12.1,12.1,12.1,12.1]};
+const vl={'2026-12-07':[10,10,10,10],'2026-12-18':[10,10,10,10],'2026-12-21':[11,11,11,11],'2026-12-22':[12.1,12.1,12.1,12.1]};
 const plan=(eje={})=>({'2027-01':{mes:'2027-01',fecha:'2026-12-18',valores:[1000,1000,1000,1000],partInicio:[100,100,100,100],aportacion:4000,ipca:100,sinTraspasos:true,creado:2,hechos:{},mov:{},...eje}});
 const T="tramo99(inicio99(),VL.at(-1))",hoy='2026-12-23T09:00:00Z';
 (async()=>{
