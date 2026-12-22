@@ -1188,7 +1188,7 @@ const S70={
      if(k===0){s.tfLvl=TF.inicio(m.mes);const on=TF.senal(s.tfLvl);s.wt=on?1:0;s.h=on?[W0+a,0,0,0]:[0,0,0,W0+a];s.bsig=(W0+a)/ip;s.tfSen=on}
      else{s.h=s.h.map((x,i)=>x*(1+r[i]));
       if(s.tfMov){const q=s.tfMov;s.h[q.a]+=q.imp*(TF.LAG*r[q.de]+TF.POST*r[q.a]-r[q.a])-TF.COSTE*q.imp;s.tfMov=null}
-      if(s.tfLvl)s.tfLvl.push(s.tfLvl[s.tfLvl.length-1]*(1+r[0]));s.bsig+=a/ip;
+      if(s.tfLvl)s.tfLvl.push(TF.sig(s.tfLvl[s.tfLvl.length-1],r[0],k));s.bsig+=a/ip;
       const on=s.tfLvl?TF.senal(s.tfLvl):s.tfSen,de=on?3:0,dst=on?0:3;s.h[dst]+=a;
       if(s.h[de]>1e-8){s.tfMov={de,a:dst,imp:s.h[de]};s.h[dst]+=s.h[de];s.h[de]=0;s.tfCam++}
       s.wt=on?1:0;s.tfSen=on}
@@ -1256,7 +1256,11 @@ const EUD={ok:false,c:[],isin:'IE00BDRK7L36',
 // TF (sombra TF10, propuesta 10/12/2026; PRERREGISTRO_X06-T_v1.0 1755dfcb…, expediente tendencia/x06t/). Cierres mensuales de Curvo del World (IE000ZYRH0Q7, EUR) fijos hasta TF.D.hasta;
 // después cada cierre se encadena con el rendimiento del fondo World entre planes. Ejecución del cambio: la parte movida sigue 2 sesiones en el fondo de origen,
 // 10 en tránsito sin rentar y 9 en el destino (mes de 21 sesiones), y paga 0,10 % (traspaso entre gestoras, hipótesis de R33). Los traspasos no tributan.
-const TF={N:10,LAG:2/21,POST:9/21,COSTE:.001,D:{"desde":"2025-12","hasta":"2026-11","s":[11784.1,11692.7,11784.3,11984.7,11520.3,12404.7,13033.3,13223.1,13185,13394.6,13515.7,13630.7,13538.8].slice(1)},
+// Corrección de datos 22/12/2026 (reglas sin cambios): el último cierre fijo es del 30/11/2026, pero los valores del plan 2026-12 usan los VL del 03/12/2026.
+// D.emp = VL 03/12 / VL 30/11 del World (histórico diario del relevo). Al renovar D.s, renovar D.emp.
+const TF={N:10,LAG:2/21,POST:9/21,COSTE:.001,D:{"desde":"2025-12","hasta":"2026-11","s":[11784.1,11692.7,11784.3,11984.7,11520.3,12404.7,13033.3,13223.1,13185,13394.6,13515.7,13630.7,13538.8].slice(1),"emp":1.016522998},
+ // Nivel del plan k (1 = primero tras el inicio), con el rendimiento r del World entre planes. El primero incluye además el tramo 30/11 → 03/12/2026 (emp).
+ sig(l,r,k){return l*(k===1?TF.D.emp:1)*(1+r)},
  media(L){const x=L.slice(-TF.N);return x.reduce((a,b)=>a+b,0)/x.length},
  senal(L){return L.length>=TF.N&&L[L.length-1]>TF.media(L)},
  inicio(mes){const[y,mm]=TF.D.hasta.split('-').map(Number),sig=mm===12?`${y+1}-01`:`${y}-${String(mm+1).padStart(2,'0')}`;return mes===sig?TF.D.s.slice():null}};
