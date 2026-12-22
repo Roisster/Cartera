@@ -11,7 +11,7 @@ function alternatives(accounts,carts,rows,today){return accounts.map(a=>{
  if(cash){dates.add(cashDate);flows.push([cashDate,Math.round(cash*100)])}
  for(const x of assets){
   if(!valid(x.alt.inicio)||!Number.isFinite(Number(x.coste))||!(Number(x.coste)>=0))throw Error('Falta la fecha o el coste del proyecto '+x.nombre+'.');
-  if(x.alt.estado==='cerrado'&&!(x.alt.cobros||[]).some(r=>r.tipo==='salida'&&r.fecha<=today))throw Error('Falta una liquidación fechada para '+x.nombre+'.');
+  if(x.alt.estado==='cerrado'&&!(x.alt.cobros||[]).some(r=>r.tipo==='salida'&&r.fecha<=today)&&(x.alt.cobros||[]).filter(r=>r.tipo==='capital'&&r.fecha<=today).reduce((s,r)=>s+Number(r.importe),0)<Number(x.coste)-.005)throw Error('Falta una liquidación fechada para '+x.nombre+'.');
   dates.add(x.alt.inicio);flows.push([x.alt.inicio,Math.round(Number(x.coste)*100)]);
   for(const r of x.alt.cobros||[]){if(!valid(r.fecha)||r.fecha<x.alt.inicio||!['capital','interes','renta','salida'].includes(r.tipo)||!Number.isFinite(Number(r.importe))||!(Number(r.importe)>=0))throw Error('Revisa los cobros de '+x.nombre+'.');dates.add(r.fecha)}
  }

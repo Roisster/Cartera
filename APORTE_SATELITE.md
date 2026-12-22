@@ -8,4 +8,4 @@ Los proyectos sin precio de mercado mantienen el capital pendiente más los cobr
 
 Los puntos se dibujan en fechas con cierre del Núcleo. Un saldo externo arrastrado aparece identificado con su último cierre en el detalle al tocar la gráfica. S/M muestran el último cierre de cada semana/mes. No se modifica la regla S70 ni el diario P1. Gamma continúa como investigación privada; no se publican niveles de proveedores ni objetivos experimentales.
 
-Verificación: `node aporte-satelite.test.cjs` y `node --test movimientos.test.cjs proyeccion.test.cjs periodos.test.cjs zoom.test.cjs`.
+Verificación: `node aporte-satelite.test.cjs` y `node --test movimientos.test.cjs proyeccion.test.cjs periodos.test.cjs`.

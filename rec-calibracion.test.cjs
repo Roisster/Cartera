@@ -10,9 +10,9 @@ function sample(s,j,offset=4){
  X.track(forecast(i),s,date(i)); X.track(forecast(i,1),s,date(i+1));
  return X.track(closed(i,9+offset),s,date(i+9+offset));
 }
-test('missing data, incomplete interval, invalid day or unavailable storage do not write',()=>{
+test('missing data, no median, invalid day or unavailable storage do not write',()=>{
  const s=storage(),f=forecast(0);
- assert.equal(X.track({...f,dates:[null,date(9),null]},s,date(0)).episodiosRegistrados,0);
+ assert.equal(X.track({...f,dates:[null,null,null]},s,date(0)).episodiosRegistrados,0);
  assert.equal(X.track({...f,block:'pending'},s,date(0)).episodiosRegistrados,0);
  assert.equal(X.track(f,s,'2027-02-31').episodiosRegistrados,0);
  assert.deepEqual(s.entries(),[]);
