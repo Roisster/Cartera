@@ -208,7 +208,7 @@ nav a .mpNavText{display:block}
 .mpEntry .small{overflow-wrap:anywhere}
 #labLedger{margin-top:12px}
 #satTab th:first-child{min-width:130px}
-body.priv :is(#gNota,#mNota,#mpEvol .fig,#evoNotaI,#gEvo,#gSha,#fChart,#fEnt,#fAlCorte,#fRevisiones,#tReg td:not(:first-child),#tU td:not(:first-child),#labLedger,#topN,#repC){filter:blur(7px);user-select:none}
+body.priv :is(#gNota,#gTr,#cTr,#mNota,#mpEvol .fig,#evoNotaI,#gEvo,#gSha,#fChart,#fEnt,#fAlCorte,#fRevisiones,#tReg td:not(:first-child),#tU td:not(:first-child),#labLedger,#topN,#repC){filter:blur(7px);user-select:none}
 @media(min-width:1050px){
   body{padding-left:222px}
   .wrap{padding-bottom:50px}
@@ -625,6 +625,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
    <div><span>Resultado / invertido</span><b id="gPct">—</b></div>
    <div><span id="gDiaL">Último día</span><b id="gDia">—</b></div>
   </div>
+  <p class="small" id="gTr" style="margin:14px 0 0;color:#d9dce1" hidden></p>
   <p class="small" id="gNota" style="margin-top:8px"></p>
  </div>
  <!-- R105.7: «Seguimiento en sombra» quitado del Inicio (está en la pestaña Shadow) -->
@@ -684,6 +685,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
     <div><span>Invertido</span><b id="cInv">—</b></div>
     <div><span>PnL</span><b id="cPnl">—</b></div>
    </div>
+   <p class="small" id="cTr" style="margin-top:8px" hidden></p>
   </div>
   <div class="card">
    <h2>Por fondo</h2>
@@ -1405,13 +1407,17 @@ const unidades=r=>partes(RR.indexOf(r));
 // Participaciones que tenías en una fecha (para pasar el valor en euros a precio de una participación).
 function unEn(f){const k=RR.findLastIndex(r=>fechaDe(r)<=f);return k<0?null:partes(k,f)}
 // Dinero que no está en participaciones: aportación sin enviar (pend) y enviada o comprada sin participaciones escritas aún (tran).
-function transito(K=SM.length-1,corte=null){let pend=0,tran=0,falta=0;
+// tras = parte de tran que viene de un traspaso a medias: ya estaba invertida, no es dinero nuevo.
+function transito(K=SM.length-1,corte=null){let pend=0,tran=0,falta=0,tras=0;
  for(let j=0;j<=K;j++){const H=SM[j].hechos||{};for(const l of RR[j].lines){if(l.rechazado)continue;const estado=H[l.id],posterior=corte&&typeof estado==='string'&&estado.slice(2)>corte;
   const e=posterior?0:ST(estado),ms=movs(l,posterior?null:estado,SM[j].mov).filter(x=>!corte||(x.f&&x.f<=corte));
   if(ms.some(x=>x.u==null))falta++;
   if(l.tipo==='aportacion'){if(e===0){if(j===K)pend+=l.importe}else if(!(ms[0]&&ms[0].u!=null))tran+=l.importe}
-  else{const sa=ms.find(x=>x.s<0),en=ms.find(x=>x.s>0);if(sa&&sa.u!=null&&!(en&&en.u!=null))tran+=l.importe}}}
- return{pend,tran,falta}}
+  else{const sa=ms.find(x=>x.s<0),en=ms.find(x=>x.s>0);if(sa&&sa.u!=null&&!(en&&en.u!=null)){tran+=l.importe;tras+=l.importe}}}}
+ return{pend,tran,falta,tras}}
+// Aportaciones registradas que aún no se han ejecutado en la fecha f. Son patrimonio, pero no cuentan como «Invertido» (22/12/2026).
+function sinEjecutarEn(f){const k=RR.findLastIndex(r=>fechaDe(r)<=f);if(k<0)return 0;const t=transito(k,f);return t.pend+t.tran-t.tras}
+const txtSinEjecutar=x=>'El patrimonio incluye '+e2(x)+' en órdenes sin ejecutar.';
 // Lo invertido por fondo (coste): compras iniciales + compras ejecutadas; ventas y traspasos sacan coste en proporción a las participaciones.
 function costes(){if(!SM.length)return null;const m0=SM[0];let c=[0,0,0,0];
  if(Array.isArray(m0.comprasIniciales)&&m0.comprasIniciales.length)m0.comprasIniciales.forEach(x=>{const i=S70.ISIN.indexOf(x.isin);if(i>=0)c[i]+=x.eurReal!=null&&x.eurReal!==''?+x.eurReal:(+x.eurEstimado||0)});else c=m0.valores.map(Number);
@@ -1430,8 +1436,8 @@ function wPlan100(){try{if(!SM.length)return null;const st=exactitud80.estado(SM
 // Estado de hoy del Núcleo: participaciones × último precio.
 function ahora(){const k=RR.length-1,u=RR[k];if(!u)return null;const L=VL[VL.length-1],un=partes(k);let v=u.hold.slice(),f=fechaDe(u),vPrev=null,fPrev=null;
  if(L&&un){v=un.map((x,i)=>x*L.vl[i]);f=L.fecha;const P=VL[VL.length-2];if(P){vPrev=un.reduce((s,x,i)=>s+x*P.vl[i],0);fPrev=P.fecha}}
- const{pend,tran,falta}=transito(),W=v.reduce((a,b)=>a+b,0)+pend+tran,wt=S70.target(0,.70,W,u.B),wP=wPlan100(),co=costes(),com=comis(),inv=co.reduce((a,b)=>a+b,0)+com.reduce((a,b)=>a+b,0)+pend+tran;
- return{u,v,W,pend,tran,falta,B:u.B,def:W/u.B-1,wt,wP,obj:S70.alloc(wP!=null?wP:wt),f,un,co,com,inv,pnl:W-inv,dia:vPrev!=null?v.reduce((a,b)=>a+b,0)-vPrev:null,vPrev,fPrev}}
+ const{pend,tran,falta,tras}=transito(),sinEj=pend+tran-tras,W=v.reduce((a,b)=>a+b,0)+pend+tran,wt=S70.target(0,.70,W,u.B),wP=wPlan100(),co=costes(),com=comis(),inv=co.reduce((a,b)=>a+b,0)+com.reduce((a,b)=>a+b,0)+tras;
+ return{u,v,W,pend,tran,falta,tras,sinEj,B:u.B,def:W/u.B-1,wt,wP,obj:S70.alloc(wP!=null?wP:wt),f,un,co,com,inv,pnl:W-inv-sinEj,dia:vPrev!=null?v.reduce((a,b)=>a+b,0)-vPrev:null,vPrev,fPrev}}
 // Otra cartera: valor = participaciones × último precio guardado; sin precio, se toma lo invertido.
 function valCart(c){
  if(c.tipo==='Roboadvisor'&&typeof window!=='undefined'&&window.XpFlows?.external&&typeof flowDocs==='function'){
@@ -1465,7 +1471,7 @@ const sig=()=>{if(!SM.length)return null;const[y,m]=SM[SM.length-1].mes.split('-
 function homeGroup142(id){return id==='s70'?'Núcleo':urbanOnly124(CARTS.find(c=>c.id===id))?'Inmobiliaria':'Satélites'}
 function patrimony142(x){return x.V+(x.R||0)}
 function groupedHome142(L,draw){return ['Núcleo','Satélites','Inmobiliaria'].map(group=>{const rows=L.map((x,i)=>[x,i]).filter(([x])=>homeGroup142(x.id)===group).sort((a,b)=>patrimony142(b[0])-patrimony142(a[0]));return rows.length?'<h3 class="homeGroup142" style="font-size:.77rem;letter-spacing:.025em;margin:12px 0 2px;color:var(--ink2);grid-column:1/-1">'+group+'</h3>'+rows.map(draw).join(''):''}).join('')}
-function resumenCarteras(){const L=[];if(NOW)L.push({id:'s70',nombre:'Núcleo S70',sub:'RV 80/10/10 · CPPI 70 · dinero real',V:NOW.W,I:NOW.inv,pnl:NOW.pnl,dia:NOW.dia});
+function resumenCarteras(){const L=[];if(NOW)L.push({id:'s70',nombre:'Núcleo S70',sub:'RV 80/10/10 · CPPI 70 · dinero real',V:NOW.W,I:NOW.inv,Tr:NOW.sinEj,pnl:NOW.pnl,dia:NOW.dia});
  for(const c of CARTS){const x=valCart(c);L.push({id:c.id,nombre:c.nombre,sub:c.tipo==='Roboadvisor'?'Gestión externa':(c.fondos||[]).length+(c.tipo==='Crowdfunding inmobiliario'||(c.fondos||[]).some(f=>f.alt)?' proyecto':' fondo')+((c.fondos||[]).length===1?'':'s'),V:x.V+x.Lq,I:x.I+x.Lq,Ip:x.I,Lq:x.Lq,R:x.R,pnl:x.pnl,dia:x.dia})}
  return L}
 // R99.1 · Minigráfica también en las demás carteras (valor en cada fecha con precio apuntado). Crowdfunding sin precios diarios: sin línea.
@@ -1497,6 +1503,7 @@ function renderInicio(){const L=resumenCarteras();estadoCopiaLocal();try{renderT
  const V=L.reduce((s,x)=>s+patrimony142(x),0),I=L.reduce((s,x)=>s+x.I,0),P=L.reduce((s,x)=>s+x.pnl,0),D=L.filter(x=>x.dia!=null);
  $('gVal').textContent=L.length?e2(V):'—';$('gInv').textContent=L.length?e2(I):'—';
  $('gPnl').textContent=L.length?dif(P):'—';$('gPnl').className=cl(P);$('gPct').textContent=I>0?fp(P/I*100):'—';$('gPct').className=cl(P);
+ const tr=L.reduce((s,x)=>s+(x.Tr||0),0);$('gTr').hidden=!(tr>0.005);$('gTr').textContent=tr>0.005?txtSinEjecutar(tr):'';
  const dd=D.reduce((s,x)=>s+x.dia,0);$('gDia').textContent=D.length?dif(dd):'—';$('gDia').className=D.length?cl(dd):'';
  $('gDiaL').textContent=NOW&&NOW.fPrev?'Desde el '+fd(NOW.fPrev):'Último día';
  $('gNota').textContent=L.length?(L.length>1?'Suma de tus '+L.length+' carteras. ':'')+(NOW?'Cada fondo valorado con su último VL ('+N.map((x,i)=>{const o=OWN[i][OWN[i].length-1];return NL[i]+' '+(o?fd(o.fecha).slice(0,5):'—')}).join(' · ')+'). ':'')+'PnL = último valor registrado + cobros recibidos − lo invertido.':(MODO==='local'?'Sin datos todavía. Usa Importar copia o abre Sombra → Tus datos.':'Sin datos todavía.');
@@ -1709,10 +1716,10 @@ function renderCartera(){roboLinks();if(SEL&&SEL!=='s70'&&SEL!=='nueva'&&!CARTS.
 const abrirCartera=e=>{const b=e.target.closest('button[data-k]');if(!b)return;SEL=b.dataset.k||null;OED=null;resetO();resetUrban124();renderCartera();renderExtra();window.scrollTo(0,0)};
 $('cSel').addEventListener('click',abrirCartera);$('cLista').addEventListener('click',abrirCartera);
 function renderS70(){const n=NOW,u=n.u;
- $('cVal').textContent=e2(n.W);$('cInv').textContent=e2(n.inv);$('cPnl').textContent=dif(n.pnl)+(n.inv>0?' · '+fp(n.pnl/n.inv*100):'');$('cPnl').className=cl(n.pnl);
+ $('cVal').textContent=e2(n.W);$('cInv').textContent=e2(n.inv);$('cPnl').textContent=dif(n.pnl)+(n.inv>0?' · '+fp(n.pnl/n.inv*100):'');$('cPnl').className=cl(n.pnl);$('cTr').hidden=!(n.sinEj>0.005);$('cTr').textContent=n.sinEj>0.005?txtSinEjecutar(n.sinEj):'';
  const CI=(SM[0]&&SM[0].comprasIniciales)||[],est=i=>{const z=CI.find(y=>y.isin===S70.ISIN[i]);return z&&(z.eurReal==null||z.eurReal==='')};
  $('sTab').tBodies[0].innerHTML=N.map((x,i)=>{const p=n.v[i]-n.co[i]-n.com[i];return `<tr><td><a href="#fondo" data-fc="s70" data-ff="${i}">${NL[i]}</a><div class="small">${n.un?esc(fu(n.un[i]))+' part.':S70.ISIN[i]}</div></td><td>${esc(e2(n.v[i]))}<div class="small">${esc(pc(n.v[i]/n.W*100))} · obj. ${esc(pc(n.obj[i]*100))}</div></td><td>${esc(e2(n.co[i]))}${n.com[i]>0.004?`<div class="small">+ ${esc(e2(n.com[i]))} com.</div>`:''}${est(i)?'<div class="small">estimado</div>':''}</td><td class="${cl(p)}">${esc(dif(p))}<div class="small">${n.co[i]>0?esc(fp(p/(n.co[i]+n.com[i])*100)):''}</div></td></tr>`}).join('');
- $('sTab').tFoot.innerHTML=(n.pend>0.005?`<tr><td>Pendiente de enviar</td><td>${esc(e2(n.pend))}</td><td>${esc(e2(n.pend))}</td><td></td></tr>`:'')+(n.tran>0.005?`<tr><td>En tránsito</td><td>${esc(e2(n.tran))}</td><td>${esc(e2(n.tran))}</td><td></td></tr>`:'')+(n.com.reduce((a,b)=>a+b,0)>0.004?`<tr><td>Comisiones pagadas</td><td></td><td>${esc(e2(n.com.reduce((a,b)=>a+b,0)))}</td><td></td></tr>`:'')+`<tr><td><b>Total</b></td><td><b>${esc(e2(n.W))}</b></td><td><b>${esc(e2(n.inv))}</b></td><td class="${cl(n.pnl)}"><b>${esc(dif(n.pnl))}</b></td></tr>`;
+ $('sTab').tFoot.innerHTML=(n.pend>0.005?`<tr><td>Pendiente de enviar</td><td>${esc(e2(n.pend))}</td><td>—</td><td></td></tr>`:'')+(n.tran>0.005?`<tr><td>En tránsito</td><td>${esc(e2(n.tran))}</td><td>${n.tras>0.005?esc(e2(n.tras)):'—'}</td><td></td></tr>`:'')+(n.com.reduce((a,b)=>a+b,0)>0.004?`<tr><td>Comisiones pagadas</td><td></td><td>${esc(e2(n.com.reduce((a,b)=>a+b,0)))}</td><td></td></tr>`:'')+`<tr><td><b>Total</b></td><td><b>${esc(e2(n.W))}</b></td><td><b>${esc(e2(n.inv))}</b></td><td class="${cl(n.pnl)}"><b>${esc(dif(n.pnl))}</b></td></tr>`;
  $('tabNota').textContent=`Cada fondo valorado con su último VL (pulsa su nombre para verlo o apuntar uno nuevo). Invertido = el dinero que se convirtió en participaciones de cada fondo (compras iniciales y órdenes ejecutadas); «estimado» = importe de la orden sin confirmar (corrígelo abajo). Las participaciones solo cambian en Inversión; un precio nuevo cambia el valor y el PnL, nunca las participaciones.`+(n.falta?' Hay órdenes ejecutadas sin participaciones: escríbelas en Inversión (mientras, cuentan como «en tránsito»).':'');
  $('sDef').textContent=fp(n.def*100);
  const lvl=n.def<=-.35?'bad':n.def<=-.30?'wa':'ok';const g=$('gCur');g.className='cur'+(lvl==='ok'?'':' '+lvl);g.style.left=Math.max(0,Math.min(100,(n.def+.7)*100))+'%';
@@ -2699,7 +2706,7 @@ function pyBase(e){const L=[];if(NOW){const w=NOW.obj,ter=w.reduce((s,x,i)=>s+x*
 function proyectar(H,A){const hoy=new Date().toISOString().slice(0,7),M=H*12,out=PROY.esc.map(e=>{const B=pyBase(e),v=B.map(b=>b.V),S=[v.reduce((a,b)=>a+b,0)];
   for(let m=1;m<=M;m++){const d=new Date();d.setMonth(d.getMonth()+m);const f=d.toISOString().slice(0,10);
    B.forEach((b,i)=>{const r=b.fin&&f>b.fin?b.rf:b.r;v[i]*=Math.pow(1+r/100,1/12)});const k=B.findIndex(b=>b.nuc);if(k>=0)v[k]+=A;else if(v.length)v[0]+=A;S.push(v.reduce((a,b)=>a+b,0))}
-  return {e,B,S}}),I0=resumenCarteras().reduce((s,x)=>s+x.I,0),I=[];for(let m=0;m<=M;m++)I.push(I0+A*m);
+  return {e,B,S}}),I0=resumenCarteras().reduce((s,x)=>s+x.I+(x.Tr||0),0),I=[];for(let m=0;m<=M;m++)I.push(I0+A*m);
  const df=m=>PYR?Math.pow(1+PROY.inf/100,m/12):1;out.forEach(o=>{o.S=o.S.map((x,m)=>x/df(m))});return{out,I:I.map((x,m)=>x/df(m)),M,hoy}}
 // ── Propuesta 14/12/2026 · Riesgo en la proyección (aprobada por el titular para preparar; sin publicar). Solo informativo: no entra en S70, no escribe nada. ──
 // RSK.R = rentabilidades mensuales de los 4 fondos del Núcleo (World, EM, Small, Bond), cierres de 05/2003 a 11/2026, de historico_mensual_fondos.csv (panel R28 + R45) del relevo R91.
@@ -2748,7 +2755,7 @@ function rskRender(H,A){const el=$('pyRk');if(!el)return;const S=rskSim(H,A),pp=
 
 // R99 · Cada proyección dice de qué valor, invertido y fecha parte, para que se vea por qué no coinciden.
 function par99(card,id,txt){const c=$(card);if(!c)return;let e=$(id);if(!e){e=document.createElement('p');e.id=id;e.className='small';e.style.margin='2px 0 8px';(c.querySelector('h2')||c.firstChild).after(e)}e.textContent=txt}
-function drawProy(){try{const R=pyHoy();if(R.V>0){par99('pyC','pyPar99','Parte de hoy: todas tus carteras valen '+e2(R.V)+(NOW?' (VL del '+fd(NOW.f)+')':'')+' y llevas invertidos '+e2(R.I)+'. Se recalcula cada vez que apuntas un precio.')}}catch(_){}
+function drawProy(){try{const R=pyHoy();if(R.V>0){par99('pyC','pyPar99','Parte de hoy: todas tus carteras valen '+e2(R.V)+(NOW?' (VL del '+fd(NOW.f)+')':'')+' y llevas invertidos '+e2(R.I)+(R.Tr>0.005?', más '+e2(R.Tr)+' en órdenes sin ejecutar':'')+'. Se recalcula cada vez que apuntas un precio.')}}catch(_){}
  const s=$('gPy');if(!s)return;const W=s.clientWidth,Hh=s.clientHeight;if(!W)return;
  if(!resumenCarteras().length){s.innerHTML='';$('pyN').textContent='Aparecerá con tu primer dato.';return}
  const{out,I,M}=proyectar(PYH,PYA),RK=rskSim(PYH,PYA),dfm=m=>PYR?Math.pow(1+PROY.inf/100,m/12):1,BQ=RK.Q.map(a=>a.map((x,m)=>x/dfm(m))),all=[...I,...out.flatMap(o=>o.S),...BQ[0],...BQ[4]],lo=Math.min(...all)*.95,hi=Math.max(...all)*1.04,L=52,R=12,T=12,Bm=22;
@@ -2781,10 +2788,10 @@ function drawEvoO(){if(!SEL||SEL==='s70'||SEL==='nueva')return;const c=CARTS.fin
  if(al){$('evoNotaO').textContent='Sin precio de mercado: el valor vivo solo cambia con los cobros y devoluciones de capital que apuntas abajo, así que no hay línea diaria.';return}drawEvo('gEvoO','evoNotaO',null,serieOtra(c))}
 function renderTotInv(){const L=resumenCarteras(),I=L.reduce((s,x)=>s+x.I,0);$('tiVal').textContent=L.length?e2(I):'—';
  $('tiRep').innerHTML=L.map(x=>{const r=I>0?x.I/I*100:0;return `<div class="rrow"><div class="rh"><span>${esc(x.nombre)}</span><span>${esc(e2(x.I))} · ${esc(pc(r))}</span></div><div class="rbar"><i style="width:${Math.min(100,r).toFixed(1)}%"></i></div></div>`}).join('');
- $('tiNota').textContent=L.length?`Suma de lo invertido en ${L.length} cartera${L.length>1?'s':''}: en el Núcleo, lo que compró participaciones (importe neto de cada orden al VL aplicado en su fecha de ejecución) más lo pendiente o en tránsito; en las demás, lo que apuntaste en Cartera. Hoy vale ${e2(L.reduce((s,x)=>s+patrimony142(x),0))}.`:''}
+ $('tiNota').textContent=L.length?`Suma de lo invertido en ${L.length} cartera${L.length>1?'s':''}: en el Núcleo, lo que compró participaciones (importe neto de cada orden al VL aplicado en su fecha de ejecución), sin contar las órdenes pendientes o en tránsito; en las demás, lo que apuntaste en Cartera. Hoy vale ${e2(L.reduce((s,x)=>s+patrimony142(x),0))}.`:''}
 
 let PYS=[];
-function pyHoy(){const L=resumenCarteras();return{V:L.reduce((s,x)=>s+x.V+(x.R||0),0),I:L.reduce((s,x)=>s+x.I,0)}}
+function pyHoy(){const L=resumenCarteras();return{V:L.reduce((s,x)=>s+x.V+(x.R||0),0),I:L.reduce((s,x)=>s+x.I,0),Tr:L.reduce((s,x)=>s+(x.Tr||0),0)}}
 // Valor real de una cartera (o del total) en la fecha d: Núcleo con la serie del motor; las demás, participaciones de hoy × último VL hasta d (sin VL, lo invertido).
 function pcRealEn(id,d,SN){let V=0,I=0,Bn=null;
  if(id==='total'||id==='s70'){const q=SN.filter(p=>p.f<=d).pop();if(q){V+=q.W;Bn=q.B}}
@@ -3089,7 +3096,7 @@ function exportar(){const col=MODO==='local'&&LDB?LDB.todo():{s70:Object.assign(
  return{formato:'motor-patrimonial-datos',version_formato:1,exportado:new Date().toISOString(),origen:MODO==='local'?'app en modo local (almacenamiento del navegador)':'base de datos del artefacto Motor Patrimonial (claude.ai)',
   app_version:'R93',fondos:FONDOS,colecciones:col,
   calculado:{nota:'Calculado por la app al exportar (S70.calcular, sin cambios). Informativo: no se importa.',meses:RR.map(r=>({mes:r.mes,fecha:r.fecha,W:r.W,B:r.B,def:r.def,peor:r.peor,wt:r.wt,rv:r.rv,alerta:r.alerta,sombra:r.sombra.map(s=>({n:s.n,W:s.W,def:s.def,peor:s.peor,c30:s.c30,c35:s.c35}))})),
-   ahora:NOW?{fecha:NOW.f,valores:NOW.v,participaciones:NOW.un,invertido_fondo:NOW.co,invertido:NOW.inv,pnl:NOW.pnl,pendiente:NOW.pend,transito:NOW.tran,W:NOW.W,B:NOW.B,def:NOW.def,wt:NOW.wt}:null,
+   ahora:NOW?{fecha:NOW.f,valores:NOW.v,participaciones:NOW.un,invertido_fondo:NOW.co,invertido:NOW.inv,pnl:NOW.pnl,pendiente:NOW.pend,transito:NOW.tran,sin_ejecutar:NOW.sinEj,W:NOW.W,B:NOW.B,def:NOW.def,wt:NOW.wt}:null,
    otras_carteras:CARTS.map(c=>{const x=valCart(c);return{id:c.id,nombre:c.nombre,valor:x.V,invertido:x.I,pnl:x.pnl}}),
    historico_csv:csvHist()}}}
 $('dExp').addEventListener('click',async()=>{const t=JSON.stringify(exportar(),null,1),n='motor_patrimonial_datos_'+hoyM()+'.json';
@@ -3418,7 +3425,8 @@ function shared95(series){
  return common95(series,CARTS,VLD,NOW?.un||[],rows);
 }
 function flowDocs(){return typeof LDB==='undefined'?{}:LDB?.todo().movimientos||{}}
-function flowAccounts(){return window.XpFlows.sources({carts:CARTS,summary:resumenCarteras(),sn:serie(),sm:SM,quotes:VLD,today:hoyM(),docs:flowDocs()})}
+// El libro de movimientos compara con lo aportado: ahí sí cuentan las órdenes sin ejecutar.
+function flowAccounts(){return window.XpFlows.sources({carts:CARTS,summary:resumenCarteras().map(x=>({...x,I:x.I+(x.Tr||0)})),sn:serie(),sm:SM,quotes:VLD,today:hoyM(),docs:flowDocs()})}
 function flowHistory(){
  if(!window.XpFlows)return null;
  const rows=window.XpFlows.live(flowDocs());if(!rows.length)return null;
@@ -3822,7 +3830,7 @@ function drawHome114(){
  const layer=project&&P.length?homeXpApp?.show('twr'):null;
  if(!project||!P.length)homeXpApp?.hide();
  if(!P.length){s.innerHTML='';$('h_tot95L').innerHTML='';$('home114Status').textContent='Falta una fecha con cierre común a todas las carteras.';return}
- const units=homeUnits114(F),Q=P.map(q=>({...q,v:homeEconomic132(q.W,q.B)})).filter(q=>Number.isFinite(q.v));let curve=[];
+ const units=homeUnits114(F),Q=P.map(q=>({...q,v:homeEconomic132(q.W-(q.tr||0),q.B-(q.tr||0))})).filter(q=>Number.isFinite(q.v));let curve=[];
  if(!Q.length){s.innerHTML='';$('h_tot95L').innerHTML='';$('home114Status').textContent='Rentabilidad pendiente de conciliar.';return}
  if(layer&&!layer.demo){const end=layer.ends[[1,3,5,10].indexOf(home114Years)];const rows=P.filter(q=>q.f>=layer.origin&&q.f<=end);
  if(rows.length){try{const overlay=layer.build({F,vl:units,pts:rows,end,range:home114Years}),anchor=Q.find(q=>q.f===rows[0].f);if(anchor){curve=homeCurve118(overlay.curve||[],anchor);if(curve.length&&$('h_xpChange'))$('h_xpChange').textContent+=' Proyección sobre capital invertido al origen, sin nuevas aportaciones.'}}catch(err){$('h_monthLevelNote').textContent='Comparación pendiente de conciliar.'}}}
@@ -3952,7 +3960,10 @@ function homeSatellite121(F,Q){
 // Reuse the dated ledger even before manual flows are entered, without changing Núcleo.
 function homeSeries142(comparison){
  const rows=window.XpFlows.live(flowDocs()),book=window.XpFlows.compute(flowAccounts(),rows,hoyM());
- return common95(book.series,comparison?CARTS.filter(c=>!urbanOnly124(c)):CARTS,VLD,NOW?.un||[],rows);
+ const F=common95(book.series,comparison?CARTS.filter(c=>!urbanOnly124(c)):CARTS,VLD,NOW?.un||[],rows);
+ // El % se mide sobre lo ejecutado, igual que «Invertido»: tr sale del valor y del capital, así que el resultado en euros no cambia.
+ if(rows.some(r=>r.account==='s70'||r.to==='s70'))return F;
+ return F.map(q=>{const a=q.byAccount?.s70,tr=a?sinEjecutarEn(q.f):0;return tr>0.005?{...q,tr,byAccount:{...q.byAccount,s70:{...a,W:a.W-tr,B:a.B-tr}}}:q});
 }
 
 function frequency95(range,current,bar){
