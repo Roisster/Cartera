@@ -18,19 +18,29 @@ test('M calcula extremos diarios y admite meses en curso y cierre único',()=>{
  const rows=ctx.periods95(points,'M');assert.equal(rows.length,2);const p=rows[1];
  assert.deepEqual([p.open,p.high,p.low,p.v,p.count],[15,17,8,17,4]);assert.equal(rows[0].count,1);
 });
-test('Inicio común exige cierres coincidentes y conserva los días siguientes',()=>{
- const env={propios:q=>q.propios};
- vm.runInNewContext(source.slice(source.indexOf('function common95('),source.indexOf('function shared95(')),env);
- const rows=['01','02','03','04'].map(f=>({f,W:100,B:100}));
- const quotes=rows.map(({f})=>({fecha:f,otros:f==='02'?{b:30}:{a:20},vl:[1],propios:['01','03'].includes(f)?[0]:[]}));
- const carts=['a','b'].map(id=>({id,fondos:[{id,part:1}]}));
- const run=marks=>env.common95(rows,carts,quotes,[1],marks);
- assert.equal(run([]).length,0);
- const m={kind:'mark',account:'b',date:'03'};
- assert.deepEqual(run([m]),rows.slice(2));
- assert.deepEqual(run([m,{...m,date:'01'}]),rows);
- assert.equal(run([{...m,date:'04'}]).length,0);
- assert.equal(rows.length,4);
+test('Inicio común: empieza el 07/12/2026 y solo usa cierres confirmados de todas las carteras',()=>{
+ const XpFlows=require('./movimientos.js'),env={window:{XpFlows},hoyM:()=>'2026-12-20',unEn:()=>[1,0,0,0]};
+ const at=(a,b)=>{const i=source.indexOf(a),j=source.indexOf(b,i);assert.ok(i>=0&&j>i,a);return source.slice(i,j)};
+ vm.runInNewContext(at('function weekday95(','\n')+'\n'+at('function confirmedComparisonDates(','function shared95('),env);
+ const D=n=>'2026-12-'+String(n).padStart(2,'0'),rows=[7,8,9,10].map(n=>({f:D(n),W:100,B:100}));
+ const quote=(fecha,own=[0,1,2,3])=>({fecha,otros:{a:20},vl:[1,1,1,1],propios:own});
+ // El 08/12 falta un VL propio del Núcleo; el resto de días tiene los cuatro.
+ const quotes=rows.map(({f})=>quote(f,f===D(8)?[0,1,2]:undefined));
+ const carts=[{id:'a',fondos:[{id:'a',part:1}]},{id:'b',tipo:'Roboadvisor',fondos:[]}];
+ const mark=n=>({kind:'mark',account:'b',date:D(n),money:3000});
+ const run=(days,{series=rows,q=quotes,c=carts}={})=>Array.from(env.common95(series,c,q,[1],days.map(mark)),p=>p.f);
+ assert.deepEqual(run([]),[]);
+ assert.deepEqual(run([9,10]),[]); // sin el cierre del 07/12 no se cambia la fecha base
+ assert.deepEqual(run([7,8,9,10]),[D(7),D(9),D(10)]); // el 08/12 se omite y los siguientes se conservan
+ assert.deepEqual(run([7,10]),[D(7),D(10)]); // el 09/12 falta el saldo del robo
+ assert.deepEqual(run([7,9,10],{q:quotes.map(q=>q.fecha===D(9)?{...q,otros:{}}:q)}),[D(7),D(10)]); // falta el fondo «a»
+ assert.deepEqual(run([7,9,10],{q:[...quotes,quote(D(9))]}),[D(7),D(10)]); // fecha duplicada
+ assert.deepEqual(run([7,9,10],{series:rows.map(p=>p.f===D(9)?{...p,estimated:true}:p)}),[D(7),D(10)]);
+ // Si la aportación cambia en un día sin cierre común, la serie se corta: no se infiere.
+ assert.deepEqual(run([7,9,10],{series:rows.map((p,i)=>i?{...p,W:150,B:150}:p)}),[D(7)]);
+ // Fines de semana fuera, aunque haya datos.
+ const sat=D(12);assert.deepEqual(run([7,12],{series:[rows[0],{f:sat,W:100,B:100}],q:[quotes[0],quote(sat)]}),[D(7)]);
+ assert.equal(rows.length,4);assert.deepEqual(rows.map(p=>p.f),[D(7),D(8),D(9),D(10)]);
 });
 test('S empieza el martes común y elimina la distancia del fin de semana',()=>{
  const rows=ctx.periods95(['08','11','12','14','18'].map(f=>({f:'2026-12-'+f,v:+f})),'S');

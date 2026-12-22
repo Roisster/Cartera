@@ -69,11 +69,16 @@ test('Gestión externa · cuenta sin fondos, corrección y aportación posterior
 test('Abrir ambos roboadvisors desde Precios y Fondos sin ocultar los formularios al navegar',()=>{
  const carts=['A','B'].map(id=>({id,nombre:id,tipo:'Roboadvisor'}));
  const nodes={};const get=id=>nodes[id]??={dataset:{},hidden:true};
- const env={CARTS:carts,$:get,esc:String,SEL:null,location:{},window:{scrollTo(){},XpFlows:api},renderExtra(){},VLD:[],flowDocs:()=>({}),flowSave(){},flowAccounts(){},hoyM:()=>today,fd:String,e2:String,render(){}};
+ const env={CARTS:carts,$:get,esc:String,SEL:null,location:{},window:{scrollTo(){},XpFlows:api,XpQuarantine:{getSpec:c=>c.id==='A'?{id:'a'}:null}},renderExtra(){},VLD:[],flowDocs:()=>({}),flowSave(){},flowAccounts(){},hoyM:()=>today,fd:String,e2:String,render(){}};
  const prior=global.document;
  global.document={createElement(tag){return {tag,querySelector(q){return q==='form'?{elements:[{form:{}},{},{},{}]}:{}},lastElementChild:{}}}};
  try{
   const box=get('rAccount');box.parts=[];box.append=p=>box.parts.push(p);
+  // Como en el navegador: reescribir innerHTML borra lo añadido y querySelectorAll ve lo que hay en ese momento.
+  let added=[];Object.defineProperty(box,'innerHTML',{get:()=>'',set(){added=[]}});
+  box.insertAdjacentHTML=(at,h)=>{const n={at,h,remove(){added=added.filter(x=>x!==n)}};added.push(n)};
+  box.querySelectorAll=s=>{assert.equal(s,'p[data-robo-quarantine-link]');return added.filter(n=>/^<p\b[^>]*\sdata-robo-quarantine-link[\s>]/.test(n.h))};
+  const links=()=>added.filter(n=>n.h.includes('href="#cuarentena"')).length;
   vm.runInNewContext(take('function roboLinks()', 'const abrirCartera=')+';roboLinks()',env);
   for(const [id,k] of [['rFromFunds','A'],['rFromPrices','B']]){
    const b=get(id);assert.ok(b.innerHTML.includes('data-robo-open="'+k+'"'));
@@ -82,6 +87,8 @@ test('Abrir ambos roboadvisors desde Precios y Fondos sin ocultar los formulario
    const fields=box.parts.slice(-2);assert.equal(fields.length,2);
    assert.match(fields[0].innerHTML,/Guardar aportación/);assert.match(fields[1].innerHTML,/Guardar cierre/);
    assert.ok(fields.every(p=>p.tag==='article'));
+   // Un solo enlace a Cuarentena si la cartera está en ella, también al repintar; ninguno si no lo está.
+   assert.equal(links(),k==='A'?1:0);env.renderCartera();assert.equal(links(),k==='A'?1:0);
   }
  }finally{global.document=prior}
 });
