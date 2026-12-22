@@ -1,9 +1,10 @@
-// Fallo 5: una cartera que no existía el 07/12/2026 dejaba vacía la gráfica de Inicio. Ahora entra con su primer cierre, como dinero nuevo.
+// Fallo 5: una cartera comprada después del 07/12/2026 dejaba vacía la gráfica de Inicio. Entra con su primer cierre solo si consta esa primera compra.
 const assert=require('node:assert/strict'),{cargar,cartera}=require('./app-simulada.cjs');
 const dias={'2026-12-07':[10,10,10,10],'2026-12-08':[11,10,10,10],'2026-12-09':[11,10,10,10],'2026-12-10':[12,10,10,10]};
 const datos=(carteras,otros={})=>{const d=cartera({vl:dias,extra:{carteras}});for(const f in otros)Object.assign(d.vl[f].otros,otros[f]);return d};
 const ver="homeSeries142(false).map(q=>[q.f.slice(8),q.W,q.B])",J=x=>JSON.parse(JSON.stringify(x));
-const robo={id:'r',nombre:'Robo',tipo:'Roboadvisor',creado:1,fondos:[{id:'fr',nombre:'Saldo',part:1,coste:500}]};
+const antiguo={id:'r',nombre:'Robo',tipo:'Roboadvisor',creado:1,fondos:[{id:'fr',nombre:'Saldo',part:1,coste:500}]},robo=structuredClone(antiguo);
+robo.fondos[0].aportes=[{fecha:'2026-12-08',importe:500}];
 const fondo={id:'c',nombre:'Nueva',tipo:'',creado:1,fondos:[{id:'fa',nombre:'A',part:10,coste:100}]};
 (async()=>{
  const a=await cargar({datos:datos({r:robo},{'2026-12-08':{fr:480},'2026-12-09':{fr:490},'2026-12-10':{fr:500}})});
@@ -21,6 +22,6 @@ const fondo={id:'c',nombre:'Nueva',tipo:'',creado:1,fondos:[{id:'fa',nombre:'A',
  const p={id:'p',nombre:'Proyecto',tipo:'Crowdfunding inmobiliario',creado:1,fondos:[{id:'fp',nombre:'P',part:1,coste:300,alt:{inicio:'2026-12-09',modalidad:'prestamo',cobros:[]}}]};
  const e=await cargar({datos:datos({p})});assert.deepEqual(J(e.t(ver)),[['07',4000,4000],['08',4100,4000],['09',4400,4300],['10',4500,4300]],'proyecto posterior');
  // Una cartera que ya tenía cierres sigue siendo obligatoria cada día.
- const f=await cargar({datos:datos({r:robo},{'2026-12-07':{fr:500},'2026-12-09':{fr:490},'2026-12-10':{fr:500}})});assert.deepEqual(J(f.t(ver)).map(x=>x[0]),['07','09','10'],'el 08/12 falta el robo');
+ const f=await cargar({datos:datos({r:antiguo},{'2026-12-07':{fr:500},'2026-12-09':{fr:490},'2026-12-10':{fr:500}})});assert.deepEqual(J(f.t(ver)).map(x=>x[0]),['07','09','10'],'el 08/12 falta el robo');
  console.log('PASS: cada cartera entra en Inicio con su primer cierre');
 })().catch(e=>{console.error(e);process.exit(1)});
