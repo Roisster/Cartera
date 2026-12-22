@@ -109,3 +109,13 @@ test('Un precio aislado avisa de los cierres pendientes sin mezclar fechas en el
  assert.equal(a.t('lectura81().positions[0].date'),'2026-12-21');
  assert.equal(a.t('exportar().calculado.ahora.fecha_valoracion_comun'),'2026-12-21');
 });
+test('La confirmación de Precios indica si el nuevo día aún no tiene los cuatro VL',async()=>{
+ const a=await cargar({datos:datos(),hoy:'2027-01-04T10:00:00Z'});
+ const fila={dataset:{k:'s70|0'},classList:{toggle(){},remove(){}},querySelector:s=>s==='input'?{value:'10,50'}:{hidden:true,textContent:''}};
+ a.$('vq94L').querySelectorAll=s=>s==='.vqr'?[fila]:[];
+ await a.$('vq94B').click();await a.espera();
+ assert.match(a.$('vq94M').innerHTML,/pendiente de un cierre común.*Emergentes/);
+ assert.equal(a.t('NOW.f'),'2026-12-21');
+ assert.equal(a.datos().vl['2026-12-31'].vl[0],10.5);
+ assert.match(a.t("estadoCierreGuardado(RAW['2026-12-21'])"),/Cierre común guardado/);
+});

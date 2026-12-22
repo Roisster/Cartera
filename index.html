@@ -1740,9 +1740,10 @@ $('fF').addEventListener('submit',async e=>{
  }
  FCONF='';fBoton90(false);
  try{
-  await db.guardarPrecio(f,original,cambiarDato(x,f,v,anterior,original));
+  const doc=cambiarDato(x,f,v,anterior,original);
+  await db.guardarPrecio(f,original,doc);
   $('fFv').value='';if(!saldo)$('fFf').value='';ult90('Último guardado: '+x.nombre+' · '+fd(f)+' · '+importeExacto(v)+' ('+new Date().toLocaleTimeString('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit'})+').');
-  fMsg90('Guardado: '+x.nombre+' · '+fd(f)+' · '+importeExacto(v)+'.'+(x.ult?.fecha>f?' El dato más reciente sigue siendo del '+fd(x.ult.fecha)+'.':x.c==='s70'&&avisoCierreActual()?' '+avisoCierreActual():' Ya cuenta en Inicio y en Cartera.'));
+  fMsg90('Guardado: '+x.nombre+' · '+fd(f)+' · '+importeExacto(v)+'.'+(x.ult?.fecha>f?' El dato más reciente sigue siendo del '+fd(x.ult.fecha)+'.':x.c==='s70'?' '+estadoCierreGuardado(doc):' Ya cuenta en Inicio y en Cartera.'));
  }catch(err){fMsg90('No se ha guardado: '+(err&&err.message||'el navegador no ha dejado guardar')+'. Tus datos anteriores siguen igual.',1)}
 });
 $('fTab').addEventListener('click',async e=>{
@@ -2994,6 +2995,15 @@ const TILE={'Canadá':[1,0,'Canadá'],'Estados Unidos':[1,1,'EE. UU.'],'Brasil':
 const pn=(x,I)=>PCT?(I>0?fp(x/I*100):'—'):dif(x)+(I>0?' · '+fp(x/I*100):'');
 const TIPOS=['','Gestión propia','Roboadvisor','Cuenta remunerada','Plan de pensiones · solo seguimiento','Crowdfunding inmobiliario'];
 const diasDesde=f=>Math.round((Date.parse(hoyM())-Date.parse(f))/864e5);
+// El guardado termina antes de que las suscripciones actualicen la pantalla.
+// La confirmación se refiere al documento que acaba de escribirse.
+function estadoCierreGuardado(doc){
+ if(!weekday95(doc.fecha))return 'El precio cae fuera de sesión. Revisa la fecha.';
+ if(XpFlows.coreClose(doc))return 'Cierre común guardado para el '+fd(doc.fecha)+'.';
+ const faltan=NL.filter((n,i)=>!(XpFlows.ownIndex(doc,i)&&doc.vl?.[i]>0));
+ return 'El Núcleo sigue pendiente de un cierre común para el '+fd(doc.fecha)+'. '+
+  (faltan.length?'Faltan los VL de '+faltan.join(', ')+'.':'Revisa la confirmación de los cuatro precios.');
+}
 function avisoCierreActual(){
  if(!SM.length)return '';
  const corte=VL.at(-1)?.fecha;
@@ -3686,7 +3696,7 @@ $('vq94B').addEventListener('click',async()=>{
  filas.forEach(r=>{r.querySelector('input').value=''});cuenta94();
  const dias=diasCopia94();
  vqMsg94('<b>✓ Guardado en este móvil · '+esc(dia94(f))+'</b><ul>'+cambios.map(c=>'<li>'+esc(c.x.nombre)+': '+esc(fv(c.v))+'</li>').join('')+(eu?'<li>Europa (sombra): '+esc(fv(eu.v))+'</li>':'')+(vx?'<li>VIX: '+esc(nfV103(vx.v,2))+'</li>':'')+'</ul>'+
-  (cambios.length?(cambios.some(c=>c.x.c==='s70')&&avisoCierreActual()?esc(avisoCierreActual()):'Ya cuenta en Inicio y en Carteras.'):eu?'Ya cuenta en Test de estrategias (Europa 10 % y 20 %).':'Ya cuenta para la regla del miedo en Invertir.')+(dias==null||dias>=7?' <button type="button" class="sec vqcop">'+(dias==null?'Haz tu primera copia de seguridad':'Última copia hace '+dias+' días · guardar copia')+'</button>':''),'ok');
+  (cambios.length?(cambios.some(c=>c.x.c==='s70')?esc(estadoCierreGuardado(doc)):'Ya cuenta en Inicio y en Carteras.'):eu?'Ya cuenta en Test de estrategias (Europa 10 % y 20 %).':'Ya cuenta para la regla del miedo en Invertir.')+(dias==null||dias>=7?' <button type="button" class="sec vqcop">'+(dias==null?'Haz tu primera copia de seguridad':'Última copia hace '+dias+' días · guardar copia')+'</button>':''),'ok');
  aviso94()});
 $('vq94M').addEventListener('click',e=>{if(e.target.closest('.vqcop'))copia94()});
 // Copia de seguridad: menú de compartir del iPhone (Guardar en Archivos / iCloud) o descarga en el ordenador.
