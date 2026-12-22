@@ -68,7 +68,7 @@ function simulate(R,w,ter,c,base,flow,origin){
 }
 const source='AD98 · MSCI Net EUR · FTSE WGBI DM EUR H hasta 05/2019, Bloomberg Global Aggregate FA&S EUR H desde 06/2019 · 2001-01 a 2024-01';
 function anchor(x){
- check(x.ready&&!x.demo&&x.isin?.length===4&&x.quotes.length,'N/D · Faltan cuatro VL propios, participaciones o conciliación.');
+ check(x.ready&&!x.demo&&x.isin?.length===4&&x.quotes.length,'N/D · No se puede emitir una nueva versión sin los cuatro VL, participaciones y órdenes conciliadas. Las versiones guardadas se conservan.');
  const row=x.quotes.at(-1),d=row.fecha,u=x.units(d);
  check(date(d)&&d>='2026-12-01'&&d<=x.today&&Date.parse(x.today)-Date.parse(d)<=10*86400000&&vec(row.vl)&&vec(u,v=>ok(v)&&v>=0),'N/D · Comprueba que el último cierre tenga 10 días o menos y participaciones válidas.');
  const val=u.map((v,i)=>v*row.vl[i]),base=sum(val);
@@ -99,10 +99,16 @@ async function verify(doc,xp,today){
  return doc;
 }
 function track(a,x,series){
- const rows=[],missing=reason=>({rows,reason});
+ const rows=[],missing=reason=>({rows,reason,state:'blocked',anchorValid:false});
  if(!same(a.isin,x.isin)||!same(a.ter,x.ter))return missing('Ha cambiado el mandato o el coste.');
+ const original=(x.confirmedQuotes||x.quotes).find(z=>z.fecha===a.origin);
+ if(!original)return missing('Faltan los cuatro VL propios del ancla '+a.origin+'.');
+ if(!same(a.prices,original.vl))return missing('Se corrigieron los VL del ancla '+a.origin+'. Se conserva la versión.');
+ const units=x.units(a.origin);
+ if(!vec(units,v=>ok(v)&&v>=0))return missing('Faltan participaciones conciliadas del ancla '+a.origin+'.');
+ if(!same(a.units,units))return missing('Se corrigieron las participaciones del ancla '+a.origin+'. Se conserva la versión.');
  const quotes=x.quotes.filter(z=>z.fecha>=a.origin&&z.fecha<=x.today);
- if(!same(a.prices,quotes[0]?.vl)||!same(a.units,x.units(a.origin))||quotes[0]?.fecha!==a.origin)return missing('Falta el ancla o se ha corregido.');
+ if(quotes[0]?.fecha!==a.origin)return missing('Ancla sin conciliación de órdenes en '+a.origin+'.');
  const t=series(quotes,x.units,x.today,a.origin);
  const observed=new Map(t.rows.map(v=>[v.date,v.value])),prices=new Map(quotes.map(v=>[v.fecha,v.vl]));
  for(const p0 of a.points.slice(1)){
@@ -112,8 +118,10 @@ function track(a,x,series){
   const wealth=pos(v)?sum(x.units(p.d).map((u,i)=>u*prices.get(p.d)[i])):null;
   rows.push({d:p.d,v,wealth,...classify(v,p.q)});
  }
- if(x.today>a.points.at(-1).d)return missing('Horizonte terminado.');
- return {rows,reason:t.note||(!rows.length?'Pendiente del primer cierre.':!pos(rows.at(-1).v)?'Falta el cierre exacto o su conciliación.':'')};
+ const last=t.rows.at(-1),first=sesionPrevia(a.points[1].d);
+ if(x.today>sesionPrevia(a.points.at(-1).d))return {rows,reason:'Horizonte terminado.',state:'ended',anchorValid:true,last,first};
+ if(!rows.length&&!t.note)return {rows,reason:'Primer cierre mensual previsto el '+first+'.',state:'waiting',anchorValid:true,last,first};
+ return {rows,reason:t.note||(!pos(rows.at(-1)?.v)?'Falta el cierre mensual exacto o su conciliación.':''),state:'tracking',anchorValid:true,last,first};
 }
 // Las versiones congeladas son inmutables. La escritura se hará con el
 // resto de la copia, solo después de comprobar todos los documentos.
@@ -194,12 +202,12 @@ function render(root,a,x,series,others){
  for(const i of [0,h/2,h])svg+='<text x="'+X(i)+'" y="181" font-size="11" fill="#c6d5e0" text-anchor="'+(i===0?'start':i===h?'end':'middle')+'">'+dateLabel(p[i].d)+'</text>';
  const colors=['#ff9b84','#ffd887','#70dfc4'],names=['Pesimista','Intermedio','Optimista'];
  for(let j=0;j<3;j++)svg+=line(p.map(z=>z[mode][2*j]),colors[j],1.7);
- svg+=line([x0,...values],'#fff',2.4);
+ if(t.anchorValid){svg+=line([x0,...values],'#fff',2.4);svg+='<circle cx="'+X(0)+'" cy="'+Y(x0)+'" r="2.5" fill="white"/>'}
  values.forEach((v,i)=>{if(pos(v))svg+='<circle cx="'+X(i+1)+'" cy="'+Y(v)+'" r="2.4" fill="white"/>'});
- const r=obs.at(-1),state=t.reason&&(!r||!pos(r.v)||x.today>a.points.at(-1).d)?'N/D · '+t.reason:r?r.zone+' · '+r.d+(r.tail?' · '+r.tail:''):'N/D · Sin cierre';
+ const r=obs.at(-1),state=t.state==='waiting'?'Ancla verificada · '+t.reason:t.state==='ended'?'Horizonte terminado':t.reason&&(!r||!pos(r.v))?'N/D · '+t.reason:r?r.zone+' · '+r.d+(r.tail?' · '+r.tail:''):'N/D · Sin cierre';
  el('Graph').innerHTML='<div class="sxState"></div>'+svg+'</svg><div class="sxKey">'+names.map((s,i)=>'<div style="color:'+colors[i]+'">● '+s+'<b>'+f(q[2*i])+'</b></div>').join('')+'</div>';
  el('Graph').querySelector('.sxState').textContent=(values.some(pos)?'Cartera real · ':'')+state;
- el('Info').textContent='Al '+end.d+' · P10 / P50 / P90 acumulados. '+(eur?'Plan de '+money(a.flow)+' al mes. El saldo real refleja los flujos realizados. ':'')+'La línea blanca muestra los cierres reales. La zona se calcula sin el efecto de los flujos. '+(!monthEnd(a.origin)?'Lectura orientativa. El primer punto es el cierre del mes siguiente. El plazo incluye los días restantes del mes de origen. Se excluye de la evaluación formal. ':'')+(t.reason&&r&&pos(r.v)?t.reason:'');
+ el('Info').textContent='Al '+end.d+' · P10 / P50 / P90 acumulados. '+(eur?'Plan de '+money(a.flow)+' al mes. El saldo real refleja los flujos realizados. ':'')+'La línea blanca muestra los cierres mensuales reales conciliados. La zona se calcula sin el efecto de los flujos. '+(!monthEnd(a.origin)?'Lectura orientativa. El primer punto es el cierre del mes siguiente. El plazo incluye los días restantes del mes de origen. Se excluye de la evaluación formal. ':'')+(t.reason&&r&&pos(r.v)?t.reason:'');
  const log=el('Log');log.replaceChildren();
  function row(box,k,v){
   const d=document.createElement('div');d.className='sxTable';
@@ -211,7 +219,8 @@ function render(root,a,x,series,others){
   if(yr!==z.d.slice(0,4)){yr=z.d.slice(0,4);box=document.createElement('details');const l=document.createElement('summary');l.textContent=yr+' · '+z.zone+' al '+z.d;box.append(l);log.append(box)}
   row(box,z.d+(pos(z.v)?' · '+pct(z.v)+' · '+money(z.wealth):''),z.zone+(pos(z.v)?' · '+z.pct+(z.tail?' · '+z.tail+' ('+(z.excess*100).toFixed(2)+' pp)':''):''));
  }
- if(!obs.length)log.textContent='Primer cierre previsto el '+p[1].d+'.';
+ if(!obs.length)log.textContent=t.anchorValid?'Primer cierre mensual previsto el '+t.first+'.':'Seguimiento bloqueado: '+t.reason;
+ if(t.anchorValid&&t.last&&t.last.date>a.origin){const k=document.createElement('p');k.className='small';k.textContent='Último cierre diario conciliado desde el ancla: '+t.last.date+' · '+pct(t.last.value)+'. Lectura informativa sin clasificar el escenario.';log.append(k)}
  const m=el('Method');m.replaceChildren();
  const text=s=>{const b=document.createElement('p');b.textContent=s;m.append(b)};
  text('Versión emitida el '+a.created+' con base en '+a.origin+'. Simulación nominal en EUR, sin impuestos. 10.000 trayectorias conjuntas con bloques de 12 meses. Las tres curvas muestran cuantiles por fecha. Entre P33,33 y P66,67 la zona es intermedia. Las colas se marcan fuera de P10–P90.');
