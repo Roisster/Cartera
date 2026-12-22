@@ -21,3 +21,11 @@ test('Con crédito en estrés vende; vuelve cuando la cesta supera la media; se 
  s.L.push(X.D.MX*.95);X.paso(s,.2,{C:1});assert.ok(s.armado);
 });
 test('Percentil tipo 7',()=>{assert.equal(X.p([1,2,3,4,5],.9),4.6);assert.equal(X.p([10],.9),10)});
+test('Empalme 27/11 → 03/12/2026: el primer plan siguiente incluye el tramo, y solo una vez',()=>{
+ const s=Object.assign(X.inicio('2026-12'),{armado:true,activo:false}),l0=5.409098262;
+ X.encadena(s,[0,0,0,0]);const l1=s.L.at(-1);
+ // cesta 80/10/10 del panel G28_RES entre el 27/11 y el 03/12: +3,0594 %
+ assert.ok(Math.abs(l1/l0-1.0305944376)<1e-9);assert.ok(l1<X.D.MX);
+ X.encadena(s,[.01,.02,.03,0]);assert.ok(Math.abs(s.L.at(-1)/l1-1.013)<1e-12);
+ assert.deepEqual(X.D.EMP,[1.027948590,1.055496045,1.026859611]);// el estado no modifica los datos fijos
+});
