@@ -18,7 +18,7 @@ async function compra(a,dia){
 }
 async function toca(a,accion,campos={},id='ap0'){
  const say=elemento('span');
- const box={querySelector:s=>{const k=/data-q="(\w+)"/.exec(s);if(k)return Object.hasOwn(campos,k[1])?{value:campos[k[1]]}:null;return say},querySelectorAll:()=>[]};
+ const box={querySelector:s=>{const k=/data-q="(\w+)"/.exec(s);if(k)return Object.hasOwn(campos,k[1])?{value:campos[k[1]],checked:campos[k[1]]===true}:null;return say},querySelectorAll:()=>[]};
  const b=Object.assign(elemento('button'),{dataset:{s:id,a:accion,m:mes},closest:s=>/button/.test(s)?b:box});
  await a.$('sSteps').emite('click',{target:b});await a.espera();return say.textContent;
 }
@@ -130,4 +130,19 @@ test('El VL aplicado procede del justificante y queda separado del cierre',async
  const b=await registrar();await toca(b,'env');await toca(b,'liq',{...campos,vl:'11,00'});
  assert.equal(plan(b).mov.ap0[0].vl,11);
  assert.equal(plan(b).mov.ap0[0].u,54.545455);
+});
+test('El neto definitivo requiere justificante y conserva el importe solicitado',async()=>{
+ const a=await registrar();
+ await toca(a,'env');
+ const antes=plan(a),q={eur:'599,99',n:'59,999',f:'2026-12-22',vl:'10'};
+ for(const intento of [q,{...q,final:true,vl:''},{...q,final:true,vl:'11'},{...q,final:true,n:'60,001',eur:'600,01'}]){
+  assert.ok(await toca(a,'liq',intento));
+  assert.deepEqual(plan(a),antes);
+ }
+ await toca(a,'liq',{...q,final:true});
+ assert.equal(plan(a).mov.ap0[0].eur,599.99);
+ assert.deepEqual(plan(a).recomendacionR75,antes.recomendacionR75);
+ assert.equal(a.t('NOW.tran'),0);
+ assert.equal(a.t('NOW.inv'),4599.99);
+ assert.equal(a.t('conMovs().at(-1).aportacion'),599.99);
 });

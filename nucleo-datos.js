@@ -108,7 +108,7 @@ function validarCopia(d,hoy,op={}){
     const x=L[0];
     // Las versiones antiguas redondeaban por separado las unidades y el VL a seis decimales.
     if(x.vl!=null)exigir(Math.abs(x.vl*x.u-x.eur)<=.005+.00000051*(x.vl+x.u),orden+'El VL aplicado no coincide con los euros y las participaciones.');
-    exigir(x.s===1&&id==='ap'+x.i&&(!r||importe(x.eur)&&Math.round(x.eur*100)===linea.get(id).centimos),orden+'El importe o fondo de la compra no coincide con el plan.');
+    exigir(x.s===1&&id==='ap'+x.i&&(!r||importe(x.eur)&&(Math.round(x.eur*100)===linea.get(id).centimos||x.netoFinal===true&&x.vlConfirmado===true&&positivo(x.vl)&&Math.round(x.eur*100)<linea.get(id).centimos)),orden+'El importe o fondo de la compra no coincide con el plan.');
    }else exigir(L[0].s===-1&&L[1].s===1&&L[0].i!==L[1].i,orden+'Traspaso incoherente.');
   }
  }
