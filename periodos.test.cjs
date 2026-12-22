@@ -21,7 +21,7 @@ test('M calcula extremos diarios y admite meses en curso y cierre único',()=>{
 test('Inicio común: empieza el 07/12/2026 y solo usa cierres confirmados de todas las carteras',()=>{
  const XpFlows=require('./movimientos.js'),env={window:{XpFlows},hoyM:()=>'2026-12-20',unEn:()=>[1,0,0,0]};
  const at=(a,b)=>{const i=source.indexOf(a),j=source.indexOf(b,i);assert.ok(i>=0&&j>i,a);return source.slice(i,j)};
- vm.runInNewContext(at('function weekday95(','\n')+'\n'+at('function confirmedComparisonDates(','function shared95('),env);
+ vm.runInNewContext(at('function weekday95(','\n')+'\n'+at('function sinBase95(','function shared95('),env);
  const D=n=>'2026-12-'+String(n).padStart(2,'0'),rows=[7,8,9,10].map(n=>({f:D(n),W:100,B:100}));
  const quote=(fecha,own=[0,1,2,3])=>({fecha,otros:{a:20},vl:[1,1,1,1],propios:own});
  // El 08/12 falta un VL propio del Núcleo; el resto de días tiene los cuatro.
@@ -29,7 +29,8 @@ test('Inicio común: empieza el 07/12/2026 y solo usa cierres confirmados de tod
  const carts=[{id:'a',fondos:[{id:'a',part:1}]},{id:'b',tipo:'Roboadvisor',fondos:[]}];
  const mark=n=>({kind:'mark',account:'b',date:D(n),money:3000});
  const run=(days,{series=rows,q=quotes,c=carts}={})=>Array.from(env.common95(series,c,q,[1],days.map(mark)),p=>p.f);
- // Desde el 22/12/2026 (fallo 5) una cartera cuenta desde su primer cierre: antes no se le exige.
+ // Sin su cierre del 07/12/2026 una cartera queda fuera entera, con aviso, y no detiene a las demás: su primer cierre no es una fecha de entrada.
+ assert.deepEqual([...env.sinBase95(carts,quotes,[mark(9),mark(10)]).keys()],['b']);assert.equal(env.sinBase95(carts,quotes,[mark(7)]).size,0);
  assert.deepEqual(run([]),[D(7),D(9),D(10)]);
  assert.deepEqual(run([9,10]),[D(7),D(9),D(10)]);
  assert.deepEqual(run([7,9,10],{q:quotes.slice(1)}),[]); // sin el cierre del Núcleo del 07/12 no se cambia la fecha base

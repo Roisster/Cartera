@@ -782,7 +782,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
      <label>ISIN (opcional) <input id="ofI" maxlength="20"></label>
      <label>Participaciones <input id="ofP" type="number" inputmode="decimal" step="0.000001" min="0"></label>
      <label>Invertido (€) <input id="ofC" type="text" inputmode="decimal"></label>
-     <label id="ofDL" hidden>Fecha de la compra o venta <input id="ofD" type="date"><span class="small">Hasta ese día se conservan las participaciones de antes. Bórrala solo si corriges un error.</span></label>
+     <label id="ofDL">Fecha de la compra o venta <input id="ofD" type="date"><span class="small" id="ofDH">Déjala vacía si ya lo tenías el 07/12/2026.</span></label>
     </div>
     <p><button type="submit">Guardar fondo</button> <button type="button" class="sec" id="ofX" hidden>Cancelar</button></p>
     <p class="small" id="ofMsg" role="status"></p>
@@ -1828,7 +1828,7 @@ $('fInv').addEventListener('submit',async e=>{e.preventDefault();const c=CARTS.f
 
 // Otras carteras: crear, añadir y editar fondos, borrar.
 let OED=null;const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-function resetO(){['ofN','ofI','ofP','ofC'].forEach(k=>$(k).value='');$('ofT').textContent='Añadir fondo';$('ofX').hidden=true;$('ofDL').hidden=true;$('ofD').value='';$('ofMsg').textContent='';const b=$('oDel');delete b.dataset.c;b.textContent='Borrar esta cartera'}
+function resetO(){['ofN','ofI','ofP','ofC'].forEach(k=>$(k).value='');$('ofT').textContent='Añadir fondo';$('ofX').hidden=true;$('ofD').value='';$('ofDH').textContent='Déjala vacía si ya lo tenías el 07/12/2026.';$('ofMsg').textContent='';const b=$('oDel');delete b.dataset.c;b.textContent='Borrar esta cartera'}
 $('fN').addEventListener('submit',async e=>{e.preventDefault();if(!db)return;const n=$('nN').value.trim();if(!n){$('nMsg').textContent='Escribe un nombre.';return}
  const id='c'+nid(),doc={id,nombre:n,fondos:[],creado:Date.now(),tipo:$('nT').value||''};try{await db.doc('carteras/'+id).set(doc);if(!CARTS.some(c=>c.id===id))CARTS=CARTS.concat([doc]);$('nN').value='';$('nMsg').textContent='';SEL=id;renderCartera()}catch(_){$('nMsg').textContent='No se ha podido guardar. Inténtalo de nuevo.'}});
 
@@ -1904,7 +1904,7 @@ $('fAC').addEventListener('submit',async e=>{e.preventDefault();const c=CARTS.fi
  const fo=c.fondos.map(x=>x.id!==id?x:Object.assign({},x,{alt:Object.assign({},x.alt,{cobros:(x.alt.cobros||[]).concat([{id:'k'+nid(),fecha:f,tipo:t,importe:Math.round(v*100)/100}]),estado:t==='salida'?'cerrado':x.alt.estado})}));
  $('cI').value='';await guardaFondos(c,fo,msg,'Cobro guardado: PnL de la cartera y global recalculados.')});
 $('oTab').addEventListener('click',e=>{const b=e.target.closest('button[data-ef]');if(!b)return;const c=CARTS.find(x=>x.id===SEL),f=c&&c.fondos.find(x=>x.id===b.dataset.ef);if(!f)return;
- OED=f.id;$('ofN').value=f.nombre;$('ofI').value=f.isin||'';$('ofP').value=f.part;$('ofC').value=f.coste;$('ofDL').hidden=false;$('ofD').max=hoyM();$('ofD').value=fechaCambio(f);$('ofT').textContent='Editar '+f.nombre;$('ofX').hidden=false;$('ofN').focus()});
+ OED=f.id;$('ofN').value=f.nombre;$('ofI').value=f.isin||'';$('ofP').value=f.part;$('ofC').value=f.coste;$('ofDH').textContent='Hasta ese día se conservan las participaciones de antes. Bórrala solo si corriges un error.';$('ofD').max=hoyM();$('ofD').value=fechaCambio(f);$('ofT').textContent='Editar '+f.nombre;$('ofX').hidden=false;$('ofN').focus()});
 // Fecha que se propone al cambiar participaciones: la de la última compra apuntada que aún no está en ellas; si no hay, hoy.
 const fechaCambio=f=>{const a=(f.aportes||[]).map(x=>x.fecha).sort().at(-1),h=(f.partHist||[]).map(x=>x.fecha).sort().at(-1);return a&&f.aportes.length>1&&(!h||a>h)?a:hoyM()};
 $('ofX').addEventListener('click',()=>{OED=null;resetO()});
@@ -1913,7 +1913,7 @@ $('fO').addEventListener('submit',async e=>{e.preventDefault();const c=CARTS.fin
  if(!n){msg.textContent='Escribe el nombre del fondo.';return}if(!(p>=0)){msg.textContent='Escribe las participaciones (0 o más).';return}if(!(co>=0)){msg.textContent='Escribe lo invertido en euros.';return}
  const fo=(c.fondos||[]).slice(),old=fo.find(y=>y.id===OED)||{},x=Object.assign({},old,{id:OED||'f'+nid(),nombre:n,isin,part:r6(p),coste:Math.round(co*100)/100});
  // El cambio de participaciones se guarda con su fecha para no reescribir los días anteriores. Sin fecha es una corrección y vale para todo el histórico.
- const fc=$('ofD').value;if(OED&&fc&&x.part!==r6(+old.part||0)){if(fc>hoyM()){msg.textContent='La fecha de la compra o venta no puede ser futura.';return}
+ const fc=$('ofD').value;if(fc&&x.part!==r6(+old.part||0)){if(fc>hoyM()){msg.textContent='La fecha de la compra o venta no puede ser futura.';return}
   x.partHist=(old.partHist||[]).concat([{fecha:fc,part:x.part,anterior:r6(+old.part||0),coste:x.coste,costeAnterior:+old.coste||0,anotado:new Date().toISOString()}])}
 const i=fo.findIndex(y=>y.id===x.id);if(i>=0)fo[i]=x;else fo.push(x);
  try{await db.doc('carteras/'+c.id).set(Object.assign({},c,{fondos:fo}));OED=null;resetO();msg.textContent='Fondo guardado. Su valor sale del último VL que apuntes en su pestaña.'}catch(_){msg.textContent='No se ha podido guardar. Inténtalo de nuevo.'}});
@@ -3072,7 +3072,8 @@ function renderQuarantine(){
  const root=$('qList'),api=window.XpQuarantine;if(!root||!api)return;
  const today=hoyM(),quotes=VLD,docs=flowDocs(),flows=window.XpFlows;if(!flows)return;
  const commonDates=confirmedComparisonDates(CARTS,quotes,flows.live(docs),unEn);
- const items=api.view({carts:CARTS,quotes,docs,today,flows,unitsAt:unEn,commonDates});
+ const falta=commonDates.has(api.BASE)?new Map():sinBase95(CARTS,quotes,flows.live(docs),today);
+ const items=api.view({carts:CARTS,quotes,docs,today,flows,unitsAt:unEn,commonDates}).map(x=>falta.size&&x.calc.state==='missing'?{...x,calc:{...x.calc,note:'Falta el cierre del 07/12/2026 de: '+[...falta.values()].join(', ')+'.'}}:x);
  $('qState').textContent=today<api.START?'Programada':today<=api.END?'En cuarentena':'Revisión pendiente';
  const pp=n=>Number.isFinite(n)?(n>=0?'+':'−')+Math.abs(n).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' pp':'—';
  const pct=n=>Number.isFinite(n)?fp(n):'—';
@@ -3523,7 +3524,22 @@ function xpInputs(core=false){
 }
 
 // Fuente única: colección vl + movimientos; validación compartida entre Inicio y Cuarentena.
-// alEntrar (Inicio): cada cartera cuenta desde su primer cierre; antes no existe y no se le exige. Cuarentena sigue pidiendo el 07/12/2026 a todas.
+// Regla del titular (22/12/2026): el 07/12/2026 es la fecha común de entrada de todos los fondos. Solo entra después lo que lleva apuntada una primera compra posterior.
+// Si falta el cierre del 07/12, la app lo dice y deja fuera esa cartera: no toma su primer cierre como fecha de entrada.
+function sinBase95(carts,quotes,rows,hoy=hoyM()){
+ const flows=window.XpFlows,base=flows.COMMON_BASE,q=quotes.find(x=>x.fecha===base),docs=Object.fromEntries(rows.map((r,i)=>[r.id||'row'+i,r])),falta=new Map();
+ const primera=L=>L.filter(Boolean).sort()[0]||null;
+ const compra=f=>{const h=(f.partHist||[]).slice().sort((a,b)=>a.fecha.localeCompare(b.fecha))[0];return primera([...(f.aportes||[]).map(a=>a.fecha),h&&!(+h.anterior>0)?h.fecha:null])};
+ for(const c of carts){
+  const libro=primera(rows.filter(r=>r.kind==='in'&&r.account===c.id||r.kind==='move'&&r.to===c.id).map(r=>r.date)),F=(c.fondos||[]).filter(f=>!f.alt&&(+f.part>0||f.partHist?.length));
+  if(!F.length&&!rows.some(r=>r.account===c.id||r.to===c.id))continue;
+  if(c.tipo==='Roboadvisor'){const d=primera([libro,...F.map(compra)]);if(!(d>base)&&!flows.external(c,quotes,docs,hoy,true).closes.some(r=>r.confirmed&&r.date===base))falta.set(c.id,c.nombre);continue}
+  const sin=F.filter(f=>{const d=compra(f)||libro;return !(d>base)&&flows.unidadesDe(f,quotes)(base)>0&&!flows.assetClose(q,f.id)});
+  if(sin.length)falta.set(c.id,c.nombre+(F.length>1?' ('+sin.map(f=>f.nombre).join(', ')+')':''));
+ }
+ return falta;
+}
+// alEntrar (Inicio): una cartera con una primera compra apuntada después del 07/12/2026 cuenta desde su primer cierre. Cuarentena pide el 07/12/2026 a todas.
 function confirmedComparisonDates(carts,quotes,rows,unitsAt,alEntrar=false){
  const flows=window.XpFlows, docs=Object.fromEntries(rows.map((r,i)=>[r.id||'row'+i,r]));
  const counts=new Map(),days=new Map();
@@ -3544,16 +3560,16 @@ function confirmedComparisonDates(carts,quotes,rows,unitsAt,alEntrar=false){
  }
  return confirmed;
 }
-// Una cartera sin ningún cierre todavía no tiene valor conocido: entra en la gráfica con el primero, no antes.
-function sinValorar95(p){
- const A=Object.entries(p.byAccount||{}),out=A.filter(([id,a])=>id!=='s70'&&a.estimated&&!a.lastClose);if(!out.length)return p;
+// Queda fuera lo que no tiene su cierre del 07/12/2026 y, hasta su primer cierre, lo comprado después.
+function sinValorar95(p,falta){
+ const A=Object.entries(p.byAccount||{}),out=A.filter(([id,a])=>falta.has(id)||id!=='s70'&&a.estimated&&!a.lastClose);if(!out.length)return p;
  const byAccount=Object.fromEntries(A.filter(x=>!out.includes(x))),r=n=>Math.round(n*100)/100;
  return {...p,byAccount,W:r(p.W-out.reduce((n,[,a])=>n+a.W,0)),B:r(p.B-out.reduce((n,[,a])=>n+a.B,0)),estimated:Object.values(byAccount).some(a=>a.estimated)};
 }
 function common95(series,carts,quotes,units,rows){
- const base=window.XpFlows.COMMON_BASE,dates=confirmedComparisonDates(carts,quotes,rows,unEn,true);
+ const base=window.XpFlows.COMMON_BASE,falta=sinBase95(carts,quotes,rows),dates=confirmedComparisonDates(carts.filter(c=>!falta.has(c.id)),quotes,rows,unEn,true);
  if(!dates.has(base))return [];
- const all=series.filter(p=>p.f>=base).sort((a,b)=>a.f.localeCompare(b.f)).map(sinValorar95),result=[];
+ const all=series.filter(p=>p.f>=base).sort((a,b)=>a.f.localeCompare(b.f)).map(p=>sinValorar95(p,falta)),result=[];
  if(!all.some(p=>p.f===base))return [];
  // Un aporte en un día sin cierre común entra en el siguiente: allí ya están el dinero y su valor.
  // aj: ganancia o pérdida que cada cartera traía al entrar. Está en el resultado, pero no es un movimiento de ese día.
@@ -4029,8 +4045,8 @@ function drawHome114(){
  const z=real.at(-1);g+='<g data-home-cursor visibility="hidden" pointer-events="none"></g>'+'<text x="'+L+'" y="'+(H-5)+'" font-size="11" fill="currentColor">'+esc(fd(start))+'</text><text x="'+xr+'" y="'+(H-5)+'" text-anchor="end" font-size="11" fill="currentColor">'+esc(fd(end))+'</text><rect data-home-hit width="'+W+'" height="'+H+'" fill="transparent" style="touch-action:pan-y"/>';
  s.innerHTML=g;$('h_tot95L').innerHTML=!(curve.length||comparison)?'':'<span><i class="lg" style="background:var(--ink)"></i>'+(comparison?'Núcleo':'Patrimonio total')+'</span>'+(comparison?'<span><i class="lg" style="background:#80b7ff"></i>Satélites</span><span><i class="lg" style="background:#21966a55"></i>Superan al Núcleo</span><span><i class="lg" style="background:#d24c4055"></i>Por debajo del Núcleo</span>':'')+(curve.length?'<span><i class="lg" style="background:var(--xpBlue)"></i>'+(layer.personal?'Proyección total · ajuste congelado':'Proyección total · gestoras')+'</span><span><i class="lg" style="background:#5998df25"></i>Banda P10–P90</span>':'');
  const omitted=homeMissingCloses133(F,comparison?sat.points:[],start,real.at(-1).f);
- const fuera=CARTS.filter(c=>valCart(c).V>0&&!(c.id in (P.at(-1).byAccount||{}))).map(c=>c.nombre);
- $('home114Status').textContent=(fuera.length?'Aún no está en la gráfica: '+fuera.join(', ')+'. Entrará con su primer cierre común. ':'')+(project&&!curve.length?'Proyección no disponible. ':'')+(home114Satellite&&!comparison?sat.note+' ':'')+(omitted?'Cierres incompletos omitidos: '+omitted+'. ':'')+(home114Vix&&!vix?.drawn.size?'VIX: sin tramos con datos comunes.':'');
+ const falta=sinBase95(CARTS,VLD,window.XpFlows.live(flowDocs())),fuera=CARTS.filter(c=>valCart(c).V>0&&!falta.has(c.id)&&!(c.id in (P.at(-1).byAccount||{}))).map(c=>c.nombre);
+ $('home114Status').textContent=(falta.size?'No está en la gráfica: '+[...falta.values()].join(', ')+'. Falta su cierre del 07/12/2026. Si la compraste después, apunta la fecha de la primera compra. ':'')+(fuera.length?'Aún no está en la gráfica: '+fuera.join(', ')+'. Entrará con su primer cierre común. ':'')+(project&&!curve.length?'Proyección no disponible. ':'')+(home114Satellite&&!comparison?sat.note+' ':'')+(omitted?'Cierres incompletos omitidos: '+omitted+'. ':'')+(home114Vix&&!vix?.drawn.size?'VIX: sin tramos con datos comunes.':'');
 
  const tip=$('home114Tip'),hit=s.querySelector('[data-home-hit]'),cursor=s.querySelector('[data-home-cursor]'),clear=()=>{tip.hidden=true;cursor?.setAttribute('visibility','hidden')},move=e=>{
   const x=(e.touches?e.touches[0].clientX:e.clientX)-s.getBoundingClientRect().left;
