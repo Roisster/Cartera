@@ -469,7 +469,7 @@ body.priv #oAlt :is(.upMetrics strong,.upChart,.upDates td:not(:first-child),tab
 <script src="./recuperacion.js?v=2"></script>
 <script src="./rec-calibracion.js?v=1"></script>
 <script src="./calendario-orden.js?v=2"></script>
-<script src="./xpc.js?v=1"></script>
+<script src="./xpc.js?v=2"></script>
 <script src="./espera2.js?v=1"></script>
 <script>
 /* XP-REC visual experimental · modelo B — exclusivamente observación. */
@@ -1200,7 +1200,7 @@ const S70={
       s.h=v5.slice(0,4);s.euV=v5[4]}
      const We=s.h.reduce((x,y)=>x+y,0)+s.euV,de=We/(s.bsig*ip)-1;s.peor=Math.min(s.peor,de);s.c30=s.c30||de<=-.30;s.c35=s.c35||de<=-.35;s.W=We;s.def=de;continue}
     if(k===0){s.wt=S70.target(s.p,s.f,W0+a,W0+a);s.h=S70.alloc(s.wt).map(x=>x*(W0+a));s.bsig=(W0+a)/ip;if(s.xp){s.xs=XPC.inicio(m.mes);if(s.xs){s.xs.armado=true;s.xs.activo=false;xpcPaso(s,m,W0+a,s.bsig*ip,null)}}}
-    else{s.h=s.h.map((x,i)=>x*(1+r[i]));if(s.xp){for(const q of s.xMov)s.h[q.a]+=q.imp*(TF.LAG*r[q.de]+TF.POST*r[q.a]-r[q.a])-TF.COSTE*q.imp;s.xMov=[];s.xLot*=1+r[3];if(s.xs)s.xs.L.push(s.xs.L[s.xs.L.length-1]*(1+.8*r[0]+.1*r[1]+.1*r[2]))}if(s.movil)s.M=Math.max(s.M,s.h.reduce((x,y)=>x+y,0)/ip);s.bsig+=a/ip;let ac=a;
+    else{s.h=s.h.map((x,i)=>x*(1+r[i]));if(s.xp){for(const q of s.xMov)s.h[q.a]+=q.imp*(TF.LAG*r[q.de]+TF.POST*r[q.a]-r[q.a])-TF.COSTE*q.imp;s.xMov=[];s.xLot*=1+r[3];if(s.xs)XPC.encadena(s.xs,r)}if(s.movil)s.M=Math.max(s.M,s.h.reduce((x,y)=>x+y,0)/ip);s.bsig+=a/ip;let ac=a;
      if(s.sat){const z=SAT1.mes(s.sat,m.mes,a,s.h.reduce((x,y)=>x+y,0)+SAT1.valor(s.sat,m.mes));ac=z.alNucleo;s.satImp=z.imp;s.satEv=z.ev;s.satV=SAT1.valor(s.sat,m.mes)}
      const x9=s.x9?X9.decide(m.mes,s.h,ac,s.bsig*ip):null;if(x9){s.x9e=x9;if(x9.miedo)s.x9n++}
      const xF=s.xp&&s.xs?xpcPaso(s,m,s.h.reduce((x,y)=>x+y,0)+ac,s.bsig*ip,r):false;
