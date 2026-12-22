@@ -15,7 +15,7 @@ function series(rows){
   if(q.f===arr[i-1].f){reason='Fecha duplicada: seguimiento interrumpido.';break}
   if(!eligible(q)){if(!Number.isFinite(q.B)||Math.abs(q.B-prev.B)>.004){reason='Movimiento sin cierre confirmado: seguimiento interrumpido.';break}continue;}
   // Existing close-to-close convention: external net flow booked at end of interval.
-  const flow=q.B-prev.B,factor=(q.W-flow)/prev.W;
+  const flow=q.B-prev.B+(q.aj||0)-(prev.aj||0),factor=(q.W-flow)/prev.W;
   if(!Number.isFinite(factor)||factor<=0){reason='Flujo o cierre no conciliado: seguimiento interrumpido.';break}
   value*=factor;if(!Number.isFinite(value)||value<=0){reason='Serie no válida.';break}
   out.push({f:q.f,value});prev=q;

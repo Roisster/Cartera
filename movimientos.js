@@ -8,6 +8,28 @@ const confirmedRecord=q=>!!q&&valid(q.fecha)&&!q.estimated&&!q.estimate&&!q.esti
 const ownIndex=(q,i)=>Array.isArray(q?.propios)?q.propios.map(Number).includes(i):Array.isArray(q?.repetido)?!q.repetido.map(Number).includes(i):true;
 const coreClose=q=>confirmedRecord(q)&&Array.isArray(q.vl)&&q.vl.length===4&&q.vl.every((v,i)=>Number.isFinite(+v)&&+v>0&&ownIndex(q,i));
 const assetClose=(q,id)=>confirmedRecord(q)&&Number.isFinite(+q.otros?.[id])&&+q.otros[id]>0;
+// Participaciones de un fondo en cada fecha. Una compra nueva no cambia las que había antes.
+// partHist: cambios anotados al editar el fondo. Sin ellos, si las compras fechadas explican las participaciones de hoy (±5 %), se reparten según su VL.
+const r6=n=>Math.round(n*1e6)/1e6,cambios=x=>(Array.isArray(x.partHist)?x.partHist:[]).filter(h=>valid(h?.fecha)&&Number.isFinite(+h.part)&&Number.isFinite(+h.anterior));
+const compras=x=>(Array.isArray(x.aportes)?x.aportes:[]).filter(b=>valid(b?.fecha));
+function unidadesDe(x,quotes){
+ const now=Number(x.part)||0,H=cambios(x),desde=H.map(h=>h.fecha).sort()[0],tras=d=>r6(H.reduce((n,h)=>h.fecha>d?n-(h.part-h.anterior):n,now));
+ const antes=H.length?Math.max(0,tras('')):now,A=compras(x).filter(b=>+b.importe>0&&(!desde||b.fecha<desde));
+ let partes=null;
+ if(A.length>1&&antes>0&&antes!==1){ // con 1 participación el precio es el saldo total: no hay nada que repartir
+  const P=quotes.filter(q=>q.otros?.[x.id]>0).sort((a,b)=>a.fecha.localeCompare(b.fecha)),vl=f=>(P.findLast(q=>q.fecha<=f)||P[0])?.otros[x.id];
+  partes=A.map(b=>[b.fecha,b.importe/vl(b.fecha)]);const total=partes.reduce((n,p)=>n+p[1],0);
+  partes=Math.abs(total/antes-1)<=.05?partes.map(p=>[p[0],p[1]/total]):null;
+ }
+ const u=d=>desde&&d>=desde?Math.max(0,tras(d)):partes?antes*partes.reduce((n,p)=>p[0]<=d?n+p[1]:n,0):antes;
+ u.sabe=d=>!!H.length||!!partes||!compras(x).some(b=>b.fecha>d);
+ return u;
+}
+// Lo invertido en el fondo hasta esa fecha.
+function costeEn(x,d){
+ const A=compras(x);if(A.length)return A.reduce((n,b)=>b.fecha<=d?n+Number(b.importe):n,0);
+ return cambios(x).reduce((n,h)=>h.fecha>d?n-((+h.coste||0)-(+h.costeAnterior||0)):n,Number(x.coste)||0);
+}
 const types={in:'Aportación',out:'Retirada',move:'Traspaso interno',mark:'Saldo de cierre'};
 function check(ok,msg){if(!ok)throw Error(msg)}
 function amount(s){
@@ -120,8 +142,9 @@ function sources({carts,summary,sn,sm,quotes,today,docs={}}){
    if(x.alt&&valid(x.alt.inicio))dates.add(x.alt.inicio);
    if(x.alt)for(const r of x.alt.cobros||[])if(valid(r.fecha)&&r.fecha>=x.alt.inicio)dates.add(r.fecha);
    for(const b of x.aportes||[])if(valid(b.fecha))dates.add(b.fecha);
+   if(!x.alt)for(const h of cambios(x))dates.add(h.fecha);
   }
-  const lookup=new Map(quotes.map(q=>[q.fecha,q]));
+  const lookup=new Map(quotes.map(q=>[q.fecha,q])),units=new Map(assets.map(x=>[x.id,unidadesDe(x,quotes)]));
   for(const d of [...dates].sort()){
    if(d>today)continue;
    let changed=false,complete=true,sum=0;
@@ -133,7 +156,10 @@ function sources({carts,summary,sn,sm,quotes,today,docs={}}){
      if(start?d>=start:prices.has(x.id)){
       funded.add(x.id);
       if(buys.length)for(const b of buys)flows.push([b.fecha,cents(b.importe)]);
-      else flows.push([d,cents(x.coste||0)]);
+      else{
+       flows.push([d,cents(costeEn(x,d))]);
+       if(!x.alt)for(const h of cambios(x))if(h.fecha>d)flows.push([h.fecha,cents((+h.coste||0)-(+h.costeAnterior||0))]);
+      }
      }
     }
     if(x.alt){
@@ -146,15 +172,19 @@ function sources({carts,summary,sn,sm,quotes,today,docs={}}){
      }
      continue;
     }
+    // Un fondo cuenta desde que entra: antes no puede dejar sin cierre a los demás de su cartera.
+    if(!funded.has(x.id))continue;
     if(!prices.has(x.id)){complete=false;continue}
-    sum+=Number(x.part)*prices.get(x.id);
+    const u=units.get(x.id)(d);
+    if(cambios(x).some(h=>h.fecha===d)&&u===0)changed=true;
+    sum+=u*prices.get(x.id);
    }
-   if(changed&&complete)marks.set(d,cents(sum)+cashAt(c,docs,d));
+   if(changed&&complete&&assets.some(x=>funded.has(x.id)))marks.set(d,cents(sum)+cashAt(c,docs,d));
   }
   // Same exact dated roboadvisor closes used by Cartera and Cuarentena.
   if(c.tipo==='Roboadvisor'){
    for(const d of marks.keys())if(d>=COMMON_BASE)marks.delete(d);
-   for(const r of external(c,quotes,docs,today).closes)if(r.date>=COMMON_BASE&&r.confirmed)marks.set(r.date,r.money);
+   for(const r of external(c,quotes,docs,today,true).closes)if(r.date>=COMMON_BASE&&r.confirmed)marks.set(r.date,r.money);
   }
   const row=summary.find(x=>x.id===c.id),cost=c.tipo==='Roboadvisor'&&assets.length&&!rawMode(c,docs)?cash+assets.reduce((n,x)=>n+cents(x.coste||0),0):cents(row?.I||0);
   if(cash)flows.push([cashDate||marks.keys().next().value||today,cash]);
@@ -258,18 +288,19 @@ function mount({$,esc,fd,e2,today,read,accounts,save,redraw}){
  };
  refresh();return {refresh};
 }
-function external(c,quotes,docs,today){
+// fechada: cada cierre con las participaciones de su día (gráficas). Sin ella, con las de hoy (valor actual de la cartera).
+function external(c,quotes,docs,today,fechada=false){
  const entries=live(docs).filter(r=>r.account===c.id||r.to===c.id);
- const cash=cents(c.liquidez?.importe||0),assets=c.fondos||[],last=new Map(),prices=new Map();
+ const cash=cents(c.liquidez?.importe||0),assets=c.fondos||[],last=new Map(),prices=new Map(),units=new Map(assets.map(a=>[a.id,fechada?unidadesDe(a,quotes):Object.assign(()=>a.part,{sabe:d=>!(a.aportes||[]).some(b=>b.fecha>d)})]));
  for(const q of [...quotes].sort((a,b)=>a.fecha.localeCompare(b.fecha))){
   if(q.fecha>today)continue;
   let changed=false;
   for(const a of assets)if(q.otros?.[a.id]>0){prices.set(a.id,q.otros[a.id]);changed=true}
   if(changed&&prices.size===assets.length){
-   const sum=assets.reduce((s,a)=>s+a.part*prices.get(a.id),0);
+   const sum=assets.reduce((s,a)=>s+units.get(a.id)(q.fecha)*prices.get(a.id),0);
    // A registered exact dated market value is a close, not an estimate.
    // Legacy denotes storage format only; never equate it with estimated.
-   const exact=assets.length>0&&assets.every(a=>assetClose(q,a.id)&&Number.isFinite(+a.part)&&+a.part>0&&(+a.part===1||(!(a.aportes||[]).some(b=>b.fecha>q.fecha)&&!entries.some(r=>r.kind!=='mark'&&r.date>q.fecha))));
+   const exact=assets.length>0&&assets.every(a=>assetClose(q,a.id)&&Number.isFinite(+a.part)&&+a.part>0&&(+a.part===1||(units.get(a.id).sabe(q.fecha)&&!entries.some(r=>r.kind!=='mark'&&r.date>q.fecha))));
    if(q.fecha>=COMMON_BASE&&!exact)continue;
    const cash=cashAt(c,docs,q.fecha);
    last.set(q.fecha,{date:q.fecha,money:cents(sum)+cash,raw:cents(sum),cash,legacy:true,confirmed:exact,source:exact?'vl':'arrastre'});
@@ -379,6 +410,6 @@ function panel({box,c,quotes,read,save,accounts,today,fd,e2,esc,refresh}){
  section('in','Aportaciones',data.payments);
  section('mark','Valor de mercado al cierre',data.closes);
 }
-const api={COMMON_BASE,confirmedRecord,coreClose,assetClose,accountGraph,external,panel,amount,validate,live,compute,sources,markup,mount,cashAt,rawMode};
+const api={COMMON_BASE,unidadesDe,costeEn,confirmedRecord,coreClose,assetClose,accountGraph,external,panel,amount,validate,live,compute,sources,markup,mount,cashAt,rawMode};
 host.XpFlows=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);
