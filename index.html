@@ -500,6 +500,7 @@ body.priv #oAlt :is(.upMetrics strong,.upChart,.upDates td:not(:first-child),tab
 <script src="./rec-caida.js?v=2"></script>
 <script src="./rec-fondos.js?v=1"></script>
 <script src="./calendario-orden.js?v=4"></script>
+<script src="./rec-aportacion.js?v=1"></script>
 <script src="./ipca-oficial.js?v=2"></script>
 <script src="./xpc.js?v=4"></script>
 <script src="./espera2.js?v=1"></script>
@@ -658,6 +659,7 @@ function draw(svg,state,view=selectView(state)){
  const line=points.map(p=>X(p.f).toFixed(2)+' '+Y(p.value-100).toFixed(2)).join('L');
  let g='<path d="M'+L+' '+zero+'H'+xb+'" stroke="var(--ink2)" opacity=".25"/>';
  for(const c of heat){const dx=X(c.f),w=Math.max(2,Math.min(11,(xb-L)*DAY/(end-start))),left=Math.max(L,dx-w/2),right=Math.min(xb,dx+w/2);if(right>left)g+='<rect data-rec-heat-aggregate="true" x="'+left+'" y="'+Y(c.hi-100)+'" width="'+(right-left)+'" height="'+Math.max(0,Y(c.lo-100)-Y(c.hi-100))+'" fill="var(--xp-rec-heat,#214aa0)" fill-opacity="'+(c.n===1?.40:c.n===2?.68:.95)+'"><title>'+safe(date(c.f)+' · '+c.n+' de '+c.total+' mín. previstos coincidentes; no probabilidad')+'</title></rect>';}
+ if(heat.length&&host.XpRec28)g+=host.XpRec28.classic(heat,c=>X(c.f),v=>Y(v-100),L,xb,Math.max(2,Math.min(11,(xb-L)*DAY/(end-start))));
  if(points.length>1)g+='<path d="M'+line+'L'+xlast+' '+zero+'L'+L+' '+zero+'Z" fill="var(--ink)" opacity=".055"/>';
  g+='<path d="M'+L+' '+yp+'H'+xb+'" stroke="var(--ink2)" opacity=".45"/><text x="'+L+'" y="'+Math.max(12,yp-9)+'" fill="var(--ink2)" font-size="10">Máximo '+(view.historical?'del episodio':'previo')+' · '+safe(percent(level))+'</text>';
  if(origin&&origin>=points[0].f&&origin<=last.f)g+='<path d="M'+X(origin)+' '+T+'V'+yb+'" stroke="var(--line)"/>';
@@ -964,8 +966,8 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
  <div class="card" id="fGraf" hidden>
   <h2>VL diario y tus entradas</h2>
   <div id="fRecControls" hidden><div class="fRecBar"><button type="button" class="fRecSwitch" id="fRecSwitch" aria-pressed="true">XP-REC · ON</button><div class="chips" id="fRecHorizons" role="group" aria-label="Horizonte XP-REC en días laborables"><button type="button" data-h="5" aria-pressed="false">5D</button><button type="button" data-h="21" aria-pressed="true">21D</button><button type="button" data-h="63" aria-pressed="false">63D</button></div></div></div>
-  <div class="fig" style="height:240px"><svg id="fChart" role="img" aria-label="VL diario del fondo y precios de tus compras"></svg><div class="tip" id="tFon" hidden></div></div>
-  <div class="legend" id="fLeg"></div>
+  <div class="xp28-tabs" id="fund28Tabs" role="group" aria-label="Vista XP-REC" hidden><button type="button" id="fund28Old" aria-pressed="true">Plazos</button><button type="button" id="fund28New" aria-pressed="false">Aportación · 28 ±2</button></div><div class="fig" style="height:240px"><svg id="fChart" role="img" aria-label="VL diario del fondo y precios de tus compras"></svg><div class="tip" id="tFon" hidden></div></div>
+  <div class="xp28-info" id="fund28Info" aria-live="polite" hidden></div><div class="legend" id="fLeg"></div>
   <div id="fRecK" hidden></div>
   <p class="small" id="fGn" style="margin-top:6px"></p>
   <div id="fEnt" style="overflow-x:auto"></div>
@@ -3509,7 +3511,12 @@ function estimaRec(i){
  const c=cierresRec(OWN[i].filter(p=>!origenDato({c:'s70',f:String(i)},RAW[p.fecha]).startsWith('VL aplicado'))),un=NOW?.un?.[i],pm=un>0&&!faltaCosteInicial()?NOW.co[i]/un:null;
  return {c,e:XpRecFondos.estimar(S70.ISIN[i],c,pm)};
 }
-function registraRec(){const st=homeRecStorage();if(st&&SM.length)XpRecFondos.registrar(st,[0,1,2,3].map(i=>estimaRec(i).e),new Date().toISOString())}
+function registraRec(){
+ const st=homeRecStorage();if(!st||!SM.length)return;
+ const items=[0,1,2,3].map(i=>estimaRec(i));
+ XpRecFondos.registrar(st,items.map(x=>x.e),new Date().toISOString());
+ for(const {c,e} of items)if(e?.isin&&e.horizontes.length)monthly28(e.isin,c,'');
+}
 function pintaRec(x){
  const el=$('fRec');FRecState=null;el.hidden=true;if(x?.c!=='s70')return;const {c,e}=estimaRec(+x.f);if(!e)return;FRecState={c,e};
  const pr=v=>v===null?'—':v>0&&v<.01?'menos del 1 %':v<1&&v>.99?'más del 99 %':Math.round(100*v)+' %',dato=(a,b)=>`<div><span>${a}</span><b>${b}</b></div>`,L=XpRecFondos.leer(homeRecStorage()||{getItem:()=>null});
@@ -3531,9 +3538,16 @@ function drawFondo(){const x=FX,s=$('fChart');if(!x||!s)return;const i=x.c==='s7
  // Las órdenes se dibujan como referencias de compra. Solo los cierres forman la serie diaria.
  const e=FRecState?.e,origen=h.at(-1),v=i>=0&&e&&e.isin===S70.ISIN[i]&&origen?.fecha===e.f&&origen?.vl===e.vl?recFondoVista(e,FRecHorizon):null;
  recFondoUI(v);const r=FRecOn?v:null;
+ const use28=mode28('fund28',!!r,drawFondo);
+ if(use28){$('fRecHorizons').hidden=true;$('fRecK').hidden=true}
  $('fGraf').hidden=!h.length&&!E.length;if($('fGraf').hidden)return;const W=s.clientWidth,H=s.clientHeight;if(!W)return;$('tFon').hidden=true;
+ const ult=h.length?h[h.length-1].vl:null;
+ if(use28){
+  $('fGn').textContent='';$('fLeg').innerHTML='';
+  show28('fund28',s,e.isin,FRecState.c,'',null,FRecState.c);
+ }else{
  s.setAttribute('aria-label',r?'VL confirmado, compras, precio medio y rangos experimentales XP-REC':'VL diario del fondo y precios de tus compras');
- const ult=h.length?h[h.length-1].vl:null,cm=r&&r.e.pm?r.e.pm:i>=0&&NOW&&NOW.un&&NOW.un[i]>0&&Ev.length>1?NOW.co[i]/NOW.un[i]:null;
+ const cm=r&&r.e.pm?r.e.pm:i>=0&&NOW&&NOW.un&&NOW.un[i]>0&&Ev.length>1?NOW.co[i]/NOW.un[i]:null;
  const ts=[...h.map(p=>Date.parse(p.fecha)),...Ev.map(e=>Date.parse(e.f))],t0=ts.length?Math.min(...ts):null,t1=ts.length?Math.max(...ts):null;
  // Desde el lunes 05/01/1970, cada semana ocupa cinco posiciones. Las fechas son UTC.
  const dia=t=>{const d=t/864e5-4;return d-2*Math.floor(d/7)},or=r?dia(Date.parse(r.e.f)):null,fin=r?Math.max(dia(t1),or+2+r.q.h):dia(t1),ancho=Math.max(1,fin-dia(t0));
@@ -3550,6 +3564,7 @@ function drawFondo(){const x=FX,s=$('fChart');if(!x||!s)return;const i=x.c==='s7
   // Columnas estrechas: sin interpolación temporal ni suma de probabilidades.
   const hw=Math.max(1,Math.min(11,(W-Lm-Rm)/ancho*.85));
   for(const c of heat){const left=Math.max(Lm,XP(c.d)-hw/2),right=Math.min(W-Rm,XP(c.d)+hw/2);if(right>left)g+='<rect class="fRecHeatCell" x="'+left+'" y="'+Y(c.hi)+'" width="'+(right-left)+'" height="'+Math.max(0,Y(c.lo)-Y(c.hi))+'" fill="#214aa0" fill-opacity="'+(c.n===1?.22:c.n===2?.55:.85)+'"><title>'+c.n+' de '+c.total+' predicciones coincidentes · no probabilidad</title></rect>';}
+  if(window.XpRec28)g+=window.XpRec28.classic(heat,c=>XP(c.d),Y,Lm,W-Rm,hw);
   for(const a of [upper,lower])g+='<polyline class="fRecBounds" points="'+[start,...a].join(' ')+'"/>';
   for(const [key,dash] of [['bajo50',''],['bajo10','stroke-dasharray="3 4"']]){
    g+='<polyline class="fRecMin" '+dash+' points="'+r.puntos.map(q=>px(q)+','+Y(q[key])).join(' ')+'"/>';
@@ -3593,6 +3608,7 @@ function drawFondo(){const x=FX,s=$('fChart');if(!x||!s)return;const i=x.c==='s7
  const pr=h.length?h[0].fecha:null,sinP=E.filter(e=>!(e.vl>0&&e.f));
  $('fGn').textContent=(h.length?`${h.length} VL de cierre, del ${fd(h[0].fecha)} al ${fd(h[h.length-1].fecha)}${h.length>1?' ('+fp((ult/h[0].vl-1)*100)+')':''}. `:'Aún no hay VL apuntados de este fondo. ')
   +(i<0?'Las entradas solo se dibujan en los fondos del Núcleo (de los demás no hay fechas de compra guardadas).':Ev.length?`Cada punto naranja marca el VL aplicado en la fecha de ejecución. El grosor y la intensidad indican el importe relativo. Si la línea azul va por encima, esa compra gana. `+(pr&&Ev.some(e=>e.f<pr)?`No hay VL diarios antes del ${fd(pr)}: entre la compra y ese día la gráfica no tiene línea azul. `:'')+(sinP.length?`${sinP.length} entrada${sinP.length>1?'s':''} sin precio o fecha de ejecución: no se dibuja${sinP.length>1?'n':''}. `:''):'Sin entradas con VL y fecha de ejecución de lunes a viernes.');
+ }
  $('fEnt').innerHTML=i<0||!E.length?'':`<table class="tbl2" style="font-size:12.5px;margin-top:8px"><thead><tr><th>Entrada</th><th>Precio</th><th>Part.</th><th>Frente al último VL</th></tr></thead><tbody>${E.map(e=>`<tr><td style="white-space:normal">${e.f?esc(fd(e.f)):'Ejecución pendiente de confirmar'}<div class="small">${esc(e.tipo)}${e.orden?' · orden del '+esc(fd(e.orden).slice(0,5)):''}</div></td><td>${e.vl>0?esc(fv4(e.vl))+'<div class="small">'+'VL de la orden'+'</div>':'<span class="small">sin VL aplicado</span>'}</td><td>${esc(fu(e.u))}<div class="small">${e.eur>0?esc(e2(e.eur)):'Importe sin confirmar'}</div></td><td class="${e.vl>0&&ult?cl(ult/e.vl-1):''}">${e.vl>0&&ult?esc(fp((ult/e.vl-1)*100)):'—'}</td></tr>`).join('')}</tbody></table><p class="small" style="margin-top:6px">Solo se dibujan las compras de lunes a viernes con fecha de ejecución y precio documentados. El importe pagado y las participaciones se conservan aunque falte el VL aplicado. Las compras no forman parte de la serie de cierres.</p>`}
 new ResizeObserver(()=>{if($('fondo').classList.contains('on'))drawFondo()}).observe($('fChart'));
 // R99.2 · Un proyecto de Urbanitae no es un fondo: sin VL ni participaciones. Se ve por su tipo (préstamo, plusvalía o alquiler), lo invertido, lo cobrado y el plazo.
@@ -3980,7 +3996,7 @@ function unirSeguimiento(local,archivo,elegidos){
 }
 function exportar(){const col=MODO==='local'&&LDB?LDB.todo():{s70:Object.assign({config:CFG},MUD?{participaciones:MUD}:{}),s70meses:Object.fromEntries(SM.map(m=>[m.mes,m])),vl:JSON.parse(JSON.stringify(RAW)),carteras:Object.fromEntries(CARTS.map(c=>[c.id,c])),proyecciones:Object.fromEntries(PYS.map(p=>[p.fecha,p]))};
  return{formato:'motor-patrimonial-datos',version_formato:1,exportado:new Date().toISOString(),origen:MODO==='local'?'app en modo local (almacenamiento del navegador)':'base de datos del artefacto Motor Patrimonial (claude.ai)',
-  app_version:'R150',version_web:77,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,
+  app_version:'R150',version_web:77,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
   calculado:{nota:'Calculado por la app al exportar (S70.calcular, sin cambios). Informativo: no se importa.',meses:RR.map(r=>({mes:r.mes,fecha:r.fecha,W:r.W,B:r.B,def:r.def,peor:r.peor,wt:r.wt,rv:r.rv,alerta:r.alerta,sombra:r.sombra.map(s=>({n:s.n,W:s.W,def:s.def,peor:s.peor,c30:s.c30,c35:s.c35}))})),
    ahora:NOW?{fecha:hoyM(),fecha_posiciones:hoyM(),fecha_ultimo_vl:VL.at(-1)?.fecha||null,fechas_vl:OWN.map(x=>x.at(-1)?.fecha||null),fecha_valoracion_comun:VL.at(-1)?.fecha||null,aviso_valoracion:avisoCierreActual(),coste_inicial_pendiente:faltaCosteInicial(),sin_cierre_posterior:OWN.map((x,i)=>SM.some(m=>Object.values(m.mov||{}).flat().some(r=>r.i===i&&r.f>(VL.at(-1)?.fecha||'')))||MU.some(m=>m.fecha>(VL.at(-1)?.fecha||'')&&m.d.some(([k])=>k===i))),valores:NOW.v,participaciones:NOW.un,invertido_fondo:NOW.co,invertido:NOW.inv,pnl:NOW.pnl,pendiente:NOW.pend,transito:NOW.tran,sin_ejecutar:NOW.sinEj,W:NOW.W,B:NOW.B,def:NOW.def,wt:NOW.wt}:null,
    otras_carteras:CARTS.map(c=>{const x=valCart(c);return{id:c.id,nombre:c.nombre,valor:x.V,invertido:x.I,pnl:x.pnl}}),
@@ -4574,7 +4590,7 @@ function watchPlot95(svg,redraw){
 function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)return;let c=$('tot95');
  if(!c){c=document.createElement('div');c.className='card';c.id='tot95';
   c.innerHTML=`<div class="monthLevelHead"><h2>Evolución del Núcleo</h2><div id="home95View" class="home95Toggles"><button type="button" id="monthLevelToggle" role="switch" aria-label="Proyección" aria-checked="false"><span>Proyección</span><span class="monthLevelTrack" aria-hidden="true"><span class="monthLevelState">OFF</span><span class="monthLevelThumb"></span></span></button>${homeSwitch114('coreHeatToggle','XP-REC','XP-REC · Mínimos del Núcleo')}</div></div>
-  <p class="small" id="monthLevelNote"  role="status" hidden></p>
+  <div class="xp28-tabs" id="core28Tabs" role="group" aria-label="Vista XP-REC" hidden><button type="button" id="core28Old" aria-pressed="true">Mínimos D1</button><button type="button" id="core28New" aria-pressed="false">Aportación · 28 ±2</button></div><p class="small" id="monthLevelNote"  role="status" hidden></p>
   <div class="chips" id="tot95M" role="group" aria-label="Unidad de la gráfica"><button type="button" data-m="pct" aria-pressed="true" title="Resultado sobre el capital neto invertido">%</button><button type="button" data-m="eur" aria-pressed="false" title="Patrimonio en euros por tramos entre aportaciones">€</button></div>
   <div class="chips" id="freq95" role="group" aria-label="Temporalidad"><button type="button" aria-label="Diaria" data-unit="D" aria-pressed="true">D</button><button type="button" aria-label="Semanal" data-unit="S" aria-pressed="false">S</button><button type="button" aria-label="Mensual" data-unit="M" aria-pressed="false">M</button></div>
   <div class="chips" id="style95" role="group" aria-label="Tipo de gráfico" hidden>
@@ -4590,7 +4606,7 @@ function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)retu
   </div>
   <div class="chips" id="tot95T" role="group" aria-label="Tramo de inversión" hidden><button type="button" data-t="act" aria-pressed="true">Tramo actual</button><button type="button" data-t="ant" aria-pressed="false">Tramo anterior</button><button type="button" data-t="todo" aria-pressed="false">Todo</button></div>
   <div class="chartFrame"><div class="fig" id="figTot95" style="height:280px"><svg id="gTot95" role="img" aria-label="Evolución de todas tus carteras frente a lo invertido, con el mínimo y el máximo del periodo"></svg><div class="tip" id="tTot95" hidden></div></div></div>
-  <div class="legend" id="tot95L"></div>
+  <div class="xp28-info" id="core28Info" aria-live="polite" hidden></div><div class="legend" id="tot95L"></div>
   <p class="small" id="tot95V" style="margin-top:6px;font-weight:600"></p>
   <p class="small" id="tot95N" style="margin-top:6px"></p>
   <div id="rep95"><h3>Dónde está tu dinero</h3><div class="rep95"><div id="rep95D"></div><div id="rep95L"></div></div></div>`;
@@ -4635,6 +4651,35 @@ function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)retu
 let home114Mode=xpDeep?'projection':'value',home114Years=1,home114Satellite=false,home114Vix=false,homeRecVisual=false;
 try{homeRecVisual=localStorage.getItem('xp.home.recVisual')==='1'}catch{}
 function setHomeRecVisual(on){homeRecVisual=on;try{localStorage.setItem('xp.home.recVisual',on?'1':'0')}catch{}}
+// Vista mensual voluntaria. Los plazos anteriores siguen disponibles.
+function mode28(id,enabled,redraw){
+ const tabs=$(id+'Tabs'),panel=$(id+'Info');
+ if(!tabs||!panel)return false;
+ tabs.hidden=!enabled||!window.XpRec28;
+ let active=tabs.dataset.view==='28';
+ if(tabs.dataset.view==null){
+  try{active=homeRecStorage()?.getItem('xp.view.'+id)==='28'}catch{}
+  tabs.dataset.view=active?'28':'old';
+ }
+ panel.hidden=tabs.hidden||!active;
+ if(!tabs.hidden)for(const on of [false,true]){
+  const el=$(id+(on?'New':'Old'));
+  el.setAttribute('aria-pressed',String(on===active));
+  el.onclick=()=>{tabs.dataset.view=on?'28':'old';try{homeRecStorage()?.setItem('xp.view.'+id,tabs.dataset.view)}catch{}redraw()};
+ }
+ return !panel.hidden;
+}
+function monthly28(scope,points,block,anchor){
+ const key=anchor?scope+'|'+XpRecFondos.sha256(JSON.stringify([anchor.f,anchor.W,anchor.B,Object.keys(anchor.byAccount||{}).sort()])):scope;
+ return window.XpRec28?.record(homeRecStorage(),key,points,hoyM(),block);
+}
+function show28(id,svg,scope,points,block,anchor,visible){
+ const panel=$(id+'Info');
+ try{
+  const data=monthly28(scope,points,block,anchor);
+  window.XpRec28.render(svg,panel,data,visible,id==='fund28');
+ }catch(e){svg.innerHTML='';panel.textContent='Vista mensual no disponible. Revisa los cierres y el almacenamiento.'}
+}
 function homeRecStorage(){try{return window.localStorage}catch{return null}}
 try{if(localStorage.getItem('motorPatrimonial.monthLevels.on')==='1')home114Mode='projection';home114Satellite=localStorage.getItem('xp.home.view')==='satelite';home114Vix=localStorage.getItem('xp.home.vix')==='1'}catch{}
 function homeSwitch114(id,name,aria=name){return '<button type="button" id="'+id+'" role="switch" aria-label="'+aria+'" aria-checked="false"><span>'+name+'</span><span class="monthLevelTrack" aria-hidden="true"><span class="monthLevelState">OFF</span><span class="monthLevelThumb"></span></span></button>'}
@@ -4656,7 +4701,7 @@ function homeCurve118(curve,actual){
 function renderHome114(){
  if($('home114'))return;
  const c=document.createElement('div');c.id='home114';c.className='card';
- c.innerHTML=`<div class="monthLevelHead"><h2>Evolución patrimonial</h2><div id="home114Modes" class="home95Toggles">${homeSwitch114('homeProjectionToggle','Proyección')}${homeSwitch114('homeSatelliteToggle','Satélites')}${homeSwitch114('homeVixToggle','VIX')}${homeSwitch114('homeRecVisualToggle','XP-REC','XP-REC · Recuperación patrimonial')}</div></div><div id="homeRecVisualSummary" hidden></div><div class="chips" id="home114Years" role="group" aria-label="Horizonte" hidden>${[1,3,5,10].map(y=>'<button data-year="'+y+'" aria-pressed="'+(y===1)+'">'+y+'A</button>').join('')}</div><p id="h_monthLevelNote" class="small" role="status"></p><div class="fig" style="height:280px"><svg id="home114Graph" role="img" aria-label="Rentabilidad acumulada sobre capital invertido"></svg><div class="tip" id="home114Tip" hidden></div></div><div class="legend" id="h_tot95L"></div><p class="small" id="home114Status"></p><details id="homeRecovery142" hidden><summary>Recuperación de niveles</summary><div id="homeRecoveryBody142" class="small"></div></details><div id="homeStats147" class="small" hidden></div>`;
+ c.innerHTML=`<div class="monthLevelHead"><h2>Evolución patrimonial</h2><div id="home114Modes" class="home95Toggles">${homeSwitch114('homeProjectionToggle','Proyección')}${homeSwitch114('homeSatelliteToggle','Satélites')}${homeSwitch114('homeVixToggle','VIX')}${homeSwitch114('homeRecVisualToggle','XP-REC','XP-REC · Recuperación patrimonial')}</div></div><div class="xp28-tabs" id="home28Tabs" role="group" aria-label="Vista XP-REC" hidden><button type="button" id="home28Old" aria-pressed="true">Recuperación</button><button type="button" id="home28New" aria-pressed="false">Aportación · 28 ±2</button></div><div id="homeRecVisualSummary" hidden></div><div class="chips" id="home114Years" role="group" aria-label="Horizonte" hidden>${[1,3,5,10].map(y=>'<button data-year="'+y+'" aria-pressed="'+(y===1)+'">'+y+'A</button>').join('')}</div><p id="h_monthLevelNote" class="small" role="status"></p><div class="fig" style="height:280px"><svg id="home114Graph" role="img" aria-label="Rentabilidad acumulada sobre capital invertido"></svg><div class="tip" id="home114Tip" hidden></div></div><div class="xp28-info" id="home28Info" aria-live="polite" hidden></div><div class="legend" id="h_tot95L"></div><p class="small" id="home114Status"></p><details id="homeRecovery142" hidden><summary>Recuperación de niveles</summary><div id="homeRecoveryBody142" class="small"></div></details><div id="homeStats147" class="small" hidden></div>`;
  $('balance').after(c);watchPlot95($('home114Graph'),drawHome114);
  $('homeProjectionToggle').onclick=()=>{setHomeRecVisual(false);home114Mode=home114Mode==='value'?'projection':'value';try{localStorage.setItem('motorPatrimonial.monthLevels.on',home114Mode==='projection'?'1':'0')}catch{}drawHome114()};
  $('homeSatelliteToggle').onclick=()=>{setHomeRecVisual(false);home114Satellite=!home114Satellite;try{localStorage.setItem('xp.home.view',home114Satellite?'satelite':'valor')}catch{}drawHome114()};
@@ -4862,6 +4907,14 @@ function drawHome114(){
  let F,error='';try{F=homeSeries142(home114Satellite).filter(q=>q.W>0&&Number.isFinite(q.W))}catch(e){F=[];error=e.message}
  const P=F.filter(q=>!q.noClose&&!q.ext&&weekday95(q.f)&&(!cutoff||q.f<=cutoff)&&(home114Satellite?!!satelliteSplit121(q)&&!satelliteSplit121(q).estimated:!q.estimated&&!Object.values(q.byAccount||{}).some(a=>a.estimated)));
  const recRows=P.length?F.filter(q=>q.f<=P.at(-1).f):[];
+ if(mode28('home28',!!(homeRecVisual&&window.XpRecVisual&&window.XpRecovery),drawHome114)){
+  homeXpApp?.hide();
+  const v=window.XpRecVisual,today=hoyM(),state=v.evaluate(recRows,window.XpRecovery,today),ds=v.agHistory(state,mainWarmupRows(recRows),recRows[0]);
+  v.track(state,homeRecStorage(),today);v.agTrack(ds,homeRecStorage(),'main',today);
+  $('h_tot95L').innerHTML='';$('home114Status').textContent='';
+  $('h_monthLevelNote').textContent='Rentabilidad ajustada por aportaciones';
+  show28('home28',s,'main',ds.points,ds.block,recRows[0],state.points);return;
+ }
  if(homeRecVisual&&window.XpRecVisual&&window.XpRecovery){homeXpApp?.hide();window.XpRecVisual.render({svg:s,summary:$('homeRecVisualSummary'),legend:$('h_tot95L'),status:$('home114Status'),rows:recRows,api:window.XpRecovery,today:hoyM(),storage:homeRecStorage(),warmup:mainWarmupRows(recRows)});return}
  if(!home114Satellite&&window.XpRecVisual&&window.XpRecovery){try{const today=hoyM();const a=window.XpRecVisual.evaluate(recRows,window.XpRecovery,today);window.XpRecVisual.track(a,homeRecStorage(),today);window.XpRecVisual.agTrack(window.XpRecVisual.agHistory(a,mainWarmupRows(recRows),recRows[0]),homeRecStorage(),'main',today)}catch(e){console.warn('XP-REC local',e)}}
  if(!project&&!home114Satellite)renderHomeStats147(P);
@@ -5085,7 +5138,20 @@ function mainWarmupRows(F){
  });
  }catch(_){return []}
 }
-function registraHeatAgregado(){const v=window.XpRecVisual;if(!v||!window.XpRecovery)return;const today=hoyM(),st=homeRecStorage(),P=coreHeatRows(serieEuros());v.agTrack(v.agHistory(v.evaluate(P,window.XpRecovery,today),coreWarmupRows(P),P[0]),st,'nucleo',today);try{const cutoff=NOW?.f,F=homeSeries142(false).filter(q=>!cutoff||q.f<=cutoff);v.agTrack(v.agHistory(v.evaluate(F,window.XpRecovery,today),mainWarmupRows(F),F[0]),st,'main',today)}catch(_){/* Sin cierre común conciliado: N/D. */}}
+function registraHeatAgregado(){
+ const v=window.XpRecVisual;if(!v||!window.XpRecovery)return;
+ const today=hoyM(),st=homeRecStorage();
+ function track(rows,prior,scope){
+  const state=v.agHistory(v.evaluate(rows,window.XpRecovery,today),prior,rows[0]);
+  v.agTrack(state,st,scope,today);
+  try{monthly28(scope,state.points,state.block,rows[0])}catch(_){}
+ }
+ const P=coreHeatRows(serieEuros());track(P,coreWarmupRows(P),'nucleo');
+ try{
+  const cutoff=NOW?.f,F=homeSeries142(false).filter(q=>!cutoff||q.f<=cutoff);
+  track(F,mainWarmupRows(F),'main');
+ }catch(_){/* Sin cierre común conciliado. */}
+}
 function drawTot95(){const s=$('gTot95');if(!s||!s.clientWidth)return;
  const toggle=$('monthLevelToggle');
  toggle.setAttribute('aria-checked',String(MONTHLEVELON));
@@ -5097,10 +5163,16 @@ function drawTot95(){const s=$('gTot95');if(!s||!s.clientWidth)return;
  const core=window.XpRecVisual?.evaluate(coreHeatRows(P),window.XpRecovery,today),hv=core?window.XpRecVisual.agView(window.XpRecVisual.agHistory(core,coreWarmupRows(P),P[0]),homeRecStorage(),'nucleo',today):null;
  if($('coreHeatToggle'))homeSwitchState114('coreHeatToggle',!!(COREHEAT&&hv));
  $('tot95M').hidden=$('tot95R').hidden=!!(COREHEAT&&hv);
+ const use28=mode28('core28',!!(COREHEAT&&hv),drawTot95);
  if(COREHEAT&&hv){
   xpApp?.hide();$('monthLevelToggle').setAttribute('aria-checked','false');$('monthLevelToggle').querySelector('.monthLevelState').textContent='OFF';
   for(const id of ['pager95','freq95','style95','tot95T'])$(id).hidden=true;
   $('monthLevelNote').hidden=true;$('tot95V').textContent='XP-REC · Núcleo · rentabilidad ajustada por aportaciones';
+  if(use28){
+   const ds=window.XpRecVisual.agHistory(core,coreWarmupRows(P),P[0]);
+   $('tot95L').innerHTML='';$('tot95N').textContent='';
+   show28('core28',s,'nucleo',ds.points,ds.block,P[0],core.points);return;
+  }
   $('tot95N').textContent=hv.notice;
   $('tot95L').innerHTML='<span><i class="lg" style="background:var(--ink)"></i>Rentabilidad observada</span>'+(hv.cells.length?'<span><i class="lg" style="background:var(--xp-rec-heat,#214aa0)"></i>Mínimos D1 · confluencia</span>':'');
   window.XpRecVisual.draw(s,core,{dates:[],target:core.peak?.value,origin:core.last?.f,heat:hv.cells});return;
@@ -8633,6 +8705,25 @@ nav a[href="#inversion"] .xpInvestOrbit{width:39px;height:39px;flex:none;color:v
 #cuarentena .qWarning{margin:7px 0}
 #cuarentena .qFoot{justify-content:flex-end}
 </style><style id="xp-rec-visual">
+.xp28-tabs[hidden],.xp28-info[hidden]{display:none!important}
+.xp28-tabs{display:flex;align-items:stretch;gap:4px;padding:4px;background:var(--bg);border-radius:13px;margin:10px 0 12px}
+.xp28-tabs button,.xp28-info button{font:600 13px/1.2 system-ui;border:none;border-radius:10px;background:transparent;color:var(--ink2);box-shadow:none;padding:7px;min-height:40px;min-width:0;white-space:normal}
+.xp28-tabs button{flex:1}
+.xp28-tabs button:last-child{flex:1.35}
+.xp28-tabs button[aria-pressed=true]{color:var(--ink);background:var(--card);box-shadow:0 1px 3px #0001}
+.xp28-info{font-size:12px;color:var(--ink2);line-height:1.5;padding-top:5px}
+.xp28-result,.xp28-steps{display:flex;align-items:center;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}
+.xp28-result{border-block:1px solid var(--line);padding:10px 0}
+.xp28-result div:last-child{text-align:right}
+.xp28-result b{display:block;color:var(--ink);font-size:clamp(14px,3.8vw,19px);margin-top:3px}
+.xp28-result div:first-child:before{content:"";display:inline-block;width:11px;height:7px;border:2px solid #efb52a;margin-right:5px;border-radius:2px}
+.xp28-steps{margin:10px 0}
+.xp28-steps button{width:44px;background:var(--bg);color:var(--ink);font-size:21px}
+.xp28-steps button:disabled{opacity:.35}
+.xp28-note{font-size:12px}
+body.priv .xp28-info{filter:blur(7px);user-select:none;pointer-events:none}
+@media(prefers-color-scheme:dark){:root{--xp28-blue:#78abff}}
+
 :root{--xp-rec-heat:light-dark(#214aa0,#82b9ff)}
 #tot95 #coreHeatToggle{display:inline-flex;flex-direction:row;align-items:center;justify-content:space-between;gap:9px;min-height:44px;width:155px;padding:0;background:transparent;color:var(--ink);border:0;border-radius:8px;font-size:13px;font-weight:650;box-shadow:none}
 #tot95 #coreHeatToggle .monthLevelTrack{flex:none}
