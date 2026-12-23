@@ -132,8 +132,10 @@ function withCorrelation(x){
 }
 // Fondos en estudio para el Núcleo, sin dinero. Cada uno se compara con el fondo al que quitaría peso (regla AD-1:
 // 10 % de la bolsa a costa del World). Empieza en el primer cierre común desde el 07/12; no se rellena ningún VL que falte.
-// Decide AD-1 con el histórico: esta comparación diaria es informativa. hist: MSCI Europe menos TER frente a World, 89 meses (Curvo).
-const CANDIDATES=Object.freeze([Object.freeze({id:'europa',label:'iShares Europa',subtitle:'IE00BDRK7L36 · indexado de Europa · 0,10 % anual',field:'euVL',rule:'Europa',index:0,ref:'World indexado',hist:.85})]);
+// Decide AD-1 con el histórico: esta comparación diaria es informativa. hist: índice menos TER frente a World, 89 meses (Curvo);
+// MSCI Europe para Europa y MSCI USA como aproximación del S&P 500 (proxy).
+const CANDIDATES=Object.freeze([Object.freeze({id:'europa',label:'iShares Europa',subtitle:'IE00BDRK7L36 · indexado de Europa · 0,10 % anual',field:'euVL',rule:'Europa',index:0,ref:'World indexado',hist:.85}),
+ Object.freeze({id:'sp500',label:'iShares S&P 500',subtitle:'IE000N4ZYX28 · indexado de EE. UU. · 0,05 % anual',field:'usVL',rule:'EEUU',proxy:'MSCI USA',index:0,ref:'World indexado',hist:.99})]);
 function candidates({quotes,docs,today,flows}){
  const upper=today<END?today:END,within=f=>date(f)&&f>=BASE&&f<=upper;
  return CANDIDATES.map(x=>{

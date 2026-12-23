@@ -478,7 +478,7 @@ body.priv #oAlt :is(.upMetrics strong,.upChart,.upDates td:not(:first-child),tab
 }
 </script>
 <script src="./movimientos.js?v=12"></script>
-<script src="./nucleo-datos.js?v=5"></script>
+<script src="./nucleo-datos.js?v=6"></script>
 <script src="./proyeccion.js?v=13"></script>
 <script src="./escenarios.js?v=5"></script>
 <script src="./aporte-satelite.js?v=2"></script>
@@ -3482,7 +3482,7 @@ function renderQuarantine(){
   const r=x.calc,obs=Number.isFinite(r.delta),rule=window.mp98ad1,e=rule&&(rule.hoy??=rule.estado()).find(o=>o.n===x.rule),p=e?.p;
   const decision=!p?'<div class="qBlock"><b>En estudio</b><p>Sin histórico suficiente para la regla AD-1.</p></div>':
    '<div class="qBlock"><b class="'+(e.listo?'pos':'neutral')+'">'+(e.listo?'Listo para proponer':p.ok?'Cumple, en observación':'Hoy no entraría')+'</b><p>'+(e.listo?'Decides tú si entra, solo con aportaciones nuevas.':'Con un 10 % de la bolsa en este fondo, a costa del World.')+'</p>'+
-   '<div class="qRow"><span>Efecto en tu cartera</span><span><strong>'+esc(pp(p.dif))+'/año</strong></span></div><div class="qRow"><span>Necesita</span><span>al menos <strong>+'+esc(dos(rule.P.G1))+' pp/año</strong></span></div><div class="qRow"><span>Meses seguidos</span><span><strong>'+esc(e.racha+' de '+rule.P.SOMBRA)+'</strong></span></div><p>Histórico de 10 años hasta '+esc(e.hasta.slice(5)+'/'+e.hasta.slice(0,4))+'. También se exige no subir el riesgo y ser constante.</p></div>';
+   '<div class="qRow"><span>Efecto en tu cartera</span><span><strong>'+esc(pp(p.dif))+'/año</strong></span></div><div class="qRow"><span>Necesita</span><span>al menos <strong>+'+esc(dos(rule.P.G1))+' pp/año</strong></span></div><div class="qRow"><span>Meses seguidos</span><span><strong>'+esc(e.racha+' de '+rule.P.SOMBRA)+'</strong></span></div><p>Histórico de 10 años'+(x.proxy?' del '+esc(x.proxy)+', índice muy parecido,':'')+' hasta '+esc(e.hasta.slice(5)+'/'+e.hasta.slice(0,4))+'. También se exige no subir el riesgo y ser constante.</p></div>';
   return '<article class="card qCard"><div><h3>'+esc(x.label)+'</h3><div class="qMeta">'+esc(x.subtitle)+'</div></div><div class="qMonitor"><b>En estudio, sin dinero</b><span>'+esc(r.base?'Desde el '+fd(r.base)+', primer cierre común':'Sin cierres comunes')+'</span></div>'+
    '<div class="qMetric"><div><span class="qLabel">Diferencia acumulada</span><b class="'+(obs?cl(r.delta):'')+'">'+esc(pp(r.delta))+'</b></div></div>'+chart(r.series,x.label,x.ref)+'<div class="qPair"><div><span>'+esc(x.label)+'</span><b class="'+(obs?cl(r.actual):'')+'">'+esc(pct(r.actual))+'</b></div><div><span>'+esc(x.ref)+'</span><b>'+esc(pct(r.ref))+'</b></div></div>'+
    corrBlock(x.corr)+decision+(r.note?'<p class="small qWarning">'+esc(r.note)+'</p>':'')+'<div class="qFoot"><a href="#precios">Apuntar VL</a></div></article>';
@@ -3840,7 +3840,7 @@ async function importarTexto(t,origen,usarArchivo=null){if(MODO!=='local'||!LDB)
   const nombre=esSeg?'seguimiento de '+hist:nombreRuta(ruta,c);
   const actual=esSeg?antesSeg[id][hist]:guardados[col]?.[id],remoto=esSeg?seguimiento[id][hist]:c[col][id];
   const p=document.createElement('span'),b=document.createElement('button');
-  const detalle=q=>!q?'borrado':JSON.stringify(esSeg&&id==='liquidaciones'?{envío:q.date,ejecución:q.execution,registro:q.observed,llegada:q.realArrival??null}:col==='s70meses'?{estado:q.hechos,importe:q.aportacion,ejecuciones:q.mov}:col==='vl'?{precios:q.vl,otros:q.otros,VIX:q.vix,Europa:q.euVL}:q);
+  const detalle=q=>!q?'borrado':JSON.stringify(esSeg&&id==='liquidaciones'?{envío:q.date,ejecución:q.execution,registro:q.observed,llegada:q.realArrival??null}:col==='s70meses'?{estado:q.hechos,importe:q.aportacion,ejecuciones:q.mov}:col==='vl'?{precios:q.vl,otros:q.otros,VIX:q.vix,Europa:q.euVL,SP500:q.usVL}:q);
   p.style.cssText='display:block;overflow-wrap:anywhere;margin-top:8px';
   const borrado=u.borrados.includes(ruta);
   p.textContent=(borrado?'No ha vuelto lo que borraste después de esa copia. ':'Se ha conservado la versión del móvil. ')+nombre+' · local '+detalle(actual)+' · archivo '+detalle(remoto)+'.';
@@ -3898,7 +3898,7 @@ function renderVQ94(){const box=$('vq94L');if(!box)return;const cambia=fechaAlDi
  box.innerHTML=L.map(x=>{const k=x.c+'|'+x.f,saldo=esSaldo(x),ya=datoPropio(x,RAW[VQF]),u=x.c==='s70'?OWN[+x.f].at(-1):x.ult;
   const sub=ya!=null?'<small class="vqok">✓ Guardado: '+esc(fv(ya))+'</small>':'<small>Último: '+(u?esc(fv(u.vl))+' · '+esc(fd(u.fecha)):'sin dato')+'</small>';
   return '<div class="vqr" data-k="'+esc(k)+'"><label for="vq_'+esc(k)+'"><b>'+esc(x.nombre)+'</b>'+(saldo?' <span class="vqs">saldo</span>':'')+sub+'<small class="vqerr" hidden></small></label>'+
-   '<input id="vq_'+esc(k)+'" data-k="'+esc(k)+'" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="'+(ya!=null?'Cambiar':u?esc(String(u.vl).replace('.',',')):'Ej.: 12,34')+'"></div>'}).join('')+filaEU97()+filaVIX103();
+   '<input id="vq_'+esc(k)+'" data-k="'+esc(k)+'" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="'+(ya!=null?'Cambiar':u?esc(String(u.vl).replace('.',',')):'Ej.: 12,34')+'"></div>'}).join('')+filaEU97()+filaUS()+filaVIX103();
  box.querySelectorAll('input[data-k]').forEach(i=>{if(prev[i.dataset.k])i.value=prev[i.dataset.k]});
  cuenta94();if(cambia)avisoDia94()}
 // R97 · VL del fondo Europa (IE00BDRK7L36) para las sombras EU10/EU20. No es un fondo tuyo: no cambia participaciones, carteras ni S70.
@@ -3907,6 +3907,12 @@ function filaEU97(){if(!SM.length)return'';const d=RAW[VQF],ya=d&&+d.euVL>0?+d.e
  const pista=an?'':'<small>Solo sombra. Para empalmar con Curvo apunta también el VL del último día hábil de '+esc(fm(EURO.D.hasta))+' (fecha «Otra»).</small>';
  return '<div class="vqr" data-k="eu|EU"><label for="vq_eu"><b>iShares Europe Index (IE) D Acc</b> <span class="vqs">sombra</span>'+sub+pista+'<small class="vqerr" hidden></small></label>'+
   '<input id="vq_eu" data-k="eu|EU" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="'+(ya!=null?'Cambiar':u?esc(String(u.v).replace('.',',')):'Ej.: 12,34')+'"></div>'}
+// VL del iShares S&P 500 (IE000N4ZYX28), candidato al Núcleo en Cuarentena. No es un fondo tuyo: no cambia participaciones, carteras ni S70.
+const usVLs=()=>Object.values(RAW||{}).filter(d=>d&&d.fecha&&+d.usVL>0).map(d=>({f:d.fecha,v:+d.usVL})).sort((a,b)=>a.f<b.f?-1:1);
+function filaUS(){if(!SM.length)return'';const d=RAW[VQF],ya=d&&+d.usVL>0?+d.usVL:null,u=usVLs().at(-1);
+ const sub=ya!=null?'<small class="vqok">✓ Guardado: '+esc(fv(ya))+'</small>':'<small>Último: '+(u?esc(fv(u.v))+' · '+esc(fd(u.f)):'sin dato')+'</small>';
+ return '<div class="vqr" data-k="us|US"><label for="vq_us"><b>iShares US Index (IE) S Acc</b> <span class="vqs">en estudio</span>'+sub+'<small>S&amp;P 500 · IE000N4ZYX28. Sin dinero: solo para compararlo en Cuarentena.</small><small class="vqerr" hidden></small></label>'+
+  '<input id="vq_us" data-k="us|US" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="'+(ya!=null?'Cambiar':u?esc(String(u.v).replace('.',',')):'Ej.: 12,34')+'"></div>'}
 // R103: VIX a mano (cierre diario de Cboe, el día de EE. UU.). Lo usa la regla X09-A del plan real: cierre del mes anterior > 30 → toda la aportación a bolsa.
 const nfV103=(x,d=2)=>Number(x).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
 function filaVIX103(){const d=RAW[VQF],ya=d&&+d.vix>0?+d.vix:null,u=VIXD.ult();
@@ -3919,6 +3925,9 @@ function cambiarVIX103(documento,fecha,nuevo,anterior){const d=structuredClone(d
 function cambiarEU97(documento,fecha,nuevo,anterior){const d=structuredClone(documento||{fecha}),registro=new Date().toISOString();
  d.revisiones=[...(d.revisiones||[]),{cartera:'sombra',fondo:EUD.isin,tipo:'VL de ficha (sombra Europa)',anterior,nuevo,registro}];
  d.ts=Date.parse(registro);d.apuntado={...d.apuntado,euVL:hoyM()};d.euVL=nuevo;return d}
+function cambiarUS(documento,fecha,nuevo,anterior){const d=structuredClone(documento||{fecha}),registro=new Date().toISOString();
+ d.revisiones=[...(d.revisiones||[]),{cartera:'estudio',fondo:'IE000N4ZYX28',tipo:'VL de ficha (candidato S&P 500)',anterior,nuevo,registro}];
+ d.ts=Date.parse(registro);d.apuntado={...d.apuntado,usVL:hoyM()};d.usVL=nuevo;return d}
 function cuenta94(){const n=[...$('vq94L').querySelectorAll('input[data-k]')].filter(i=>i.value.trim()).length;$('vq94B').textContent=VQCONF?'Confirmar y guardar':n?'Guardar '+n+' precio'+(n>1?'s':''):'Guardar precios'}
 function vqMsg94(html,t){const m=$('vq94M');m.innerHTML=html;m.className=t?'vqmsg '+t:''}
 $('vq94L').addEventListener('input',e=>{if(e.target.dataset.k){VQCONF='';const r=e.target.closest('.vqr');r.classList.remove('mal');r.querySelector('.vqerr').hidden=true;cuenta94()}});
@@ -3936,7 +3945,7 @@ $('vq94B').addEventListener('click',async()=>{
  if(fechaAlDia94()){renderVQ94();avisoDia94();return}
  const f=VQF;if(f>hoyM()){vqMsg94('No se ha guardado: la fecha es posterior a hoy.','mal');return}
  const filas=[...$('vq94L').querySelectorAll('.vqr')],cambios=[],avisos=[];let errores=0,iguales=0;
- let eu=null,vx=null;
+ let eu=null,us=null,vx=null;
  for(const r of filas){const i=r.querySelector('input'),t=i.value.trim();if(!t)continue;
   if(r.dataset.k==='vix|VIX'){const v=numVL90(t),err=r.querySelector('.vqerr');let m='';
    if(!XpOrdenX11.sesionVix(f))m='Elige una sesión de negociación del VIX. Revisa la fecha.';
@@ -3948,6 +3957,11 @@ $('vq94B').addEventListener('click',async()=>{
    else if(ref&&(v/ref.v>1.25||v/ref.v<0.8))m='Cambia demasiado frente a '+fv(ref.v)+' ('+fd(ref.f)+'). Revisa la coma.';
    r.classList.toggle('mal',!!m);err.hidden=!m;err.textContent=m;if(m){errores++;continue}
    const ant=RAW[f]&&+RAW[f].euVL>0?+RAW[f].euVL:null;if(ant===v){iguales++;continue}if(ant!=null)avisos.push('Europa (sombra): ya tenía '+fv(ant)+' y se sustituye');eu={v,ant};continue}
+  if(r.dataset.k==='us|US'){const v=numVL90(t),err=r.querySelector('.vqerr'),h=usVLs(),ref=h.findLast(x=>x.f<=f)||h[0];let m='';
+   if(!Number.isFinite(v))m='No entiendo «'+t+'». Escribe solo el número, con coma para los decimales.';else if(!(v>0))m='Tiene que ser mayor que 0.';
+   else if(ref&&(v/ref.v>1.25||v/ref.v<0.8))m='Cambia demasiado frente a '+fv(ref.v)+' ('+fd(ref.f)+'). Revisa la coma.';
+   r.classList.toggle('mal',!!m);err.hidden=!m;err.textContent=m;if(m){errores++;continue}
+   const ant=RAW[f]&&+RAW[f].usVL>0?+RAW[f].usVL:null;if(ant===v){iguales++;continue}if(ant!=null)avisos.push('S&P 500 (en estudio): ya tenía '+fv(ant)+' y se sustituye');us={v,ant};continue}
   const [c,fo]=r.dataset.k.split('|'),x=fondoInfo(c,fo);if(!x)continue;
   const saldo=esSaldo(x),v=saldo?saldoEuros90(t):numVL90(t),err=r.querySelector('.vqerr');let m='';
   if(!Number.isFinite(v))m='No entiendo «'+t+'». Escribe solo el número, con coma para los decimales.';
@@ -3959,16 +3973,16 @@ $('vq94B').addEventListener('click',async()=>{
   if(anterior!=null)avisos.push(x.nombre+': ya tenía '+fv(anterior)+' y se sustituye');
   cambios.push({x,v,anterior})}
  if(errores){VQCONF='';cuenta94();vqMsg94('No se ha guardado nada: revisa '+(errores>1?'los '+errores+' precios marcados':'el precio marcado')+' en rojo.','mal');return}
- if(!cambios.length&&!eu&&!vx){vqMsg94(iguales?'Esos precios ya estaban guardados para el '+esc(fd(f))+'.':'Escribe al menos un precio.',iguales?'ok':'mal');return}
+ if(!cambios.length&&!eu&&!us&&!vx){vqMsg94(iguales?'Esos precios ya estaban guardados para el '+esc(fd(f))+'.':'Escribe al menos un precio.',iguales?'ok':'mal');return}
  if(f===hoyM())avisos.push('has elegido la fecha de hoy; la ficha suele ser del día hábil anterior');
- const clave=JSON.stringify([f,RAW[f]?.ts,cambios.map(c=>[c.x.c,c.x.f,c.v,c.anterior]),eu,vx]);
+ const clave=JSON.stringify([f,RAW[f]?.ts,cambios.map(c=>[c.x.c,c.x.f,c.v,c.anterior]),eu,us,vx]);
  if(avisos.length&&VQCONF!==clave){VQCONF=clave;cuenta94();vqMsg94('Falta un paso. Ojo: '+avisos.map(esc).join('; ')+'. Si está bien, pulsa «Confirmar y guardar».','mal');return}
- VQCONF='';const original=RAW[f];let doc=original;for(const c of cambios)doc=cambiarDato(c.x,f,c.v,c.anterior,doc);if(eu)doc=cambiarEU97(doc,f,eu.v,eu.ant);if(vx)doc=cambiarVIX103(doc,f,vx.v,vx.ant);
+ VQCONF='';const original=RAW[f];let doc=original;for(const c of cambios)doc=cambiarDato(c.x,f,c.v,c.anterior,doc);if(eu)doc=cambiarEU97(doc,f,eu.v,eu.ant);if(us)doc=cambiarUS(doc,f,us.v,us.ant);if(vx)doc=cambiarVIX103(doc,f,vx.v,vx.ant);
  try{await db.guardarPrecio(f,original,doc)}catch(err){cuenta94();vqMsg94('No se ha guardado: '+esc(err&&err.message||'el navegador no ha dejado guardar')+'. Tus datos anteriores siguen igual.','mal');return}
  filas.forEach(r=>{r.querySelector('input').value=''});cuenta94();
  const dias=diasCopia94();
- vqMsg94('<b>✓ Guardado en este móvil · '+esc(dia94(f))+'</b><ul>'+cambios.map(c=>'<li>'+esc(c.x.nombre)+': '+esc(fv(c.v))+'</li>').join('')+(eu?'<li>Europa (sombra): '+esc(fv(eu.v))+'</li>':'')+(vx?'<li>VIX: '+esc(nfV103(vx.v,2))+'</li>':'')+'</ul>'+
-  (cambios.length?(cambios.some(c=>c.x.c==='s70')?esc(estadoCierreGuardado(doc)):'Ya cuenta en Inicio y en Carteras.'):eu?'Ya cuenta en Test de estrategias (Europa 10 % y 20 %).':'Ya cuenta para la regla del miedo en Invertir.')+(dias==null||dias>=7?' <button type="button" class="sec vqcop">'+(dias==null?'Haz tu primera copia de seguridad':'Última copia hace '+dias+' días · guardar copia')+'</button>':''),'ok');
+ vqMsg94('<b>✓ Guardado en este móvil · '+esc(dia94(f))+'</b><ul>'+cambios.map(c=>'<li>'+esc(c.x.nombre)+': '+esc(fv(c.v))+'</li>').join('')+(eu?'<li>Europa (sombra): '+esc(fv(eu.v))+'</li>':'')+(us?'<li>S&amp;P 500 (en estudio): '+esc(fv(us.v))+'</li>':'')+(vx?'<li>VIX: '+esc(nfV103(vx.v,2))+'</li>':'')+'</ul>'+
+  (cambios.length?(cambios.some(c=>c.x.c==='s70')?esc(estadoCierreGuardado(doc)):'Ya cuenta en Inicio y en Carteras.'):eu?'Ya cuenta en Test de estrategias (Europa 10 % y 20 %).':us?'Ya cuenta en Cuarentena, en Candidatos al Núcleo.':'Ya cuenta para la regla del miedo en Invertir.')+(dias==null||dias>=7?' <button type="button" class="sec vqcop">'+(dias==null?'Haz tu primera copia de seguridad':'Última copia hace '+dias+' días · guardar copia')+'</button>':''),'ok');
  aviso94()});
 $('vq94M').addEventListener('click',e=>{if(e.target.closest('.vqcop'))copia94()});
 // Copia de seguridad: menú de compartir del iPhone (Guardar en Archivos / iCloud) o descarga en el ordenador.

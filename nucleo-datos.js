@@ -55,6 +55,7 @@ function validarCopia(d,hoy,op={}){
   if(v.otros!=null)exigir(mapa(v.otros)&&Object.values(v.otros).every(noNeg),err+'Hay valores externos no válidos.');
   if(v.vix!=null)exigir(numero(v.vix)&&v.vix>=8&&v.vix<=90,err+'VIX fuera de rango.');
   if(v.euVL!=null)exigir(positivo(v.euVL),err+'VL europeo no válido.');
+  if(v.usVL!=null)exigir(positivo(v.usVL),err+'VL del S&P 500 no válido.');
   if(v.revisiones!=null)exigir(Array.isArray(v.revisiones)&&v.revisiones.every(mapa),err+'Revisiones no válidas.');
  }
  const meses=Object.keys(d.s70meses).sort();

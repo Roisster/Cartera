@@ -49,4 +49,10 @@ assert.ok(Math.abs(cand().calc.ref-100*(qs[2].vl[0]/qs[1].vl[0]-1))<1e-9);assert
 assert.equal(cand({docs:{}}).calc.state,'missing');
 assert.equal(cand({docs:{...raw,[qs[1].fecha]:{...raw[qs[1].fecha],provisional:true}}}).calc.base,qs[2].fecha);
 assert.equal(cand({quotes:qs.map((x,i)=>i===1?{...x,propios:[1,2,3]}:x)}).calc.base,qs[2].fecha);
+// S&P 500: campo propio, sin mezclarse con Europa.
+const us=o=>q.candidates({quotes:qs,docs:raw,today:qs.at(-1).fecha,flows,...o})[1];
+assert.equal(us().calc.state,'missing'); // hay VL de Europa, pero ninguno del S&P 500
+const both={...raw,[qs[2].fecha]:{...raw[qs[2].fecha],usVL:12}};
+assert.equal(us({docs:both}).calc.base,qs[2].fecha);assert.equal(cand({docs:both}).calc.base,qs[1].fecha);
+assert.deepEqual([us().rule,us().corr.value,us().corr.measured],['EEUU',.99,false]);
 console.log('OK · correlación propia y estimada, y criterios de quitar, seguir o invertir más');
