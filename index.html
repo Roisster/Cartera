@@ -583,16 +583,58 @@ function verdict(s,v){
  if(p10&&p90)return {text:'Pendiente dentro del intervalo · '+days(last,p90)+' d hasta el P90',kind:'pending'};
  return {text:'Recuperación pendiente · intervalo N/D',kind:'pending'};
 }
+// Confluencia de mínimos D1: no es distribución terminal ni señal operativa.
+const AGKEY='xp.rec.heat.aggregate.v1',AGZERO='0'.repeat(64),AGMODEL='REC-CAIDA-D1-v2';
+const biz=f=>host.XpRecCaida.indice(f);
+const bizDate=n=>new Date((4+7*Math.floor(n/5)+n%5)*DAY).toISOString().slice(0,10);
+const agHash=r=>{const {hash,...data}=r;return host.XpRecFondos.sha256(JSON.stringify(data))};
+function agRead(storage){
+ try{const L=JSON.parse(storage.getItem(AGKEY)||'[]');
+ return Array.isArray(L)&&L.every((r,i)=>r&&r.prev===(i?L[i-1].hash:AGZERO)&&r.hash===agHash(r))?L:null}catch{return null}
+}
+function agTrack(state,storage,scope,today){
+ const L=agRead(storage),last=state.last;
+ if(!L||!last||state.block||!['main','nucleo'].includes(scope)||last.f>today||biz(today)-biz(last.f)>1)return L;
+ if(L.some(r=>r.scope===scope&&r.origin>=last.f))return L;
+ const model=host.XpRecCaida?.estimar(state.points);if(model?.version!==AGMODEL||!model.horizontes.length)return L;
+ const h=model.horizontes.map(q=>({d:bizDate(biz(last.f)+q.dias),h:q.dias,lo:last.value*(1-q.p90/100),hi:last.value*(1-q.mediana/100)}));
+ if(h.some(q=>!Number.isFinite(q.lo)||!Number.isFinite(q.hi)||q.lo<=0||q.hi<q.lo))return L;
+ const r={scope,origin:last.f,issued:today,model:AGMODEL,h,prev:L.at(-1)?.hash||AGZERO};r.hash=agHash(r);
+ try{storage.setItem(AGKEY,JSON.stringify([...L,r]));return [...L,r]}catch{return L}
+}
+function agCells(L,scope,today,last){
+ if(!Array.isArray(L)||!last)return [];
+ const groups=new Map(),seen=new Set();
+ for(const r of L){
+  if(r.scope!==scope||r.model!==AGMODEL||r.origin>last||r.issued>today||r.issued<r.origin||biz(r.issued)-biz(r.origin)>1)continue;
+  for(const q of r.h||[]){
+   if(![21,63].includes(q.h)||q.d!==bizDate(biz(r.origin)+q.h)||q.d<=last||q.d<today||!(q.lo>0&&q.hi>q.lo)||!Number.isFinite(q.hi))continue;
+   const key=r.origin+'|'+q.h;if(seen.has(key))continue;seen.add(key);
+   if(!groups.has(q.d))groups.set(q.d,[]);groups.get(q.d).push(q);
+  }
+ }
+ return [...groups].sort((a,b)=>a[0].localeCompare(b[0])).flatMap(([f,qs])=>{
+  const edges=[...new Set(qs.flatMap(q=>[q.lo,q.hi]))].sort((a,b)=>a-b),cells=[];
+  for(let i=1;i<edges.length;i++){const lo=edges[i-1],hi=edges[i],n=qs.filter(q=>q.lo<=lo&&q.hi>=hi).length;if(n)cells.push({f,lo,hi,n,total:qs.length})}
+  return cells;
+ });
+}
+function agView(s,storage,scope,today){
+ const L=agTrack(s,storage,scope,today);
+ const cells=s.block?[]:agCells(L,scope,today,s.last?.f);
+ return {cells,notice:L===null?'Registro de mínimos no disponible o alterado.':cells.length?'Heatmap D1 · mínimo durante 21/63 sesiones (mediana a cola 10 %), situado al vencimiento. Oscuridad = coincidencias, no probabilidad. No es el valor final.':'Heatmap D1 · N/D: faltan previsiones de mínimos guardadas y válidas. Necesita 12 variaciones y cierre reciente. No se inventan emisiones anteriores.'}
+}
 function draw(svg,state,view=selectView(state)){
- const {points,last}=state,{dates,target,origin,outcome}=view,W=svg.clientWidth,H=svg.clientHeight;
+ const {points,last}=state,{dates,target,origin,outcome}=view,W=svg.clientWidth,H=svg.clientHeight,heat=view.heat||[];
  if(!W||!H)return;
  if(!points.length){svg.innerHTML='';return;}
  const L=9,R=12,T=32,B=29,xb=W-R,yb=H-B,level=Number.isFinite(target)?target-100:0,
- lo0=Math.min(0,level,...points.map(p=>p.value-100)),hi0=Math.max(0,level,...points.map(p=>p.value-100)),pad=Math.max(.15,(hi0-lo0)*.14),lo=lo0-pad,hi=hi0+pad;
- const start=Date.parse(points[0].f),actual=Date.parse(last.f),future=Math.max(actual,...dates.filter(Boolean).map(Date.parse)),end=Math.max(start+DAY,future),
+ lo0=Math.min(0,level,...points.map(p=>p.value-100),...heat.map(c=>c.lo-100)),hi0=Math.max(0,level,...points.map(p=>p.value-100),...heat.map(c=>c.hi-100)),pad=Math.max(.15,(hi0-lo0)*.14),lo=lo0-pad,hi=hi0+pad;
+ const start=Date.parse(points[0].f),actual=Date.parse(last.f),future=Math.max(actual,...dates.filter(Boolean).map(Date.parse),...heat.map(c=>Date.parse(c.f))),end=Math.max(start+DAY,future),
  X=f=>L+(Date.parse(f)-start)/(end-start)*(xb-L),Y=v=>T+(hi-v)/(hi-lo)*(yb-T),xlast=X(last.f),yp=Y(level),zero=Y(0);
  const line=points.map(p=>X(p.f).toFixed(2)+' '+Y(p.value-100).toFixed(2)).join('L');
  let g='<path d="M'+L+' '+zero+'H'+xb+'" stroke="var(--ink2)" opacity=".25"/>';
+ for(const c of heat){const dx=X(c.f),w=Math.max(2,Math.min(11,(xb-L)*DAY/(end-start))),left=Math.max(L,dx-w/2),right=Math.min(xb,dx+w/2);if(right>left)g+='<rect data-rec-heat-aggregate="true" x="'+left+'" y="'+Y(c.hi-100)+'" width="'+(right-left)+'" height="'+Math.max(0,Y(c.lo-100)-Y(c.hi-100))+'" fill="#214aa0" fill-opacity="'+(c.n===1?.22:c.n===2?.55:.85)+'"><title>'+safe(date(c.f)+' · '+c.n+' de '+c.total+' mín. previstos coincidentes; no probabilidad')+'</title></rect>';}
  if(points.length>1)g+='<path d="M'+line+'L'+xlast+' '+zero+'L'+L+' '+zero+'Z" fill="var(--ink)" opacity=".055"/>';
  g+='<path d="M'+L+' '+yp+'H'+xb+'" stroke="var(--ink2)" opacity=".45"/><text x="'+L+'" y="'+Math.max(12,yp-9)+'" fill="var(--ink2)" font-size="10">Máximo '+(view.historical?'del episodio':'previo')+' · '+safe(percent(level))+'</text>';
  if(origin&&origin>=points[0].f&&origin<=last.f)g+='<path d="M'+X(origin)+' '+T+'V'+yb+'" stroke="var(--line)"/>';
@@ -641,7 +683,8 @@ function render({svg,summary,legend,status,rows,api,today,storage}){
  summary.hidden=false;summary.innerHTML='<div class="xpRecSubtitle">Rentabilidad ajustada por aportaciones'+safe(subtitle)+'</div><div class="xpRecMetrics">'+
  (v.outcome?cell('Primer cierre de recuperación',safe(date(v.outcome.date))):cell('Caída desde máximo',s.dd===null?'N/D':safe(percent(s.dd)),s.dd<0?'xpRecBad':''))+
  cell('Fecha mediana',safe(date(dates[1])),'xpRecGold')+cell('Intervalo '+(v.record?'original':'estimado')+' · 80 %',interval)+'</div>'+(baja?'<div class="xpRecMetrics" id="xpRecCaida">'+baja.cells+'</div>':'');
- draw(svg,s,v);
+ const hv=agView(s,storage,'main',today);draw(svg,s,{...v,heat:hv.cells});
+ summary.innerHTML+='<p class="small">'+safe(hv.notice)+'</p>';
  legend.innerHTML='<span><i class="lg" style="background:var(--ink)"></i>Rentabilidad observada</span><span><i class="lg" style="background:var(--ink2)"></i>Máximo previo</span>'+(dates[0]&&dates[2]?'<span><i class="lg" style="background:var(--xp-rec-gold)"></i>P10–P90</span>':'');
  const cal=host.XpRecCalibracion?.report(storage,s.open?.start),pair=cal?.comparacionActual;
  const calStatus=cal?(cal.calibracion?
@@ -658,7 +701,7 @@ function render({svg,summary,legend,status,rows,api,today,storage}){
  (baja?'<br><span id="xpRecCaidaEstado">'+baja.texto+'</span>':'');
  return s;
 }
-const api={evaluate,quantiles,caida,track,selectView,verdict,draw,render,KEY,VERSION};
+const api={evaluate,quantiles,caida,track,selectView,verdict,draw,render,KEY,VERSION,AGKEY,agRead,agTrack,agCells,agView};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRecVisual=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
 </script>
@@ -1665,7 +1708,7 @@ function spark0(P,sube){if(!P||P.length<2)return'';const w=84,h=30,v=P.map(p=>p.
  return `<svg class="sp" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline points="${pts.join(' ')}" fill="none" stroke="${up?'#16794C':'#C2362B'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
  const colors86=['#d4af37','#ffad72','#54d9c0','#6bbaff','#f592be','#f5d761'];
  const icons86=['M12 2 2 7l10 5 10-5z M2 12l10 5 10-5M2 17l10 5 10-5','M12 2v20M2 12h20M5 5l14 14M19 5 5 19','M2 19 10 5l4 7 2-3 6 10z M7 19l5-9','M6 20V4h7a5 5 0 010 10H9m4 0 5 6','M4 21V6l10-3v18M14 10h6v11M8 9h2m-2 4h2m-2 4h2M2 21h20','M4 12h16M12 4v16'];
-function renderInicio(){const L=resumenCarteras();try{registraRec()}catch(e){console.warn('XP-REC por fondo',e)}estadoCopiaLocal();try{renderTotInv()}catch(_){}
+function renderInicio(){const L=resumenCarteras();try{registraRec()}catch(e){console.warn('XP-REC por fondo',e)}try{registraHeatAgregado()}catch(e){console.warn('XP-REC agregado',e)}estadoCopiaLocal();try{renderTotInv()}catch(_){}
  const V=L.reduce((s,x)=>s+patrimony142(x),0),I=L.reduce((s,x)=>s+x.I,0),P=L.reduce((s,x)=>s+x.pnl,0),D=L.filter(x=>x.dia!=null);
  $('gVal').textContent=L.length?e2(V):'—';$('gInv').textContent=L.length?e2(I):'—';
  $('gPnl').textContent=L.length?dif(P):'—';$('gPnl').className=cl(P);$('gPct').textContent=I>0?fp(P/I*100):'—';$('gPct').className=cl(P);
@@ -3851,7 +3894,7 @@ function unirSeguimiento(local,archivo,elegidos){
 }
 function exportar(){const col=MODO==='local'&&LDB?LDB.todo():{s70:Object.assign({config:CFG},MUD?{participaciones:MUD}:{}),s70meses:Object.fromEntries(SM.map(m=>[m.mes,m])),vl:JSON.parse(JSON.stringify(RAW)),carteras:Object.fromEntries(CARTS.map(c=>[c.id,c])),proyecciones:Object.fromEntries(PYS.map(p=>[p.fecha,p]))};
  return{formato:'motor-patrimonial-datos',version_formato:1,exportado:new Date().toISOString(),origen:MODO==='local'?'app en modo local (almacenamiento del navegador)':'base de datos del artefacto Motor Patrimonial (claude.ai)',
-  app_version:'R150',version_web:77,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),
+  app_version:'R150',version_web:77,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,
   calculado:{nota:'Calculado por la app al exportar (S70.calcular, sin cambios). Informativo: no se importa.',meses:RR.map(r=>({mes:r.mes,fecha:r.fecha,W:r.W,B:r.B,def:r.def,peor:r.peor,wt:r.wt,rv:r.rv,alerta:r.alerta,sombra:r.sombra.map(s=>({n:s.n,W:s.W,def:s.def,peor:s.peor,c30:s.c30,c35:s.c35}))})),
    ahora:NOW?{fecha:hoyM(),fecha_posiciones:hoyM(),fecha_ultimo_vl:VL.at(-1)?.fecha||null,fechas_vl:OWN.map(x=>x.at(-1)?.fecha||null),fecha_valoracion_comun:VL.at(-1)?.fecha||null,aviso_valoracion:avisoCierreActual(),coste_inicial_pendiente:faltaCosteInicial(),sin_cierre_posterior:OWN.map((x,i)=>SM.some(m=>Object.values(m.mov||{}).flat().some(r=>r.i===i&&r.f>(VL.at(-1)?.fecha||'')))||MU.some(m=>m.fecha>(VL.at(-1)?.fecha||'')&&m.d.some(([k])=>k===i))),valores:NOW.v,participaciones:NOW.un,invertido_fondo:NOW.co,invertido:NOW.inv,pnl:NOW.pnl,pendiente:NOW.pend,transito:NOW.tran,sin_ejecutar:NOW.sinEj,W:NOW.W,B:NOW.B,def:NOW.def,wt:NOW.wt}:null,
    otras_carteras:CARTS.map(c=>{const x=valCart(c);return{id:c.id,nombre:c.nombre,valor:x.V,invertido:x.I,pnl:x.pnl}}),
@@ -4399,7 +4442,7 @@ function xpSetup(){
 }
 
 // La vista de Inicio y sus referencias son independientes de S70.
-let MONTHLEVELON=false;try{MONTHLEVELON=localStorage.getItem('motorPatrimonial.coreChart.projection')==='1'}catch(_){}
+let COREHEAT=false;let MONTHLEVELON=false;try{MONTHLEVELON=localStorage.getItem('motorPatrimonial.coreChart.projection')==='1'}catch(_){}
 const xpDeep=new URLSearchParams(location.search).get('vista')==='proyecciones';
 if(xpDeep&&window.XpHorizons)MONTHLEVELON=true;
 let freq95='D',candle95=false,line95=false;
@@ -4444,7 +4487,7 @@ function watchPlot95(svg,redraw){
 }
 function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)return;let c=$('tot95');
  if(!c){c=document.createElement('div');c.className='card';c.id='tot95';
-  c.innerHTML=`<div class="monthLevelHead"><h2>Evolución del Núcleo</h2><div id="home95View" class="home95Toggles"><button type="button" id="monthLevelToggle" role="switch" aria-label="Proyección" aria-checked="false"><span>Proyección</span><span class="monthLevelTrack" aria-hidden="true"><span class="monthLevelState">OFF</span><span class="monthLevelThumb"></span></span></button></div></div>
+  c.innerHTML=`<div class="monthLevelHead"><h2>Evolución del Núcleo</h2><div id="home95View" class="home95Toggles"><button type="button" id="monthLevelToggle" role="switch" aria-label="Proyección" aria-checked="false"><span>Proyección</span><span class="monthLevelTrack" aria-hidden="true"><span class="monthLevelState">OFF</span><span class="monthLevelThumb"></span></span></button>${homeSwitch114('coreHeatToggle','XP-REC','XP-REC · Mínimos del Núcleo')}</div></div>
   <p class="small" id="monthLevelNote"  role="status" hidden></p>
   <div class="chips" id="tot95M" role="group" aria-label="Unidad de la gráfica"><button type="button" data-m="pct" aria-pressed="true" title="Resultado sobre el capital neto invertido">%</button><button type="button" data-m="eur" aria-pressed="false" title="Patrimonio en euros por tramos entre aportaciones">€</button></div>
   <div class="chips" id="freq95" role="group" aria-label="Temporalidad"><button type="button" aria-label="Diaria" data-unit="D" aria-pressed="true">D</button><button type="button" aria-label="Semanal" data-unit="S" aria-pressed="false">S</button><button type="button" aria-label="Mensual" data-unit="M" aria-pressed="false">M</button></div>
@@ -4486,7 +4529,8 @@ function renderTot95(){const ini=$('inicio'),bal=$('balance');if(!ini||!bal)retu
   });
   try{xpSetup()}catch(err){console.error('Proyecciones',err)}
   try{refreshScenarios112=window.XpScenarios?.mount({get:scenarioSnapshot112,xp:window.XpHorizons,container:$('xpBody'),download:descargar,series:window.XpQuarantine?.nucleoSeries})}catch(err){console.error('Escenarios',err)}
-  $('monthLevelToggle').addEventListener('click',()=>{MONTHLEVELON=!MONTHLEVELON;
+  $('coreHeatToggle').addEventListener('click',()=>{COREHEAT=!COREHEAT;drawTot95()});
+  $('monthLevelToggle').addEventListener('click',()=>{MONTHLEVELON=COREHEAT?true:!MONTHLEVELON;COREHEAT=false;
    if(!MONTHLEVELON&&!ranges95(serie(),hoyM(),false).available.has(TOT95R)){
     TOT95R='todo';try{localStorage.setItem('motorPatrimonial.coreChart.range','todo')}catch(_){}
    }
@@ -4733,7 +4777,7 @@ function drawHome114(){
  const P=F.filter(q=>!q.noClose&&!q.ext&&weekday95(q.f)&&(!cutoff||q.f<=cutoff)&&(home114Satellite?!!satelliteSplit121(q)&&!satelliteSplit121(q).estimated:!q.estimated&&!Object.values(q.byAccount||{}).some(a=>a.estimated)));
  const recRows=P.length?F.filter(q=>q.f<=P.at(-1).f):[];
  if(homeRecVisual&&window.XpRecVisual&&window.XpRecovery){homeXpApp?.hide();window.XpRecVisual.render({svg:s,summary:$('homeRecVisualSummary'),legend:$('h_tot95L'),status:$('home114Status'),rows:recRows,api:window.XpRecovery,today:hoyM(),storage:homeRecStorage()});return}
- if(!home114Satellite&&window.XpRecVisual&&window.XpRecovery){try{const today=hoyM();window.XpRecVisual.track(window.XpRecVisual.evaluate(recRows,window.XpRecovery,today),homeRecStorage(),today)}catch(e){console.warn('XP-REC local',e)}}
+ if(!home114Satellite&&window.XpRecVisual&&window.XpRecovery){try{const today=hoyM();const a=window.XpRecVisual.evaluate(recRows,window.XpRecovery,today);window.XpRecVisual.track(a,homeRecStorage(),today);window.XpRecVisual.agTrack(a,homeRecStorage(),'main',today)}catch(e){console.warn('XP-REC local',e)}}
  if(!project&&!home114Satellite)renderHomeStats147(P);
  const layer=project&&P.length?homeXpApp?.show('twr'):null;
  if(!project||!P.length)homeXpApp?.hide();
@@ -4921,6 +4965,8 @@ function ranges95(P,today,on){
  if(on)for(const key of ['1m','3m','1a','3a','5a','10a'])available.add(key);
  return {available,cuts};
 }
+function coreHeatRows(P){return P.map(q=>({...q,noClose:!XpFlows.coreClose(RAW[q.f])||duplicateVL.has(q.f)}))}
+function registraHeatAgregado(){const v=window.XpRecVisual;if(!v||!window.XpRecovery)return;const today=hoyM(),st=homeRecStorage();v.agTrack(v.evaluate(coreHeatRows(serieEuros()),window.XpRecovery,today),st,'nucleo',today);try{const cutoff=NOW?.f,F=homeSeries142(false).filter(q=>!cutoff||q.f<=cutoff);v.agTrack(v.evaluate(F,window.XpRecovery,today),st,'main',today)}catch(_){/* Sin cierre común conciliado: N/D. */}}
 function drawTot95(){const s=$('gTot95');if(!s||!s.clientWidth)return;
  const toggle=$('monthLevelToggle');
  toggle.setAttribute('aria-checked',String(MONTHLEVELON));
@@ -4928,7 +4974,18 @@ function drawTot95(){const s=$('gTot95');if(!s||!s.clientWidth)return;
  $('monthLevelNote').hidden=!MONTHLEVELON;
  $('tTot95').hidden=true;
 
- const P=serieEuros(),{available,cuts}=ranges95(P,hoyM(),MONTHLEVELON);
+ const P=serieEuros(),{available,cuts}=ranges95(P,hoyM(),MONTHLEVELON),today=hoyM();
+ const core=window.XpRecVisual?.evaluate(coreHeatRows(P),window.XpRecovery,today),hv=core?window.XpRecVisual.agView(core,homeRecStorage(),'nucleo',today):null;
+ if($('coreHeatToggle'))homeSwitchState114('coreHeatToggle',!!(COREHEAT&&hv));
+ $('tot95M').hidden=$('tot95R').hidden=!!(COREHEAT&&hv);
+ if(COREHEAT&&hv){
+  xpApp?.hide();$('monthLevelToggle').setAttribute('aria-checked','false');$('monthLevelToggle').querySelector('.monthLevelState').textContent='OFF';
+  for(const id of ['pager95','freq95','style95','tot95T'])$(id).hidden=true;
+  $('monthLevelNote').hidden=true;$('tot95V').textContent='XP-REC · Núcleo · rentabilidad ajustada por aportaciones';
+  $('tot95N').textContent=hv.notice+(core.block?' '+core.block:'');
+  $('tot95L').innerHTML='<span><i class="lg" style="background:var(--ink)"></i>Rentabilidad observada</span><span><i class="lg" style="background:#214aa0"></i>Confluencia de mínimos D1</span>';
+  window.XpRecVisual.draw(s,core,{dates:[],target:core.peak?.value,origin:core.last?.f,heat:hv.cells});return;
+ }
  if(!available.has(TOT95R)&&P.length){TOT95R='todo';page95=null}
  let page=pages95(P,TOT95R,page95);
  // Mantener el horizonte prospectivo de doce meses si aún no hay otro año.
