@@ -75,6 +75,17 @@ input,select,textarea{font:15px var(--f);color:var(--ink);padding:11px 12px;bord
 input:focus,select:focus,textarea:focus{outline:0;border-color:var(--navy);background:#fff}
 dl{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;margin:0;font-size:13.5px}dt{color:var(--ink2)}dd{margin:0;text-align:right;font-weight:600}
 .fig{position:relative;height:240px;margin:6px 0}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+#fGraf .fRecBar{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0}
+#fGraf #fRecHorizons{display:flex;gap:3px;margin:0;padding:3px;background:var(--bg);border-radius:11px}
+#fGraf #fRecHorizons button{font-size:13px;border:0;background:transparent;color:var(--ink2);box-shadow:none;padding:7px 10px;border-radius:9px;min-height:36px}
+#fGraf #fRecHorizons button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+#fGraf .fRecSwitch{border:1px solid var(--line);background:var(--bg);color:var(--ink2);border-radius:9px;padding:8px 10px;min-height:36px}
+#fGraf .fRecSwitch[aria-pressed=true]{border-color:var(--amber);background:var(--amberBg);color:var(--amber)}
+#fGraf #fRecK .kpi{margin-top:12px}#fGraf #fRecK .small{margin-top:8px}
+#fGraf .fRecNote{padding:9px 10px;background:var(--bg);border-radius:10px}
+#fGraf .fRecBand{fill:var(--band);stroke:none}#fGraf .fRecBounds{stroke:#829cc7;stroke-width:1.3;stroke-dasharray:4 3;fill:none}#fGraf .fRecMin{stroke:var(--bad);fill:none;stroke-width:1.5}
+#fGraf .fRecTick{fill:var(--ink2);font-size:10px}#fGraf .fRecOrigin{stroke:var(--ink2);stroke-width:1;stroke-dasharray:3 4;opacity:.65}
+#fGraf #tFon{white-space:normal;max-width:100%}body.priv #fRecK,body.priv #fRec{filter:blur(7px);user-select:none;pointer-events:none}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;color:var(--ink2)}.lg{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
 .row4{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 details summary{cursor:pointer;font-weight:600;font-size:13px;margin-top:8px}
@@ -886,8 +897,10 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
  </div>
  <div class="card" id="fGraf" hidden>
   <h2>VL diario y tus entradas</h2>
+  <div id="fRecControls" hidden><div class="fRecBar"><button type="button" class="fRecSwitch" id="fRecSwitch" aria-pressed="true">XP-REC · ON</button><div class="chips" id="fRecHorizons" role="group" aria-label="Horizonte XP-REC en días laborables"><button type="button" data-h="5" aria-pressed="false">5D</button><button type="button" data-h="21" aria-pressed="true">21D</button><button type="button" data-h="63" aria-pressed="false">63D</button></div></div></div>
   <div class="fig" style="height:240px"><svg id="fChart" role="img" aria-label="VL diario del fondo y precios de tus compras"></svg><div class="tip" id="tFon" hidden></div></div>
   <div class="legend" id="fLeg"></div>
+  <div id="fRecK" hidden></div>
   <p class="small" id="fGn" style="margin-top:6px"></p>
   <div id="fEnt" style="overflow-x:auto"></div>
  </div>
@@ -1681,7 +1694,7 @@ function fondoInfo(c,f){
  return{c,f,nombre:F.nombre,isin:F.isin||'',cart:C.nombre,part,ult:p,val,co,pnl:val-co,sin:!p,
   hist:VLD.filter(v=>v.otros&&v.otros[F.id]>0).map(v=>({fecha:v.fecha,vl:+v.otros[F.id],val:un.sabe(v.fecha)?un(v.fecha)*v.otros[F.id]:null})).reverse()}}
 function renderFondo(){queueMicrotask(fondoExtra);if(!$('fSel'))return;const L=listaFondos();
- if(!L.length){FSEL=null;$('fSel').innerHTML='';$('fNom').closest('.card').hidden=true;$('fF').closest('.card').hidden=true;$('fTab').closest('.card').hidden=true;$('fGraf').hidden=true;return}
+ if(!L.length){FSEL=null;$('fSel').innerHTML='';$('fNom').closest('.card').hidden=true;$('fF').closest('.card').hidden=true;$('fTab').closest('.card').hidden=true;$('fGraf').hidden=true;$('fRec').hidden=true;return}
  $('fNom').closest('.card').hidden=false;
  if(!FSEL||!L.some(x=>x[0]===FSEL.c&&x[1]===FSEL.f))FSEL={c:L[0][0],f:L[0][1]};
  $('fSel').innerHTML=L.map(([c,f,n])=>`<button type="button" data-fc="${esc(c)}" data-ff="${esc(f)}" aria-pressed="${c===FSEL.c&&f===FSEL.f}">${esc(n)}</button>`).join('');
@@ -3310,7 +3323,28 @@ function renderExtra(){
 }
 // ── 08/12/2026 · Gráfica de VL de cada fondo con sus entradas (compras) ──
 // La orden y la ejecución tienen fechas independientes. El VL aplicado debe constar en la operación.
-let FX=null;
+let FX=null,FRecState=null,FRecOn=true,FRecHorizon=21;
+const recPr=v=>v==null?'N/D':v>0&&v<.01?'menos del 1 %':v<1&&v>.99?'más del 99 %':Math.round(100*v)+' %';
+const recV=v=>v.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
+function recFondoVista(e,h){
+ if(!e||!Array.isArray(e.horizontes)||!e.horizontes.length)return null;
+ const puntos=e.horizontes.filter(q=>q.h<=h&&[q.p10,q.p90,q.bajo50,q.bajo10].every(v=>Number.isFinite(v)&&v>0)&&q.p10<=q.p90&&q.bajo10<=q.bajo50);
+ const q=puntos.find(p=>p.h===h);return q?{e,puntos,q}:null;
+}
+function recFondoUI(v){
+ const ctrl=$('fRecControls'),k=$('fRecK');ctrl.hidden=!v;k.hidden=!v||!FRecOn;
+ if(!v){k.innerHTML='';return}
+ $('fRecSwitch').setAttribute('aria-pressed',String(FRecOn));$('fRecSwitch').textContent='XP-REC · '+(FRecOn?'ON':'OFF');
+ $('fRecHorizons').hidden=!FRecOn;
+ $('fRecHorizons').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.h===FRecHorizon)));
+ if(!FRecOn)return;
+ const {e,q}=v,m=e.horizontes.find(p=>p.h===21),d=(a,b)=>'<div><span>'+a+'</span><b>'+b+'</b></div>';
+ k.innerHTML='<div class="kpi">'+d('Bajar del medio · '+q.h+'D',e.pm&&e.vl<e.pm?'Ya está por debajo':recPr(q.bajaPm))+d('VL probable al final (80 %)',recV(q.p10)+'–'+recV(q.p90)+' €')+d('Mínimo central',recV(q.bajo50)+' €')+d('Mínimo extremo (10 %)',recV(q.bajo10)+' €')+'</div>'+
+ '<p class="small fRecNote"><b>Recuperación:</b> '+(e.detectada?'mínimo de '+esc(fv4(e.min))+' el '+esc(fd(e.fMin))+'; rebote '+esc(pc(e.rebote))+'. No marcar otro mínimo en 21D: '+recPr(m?.sinMinimoNuevo)+'. '+(e.posibleRecuperacion?'Posible inicio (señal no validada para operar).':'Aún sin señal de inicio.'):'sin caída del 5 % en los cierres observados.')+'</p>'+
+ '<p class="small">XP-REC experimental. Intervalos al final del horizonte; las uniones son guías visuales, no predicciones diarias ni direccionales. Desde el primer VL comprable (+2 laborables desde el último cierre). No genera órdenes ni cambia S70.</p>';
+}
+$('fRecSwitch').addEventListener('click',()=>{FRecOn=!FRecOn;drawFondo()});
+$('fRecHorizons').addEventListener('click',e=>{const b=e.target.closest('button[data-h]');if(!b||![5,21,63].includes(+b.dataset.h))return;FRecHorizon=+b.dataset.h;drawFondo()});
 function entradas(i){const E=[],m0=SM[0];if(!m0)return E;
  (Array.isArray(m0.comprasIniciales)?m0.comprasIniciales:[]).forEach(x=>{if(x.isin!==S70.ISIN[i])return;const u=+x.part||0,eur=+x.eurReal>0?+x.eurReal:null;
   E.push({f:x.fechaEjecucion||null,orden:x.fecha||null,vl:+x.vl>0?+x.vl:null,u,eur,tipo:'Compra inicial'})});
@@ -3328,7 +3362,7 @@ function estimaRec(i){
 }
 function registraRec(){const st=homeRecStorage();if(st&&SM.length)XpRecFondos.registrar(st,[0,1,2,3].map(i=>estimaRec(i).e),new Date().toISOString())}
 function pintaRec(x){
- const el=$('fRec');el.hidden=true;if(x?.c!=='s70')return;const {c,e}=estimaRec(+x.f);if(!e)return;
+ const el=$('fRec');FRecState=null;el.hidden=true;if(x?.c!=='s70')return;const {c,e}=estimaRec(+x.f);if(!e)return;FRecState={c,e};
  const pr=v=>v===null?'—':v>0&&v<.01?'menos del 1 %':v<1&&v>.99?'más del 99 %':Math.round(100*v)+' %',dato=(a,b)=>`<div><span>${a}</span><b>${b}</b></div>`,L=XpRecFondos.leer(homeRecStorage()||{getItem:()=>null});
  const v2=v=>v.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}),H=e.horizontes,m=H[1],bajo=e.pm&&e.vl<e.pm;
  const ev=L?XpRecFondos.evaluar(L,e.isin,c):null;
@@ -3341,41 +3375,66 @@ function pintaRec(x){
   <p class="small"><b>Dirección:</b> no hay una predicción fiable de si subirá o bajará. En el histórico, a 21 días laborables acabó más alto el ${pr(m.sube)} de las veces.</p>
   <p class="small">Cuenta desde el primer VL al que podrías comprar: dos días laborables después del último conocido. Se ajusta con la volatilidad de tus VL (${pr(e.pesoPropio)} de datos propios); la forma de las caídas es la del histórico 2003–2021.</p>`)+
   `<p class="small"><b>Registro:</b> ${!L?'no se puede leer o ha sido alterado. No se añaden predicciones nuevas.':`predicciones originales de este fondo: ${ev.guardadas}. Si alguna cambia, la app lo detecta. Con el plazo de 21 días cumplido: ${ev.cumplidas}.${ev.tardias?` Emitidas tarde, no cuentan: ${ev.tardias}.`:''}${ev.pm.n?` Bajó del precio medio el ${pr(ev.pm.real)}; se esperaba el ${pr(ev.pm.previsto)}.`:''} Se incluyen en «Exportar».`}</p>`;
+ const contenido=el.innerHTML;el.innerHTML='<details'+(!m||!L?' open':'')+'><summary>XP-REC · metodología, todos los plazos y registro</summary>'+contenido+'</details>';
  el.hidden=false;
 }
 function drawFondo(){const x=FX,s=$('fChart');if(!x||!s)return;const i=x.c==='s70'?+x.f:-1,E=i>=0?entradas(i):[],Ev=E.filter(e=>e.vl>0&&e.f&&weekday95(e.f)),h=x.hist.slice().reverse().filter(p=>weekday95(p.fecha)&&!origenDato(x,RAW[p.fecha]).startsWith('VL aplicado')&&XpFlows.confirmedRecord(RAW[p.fecha])&&!duplicateVL.has(p.fecha));
  // Las órdenes se dibujan como referencias de compra. Solo los cierres forman la serie diaria.
- $('fGraf').hidden=!h.length&&!E.length;if($('fGraf').hidden)return;const W=s.clientWidth,H=s.clientHeight;if(!W)return;
- const ult=h.length?h[h.length-1].vl:null,cm=i>=0&&NOW&&NOW.un&&NOW.un[i]>0&&Ev.length>1?NOW.co[i]/NOW.un[i]:null;
+ const e=FRecState?.e,origen=h.at(-1),v=i>=0&&e&&e.isin===S70.ISIN[i]&&origen?.fecha===e.f&&origen?.vl===e.vl?recFondoVista(e,FRecHorizon):null;
+ recFondoUI(v);const r=FRecOn?v:null;
+ $('fGraf').hidden=!h.length&&!E.length;if($('fGraf').hidden)return;const W=s.clientWidth,H=s.clientHeight;if(!W)return;$('tFon').hidden=true;
+ s.setAttribute('aria-label',r?'VL confirmado, compras, precio medio y rangos experimentales XP-REC':'VL diario del fondo y precios de tus compras');
+ const ult=h.length?h[h.length-1].vl:null,cm=r&&r.e.pm?r.e.pm:i>=0&&NOW&&NOW.un&&NOW.un[i]>0&&Ev.length>1?NOW.co[i]/NOW.un[i]:null;
  const ts=[...h.map(p=>Date.parse(p.fecha)),...Ev.map(e=>Date.parse(e.f))],t0=ts.length?Math.min(...ts):null,t1=ts.length?Math.max(...ts):null;
  // Desde el lunes 05/01/1970, cada semana ocupa cinco posiciones. Las fechas son UTC.
- const dia=t=>{const d=t/864e5-4;return d-2*Math.floor(d/7)},ancho=Math.max(1,dia(t1)-dia(t0));
- const ys=[...h.map(p=>p.vl),...Ev.map(e=>e.vl),...(cm?[cm]:[])];if(!ys.length)ys.push(0);let lo=Math.min(...ys),hi=Math.max(...ys);const pad=(hi-lo||hi*.01||1)*.12;lo-=pad;hi+=pad;
- const Lm=52,Rm=86,T=12,Bm=24,X=t=>Lm+(W-Lm-Rm)*(dia(t)-dia(t0))/ancho,Y=v=>T+(H-T-Bm)*(1-(v-lo)/(hi-lo)),dg=hi-lo<1?3:hi-lo<10?2:1;
+ const dia=t=>{const d=t/864e5-4;return d-2*Math.floor(d/7)},or=r?dia(Date.parse(r.e.f)):null,fin=r?Math.max(dia(t1),or+2+r.q.h):dia(t1),ancho=Math.max(1,fin-dia(t0));
+ const ys=[...h.map(p=>p.vl),...Ev.map(e=>e.vl),...(cm?[cm]:[]),...(r?r.puntos.flatMap(q=>[q.p10,q.p90,q.bajo50,q.bajo10]):[])];if(!ys.length)ys.push(0);let lo=Math.min(...ys),hi=Math.max(...ys);const pad=(hi-lo||hi*.01||1)*.12;lo-=pad;hi+=pad;
+ const Lm=r?46:52,Rm=r?14:86,T=r?23:12,Bm=24,XP=d=>Lm+(W-Lm-Rm)*(d-dia(t0))/ancho,X=t=>XP(dia(t)),Y=v=>T+(H-T-Bm)*(1-(v-lo)/(hi-lo)),dg=hi-lo<1?3:hi-lo<10?2:1;
  const nf=v=>v.toLocaleString('es-ES',{minimumFractionDigits:dg,maximumFractionDigits:dg});
  let g='';for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;g+=`<line x1="${Lm}" x2="${W-Rm}" y1="${Y(v)}" y2="${Y(v)}" stroke="#D5DCE3"/><text x="${Lm-6}" y="${Y(v)+4}" text-anchor="end" font-size="10" fill="#566578">${nf(v)}</text>`}
- g+=`<text x="${Lm}" y="${H-6}" font-size="10" fill="#566578">${fd(new Date(t0).toISOString().slice(0,10))}</text>`;if(t1!==t0)g+=`<text x="${W-Rm}" y="${H-6}" text-anchor="end" font-size="10" fill="#566578">${fd(new Date(t1).toISOString().slice(0,10))}</text>`;
+ g+=`<text x="${Lm}" y="${H-6}" font-size="10" fill="#566578">${fd(new Date(t0).toISOString().slice(0,10))}</text>`;if(!r&&t1!==t0)g+=`<text x="${W-Rm}" y="${H-6}" text-anchor="end" font-size="10" fill="#566578">${fd(new Date(t1).toISOString().slice(0,10))}</text>`;
+ if(r){
+  const ox=XP(or),end=XP(or+2+r.q.h),px=q=>XP(or+2+q.h),upper=r.puntos.map(q=>px(q)+','+Y(q.p90)),lower=r.puntos.map(q=>px(q)+','+Y(q.p10)),start=ox+','+Y(r.e.vl);
+  g+='<rect x="'+ox+'" y="'+T+'" width="'+Math.max(0,end-ox)+'" height="'+(H-Bm-T)+'" fill="var(--band)" opacity=".16"/>';
+  g+='<polygon class="fRecBand" points="'+[start,...upper,...lower.slice().reverse()].join(' ')+'" opacity=".8"/>';
+  for(const a of [upper,lower])g+='<polyline class="fRecBounds" points="'+[start,...a].join(' ')+'"/>';
+  for(const [key,dash] of [['bajo50',''],['bajo10','stroke-dasharray="3 4"']]){
+   g+='<polyline class="fRecMin" '+dash+' points="'+r.puntos.map(q=>px(q)+','+Y(q[key])).join(' ')+'"/>';
+   for(const q of r.puntos)g+='<circle class="fRecMin" cx="'+px(q)+'" cy="'+Y(q[key])+'" r="'+(q.h===FRecHorizon?3.5:2.5)+'" style="fill:'+(key==='bajo10'?'var(--card)':'var(--bad)')+'"/>';
+  }
+  for(const q of r.puntos)g+='<path d="M'+px(q)+' '+Y(q.p90)+'V'+Y(q.p10)+'" class="fRecBounds"/>';
+  g+='<line x1="'+ox+'" x2="'+ox+'" y1="'+T+'" y2="'+(H-Bm)+'" class="fRecOrigin"/>';
+  g+='<text x="'+(end-1)+'" y="'+(T-8)+'" text-anchor="end" class="fRecTick">XP-REC · '+FRecHorizon+'D</text>';
+  if(ox-Lm>73&&end-ox>40)g+='<text x="'+ox+'" y="'+(H-6)+'" text-anchor="middle" class="fRecTick">'+fd(r.e.f).slice(0,5)+'</text>';
+  g+='<text x="'+end+'" y="'+(H-6)+'" text-anchor="end" class="fRecTick">+'+FRecHorizon+'D</text>';
+ }
  // Etiquetas a la derecha sin solaparse
  const lab=[];
- if(cm){g+=`<path d="M${Lm} ${Y(cm)}H${W-Rm}" stroke="#0F8A5F" stroke-width="2.4"/>`;lab.push({y:Y(cm),t:'Medio '+nf(cm),c:'#0F8A5F'})}
+ if(cm){g+=`<path d="M${Lm} ${Y(cm)}H${W-Rm}" stroke="#0F8A5F" stroke-width="${r?1.8:2.4}" ${r?'stroke-dasharray="5 3"':''}/>`;if(!r)lab.push({y:Y(cm),t:'Medio '+nf(cm),c:'#0F8A5F'})}
  const puntos=[],maxImporte=Math.max(0,...Ev.map(e=>e.eur||0));
  Ev.forEach(e=>{const xe=X(Date.parse(e.f)),ye=Y(e.vl),q=maxImporte&&e.eur>0?e.eur/maxImporte:0;
   const sw=(1.4+5.6*q).toFixed(1),op=(.3+.7*q).toFixed(2);
-  g+=`<path d="M${xe} ${ye}H${W-Rm}" stroke="#C77C02" stroke-width="${sw}" stroke-opacity="${op}" stroke-linecap="round"/>`;
+  g+=`<path d="M${xe} ${ye}H${r?Math.max(xe,XP(or)):W-Rm}" stroke="#C77C02" stroke-width="${sw}" stroke-opacity="${op}" stroke-linecap="round"/>`;
   puntos.push(`<circle cx="${xe}" cy="${ye}" r="4.5" fill="#C77C02" stroke="#fff" stroke-width="1.5"/>`);
-  lab.push({y:ye,t:fd(e.f).slice(0,5)+' · '+nf(e.vl),c:'#C77C02'})});
+  if(!r)lab.push({y:ye,t:fd(e.f).slice(0,5)+' · '+nf(e.vl),c:'#C77C02'})});
  lab.sort((a,b)=>a.y-b.y);for(let k=1;k<lab.length;k++)if(lab[k].y-lab[k-1].y<12)lab[k].y=lab[k-1].y+12;
  g+=lab.map(l=>`<text x="${W-Rm+5}" y="${(l.y+3.5).toFixed(1)}" font-size="10" fill="${l.c}">${esc(l.t)}</text>`).join('');
  if(h.length){const up=h.length<2||h[h.length-1].vl>=h[0].vl;g+=`<path d="${h.map((p,k)=>(k?'L':'M')+X(Date.parse(p.fecha)).toFixed(1)+' '+Y(p.vl).toFixed(1)).join('')}" fill="none" stroke="#27408B" stroke-width="2.2" stroke-linejoin="round"/>`+h.map(p=>`<circle cx="${X(Date.parse(p.fecha)).toFixed(1)}" cy="${Y(p.vl).toFixed(1)}" r="2.6" fill="#27408B"/>`).join('')}
  g+=puntos.join('');
  g+=`<line id="fX" x1="0" x2="0" y1="${T}" y2="${H-Bm}" stroke="#566578" stroke-dasharray="3 3" visibility="hidden"/><rect x="${Lm}" y="${T}" width="${W-Lm-Rm}" height="${H-T-Bm}" fill="transparent" id="fHit"/>`;
  s.innerHTML=ts.length?g:'';const tip=$('tFon'),hit=$('fHit'),cx=$('fX');
- if(h.length){const mv=ev=>{const bx=s.getBoundingClientRect(),xm=(ev.touches?ev.touches[0].clientX:ev.clientX)-bx.left;const p=h.findLast(v=>X(Date.parse(v.fecha))<=xm);if(!p){tip.hidden=true;cx.setAttribute('visibility','hidden');return}const xx=X(Date.parse(p.fecha));
+ if(h.length){const mv=ev=>{const bx=s.getBoundingClientRect(),xm=(ev.touches?ev.touches[0].clientX:ev.clientX)-bx.left;if(r&&xm>XP(or)){
+   const q=r.puntos.reduce((a,b)=>Math.abs(XP(or+2+b.h)-xm)<Math.abs(XP(or+2+a.h)-xm)?b:a),xx=XP(or+2+q.h);
+   cx.setAttribute('x1',xx);cx.setAttribute('x2',xx);cx.setAttribute('visibility','visible');
+   tip.innerHTML='<b>XP-REC · '+q.h+'D (experimental)</b><br>VL al final: '+recV(q.p10)+'–'+recV(q.p90)+' €<br>Mínimo central: '+recV(q.bajo50)+' €<br>Mínimo extremo (10 %): '+recV(q.bajo10)+' €<br>Bajar del medio: '+(r.e.pm&&r.e.vl<r.e.pm?'Ya está por debajo':recPr(q.bajaPm));
+   tip.hidden=false;tip.style.left=Math.max(0,Math.min(W-tip.offsetWidth,xx-10-tip.offsetWidth))+'px';tip.style.top='4px';return
+  }
+  const p=h.findLast(v=>X(Date.parse(v.fecha))<=xm);if(!p){tip.hidden=true;cx.setAttribute('visibility','hidden');return}const xx=X(Date.parse(p.fecha));
   cx.setAttribute('x1',xx);cx.setAttribute('x2',xx);cx.setAttribute('visibility','visible');
   tip.innerHTML=`<b>${fd(p.fecha)}</b> · VL ${esc(fv4(p.vl))}`+Ev.filter(e=>e.f<=p.fecha).map(e=>`<br><i style="background:#C77C02"></i>Compra ${fd(e.f)} (${esc(fv4(e.vl))}): <span class="${cl(p.vl/e.vl-1)}">${esc(fp((p.vl/e.vl-1)*100))}</span>`).join('')+(cm?`<br><i style="background:#0F8A5F"></i>Precio medio (${esc(fv4(cm))}): <span class="${cl(p.vl/cm-1)}">${esc(fp((p.vl/cm-1)*100))}</span>`:'');
   tip.hidden=false;const tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(W-tw,xx+(xx>W/2?-tw-10:10)))+'px';tip.style.top='4px'};
   const out=()=>{tip.hidden=true;cx.setAttribute('visibility','hidden')};hit.addEventListener('mousemove',mv);hit.addEventListener('touchstart',mv,{passive:true});hit.addEventListener('touchmove',mv,{passive:true});hit.addEventListener('mouseleave',out)}
- $('fLeg').innerHTML=`<span><i class="lg" style="background:#27408B"></i>VL diario apuntado</span>`+(i>=0?`<span><i class="lg" style="background:#C77C02;height:5px"></i>VL de compra · mayor grosor a mayor importe</span>`:'')+(cm?`<span><i class="lg" style="background:#0F8A5F;height:3px"></i>Precio medio ponderado por participaciones</span>`:'');
+ $('fLeg').innerHTML=`<span><i class="lg" style="background:#27408B"></i>VL diario apuntado</span>`+(i>=0?`<span><i class="lg" style="background:#C77C02;height:5px"></i>VL de compra · mayor grosor a mayor importe</span>`:'')+(cm?`<span><i class="lg" style="background:#0F8A5F;height:3px"></i>Precio medio ponderado por participaciones${r?' · '+esc(fv4(cm)):''}</span>`:'')+(r?'<span><i class="lg" style="background:#a9c0e0;height:8px"></i>VL probable (80 %)</span><span><i class="lg" style="background:var(--bad)"></i>Mínimo central</span><span><i class="lg" style="height:0;border-top:2px dashed var(--bad)"></i>Mínimo extremo (10 %)</span>':'');
  const pr=h.length?h[0].fecha:null,sinP=E.filter(e=>!(e.vl>0&&e.f));
  $('fGn').textContent=(h.length?`${h.length} VL de cierre, del ${fd(h[0].fecha)} al ${fd(h[h.length-1].fecha)}${h.length>1?' ('+fp((ult/h[0].vl-1)*100)+')':''}. `:'Aún no hay VL apuntados de este fondo. ')
   +(i<0?'Las entradas solo se dibujan en los fondos del Núcleo (de los demás no hay fechas de compra guardadas).':Ev.length?`Cada punto naranja marca el VL aplicado en la fecha de ejecución. El grosor y la intensidad indican el importe relativo. Si la línea azul va por encima, esa compra gana. `+(pr&&Ev.some(e=>e.f<pr)?`No hay VL diarios antes del ${fd(pr)}: entre la compra y ese día la gráfica no tiene línea azul. `:'')+(sinP.length?`${sinP.length} entrada${sinP.length>1?'s':''} sin precio o fecha de ejecución: no se dibuja${sinP.length>1?'n':''}. `:''):'Sin entradas con VL y fecha de ejecución de lunes a viernes.');
@@ -3399,10 +3458,10 @@ function proy99(x){const card=$('fVal').closest('.card'),kpi=card.querySelector(
  $('fAltC99').onclick=()=>{SEL=x.c;renderCartera();renderExtra();location.hash='#cartera';setTimeout(()=>{const s=$('cP');if(s)s.value=F.id;$('fAC')?.scrollIntoView({block:'start'})},300)};
  return true}
 function fondoExtra(){
- if(FSEL&&alt99(FSEL)){$('fSt').hidden=true;$('fGraf').hidden=true;FX=null;return}
+ if(FSEL&&alt99(FSEL)){$('fSt').hidden=true;$('fGraf').hidden=true;$('fRec').hidden=true;FRecState=null;recFondoUI(null);FX=null;return}
  if(FSEL&&NOW!==undefined){const x=fondoInfo(FSEL.c,FSEL.f);if(x){const d=x.ult?diasDesde(x.ult.fecha):null;$('fSt').hidden=!(x.ult==null||d>=4);$('fSt').textContent=x.ult?`VL de hace ${d} días: conviene apuntar el último`:'Sin VL apuntado';
-  if(esSaldo(x)){$('fSt').textContent=x.ult?'Saldo de hace '+d+' días':'Sin saldo';$('fGraf').hidden=true;FX=null;return}
-  FX=x;drawFondo();pintaRec(x)}}
+  if(esSaldo(x)){$('fSt').textContent=x.ult?'Saldo de hace '+d+' días':'Sin saldo';$('fGraf').hidden=true;$('fRec').hidden=true;FRecState=null;recFondoUI(null);FX=null;return}
+  FX=x;pintaRec(x);drawFondo()}}
 }
 $('bPct').addEventListener('click',()=>{PCT=!PCT;try{localStorage.setItem('motorPatrimonial.ui.pct',PCT?'1':'0')}catch(_){}render()});
 $('bPriv').addEventListener('click',()=>{PRIV=!PRIV;try{localStorage.setItem('motorPatrimonial.ui.priv',PRIV?'1':'0')}catch(_){}render()});
