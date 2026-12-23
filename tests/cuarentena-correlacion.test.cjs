@@ -31,13 +31,14 @@ assert.equal(q.review(res(9,5),'2028-01-01','robeco').label,'Revisar ampliación
 assert.equal(q.review(res(7,5),'2028-01-01','robeco').label,'Revisar continuidad');
 assert.equal(q.review(res(5,5),'2028-01-01','robeco').label,'Revisar consolidación');
 
-// La vista entrega cada pareja; sin 52 semanas usa la estimación y luego la medida propia.
+// Cada producto lleva solo la correlación con su comparador; sin 52 semanas usa la estimación y luego la medida propia.
 const carts=[{id:'s',nombre:'Robeco',fondos:[{id:'r',isin:'LU0329355670',part:1}]},{id:'k',nombre:'Rock',tipo:'Roboadvisor',fondos:[{id:'k1',part:1}]},{id:'v',nombre:'Revolut',tipo:'Roboadvisor',fondos:[{id:'v1',part:1}]}];
 const make=n=>{const N=serie(n,0),E=serie(n,1),V=serie(n,2);return N.map((p,i)=>({fecha:p.date,vl:[p.value,E[i].value,p.value,p.value],otros:{r:E[i].value,k1:p.value,v1:V[i].value}}))};
 const view=n=>{const quotes=make(n);return q.view({carts,quotes,docs:{},today:quotes.at(-1).fecha,flows,unitsAt:()=>[1,0,0,0]})};
-for(const x of view(3)){assert.equal(x.corr.length,x.id==='robeco'?4:3);for(const c of x.corr){assert.equal(c.measured,false);assert.equal(c.weeks,3);assert.notEqual(c.value,null)}}
-const full=view(56),get=(a,b)=>full.find(x=>x.id===a).corr.find(c=>c.id===b);
-assert.ok(get('robeco','em').measured&&get('robeco','em').value>.999);assert.ok(get('rock','nucleo').value>.999);
-assert.equal(get('rock','revolut').value.toFixed(10),get('revolut','rock').value.toFixed(10));
-assert.ok(q.view({carts:[],quotes:[],docs:{},today:'2026-12-20',flows}).every(x=>x.corr.every(c=>c.weeks===0)));
+assert.deepEqual(view(3).map(x=>[x.id,x.corr.id,x.corr.value]),[['robeco','em',[.95,.99]],['rock','nucleo',.99],['revolut','nucleo',.99]]);
+for(const x of view(3)){assert.equal(x.corr.measured,false);assert.equal(x.corr.weeks,3)}
+const full=view(56),get=a=>full.find(x=>x.id===a).corr;
+assert.ok(get('robeco').measured&&get('robeco').value>.999);assert.ok(get('rock').value>.999);
+assert.ok(get('revolut').measured&&get('revolut').value<.95);
+assert.ok(q.view({carts:[],quotes:[],docs:{},today:'2026-12-20',flows}).every(x=>x.corr.weeks===0));
 console.log('OK · correlación propia y estimada, y criterios de quitar, seguir o invertir más');

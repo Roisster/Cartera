@@ -102,15 +102,15 @@ function view({carts,quotes,docs,today,flows,bases={},unitsAt,commonDates=null})
   }catch(e){calc={state:'missing',note:'No se pudieron conciliar los datos de esta cartera.'}}
   return {...spec,c,latest,calc};
  });
- return withCorrelations(items,benchmark.rows);
+ return items.map(withCorrelation);
 }
 // Correlación. Los VL diarios no se calculan a la misma hora (Robeco va un día por delante del
 // indexado emergente), así que la medida propia usa variaciones de cuatro semanas y espera 52 cierres semanales.
 // Hasta entonces se enseña una estimación histórica: composición del 08/12/2026, pesos constantes,
 // 89 meses de índices en euros (Curvo, 05/2019–10/2026). Robeco se aproxima con el MSCI Emerging Markets.
 const CORR=Object.freeze({minWeeks:52,span:4,minWindows:40,high:.9,mid:.7});
-const HIST=Object.freeze({'robeco|em':[.95,.99],'robeco|nucleo':.77,'robeco|rock':.73,'robeco|revolut':.74,'rock|nucleo':.99,'revolut|nucleo':.99,'rock|revolut':.99});
-const NAMES={em:'Emergentes indexado',nucleo:'Núcleo S70',robeco:'Robeco',rock:'Rock',revolut:'Revolut'};
+const HIST=Object.freeze({'robeco|em':[.95,.99],'rock|nucleo':.99,'revolut|nucleo':.99});
+const NAMES={em:'Emergentes indexado',nucleo:'Núcleo S70'};
 const DAY=864e5,monday=s=>{const t=d0(s);return t-((new Date(t).getUTCDay()+6)%7)*DAY};
 function correlation(A,B){
  const other=new Map((B||[]).filter(p=>date(p.date)&&ok(p.value)&&p.value>0).map(p=>[p.date,p.value])),week=new Map();
@@ -124,16 +124,11 @@ function correlation(A,B){
  return xx>0&&yy>0?{...out,value:Math.max(-1,Math.min(1,xy/Math.sqrt(xx*yy)))}:out;
 }
 function corrLabel(v){const n=Array.isArray(v)?v[0]:v;return !ok(n)?'':n>=CORR.high?'Casi lo mismo':n>=CORR.mid?'Parecido':'Distinto'}
-function withCorrelations(items,nucleo){
- const S={nucleo:nucleo||[]};
- for(const x of items){const P=x.calc?.series||[];S[x.id]=P.map(p=>({date:p.date,value:p.a}));if(x.id==='robeco')S.em=P.map(p=>({date:p.date,value:p.b}))}
- return items.map(x=>{
-  const others=[...(x.id==='robeco'?['em']:[]),'nucleo',...items.map(o=>o.id).filter(o=>o!==x.id)];
-  return {...x,corr:others.map(o=>{
-   const own=correlation(S[x.id],S[o]),measured=own.value!==null,value=measured?own.value:HIST[x.id+'|'+o]??HIST[o+'|'+x.id]??null;
-   return {id:o,label:NAMES[o],value,measured,weeks:own.weeks,text:corrLabel(value)};
-  })};
- });
+// Solo la pareja que se compara: cada producto con su comparador, sobre los mismos cierres de su gráfica.
+function withCorrelation(x){
+ const P=x.calc?.series||[],id=x.kind==='s70'?'nucleo':'em',side=k=>P.map(p=>({date:p.date,value:p[k]}));
+ const own=correlation(side('a'),side('b')),measured=own.value!==null,value=measured?own.value:HIST[x.id+'|'+id]??null;
+ return {...x,corr:{id,label:NAMES[id],value,measured,weeks:own.weeks,text:corrLabel(value)}};
 }
 // Los saldos ya incluyen gastos cargados. Solo se neutralizan flujos externos.
 // El periodo fijo 07/12/2026–31/12/2027 no contiene ningún 29 de febrero.
