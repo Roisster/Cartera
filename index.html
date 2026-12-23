@@ -620,9 +620,17 @@ function agCells(L,scope,today,last){
  });
 }
 function agView(s,storage,scope,today){
- const L=agTrack(s,storage,scope,today);
- const cells=s.block?[]:agCells(L,scope,today,s.last?.f);
- return {cells,notice:L===null?'Registro de mínimos no disponible o alterado.':cells.length?'Heatmap D1 · mínimo durante 21/63 sesiones (mediana a cola 10 %), situado al vencimiento. Oscuridad = coincidencias, no probabilidad. No es el valor final.':'Heatmap D1 · N/D: faltan previsiones de mínimos guardadas y válidas. Necesita 12 variaciones y cierre reciente. No se inventan emisiones anteriores.'}
+ const L=agTrack(s,storage,scope,today),cells=s.block?[]:agCells(L,scope,today,s.last?.f);
+ const min=host.XpRecCaida?.MIN_CIERRES??12,n=Math.max(0,s.points.length-1),missing=Math.max(0,min-n);
+ const last=s.last?.f?' Último cierre: '+date(s.last.f)+'.':'';
+ let notice;
+ if(L===null)notice='Heatmap D1 · Registro no disponible o alterado. Conserva tus datos y revisa el almacenamiento.';
+ else if(s.block)notice='Heatmap D1 · Pendiente: '+s.block+last;
+ else if(cells.length)notice='Heatmap D1 · mínimo durante 21/63 sesiones (mediana a cola 10 %), situado al vencimiento. '+(new Set(cells.map(c=>c.f)).size===1?'Un vencimiento disponible. ':new Set(cells.map(c=>c.f)).size+' vencimientos disponibles. ')+(cells.some(c=>c.n>1)?'La intensidad indica coincidencias. ':'Primeras bandas: aún sin coincidencias al mismo vencimiento. ')+'No es el valor final ni probabilidad.';
+ else if(missing)notice='Heatmap D1 · Recopilando datos: '+Math.min(n,min)+'/'+min+' variaciones confirmadas. Falta'+(missing===1?' ':'n ')+missing+' variaci'+(missing===1?'ón':'ones')+' para la primera previsión.'+last;
+ else if(!s.last||s.last.f>today||biz(today)-biz(s.last.f)>1)notice='Heatmap D1 · Pendiente de un cierre común reciente.'+last;
+ else notice='Heatmap D1 · No hay previsiones válidas guardadas para fechas futuras. Se comprobará con el siguiente cierre; no se reconstruyen emisiones antiguas.'+last;
+ return {cells,notice,n,min,missing}
 }
 function draw(svg,state,view=selectView(state)){
  const {points,last}=state,{dates,target,origin,outcome}=view,W=svg.clientWidth,H=svg.clientHeight,heat=view.heat||[];
@@ -634,7 +642,7 @@ function draw(svg,state,view=selectView(state)){
  X=f=>L+(Date.parse(f)-start)/(end-start)*(xb-L),Y=v=>T+(hi-v)/(hi-lo)*(yb-T),xlast=X(last.f),yp=Y(level),zero=Y(0);
  const line=points.map(p=>X(p.f).toFixed(2)+' '+Y(p.value-100).toFixed(2)).join('L');
  let g='<path d="M'+L+' '+zero+'H'+xb+'" stroke="var(--ink2)" opacity=".25"/>';
- for(const c of heat){const dx=X(c.f),w=Math.max(2,Math.min(11,(xb-L)*DAY/(end-start))),left=Math.max(L,dx-w/2),right=Math.min(xb,dx+w/2);if(right>left)g+='<rect data-rec-heat-aggregate="true" x="'+left+'" y="'+Y(c.hi-100)+'" width="'+(right-left)+'" height="'+Math.max(0,Y(c.lo-100)-Y(c.hi-100))+'" fill="#214aa0" fill-opacity="'+(c.n===1?.22:c.n===2?.55:.85)+'"><title>'+safe(date(c.f)+' · '+c.n+' de '+c.total+' mín. previstos coincidentes; no probabilidad')+'</title></rect>';}
+ for(const c of heat){const dx=X(c.f),w=Math.max(2,Math.min(11,(xb-L)*DAY/(end-start))),left=Math.max(L,dx-w/2),right=Math.min(xb,dx+w/2);if(right>left)g+='<rect data-rec-heat-aggregate="true" x="'+left+'" y="'+Y(c.hi-100)+'" width="'+(right-left)+'" height="'+Math.max(0,Y(c.lo-100)-Y(c.hi-100))+'" fill="var(--xp-rec-heat,#214aa0)" fill-opacity="'+(c.n===1?.40:c.n===2?.68:.95)+'"><title>'+safe(date(c.f)+' · '+c.n+' de '+c.total+' mín. previstos coincidentes; no probabilidad')+'</title></rect>';}
  if(points.length>1)g+='<path d="M'+line+'L'+xlast+' '+zero+'L'+L+' '+zero+'Z" fill="var(--ink)" opacity=".055"/>';
  g+='<path d="M'+L+' '+yp+'H'+xb+'" stroke="var(--ink2)" opacity=".45"/><text x="'+L+'" y="'+Math.max(12,yp-9)+'" fill="var(--ink2)" font-size="10">Máximo '+(view.historical?'del episodio':'previo')+' · '+safe(percent(level))+'</text>';
  if(origin&&origin>=points[0].f&&origin<=last.f)g+='<path d="M'+X(origin)+' '+T+'V'+yb+'" stroke="var(--line)"/>';
@@ -4982,8 +4990,8 @@ function drawTot95(){const s=$('gTot95');if(!s||!s.clientWidth)return;
   xpApp?.hide();$('monthLevelToggle').setAttribute('aria-checked','false');$('monthLevelToggle').querySelector('.monthLevelState').textContent='OFF';
   for(const id of ['pager95','freq95','style95','tot95T'])$(id).hidden=true;
   $('monthLevelNote').hidden=true;$('tot95V').textContent='XP-REC · Núcleo · rentabilidad ajustada por aportaciones';
-  $('tot95N').textContent=hv.notice+(core.block?' '+core.block:'');
-  $('tot95L').innerHTML='<span><i class="lg" style="background:var(--ink)"></i>Rentabilidad observada</span><span><i class="lg" style="background:#214aa0"></i>Confluencia de mínimos D1</span>';
+  $('tot95N').textContent=hv.notice;
+  $('tot95L').innerHTML='<span><i class="lg" style="background:var(--ink)"></i>Rentabilidad observada</span>'+(hv.cells.length?'<span><i class="lg" style="background:var(--xp-rec-heat,#214aa0)"></i>Mínimos D1 · confluencia</span>':'');
   window.XpRecVisual.draw(s,core,{dates:[],target:core.peak?.value,origin:core.last?.f,heat:hv.cells});return;
  }
  if(!available.has(TOT95R)&&P.length){TOT95R='todo';page95=null}
@@ -8520,6 +8528,14 @@ nav a[href="#inversion"] .xpInvestOrbit{width:39px;height:39px;flex:none;color:v
 #cuarentena .qWarning{margin:7px 0}
 #cuarentena .qFoot{justify-content:flex-end}
 </style><style id="xp-rec-visual">
+:root{--xp-rec-heat:light-dark(#214aa0,#82b9ff)}
+#tot95 #coreHeatToggle{display:inline-flex;flex-direction:row;align-items:center;justify-content:space-between;gap:9px;min-height:44px;width:155px;padding:0;background:transparent;color:var(--ink);border:0;border-radius:8px;font-size:13px;font-weight:650;box-shadow:none}
+#tot95 #coreHeatToggle .monthLevelTrack{flex:none}
+#tot95 #coreHeatToggle[aria-checked=true] .monthLevelTrack{background:var(--acc)}
+#tot95 #coreHeatToggle[aria-checked=true] .monthLevelState{left:10px;right:auto;color:#202428}
+#tot95 #coreHeatToggle[aria-checked=true] .monthLevelThumb{transform:translateX(36px)}
+@media(max-width:440px){#tot95 #coreHeatToggle{font-size:12px;gap:5px;width:140px}#tot95 #monthLevelToggle{width:140px}}
+
 #home114{--xp-rec-gold:var(--acc)}
 #home114 #home114Modes.home95Toggles{grid-template-columns:repeat(4,minmax(0,1fr));width:100%;max-width:570px}
 #home114 #homeRecVisualToggle[aria-checked=true] .monthLevelTrack{background:var(--xp-rec-gold)}
