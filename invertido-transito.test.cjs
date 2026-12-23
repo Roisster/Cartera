@@ -17,14 +17,14 @@ function caso(lines,hechos={},mov={}){
  return {...ctx.ahora(),en:ctx.sinEjecutarEn};
 }
 const cerca=(a,b,m)=>assert(Math.abs(a-b)<1e-6,m+': '+a+' en vez de '+b);
-const revisa=(n,inv,sinEj,W,m)=>{cerca(n.inv,inv,m+' · invertido');cerca(n.sinEj,sinEj,m+' · sin ejecutar');cerca(n.W,W,m+' · patrimonio');cerca(n.pnl,100,m+' · resultado');cerca(n.W-n.inv-n.sinEj,n.pnl,m+' · cuadre')};
-revisa(caso(ap),4000,4000,8100,'Registradas sin enviar');
-revisa(caso(ap,{ap0:'E:2026-12-21',ap3:'E:2026-12-21'}),4000,4000,8100,'Enviadas');
-revisa(caso(ap,{ap0:'L:2026-12-22',ap3:'E:2026-12-21'},{ap0:compra(0,3000,3000/11)}),7000,1000,8100,'Una ejecutada');
+const revisa=(n,inv,sinEj,W,m)=>{cerca(n.inv,inv,m+' · invertido');cerca(n.sinEj,sinEj,m+' · sin ejecutar');cerca(n.W,W,m+' · patrimonio');cerca(n.pnl,100,m+' · resultado');cerca(n.W-n.inv,n.pnl,m+' · cuadre')};
+revisa(caso(ap),4000,4000,4100,'Registradas sin enviar');
+revisa(caso(ap,{ap0:'E:2026-12-21',ap3:'E:2026-12-21'}),4000,4000,4100,'Enviadas');
+revisa(caso(ap,{ap0:'L:2026-12-22',ap3:'E:2026-12-21'},{ap0:compra(0,3000,3000/11)}),7000,1000,7100,'Una ejecutada');
 const fin=caso(ap,{ap0:'L:2026-12-22',ap3:'L:2026-12-22'},{ap0:compra(0,3000,3000/11),ap3:compra(3,1000,100)});
 revisa(fin,8000,0,8100,'Todas ejecutadas');
 cerca(fin.en('2026-12-18'),4000,'El 18/12 aún no estaban ejecutadas');cerca(fin.en('2026-12-22'),0,'El 22/12 ya sí');
 // Un traspaso a medias no es dinero nuevo: sigue contando como invertido.
 const tr=caso([{id:'t1',de:0,a:3,tipo:'traspaso',importe:1100}],{t1:'L:2026-12-22'},{t1:[{i:0,s:-1,f:'2026-12-22',eur:1100,u:100,ts:2}]});
 cerca(tr.sinEj,0,'Traspaso · sin ejecutar');cerca(tr.inv,4100,'Traspaso · invertido igual que antes del cambio');
-console.log('PASS: Invertido solo cambia al ejecutarse las órdenes; resultado y patrimonio no se mueven');
+console.log('PASS: Invertido solo cambia al ejecutarse las órdenes; las compras no generan beneficios');

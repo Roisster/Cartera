@@ -20,7 +20,7 @@ const compras=[[[19351,1026,2904,0],[14900,1862,1862,4656]],[[15244,4372,1969,73
 const fin={S70:7885.224179,PASIVA:7886.591946,coste:[8044.05, 8044.03]};
 const datos=n=>{const V={},m={'2026-12':{mes:'2026-12',fecha:'2026-12-04',valores:[1000,1000,1000,1000],partInicio:[100,100,100,100],base:4000,ipca:105.91,aportacion:0,sinTraspasos:true,hechos:{},creado:1}};
  for(const [f,v] of Object.entries({'2026-12-04':[10,10,10,10],...vl}))V[f]={fecha:f,vl:v,propios:[0,1,2,3],otros:{},ts:1};
- for(const [mes,dia,a,ip] of plan.slice(0,n))m[mes]={mes,fecha:Object.keys(V).filter(x=>x<dia).sort().at(-1),valores:[1000,1000,1000,1000],partInicio:[100,100,100,100],aportacion:+a,ipca:+ip,sinTraspasos:true,hechos:{},creado:Date.parse(dia+'T09:00:00Z')};
+ for(const [mes,dia,a,ip] of plan.slice(0,n))m[mes]={mes,fecha:Object.keys(V).filter(x=>x<dia).sort().at(-1),valores:[1000,1000,1000,1000],partInicio:[100,100,100,100],aportacion:+a,ipca:+ip,sinTraspasos:true,hechos:{ap0:'L:'+dia},mov:{ap0:[{i:0,s:1,f:dia,eur:+a,u:+a/10}]},creado:Date.parse(dia+'T09:00:00Z')};
  return{s70:{config:{soloAportacionHasta:'2030-12'}},s70meses:m,vl:V,carteras:{},proyecciones:{},movimientos:{}}};
 const cent=(a,b,t)=>assert(Math.abs(a-b)<.005,t+': '+a+' en vez de '+b);
 (async()=>{

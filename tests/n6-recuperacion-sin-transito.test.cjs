@@ -1,12 +1,11 @@
-// N6: XP-REC y las recuperaciones miden solo el dinero ejecutado, como la línea de Inicio. Datos ficticios.
+// N6 (resuelto en la v73: el patrimonio excluye las órdenes sin ejecutar): XP-REC y las recuperaciones miden solo lo ejecutado. Datos ficticios.
 const test=require('node:test'),assert=require('node:assert/strict');
 const {cargar,cartera,registra,toca}=require('./app-simulada.cjs');
 const mes='2027-01',J=x=>JSON.parse(JSON.stringify(x)),v=x=>[x,x,x,x],cerca=(a,b,m)=>assert(Math.abs(a-b)<1e-9,(m||'')+': '+a+' frente a '+b);
 const base=()=>{const h=cartera({vl:{'2026-12-07':v(10),'2026-12-18':v(10)}});h.s70meses['2026-12'].fecha='2026-12-07';delete h.vl['2026-12-04'];return h};
 const cierre=(f,x)=>({fecha:f,vl:v(x),propios:[0,1,2,3],otros:{},ts:1});
-const medidas="(()=>{const F=homeSeries142(false),r=XpRecovery.series(filasRec114(F));return{motivo:r.reason,rec:r.points.map(p=>p.value/100),un:homeUnits114(F),f:F.map(q=>q.f)}})()";
-const viejo="(()=>{const F=homeSeries142(false),r=XpRecovery.series(F);return{motivo:r.reason,rec:r.points.map(p=>p.value/100),un:homeUnits114(F),f:F.map(q=>q.f)}})()";
-const mide=a=>J(a.t("typeof filasRec114==='function'")?a.t(medidas):a.t(viejo));
+const medidas="(()=>{const F=homeSeries142(false),r=XpRecovery.series(F);return{motivo:r.reason,rec:r.points.map(p=>p.value/100),un:homeUnits114(F),f:F.map(q=>q.f)}})()";
+const mide=a=>J(a.t(medidas));
 test('N6 · 4.000 € en tránsito no diluyen la subida del Núcleo',async()=>{
  const a=await cargar({datos:base(),hoy:'2026-12-21T09:00:00Z'});await registra(a,4000,101);await toca(a,mes,'ap0','env');
  const d=a.datos();d.vl['2026-12-21']=cierre('2026-12-21',10.1);

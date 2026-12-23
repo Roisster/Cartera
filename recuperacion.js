@@ -8,13 +8,12 @@ const eligible=q=>q&&valid(q.f)&&q.f>=BASE&&![0,6].includes(new Date(q.f).getUTC
 function series(rows){
  const arr=rows.filter(q=>q&&valid(q.f)&&q.f>=BASE).slice().sort((a,b)=>a.f.localeCompare(b.f)),out=[];
  if(!arr.length||arr[0].f!==BASE||!eligible(arr[0]))return {points:[],reason:'Falta el cierre común del 07/12/2026.'};
- // «ej» = compras del plan ya ejecutadas: pasan de tránsito a invertido, no son dinero nuevo de fuera.
- let prev=arr[0],value=100,reason='';const fuera=q=>q.B-(q.ej||0);
+ let prev=arr[0],value=100,reason='';
  out.push({f:prev.f,value});
  for(let i=1;i<arr.length;i++){
   const q=arr[i];
   if(q.f===arr[i-1].f){reason='Fecha duplicada: seguimiento interrumpido.';break}
-  if(!eligible(q)){if(!Number.isFinite(q.B)||Math.abs(fuera(q)-fuera(prev))>.0051){reason='Movimiento sin cierre confirmado: seguimiento interrumpido.';break}continue;}
+  if(!eligible(q)){if(!Number.isFinite(q.B)||Math.abs(q.B-prev.B)>.004){reason='Movimiento sin cierre confirmado: seguimiento interrumpido.';break}continue;}
   // Existing close-to-close convention: external net flow booked at end of interval.
   const flow=q.B-prev.B+(q.aj||0)-(prev.aj||0),factor=(q.W-flow)/prev.W;
   if(!Number.isFinite(factor)||factor<=0){reason='Flujo o cierre no conciliado: seguimiento interrumpido.';break}
