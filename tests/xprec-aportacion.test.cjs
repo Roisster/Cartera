@@ -115,3 +115,23 @@ test('28 ±2 · segundo cierre simulado y recarga en la misma serie',async()=>{
  }
  const rows=m.read(a.g.localStorage);assert.equal(rows.length,12);assert.deepEqual(rows.slice(0,6),JSON.parse(stored));
 });
+test('Bayes mensual · series, anchura fija, huecos, original inmutable y selector',()=>{
+ for(const scope of ['main|abc','nucleo|abc','IE000ZYRH0Q7','IE000QAZP7L2','IE00B42W4L06','IE00B18GC888']){
+  const st=storage();
+  m.record(st,scope,p.slice(0,13),dec(22));
+  const data=m.record(st,scope,p,dec(23)),snap=st.getItem(m.KEY),last=data.rows.at(-1);
+  const hot=m.hottest(m.cells(data.rows,data.dates)),b=m.bayes(last,p,data.dates,hot);
+  assert.equal(b.bands.length,3); assert.ok(b.bands.every(o=>o.lo<o.mid&&o.mid<o.hi));
+  assert.ok(Math.abs((b.box.hi-b.box.lo)-(hot.hi-hot.lo))<1e-10);
+  assert.equal(b.box.first,hot.first);assert.equal(b.box.last,hot.last);
+  assert.equal(m.bayes(last,p.filter((_,i)=>i!==10),data.dates,hot),null);
+  const nav=[{},{}],tabs=[{},{}],panel={querySelectorAll:s=>s.includes('steps')?nav:tabs};
+  const svg={clientWidth:320,clientHeight:240,setAttribute(){}};
+  m.render(svg,panel,data,p,true);
+  assert.match(panel.innerHTML,/Recuadro Bayes/);assert.match(svg.innerHTML,/data-bayes-band/);
+  tabs[1].onclick();assert.doesNotMatch(svg.innerHTML,/data-bayes-band/);
+  tabs[0].onclick();nav[0].onclick();assert.match(panel.innerHTML,/Histórico original/);
+  nav[1].onclick();assert.match(panel.innerHTML,/Recuadro Bayes/);
+  assert.equal(st.getItem(m.KEY),snap);
+ }
+});
