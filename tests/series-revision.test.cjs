@@ -201,3 +201,27 @@ test('A48 · la base mensual se resuelve en la última sesión solo si hay cierr
  pf.real[2].estimate=true;assert.equal(serie().model.base,null);
  pf.real.splice(2,1);assert.deepEqual(serie().series,[],'El cierre del jueves no sustituye al del viernes');
 });
+test('Ficha de fondo · VL sin importes y viernes seguido de lunes',async()=>{
+ const d=compras(cartera({vl:Object.fromEntries([7,17,18,19,20,21,22].map(n=>[fecha(n),precios()]))}),{fechaEjecucion:fecha(2),vl:9,eurReal:900});
+ const a=await app(d);
+ a.t("FX=fondoInfo('s70','0');$('fChart').clientWidth=660;$('fChart').clientHeight=300;drawFondo()");
+ const svg=a.$('fChart').innerHTML;
+ assert.doesNotMatch(svg,/€|19\/12|20\/12/);
+ assert.match(svg,/02\/12 · 9,00/);
+ assert.match(a.$('fEnt').innerHTML,/900/);
+ const xs=[...svg.matchAll(/<circle cx="([^"]+)"[^>]*fill="#27408B"/g)].map(m=>Number(m[1])).slice(-4);
+ assert.equal(xs.length,4);
+ assert.ok(Math.abs((xs[2]-xs[1])-(xs[1]-xs[0]))<0.2 && Math.abs((xs[2]-xs[1])-(xs[3]-xs[2]))<0.2);
+});
+test('Ficha de fondo · grosor relativo y coste ponderado por participaciones',async()=>{
+ const d=compras(base());
+ d.s70.participaciones={lista:[{tipo:'compra',fecha:fecha(18),d:[[0,25]],eur:500,vl:20,vlConfirmado:true,ts:123}]};
+ const a=await app(d);
+ a.t("FX=fondoInfo('s70','0');$('fChart').clientWidth=660;$('fChart').clientHeight=300;drawFondo()");
+ const svg=a.$('fChart').innerHTML;
+ assert.equal(a.t('NOW.co[0]/NOW.un[0]'),12);
+ assert.match(svg,/Medio 12,0/);
+ assert.doesNotMatch(svg,/€/);
+ assert.match(svg,/stroke="#C77C02" stroke-width="7.0"/);
+ assert.match(svg,/stroke="#C77C02" stroke-width="4.2"/);
+});
