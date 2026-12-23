@@ -70,3 +70,16 @@ test('Frontera · corrección sin cambio de fecha e inicio incompleto',async()=>
  assert.ok(Math.abs(a.t('OWN[0][1].vl=102;fro99();FR.mu[0]')-m-.12/284)<1e-10);
  assert.equal(a.t("OWN[0][0].fecha='2026-12-03';fro99();FR.n"),283);
 });
+test('CPPI 70 · extremos de cierres con su base ajustada, sin fines de semana ni series incompletas',async()=>{
+ const a=await cargar({datos:cartera({}),hoy:'2026-12-23T09:00:00Z'});
+ const serie=[['04',400,100],['07',98,100],['08',202,200],['09',250,0],['10',null,100],['11',196,200],['12',10,100],['13',800,100]].map(([dia,W,S])=>({f:'2026-12-'+dia,W,S,B:999}));
+ const run=s=>a.t('rango76('+JSON.stringify(s)+')');
+ run(serie);
+ assert.equal(a.$('low76').style.left,'68%');
+ assert.equal(a.$('high76').style.left,'71%');
+ assert.match(a.$('range76').innerHTML,/−2,00 %.*07\/12\/2026.*\+1,00 %.*08\/12\/2026/);
+ run([serie[1]]);assert.equal(a.$('high76').hidden,true);
+ run([{...serie[1],W:10},{...serie[2],W:300}]);
+ assert.equal(a.$('low76').style.left,'0%');assert.equal(a.$('high76').style.left,'100%');
+ run([]);assert.equal(a.$('low76').hidden,true);assert.equal(a.$('high76').hidden,true);
+});
