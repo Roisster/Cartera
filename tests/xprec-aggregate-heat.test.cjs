@@ -1,0 +1,32 @@
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {cargar,cartera}=require('./app-simulada.cjs');
+const date=i=>{let t=Date.parse('2026-12-07');while(i>0){t+=864e5;if(![0,6].includes(new Date(t).getUTCDay()))i--}return new Date(t).toISOString().slice(0,10)};
+const points=n=>Array.from({length:n+1},(_,i)=>({f:date(i),value:100+(i%2)*1.5}));
+const state=n=>{let p=points(n);return{points:p,last:p.at(-1),peak:p.at(-1),block:''}};
+test('D1 heatmap: frozen independent scopes, exact deadlines, no fabricated old forecasts, tamper detection',async()=>{
+ const a=await cargar({});await a.carga('XP-REC visual experimental');const v=a.g.XpRecVisual,st=a.g.localStorage;
+ assert.equal(v.agTrack(state(11),st,'main',date(11)).length,0);
+ const old=v.agTrack(state(12),st,'main',date(12))[0],oldstr=JSON.stringify(old);
+ const latest=v.agTrack(state(54),st,'main',date(54));assert.equal(latest.length,2);
+ const same=v.agCells(latest,'main',date(54),date(54));
+ assert.ok(same.some(c=>c.total===2&&c.n===2));
+ assert.equal(v.agCells(latest,'nucleo',date(54),date(54)).length,0);
+ const after=v.agTrack(state(54),st,'nucleo',date(54));assert.equal(after.length,3);
+ assert.equal(JSON.stringify(after[0]),oldstr);assert.equal(v.agTrack(state(54),st,'main',date(54)).length,3);
+ assert.equal(v.agTrack(state(55),st,'main',date(59)).length,3);
+ assert.equal(v.agTrack({...state(56),block:'sin cierre'},st,'main',date(56)).length,3);
+ const svg=a.$('home114Graph');svg.clientWidth=320;svg.clientHeight=240;
+ v.draw(svg,state(54),{dates:[],target:100,heat:same});assert.match(svg.innerHTML,/data-rec-heat-aggregate/);assert.doesNotMatch(svg.innerHTML,/NaN/);
+ after[0].h[0].lo=1;st.setItem(v.AGKEY,JSON.stringify(after));assert.equal(v.agRead(st),null);assert.equal(v.agTrack(state(55),st,'main',date(55)),null);
+});
+test('Núcleo e Inicio: vista D1 en gráfica real simulada con datos ficticios, sin tocar S70',async()=>{
+ const vl={};for(let i=0;i<15;i++)vl[date(i)]=Array(4).fill(10+(i%2)*.05);
+ const a=await cargar({datos:cartera({vl}),hoy:date(15)+'T09:00:00Z'});await a.carga('XP-REC visual experimental');
+ const original=JSON.stringify(a.datos());a.$('gTot95').clientWidth=320;a.$('gTot95').clientHeight=240;
+ a.t('COREHEAT=true;drawTot95()');assert.match(a.$('gTot95').innerHTML,/data-rec-heat-aggregate/);
+ assert.match(a.$('tot95N').textContent,/mínimo durante 21\/63/);assert.equal(JSON.stringify(a.datos()),original);
+ a.$('home114Graph').clientWidth=320;a.$('home114Graph').clientHeight=240;a.t('homeRecVisual=true;drawHome114()');
+ assert.match(a.$('home114Graph').innerHTML,/data-rec-heat-aggregate/);assert.match(a.$('homeRecVisualSummary').innerHTML,/Heatmap D1/);
+ const rec=a.g.XpRecVisual.agRead(a.g.localStorage);assert.ok(rec.some(r=>r.scope==='main'));assert.ok(rec.some(r=>r.scope==='nucleo'));
+ assert.equal(JSON.stringify(a.datos()),original);
+});
