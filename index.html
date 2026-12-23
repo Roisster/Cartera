@@ -3326,6 +3326,26 @@ function renderExtra(){
 let FX=null,FRecState=null,FRecOn=true,FRecHorizon=21;
 const recPr=v=>v==null?'N/D':v>0&&v<.01?'menos del 1 %':v<1&&v>.99?'más del 99 %':Math.round(100*v)+' %';
 const recV=v=>v.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
+// XP-REC-HEAT-01: solo lectura del registro original. Cada columna es un vencimiento exacto.
+function recHeatCells(L,isin,asof,horizon,indice){
+ if(!Array.isArray(L)||!Number.isFinite(asof)||![5,21,63].includes(horizon))return [];
+ const groups=new Map(),seen=new Set();
+ for(const r of L){
+  if(!r||r.isin!==isin||!Array.isArray(r.h)||typeof r.f!=='string'||typeof r.emitida!=='string')continue;
+  const o=indice(Date.parse(r.f)),em=indice(Date.parse(r.emitida.slice(0,10)));
+  if(!Number.isFinite(o)||!Number.isFinite(em)||o>asof||em<o||em>asof||em>o+2)continue;
+  for(const q of r.h){
+   if(!Array.isArray(q)||![5,21,63].includes(q[0])||!Number.isFinite(q[1])||!Number.isFinite(q[3])||q[1]<=0||q[3]<=q[1])continue;
+   const d=o+2+q[0],key=r.f+'|'+q[0];if(d<=asof||d>asof+2+horizon||seen.has(key))continue;
+   seen.add(key);if(!groups.has(d))groups.set(d,[]);groups.get(d).push([q[1],q[3]]);
+  }
+ }
+ return [...groups].sort((a,b)=>a[0]-b[0]).flatMap(([d,rs])=>{
+  const edges=[...new Set(rs.flat())].sort((a,b)=>a-b),cells=[];
+  for(let k=1;k<edges.length;k++){const lo=edges[k-1],hi=edges[k],n=rs.filter(([a,b])=>a<=lo&&b>=hi).length;if(n)cells.push({d,lo,hi,n,total:rs.length});}
+  return cells;
+ });
+}
 function recFondoVista(e,h){
  if(!e||!Array.isArray(e.horizontes)||!e.horizontes.length)return null;
  const puntos=e.horizontes.filter(q=>q.h<=h&&[q.p10,q.p90,q.bajo50,q.bajo10].every(v=>Number.isFinite(v)&&v>0)&&q.p10<=q.p90&&q.bajo10<=q.bajo50);
@@ -3341,7 +3361,7 @@ function recFondoUI(v){
  const {e,q}=v,m=e.horizontes.find(p=>p.h===21),d=(a,b)=>'<div><span>'+a+'</span><b>'+b+'</b></div>';
  k.innerHTML='<div class="kpi">'+d('Bajar del medio · '+q.h+'D',e.pm&&e.vl<e.pm?'Ya está por debajo':recPr(q.bajaPm))+d('VL probable al final (80 %)',recV(q.p10)+'–'+recV(q.p90)+' €')+d('Mínimo central',recV(q.bajo50)+' €')+d('Mínimo extremo (10 %)',recV(q.bajo10)+' €')+'</div>'+
  '<p class="small fRecNote"><b>Recuperación:</b> '+(e.detectada?'mínimo de '+esc(fv4(e.min))+' el '+esc(fd(e.fMin))+'; rebote '+esc(pc(e.rebote))+'. No marcar otro mínimo en 21D: '+recPr(m?.sinMinimoNuevo)+'. '+(e.posibleRecuperacion?'Posible inicio (señal no validada para operar).':'Aún sin señal de inicio.'):'sin caída del 5 % en los cierres observados.')+'</p>'+
- '<p class="small">XP-REC experimental. Intervalos al final del horizonte; las uniones son guías visuales, no predicciones diarias ni direccionales. Desde el primer VL comprable (+2 laborables desde el último cierre). No genera órdenes ni cambia S70.</p>';
+ '<p class="small">Heatmap: azul más oscuro = más intervalos originales coincidentes en la misma fecha objetivo (1, 2, 3 o más); no es probabilidad. Solo registro íntegro, sin inventar previsiones pasadas. XP-REC experimental. Intervalos al final del horizonte; las uniones son guías visuales, no predicciones diarias ni direccionales. Desde el primer VL comprable (+2 laborables desde el último cierre). No genera órdenes ni cambia S70.</p>';
 }
 $('fRecSwitch').addEventListener('click',()=>{FRecOn=!FRecOn;drawFondo()});
 $('fRecHorizons').addEventListener('click',e=>{const b=e.target.closest('button[data-h]');if(!b||![5,21,63].includes(+b.dataset.h))return;FRecHorizon=+b.dataset.h;drawFondo()});
@@ -3388,7 +3408,8 @@ function drawFondo(){const x=FX,s=$('fChart');if(!x||!s)return;const i=x.c==='s7
  const ts=[...h.map(p=>Date.parse(p.fecha)),...Ev.map(e=>Date.parse(e.f))],t0=ts.length?Math.min(...ts):null,t1=ts.length?Math.max(...ts):null;
  // Desde el lunes 05/01/1970, cada semana ocupa cinco posiciones. Las fechas son UTC.
  const dia=t=>{const d=t/864e5-4;return d-2*Math.floor(d/7)},or=r?dia(Date.parse(r.e.f)):null,fin=r?Math.max(dia(t1),or+2+r.q.h):dia(t1),ancho=Math.max(1,fin-dia(t0));
- const ys=[...h.map(p=>p.vl),...Ev.map(e=>e.vl),...(cm?[cm]:[]),...(r?r.puntos.flatMap(q=>[q.p10,q.p90,q.bajo50,q.bajo10]):[])];if(!ys.length)ys.push(0);let lo=Math.min(...ys),hi=Math.max(...ys);const pad=(hi-lo||hi*.01||1)*.12;lo-=pad;hi+=pad;
+ const heat=r?recHeatCells(XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),r.e.isin,Math.max(or,dia(Date.parse(hoyM()))),FRecHorizon,dia).filter(c=>c.d<=fin):[];
+ const ys=[...h.map(p=>p.vl),...Ev.map(e=>e.vl),...(cm?[cm]:[]),...(r?r.puntos.flatMap(q=>[q.p10,q.p90,q.bajo50,q.bajo10]):[]),...heat.flatMap(c=>[c.lo,c.hi])];if(!ys.length)ys.push(0);let lo=Math.min(...ys),hi=Math.max(...ys);const pad=(hi-lo||hi*.01||1)*.12;lo-=pad;hi+=pad;
  const Lm=r?46:52,Rm=r?14:86,T=r?23:12,Bm=24,XP=d=>Lm+(W-Lm-Rm)*(d-dia(t0))/ancho,X=t=>XP(dia(t)),Y=v=>T+(H-T-Bm)*(1-(v-lo)/(hi-lo)),dg=hi-lo<1?3:hi-lo<10?2:1;
  const nf=v=>v.toLocaleString('es-ES',{minimumFractionDigits:dg,maximumFractionDigits:dg});
  let g='';for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;g+=`<line x1="${Lm}" x2="${W-Rm}" y1="${Y(v)}" y2="${Y(v)}" stroke="#D5DCE3"/><text x="${Lm-6}" y="${Y(v)+4}" text-anchor="end" font-size="10" fill="#566578">${nf(v)}</text>`}
@@ -3397,6 +3418,9 @@ function drawFondo(){const x=FX,s=$('fChart');if(!x||!s)return;const i=x.c==='s7
   const ox=XP(or),end=XP(or+2+r.q.h),px=q=>XP(or+2+q.h),upper=r.puntos.map(q=>px(q)+','+Y(q.p90)),lower=r.puntos.map(q=>px(q)+','+Y(q.p10)),start=ox+','+Y(r.e.vl);
   g+='<rect x="'+ox+'" y="'+T+'" width="'+Math.max(0,end-ox)+'" height="'+(H-Bm-T)+'" fill="var(--band)" opacity=".16"/>';
   g+='<polygon class="fRecBand" points="'+[start,...upper,...lower.slice().reverse()].join(' ')+'" opacity=".8"/>';
+  // Columnas estrechas: sin interpolación temporal ni suma de probabilidades.
+  const hw=Math.max(1,Math.min(11,(W-Lm-Rm)/ancho*.85));
+  for(const c of heat){const left=Math.max(Lm,XP(c.d)-hw/2),right=Math.min(W-Rm,XP(c.d)+hw/2);if(right>left)g+='<rect class="fRecHeatCell" x="'+left+'" y="'+Y(c.hi)+'" width="'+(right-left)+'" height="'+Math.max(0,Y(c.lo)-Y(c.hi))+'" fill="#214aa0" fill-opacity="'+(c.n===1?.22:c.n===2?.55:.85)+'"><title>'+c.n+' de '+c.total+' predicciones coincidentes · no probabilidad</title></rect>';}
   for(const a of [upper,lower])g+='<polyline class="fRecBounds" points="'+[start,...a].join(' ')+'"/>';
   for(const [key,dash] of [['bajo50',''],['bajo10','stroke-dasharray="3 4"']]){
    g+='<polyline class="fRecMin" '+dash+' points="'+r.puntos.map(q=>px(q)+','+Y(q[key])).join(' ')+'"/>';
@@ -3424,6 +3448,8 @@ function drawFondo(){const x=FX,s=$('fChart');if(!x||!s)return;const i=x.c==='s7
  g+=`<line id="fX" x1="0" x2="0" y1="${T}" y2="${H-Bm}" stroke="#566578" stroke-dasharray="3 3" visibility="hidden"/><rect x="${Lm}" y="${T}" width="${W-Lm-Rm}" height="${H-T-Bm}" fill="transparent" id="fHit"/>`;
  s.innerHTML=ts.length?g:'';const tip=$('tFon'),hit=$('fHit'),cx=$('fX');
  if(h.length){const mv=ev=>{const bx=s.getBoundingClientRect(),xm=(ev.touches?ev.touches[0].clientX:ev.clientX)-bx.left;if(r&&xm>XP(or)){
+   const hc=heat.filter(c=>Math.abs(XP(c.d)-xm)<=Math.max(3,Math.min(11,(W-Lm-Rm)/ancho*.85)/2));
+   if(hc.length){const d=hc.reduce((a,b)=>Math.abs(XP(b.d)-xm)<Math.abs(XP(a.d)-xm)?b:a).d,col=hc.filter(c=>c.d===d),xx=XP(d),max=Math.max(...col.map(c=>c.n));cx.setAttribute('x1',xx);cx.setAttribute('x2',xx);cx.setAttribute('visibility','visible');tip.innerHTML='<b>Heatmap XP-REC · '+fd(new Date((4+7*Math.floor(d/5)+d%5)*864e5).toISOString().slice(0,10))+'</b><br>'+col[0].total+' predicciones originales al mismo vencimiento<br>Confluencia máxima: '+max+' · no probabilidad';tip.hidden=false;tip.style.left=Math.max(0,Math.min(W-tip.offsetWidth,xx-10-tip.offsetWidth))+'px';tip.style.top='4px';return;}
    const q=r.puntos.reduce((a,b)=>Math.abs(XP(or+2+b.h)-xm)<Math.abs(XP(or+2+a.h)-xm)?b:a),xx=XP(or+2+q.h);
    cx.setAttribute('x1',xx);cx.setAttribute('x2',xx);cx.setAttribute('visibility','visible');
    tip.innerHTML='<b>XP-REC · '+q.h+'D (experimental)</b><br>VL al final: '+recV(q.p10)+'–'+recV(q.p90)+' €<br>Mínimo central: '+recV(q.bajo50)+' €<br>Mínimo extremo (10 %): '+recV(q.bajo10)+' €<br>Bajar del medio: '+(r.e.pm&&r.e.vl<r.e.pm?'Ya está por debajo':recPr(q.bajaPm));
