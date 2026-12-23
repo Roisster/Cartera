@@ -169,7 +169,7 @@ function draw(svg,points,dates,layers,hot,fund){
  if(stop-L>87&&first.f!==last.f)g+=label(L,H-8,date(first.f),'start');
  g+=label(stop,H-8,date(last.f),'end');
  for(const c of layers){
-  g+='<rect data-xp28-cell="'+c.n+'" x="'+X(c.f)+'" y="'+Y(c.hi)+'" width="'+w+'" height="'+(Y(c.lo)-Y(c.hi))+
+  g+='<rect shape-rendering="crispEdges" data-xp28-cell="'+c.n+'" x="'+X(c.f)+'" y="'+Y(c.hi)+'" width="'+w+'" height="'+(Y(c.lo)-Y(c.hi))+
    '" fill="var(--xp28-blue,#0b428f)" fill-opacity="'+alpha(c.n)+'"><title>'+date(c.f)+' · '+price(c.lo)+' – '+price(c.hi)+' · '+c.n+' de '+c.total+'</title></rect>';
  }
  if(hot)g+=frame(X(hot.first),Y(hot.hi),X(hot.last)+w-X(hot.first),Y(hot.lo)-Y(hot.hi));
