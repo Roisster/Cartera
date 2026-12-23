@@ -87,9 +87,9 @@ test('A26 y A29 · corregir el cierre de un plan sin ejecutar conserva la refere
   const a=await app(d);await registra(a,1000,100);
   await cambia(a,21,11);
   assert.equal(a.t('SM.at(-1).recomendacionR75.vl[0].vl'),10);
-  assert.deepEqual(lista(a,'[NOW.W,NOW.inv,NOW.pnl]'),[5100,4000,100]);
-  assert.deepEqual(lista(a,'serieEuros().map(q=>[q.W,q.B,q.tr]).at(-1)'),[4100,4000,1000]);
-  assert.deepEqual(lista(a,'homeSeries142(false).map(q=>[q.W,q.B,q.tr,homeEconomic132(q.W-q.tr,q.B-q.tr)]).at(-1)'),[5100,5000,1000,2.5]);
+  assert.deepEqual(lista(a,'[NOW.W,NOW.inv,NOW.pnl]'),[4100,4000,100]);
+  assert.deepEqual(lista(a,'serieEuros().map(q=>[q.W,q.B,NOW.sinEj]).at(-1)'),[4100,4000,1000]);
+  assert.deepEqual(lista(a,'homeSeries142(false).map(q=>[q.W,q.B,NOW.sinEj,homeEconomic132(q.W,q.B)]).at(-1)'),[4100,4000,1000,2.5]);
  }
 });
 test('A27 · comisiones iniciales en ficha, Inicio y Núcleo',async()=>{

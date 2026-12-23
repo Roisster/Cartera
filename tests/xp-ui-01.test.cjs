@@ -10,27 +10,27 @@ const ledger=a=>JSON.parse(a.t('JSON.stringify(NOW)'));
 const app=(meses={},hoy=date)=>cargar({datos:cartera({vl,meses}),hoy});
 const render=a=>a.t("SEL='s70';renderCartera();renderExtra();0");
 const scenario=x=>({origin:'2026-12-18',created:'2026-12-21',prices:[10,10,10,10],units:[100,100,100,100],isin:Array.from(x.isin),ter:Array.from(x.ter),points:[{d:'2026-12-18',q:[1,1,1,1,1]},{d:'2027-01-29',q:[.8,.9,1,1.1,1.2]},{d:'2027-02-26',q:[.8,.9,1,1.1,1.2]}]});
-test('reparto solo en fondos; previsión de aportaciones y patrimonio sin alterar motor ni diario',async()=>{
+test('reparto solo en fondos; órdenes fuera del patrimonio sin alterar motor ni diario',async()=>{
  const a=await app(plan()),n=ledger(a),v=view(a),before=a.datos();
  close(v.valor,4100);close(v.pesos[0],1100/4100);close(v.pesos.reduce((s,x)=>s+x,0),1);
- close(n.W,6100);close(n.inv,4000);close(n.pnl,100);
- assert.ok(v.previsto);close(v.previsto.reduce((s,x)=>s+x,0),1);
+ close(n.W,4100);close(n.inv,4000);close(n.pnl,100);
+ close(v.ap,2000);close(n.B,4000);
  render(a);assert.deepEqual(a.datos(),before);assert.deepEqual(ledger(a),n);
- assert.match(a.$('repo').innerHTML,/26,83 %/);assert.match(a.$('repo').innerHTML,/18,03 %/);assert.match(a.$('repo').innerHTML,/Reparto previsto/);assert.match(a.$('sTab').tFoot.innerHTML,/Solo fondos/);
- assert.match(a.$('sTab').tFoot.innerHTML,/Total incl. órdenes/);
- assert.match(a.$('sRes').innerHTML,/Excluyendo aportaciones sin ejecutar/);
+ assert.match(a.$('repo').innerHTML,/26,83 %/);assert.doesNotMatch(a.$('repo').innerHTML,/18,03 %/);assert.doesNotMatch(a.$('repo').innerHTML,/Reparto previsto/);assert.match(a.$('sTab').tFoot.innerHTML,/Solo fondos/);
+ assert.doesNotMatch(a.$('sTab').tFoot.innerHTML,/Total incl. órdenes/);
+ assert.doesNotMatch(a.$('sRes').innerHTML,/incl. órdenes/);
 });
 test('sin órdenes, enviadas, una ejecución y todas; no duplica compras ni coste',async()=>{
  const first=await app(),p=await app(plan()),lines=JSON.parse(p.t('JSON.stringify(RR.at(-1).lines.filter(l=>!l.rechazado))'));
- assert.ok(lines.length>1);assert.equal(view(first).previsto,null);
+ assert.ok(lines.length>1);close(view(first).ap,0);
  let H={},M={};for(const l of lines)H[l.id]='E:2026-12-22';
- const sent=await app(plan(H,M));close(ledger(sent).tran,2000);assert.ok(view(sent).previsto);
+ const sent=await app(plan(H,M));close(ledger(sent).tran,2000);close(ledger(sent).W,4100);close(ledger(sent).B,4000);
  const effective=l=>[{i:l.a,s:1,f:'2026-12-22',eur:l.importe,u:l.importe/vl['2026-12-22'][l.a],ts:creado+1000}];
  H={...H,[lines[0].id]:'L:2026-12-22'};M={[lines[0].id]:effective(lines[0])};
- const partial=await app(plan(H,M));close(ledger(partial).inv,4000+lines[0].importe);close(ledger(partial).tran,2000-lines[0].importe);close(ledger(partial).pnl,100);assert.ok(view(partial).previsto);
+ const partial=await app(plan(H,M));close(ledger(partial).inv,4000+lines[0].importe);close(ledger(partial).tran,2000-lines[0].importe);close(ledger(partial).pnl,100);close(ledger(partial).W,4100+lines[0].importe);close(ledger(partial).B,4000+lines[0].importe);
  for(const l of lines){H[l.id]='L:2026-12-22';M[l.id]=effective(l)}
- const done=await app(plan(H,M));close(ledger(done).inv,6000);close(ledger(done).tran,0);close(ledger(done).pnl,100);assert.equal(view(done).previsto,null);
- view(partial).previsto.forEach((v,i)=>close(v,view(done).pesos[i]));
+ const done=await app(plan(H,M));close(ledger(done).inv,6000);close(ledger(done).tran,0);close(ledger(done).pnl,100);close(view(done).ap,0);
+ close(ledger(done).W,6100);close(ledger(done).B,6000);
 });
 test('CPPI: umbrales y dominio de escala idénticos; base inválida N/D',async()=>{
  const a=await app();
@@ -66,4 +66,20 @@ test('primer cierre mensual verificado clasifica sin flujos y no modifica proyec
  const a=await app(plan(H,M),'2027-01-29T18:00:00Z'),x=a.t('scenarioSnapshot112()'),doc=scenario(x),saved=JSON.stringify(doc),t=S.track(doc,x,Q.nucleoSeries);
  assert.equal(t.anchorValid,true);assert.equal(t.rows[0].d,'2027-01-29');assert.notEqual(t.rows[0].zone,'N/D');assert.ok(t.rows[0].v>1&&t.rows[0].v<1.2);
  assert.equal(JSON.stringify(doc),saved);
+});
+test('La orden solo afecta a los saldos y series a partir de su ejecución',async()=>{
+ const p=await app(plan()),l=JSON.parse(p.t('JSON.stringify(RR.at(-1).lines.find(l=>!l.rechazado))'));
+ const h={[l.id]:'E:2026-12-22'},sent=await app(plan(h));
+ const snap=a=>JSON.parse(a.t('JSON.stringify([NOW.W,NOW.inv,NOW.B,NOW.pnl,serieEuros(),serieSha(),homeSeries142(false),coreProjection95().total,lectura81().positions])'));
+ assert.deepEqual(snap(p),snap(sent));
+ const booked=await app(plan({[l.id]:'L:2026-12-22'},{[l.id]:[{i:l.a,s:1,f:'2026-12-22',eur:l.importe,u:l.importe/vl['2026-12-22'][l.a],ts:creado+1000}]}));
+ for(const serie of ['serieEuros()','serieSha()','homeSeries142(false)']){
+  const antes=a=>a.t('JSON.stringify('+serie+'.filter(x=>x.f<"2026-12-22"))');
+  assert.equal(antes(booked),antes(sent),serie);
+ }
+ close(booked.t('serieEuros().at(-1).W'),4100+l.importe);
+ close(booked.t('serieEuros().at(-1).B'),4000+l.importe);
+ close(booked.t('coreProjection95().total'),4100+l.importe);
+ close(booked.t('homeSeries142(false).at(-1).W'),4100+l.importe);
+ assert.equal(sent.t('lectura81().positions.some(p=>["pending","inTransit"].includes(p.id))'),false);
 });

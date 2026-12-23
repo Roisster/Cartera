@@ -8,7 +8,7 @@ const caso=async precio=>{const a=await cargar({hoy:'2027-01-26T09:00:00Z',datos
  return{hoy,nom,plan:a.t('RR[2].sombra.map(s=>s.W)'),real:a.t('RR[2].W')}};
 (async()=>{const [igual,caro,barato]=await Promise.all([10,11,9].map(caso));
  igual.nom.forEach((n,i)=>{cerca(caro.plan[i],igual.plan[i],n+' ejecutando a 11 €');cerca(barato.plan[i],igual.plan[i],n+' ejecutando a 9 €');
-  cerca(igual.plan[i]-600,igual.hoy[i],n+' no salta al registrar el plan')});
+  cerca(igual.plan[i],igual.hoy[i],n+' no salta al registrar el plan')});
  assert(caro.real<igual.real&&barato.real>igual.real,'El dinero real sí depende del precio de compra');
  console.log('PASS: la Sombra rinde lo que rinden los VL, no lo que dicte el precio de ejecución');
 })().catch(e=>{console.error(e);process.exit(1)});

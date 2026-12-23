@@ -146,3 +146,21 @@ test('El neto definitivo requiere justificante y conserva el importe solicitado'
  assert.equal(a.t('NOW.inv'),4599.99);
  assert.equal(a.t('conMovs().at(-1).aportacion'),599.99);
 });
+test('Un céntimo con justificante exige confirmación, persiste en copia y se elimina al corregir VL',async()=>{
+ const a=await registrar();await toca(a,'env');
+ const previo=plan(a),q={eur:'599,99',n:'60',f:'2026-12-22',final:true,vl:'10'};
+ a.g.confirm=()=>false;
+ assert.match(await toca(a,'liq',q),/Cancelado/);
+ assert.deepEqual(plan(a),previo);
+ a.g.confirm=()=>true;
+ assert.match(await toca(a,'liq',{...q,vl:'10,0002'}),/no cuadra/);
+ await toca(a,'liq',q);
+ const x=plan(a).mov.ap0[0];
+ assert.equal(x.desfaseConfirmado,1);
+ assert.equal(x.eur,599.99);assert.equal(x.u,60);assert.equal(x.vl,10);
+ const b=await cargar({datos:a.datos()});
+ assert.equal(plan(b).mov.ap0[0].desfaseConfirmado,1);
+ await toca(a,'liqf',{f:q.f,vl:'9,99983'});
+ assert.equal(plan(a).mov.ap0[0].desfaseConfirmado,undefined);
+ assert.equal(a.t('NOW.inv'),4599.99);
+});
