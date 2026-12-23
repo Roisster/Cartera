@@ -486,6 +486,7 @@ body.priv #oAlt :is(.upMetrics strong,.upChart,.upDates td:not(:first-child),tab
 <script src="./urbanitae-pagos.js?v=2"></script>
 <script src="./recuperacion.js?v=3"></script>
 <script src="./rec-calibracion.js?v=2"></script>
+<script src="./rec-caida.js?v=1"></script>
 <script src="./calendario-orden.js?v=3"></script>
 <script src="./ipca-oficial.js?v=2"></script>
 <script src="./xpc.js?v=4"></script>
@@ -604,15 +605,30 @@ function draw(svg,state,view=selectView(state)){
 function faltaPuerta(s){const a=s.a,c=a.coverage;if(a.gate||s.block||!c)return '';
  const f=[];if(c.years<3)f.push('llevas '+c.years.toLocaleString('es-ES',{maximumFractionDigits:1})+' de 3 años de cierres');if(a.sample<40)f.push(a.sample+' de 40 caídas del 5 %');if(a.closed<30)f.push(a.closed+' de 30 recuperadas');
  if(c.ratio<.9)f.push('faltan cierres diarios ('+Math.round(c.ratio*100)+' % de los días; hace falta el 90 %)');if(c.maxGap>14)f.push('hay un hueco de '+c.maxGap+' días (máximo 14)');
- return f.length?'<br>Para la primera estimación: '+safe(f.join(' · '))+'. Con caídas de este tamaño puede tardar muchos años.':'';}
+ return f.length?'<br>Para la primera fecha de recuperación: '+safe(f.join(' · '))+'. Con caídas de este tamaño puede tardar muchos años.':'';}
+// Cuánto más puede caer, según la volatilidad de los cierres propios. Con la serie cortada o sin actualizar no se estima nada.
+function caida(s){
+ const c=s.block?null:host.XpRecCaida?.estimar(s.points);if(!c)return null;
+ const n=x=>'−'+percent(x),entero=x=>Math.round(100*x)+' %',cell=(label,value,cls='')=>'<div><span>'+label+'</span><strong class="'+cls+'">'+value+'</strong></div>';
+ const cells=[cell('Caída del '+c.umbral+' % o más',c.detectada?'Detectada':'No detectada',c.detectada?'xpRecBad':'')].concat(c.horizontes.length?
+  c.horizontes.map(h=>cell('Caída adicional · '+h.plazo,safe(n(h.mediana))+'<br><small>1 de cada 10 veces, más de '+safe(n(h.p90))+'</small>')):
+  [cell('Caída adicional','N/D')]);
+ const largo=c.horizontes.at(-1),hechos=c.horizontes.filter(h=>h.comprobado.n);
+ const texto='<b>Caída adicional · no validada:</b> '+(largo?'desde el último cierre. Es la mediana del punto más bajo, no el resultado al final del plazo. En '+largo.plazo+', el mínimo quedaría a '+safe(n(largo.medianaDesdeMax))+' del máximo previo y, 1 de cada 10 veces, por debajo de '+safe(n(largo.p90DesdeMax))+'. No dice si el precio va a bajar o a subir.'+
+  '<br>Se reajusta con cada cierre: volatilidad anual '+safe(percent(c.volAnual))+', con un '+entero(c.pesoPropio)+' de datos propios.'+
+  '<br>Aciertos propios: '+(hechos.length?hechos.map(h=>h.plazo+', '+h.comprobado.n+' estimaciones comprobadas; la caída superó la mediana el '+entero(h.comprobado.superaP50)+' (esperado 50 %) y el límite de 1 de cada 10 el '+entero(h.comprobado.superaP90)+' (esperado 10 %)').join('. ')+'. Las estimaciones de días seguidos se solapan.':'aún ninguna estimación ha cumplido su plazo.'):
+  'necesita '+c.minimo+' variaciones diarias y hay '+c.cierres+'.');
+ return {cells:cells.join(''),texto};
+}
 function render({svg,summary,legend,status,rows,api,today,storage}){
  const s=evaluate(rows,api,today),trackStats=track(s,storage,today),v=selectView(s,trackStats?.records||[]),z=verdict(s,v),dates=v.dates;
  const cell=(label,value,cls='')=>'<div><span>'+label+'</span><strong class="'+cls+'">'+value+'</strong></div>';
  const interval=dates[0]&&dates[2]?safe(date(dates[0],dates[0].slice(0,4)!==dates[2].slice(0,4))+' – '+date(dates[2])):dates[0]&&v.p90min?safe('Desde el '+date(dates[0])+' · P90 posterior al '+date(v.p90min)):'N/D';
+ const baja=caida(s);
  const subtitle=v.record?' · '+(v.historical?'último episodio evaluado':'horquilla congelada')+' · '+date(v.origin,false):' · desde el primer cierre común';
  summary.hidden=false;summary.innerHTML='<div class="xpRecSubtitle">Rentabilidad ajustada por aportaciones'+safe(subtitle)+'</div><div class="xpRecMetrics">'+
  (v.outcome?cell('Primer cierre de recuperación',safe(date(v.outcome.date))):cell('Caída desde máximo',s.dd===null?'N/D':safe(percent(s.dd)),s.dd<0?'xpRecBad':''))+
- cell('Fecha mediana',safe(date(dates[1])),'xpRecGold')+cell('Intervalo '+(v.record?'original':'estimado')+' · 80 %',interval)+'</div>';
+ cell('Fecha mediana',safe(date(dates[1])),'xpRecGold')+cell('Intervalo '+(v.record?'original':'estimado')+' · 80 %',interval)+'</div>'+(baja?'<div class="xpRecMetrics" id="xpRecCaida">'+baja.cells+'</div>':'');
  draw(svg,s,v);
  legend.innerHTML='<span><i class="lg" style="background:var(--ink)"></i>Rentabilidad observada</span><span><i class="lg" style="background:var(--ink2)"></i>Máximo previo</span>'+(dates[0]&&dates[2]?'<span><i class="lg" style="background:var(--xp-rec-gold)"></i>P10–P90</span>':'');
  const cal=host.XpRecCalibracion?.report(storage,s.open?.start),pair=cal?.comparacionActual;
@@ -626,10 +642,11 @@ function render({svg,summary,legend,status,rows,api,today,storage}){
  (!trackStats&&dates.some(Boolean)?'<br>Registro local no disponible: previsión sin congelar.':'')+
  (trackStats&&trackStats.total?'<br>Registro local: '+trackStats.total+' previsiones congeladas; '+trackStats.resolved+' resueltas en '+trackStats.episodes+' episodios.':'')+
  '<br><span id="xpRecCalEstado"><b>Calibración en directo:</b> '+safe(calStatus)+'</span>'+
- (pair?'<br>Fecha original: '+safe(date(pair.original))+' · En prueba: '+safe(date(pair.prueba)):'');
+ (pair?'<br>Fecha original: '+safe(date(pair.original))+' · En prueba: '+safe(date(pair.prueba)):'')+
+ (baja?'<br><span id="xpRecCaidaEstado">'+baja.texto+'</span>':'');
  return s;
 }
-const api={evaluate,quantiles,track,selectView,verdict,draw,render,KEY,VERSION};
+const api={evaluate,quantiles,caida,track,selectView,verdict,draw,render,KEY,VERSION};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRecVisual=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
 </script>
@@ -1027,7 +1044,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <h2>Estado del proyecto</h2>
   <dl>
    <dt>Maestro de referencia</dt><dd>R132 · Anexo XP-UI-01 · 23/12/2026</dd>
-   <dt>App</dt><dd>v78 · 23/12/2026 · Cuarentena con correlación y criterios de decisión</dd>
+   <dt>App</dt><dd>v79 · 23/12/2026 · XP-REC estima la caída adicional, sin validar</dd>
    <dt>Motor sellado</dt><dd>motor_r34.py 8bf75a92…</dd>
    <dt>Capital real</dt><dd>S70 desde dic. 2026</dd>
    <dt>Equilibrado inicial</dt><dd>Solo aportaciones hasta ene. 2027</dd>
@@ -8318,6 +8335,8 @@ nav a[href="#inversion"] .xpInvestOrbit{width:39px;height:39px;flex:none;color:v
 #homeRecVisualSummary .xpRecMetrics>div{display:flex;flex-direction:column;gap:6px;min-width:0}
 #homeRecVisualSummary .xpRecMetrics span{font-size:11px;color:var(--ink2);line-height:1.3}
 #homeRecVisualSummary .xpRecMetrics strong{font-size:clamp(14px,2.4vw,23px);line-height:1.25;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#homeRecVisualSummary #xpRecCaida{padding-top:11px}
+#homeRecVisualSummary #xpRecCaida small{font-size:11px;font-weight:400;color:var(--ink2)}
 #homeRecVisualSummary .xpRecBad{color:var(--bad)}
 #homeRecVisualSummary .xpRecGold{color:var(--xp-rec-gold)}
 #home114 .xpRecStatus.within,#home114 .xpRecStatus.recovered{color:var(--ok)}
