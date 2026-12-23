@@ -39,6 +39,13 @@ a{color:var(--navy);text-decoration:none}a:hover{text-decoration:underline}
 .gauge{position:relative;height:34px;margin:18px 0 6px;background:linear-gradient(var(--line),var(--line)) 0 50%/100% 2px no-repeat}
 .gauge .z{position:absolute;top:8px;bottom:8px;border-radius:99px}#gauge .z:first-child{border-radius:99px 0 0 99px}#gauge .z:nth-child(3){border-radius:0 99px 99px 0}
 .gauge .cur{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--ok);border:3px solid #fff;box-shadow:0 1px 4px rgba(16,24,40,.3)}
+#gauge .ext76{position:absolute;top:-6px;height:32px;width:2px;transform:translateX(-50%);background:currentColor;border-radius:1px}
+#gauge .ext76::before{content:"";position:absolute;left:-2px;top:-2px;width:6px;height:6px;background:currentColor;border-radius:50%}
+.min76{color:#b84b38}.max76{color:#3265ad}
+#range76{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;margin:6px 0 12px;font-size:12px}
+#range76 span{white-space:nowrap}#range76 b{font-variant-numeric:tabular-nums}
+#range76 small{width:100%;font-size:11px}
+@media(prefers-color-scheme:dark){.min76{color:#ff997f}.max76{color:#86baff}}
 .gauge .cur.wa{background:var(--amber)}.gauge .cur.bad{background:var(--bad)}
 .scale{display:flex;justify-content:space-between;font-size:11px;color:var(--ink2)}
 .scale.s70scale{display:block;position:relative;height:34px}.s70scale span{position:absolute;transform:translateX(-50%);white-space:nowrap;top:0}.s70scale span:first-child{transform:none}.s70scale span:last-child{transform:translateX(-100%)}.s70scale span:nth-child(3){top:17px}.s70scale span::before{content:"";position:absolute;left:50%;top:-4px;height:4px;border-left:1px solid currentColor}.s70scale span:first-child::before{left:0}.s70scale span:last-child::before{left:100%}.s70scale span:nth-child(3)::before{top:-4px;height:4px}
@@ -730,8 +737,10 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
    <p class="small" id="sReal" style="margin:2px 0 8px"></p>
    <div class="gauge" id="gauge" role="img" aria-label="">
     <div class="z" style="left:0;width:35%;background:var(--badBg)"></div><div class="z" style="left:35%;width:5%;background:var(--amberBg);border-radius:0"></div><div class="z" style="left:40%;right:0;background:var(--okBg)"></div>
+    <i class="ext76 min76" id="low76" hidden></i><i class="ext76 max76" id="high76" hidden></i>
     <div class="cur" id="gCur"></div></div>
    <div class="scale s70scale" aria-hidden="true"><span style="left:0">−70 %</span><span style="left:35%">−35 %</span><span style="left:40%">−30 %</span><span style="left:70%">0</span><span style="left:100%">+30 %</span></div>
+   <div class="small" id="range76"></div>
    <span class="state" id="sEst"></span>
    <dl id="sRes" style="margin-top:12px"></dl>
   </div>
@@ -1018,7 +1027,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <h2>Estado del proyecto</h2>
   <dl>
    <dt>Maestro de referencia</dt><dd>R132 · Anexo XP-UI-01 · 23/12/2026</dd>
-   <dt>App</dt><dd>v76 · 23/12/2026 · Fechas reales, avisos y unión de copias del diario de órdenes</dd>
+   <dt>App</dt><dd>v78 · 23/12/2026 · Fechas reales, avisos y unión de copias del diario de órdenes</dd>
    <dt>Motor sellado</dt><dd>motor_r34.py 8bf75a92…</dd>
    <dt>Capital real</dt><dd>S70 desde dic. 2026</dd>
    <dt>Equilibrado inicial</dt><dd>Solo aportaciones hasta ene. 2027</dd>
@@ -1850,6 +1859,29 @@ function vistaNucleoUI(n){
  const pesos=valor>0?n.v.map(v=>v/valor):n.v.map(()=>null);
  return {valor,coste,pnl:valor-coste,pesos,ap:n.sinEj};
 }
+// Usar solo cierres comunes del Núcleo y la base S70 vigente en cada fecha.
+function extremos76(serie){
+ let min=null,max=null;
+ for(const {f,W,S} of serie){
+  if(f<XpFlows.COMMON_BASE||!weekday95(f)||!Number.isFinite(W)||W<0||!Number.isFinite(S)||S<=0)continue;
+  const def=W/S-1;
+  if(!min||def<min.def)min={f,def};
+  if(!max||def>max.def)max={f,def};
+ }
+ return min?{min,max}:null;
+}
+function rango76(serie){
+ const e=extremos76(serie),lo=$('low76'),hi=$('high76'),box=$('range76');
+ lo.hidden=hi.hidden=!e;
+ if(!e){box.textContent='Sin cierres comunes suficientes para calcular los extremos.';return}
+ const pos=p=>Math.max(0,Math.min(100,(p.def+.70)*100));
+ lo.style.left=pos(e.min)+'%';hi.style.left=pos(e.max)+'%';
+ const etiqueta=(p,t,clase)=>`<span><b class="${clase}">${t} ${esc(fp(p.def*100))}</b> · ${esc(fd(p.f))}</span>`;
+ const mismo=pos(e.min)===pos(e.max);
+ hi.hidden=mismo;
+ box.innerHTML=etiqueta(e.min,'Mín.','min76')+etiqueta(e.max,'Máx.',mismo?'min76':'max76')+
+  `<small>Cierres confirmados desde el ${fd(XpFlows.COMMON_BASE)}${e.min.def<-.70||e.max.def>.30?' · Extremos fuera de escala en el borde':''}</small>`;
+}
 function vistaCPPI(n){
  const valido=Number.isFinite(n.B)&&n.B>0&&Number.isFinite(n.W)&&Number.isFinite(n.def);
  if(!valido)return {valido:false,nivel:'',pos:null};
@@ -1877,6 +1909,7 @@ function renderS70(){const n=NOW,vista=vistaNucleoUI(n);
  group('Exposición a bolsa')+term('Entre fondos',pcv(rv,vista.valor))+term('Sobre patrimonio del motor',pcv(rv,n.W))+term('Objetivo CPPI actual',pc(n.wt*100));
  renderCoForm();renderInd();
  const EU=serieEuros();
+ rango76(EU);
  $('tMes').tBodies[0].innerHTML=RR.slice().reverse().map(r=>`<tr><td>${fm(r.mes)}</td><td>${eur(aporteNeto70(SM.find(x=>x.mes===r.mes)))}</td><td>${eur(r.W)}</td>${(p=>{const x=p?p.W-p.B:null;return `<td class="${x==null?'':cl(x)}">${x==null?'—':(x<0?'−':'+')+eur(Math.abs(x))}<div class="small" style="white-space:normal">con IPCA ${esc(fp(r.def*100))}</div></td>`})(EU.find(p=>p.f===fechaDe(r)))}<td>${pc(r.wt*100)}</td></tr>`).join('')}
 
 // R89.3 · Importes escritos en el móvil: admite «1.600,50», «1600,5», «1600.50» y «1 600».
@@ -3673,7 +3706,7 @@ function unirSeguimiento(local,archivo,elegidos){
 }
 function exportar(){const col=MODO==='local'&&LDB?LDB.todo():{s70:Object.assign({config:CFG},MUD?{participaciones:MUD}:{}),s70meses:Object.fromEntries(SM.map(m=>[m.mes,m])),vl:JSON.parse(JSON.stringify(RAW)),carteras:Object.fromEntries(CARTS.map(c=>[c.id,c])),proyecciones:Object.fromEntries(PYS.map(p=>[p.fecha,p]))};
  return{formato:'motor-patrimonial-datos',version_formato:1,exportado:new Date().toISOString(),origen:MODO==='local'?'app en modo local (almacenamiento del navegador)':'base de datos del artefacto Motor Patrimonial (claude.ai)',
-  app_version:'R150',version_web:76,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),
+  app_version:'R150',version_web:78,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),
   calculado:{nota:'Calculado por la app al exportar (S70.calcular, sin cambios). Informativo: no se importa.',meses:RR.map(r=>({mes:r.mes,fecha:r.fecha,W:r.W,B:r.B,def:r.def,peor:r.peor,wt:r.wt,rv:r.rv,alerta:r.alerta,sombra:r.sombra.map(s=>({n:s.n,W:s.W,def:s.def,peor:s.peor,c30:s.c30,c35:s.c35}))})),
    ahora:NOW?{fecha:hoyM(),fecha_posiciones:hoyM(),fecha_ultimo_vl:VL.at(-1)?.fecha||null,fechas_vl:OWN.map(x=>x.at(-1)?.fecha||null),fecha_valoracion_comun:VL.at(-1)?.fecha||null,aviso_valoracion:avisoCierreActual(),coste_inicial_pendiente:faltaCosteInicial(),sin_cierre_posterior:OWN.map((x,i)=>SM.some(m=>Object.values(m.mov||{}).flat().some(r=>r.i===i&&r.f>(VL.at(-1)?.fecha||'')))||MU.some(m=>m.fecha>(VL.at(-1)?.fecha||'')&&m.d.some(([k])=>k===i))),valores:NOW.v,participaciones:NOW.un,invertido_fondo:NOW.co,invertido:NOW.inv,pnl:NOW.pnl,pendiente:NOW.pend,transito:NOW.tran,sin_ejecutar:NOW.sinEj,W:NOW.W,B:NOW.B,def:NOW.def,wt:NOW.wt}:null,
    otras_carteras:CARTS.map(c=>{const x=valCart(c);return{id:c.id,nombre:c.nombre,valor:x.V,invertido:x.I,pnl:x.pnl}}),
