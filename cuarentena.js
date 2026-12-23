@@ -73,7 +73,7 @@ function view({carts,quotes,docs,today,flows,bases={},unitsAt,commonDates=null})
  const found=new Map();for(const c of carts||[]){const spec=getSpec(c);if(!spec)continue;if(found.has(spec.id))found.set(spec.id,null);else found.set(spec.id,c)}
  const upper=today<END?today:END,benchmark=nucleoSeries(quotes,unitsAt,upper);
  const price=(quotes||[]).filter(q=>flows.confirmedRecord(q)&&flows.ownIndex(q,1)).map(q=>({date:q.fecha,v:q.vl})).filter(q=>Array.isArray(q.v)&&q.v.length===4);
- return SPECS.map(spec=>{
+ const items=SPECS.map(spec=>{
   const c=found.get(spec.id);if(!c)return {...spec,c:null,calc:{state:'missing',note:found.has(spec.id)?'Hay más de una cartera con esta identificación.':'Cartera no identificada en los datos locales.'}};
   let data,latest,calc;
   try{
@@ -102,6 +102,38 @@ function view({carts,quotes,docs,today,flows,bases={},unitsAt,commonDates=null})
   }catch(e){calc={state:'missing',note:'No se pudieron conciliar los datos de esta cartera.'}}
   return {...spec,c,latest,calc};
  });
+ return withCorrelations(items,benchmark.rows);
+}
+// Correlación. Los VL diarios no se calculan a la misma hora (Robeco va un día por delante del
+// indexado emergente), así que la medida propia usa variaciones de cuatro semanas y espera 52 cierres semanales.
+// Hasta entonces se enseña una estimación histórica: composición del 08/12/2026, pesos constantes,
+// 89 meses de índices en euros (Curvo, 05/2019–10/2026). Robeco se aproxima con el MSCI Emerging Markets.
+const CORR=Object.freeze({minWeeks:52,span:4,minWindows:40,high:.9,mid:.7});
+const HIST=Object.freeze({'robeco|em':[.95,.99],'robeco|nucleo':.77,'robeco|rock':.73,'robeco|revolut':.74,'rock|nucleo':.99,'revolut|nucleo':.99,'rock|revolut':.99});
+const NAMES={em:'Emergentes indexado',nucleo:'Núcleo S70',robeco:'Robeco',rock:'Rock',revolut:'Revolut'};
+const DAY=864e5,monday=s=>{const t=d0(s);return t-((new Date(t).getUTCDay()+6)%7)*DAY};
+function correlation(A,B){
+ const other=new Map((B||[]).filter(p=>date(p.date)&&ok(p.value)&&p.value>0).map(p=>[p.date,p.value])),week=new Map();
+ for(const p of (A||[]).filter(p=>date(p.date)&&ok(p.value)&&p.value>0&&other.has(p.date)).sort((x,y)=>x.date.localeCompare(y.date)))week.set(monday(p.date),[p.value,other.get(p.date)]);
+ const x=[],y=[];
+ for(const [t,v] of week){const w=week.get(t-CORR.span*7*DAY);if(w){x.push(v[0]/w[0]-1);y.push(v[1]/w[1]-1)}}
+ const out={weeks:week.size,windows:x.length,value:null};
+ if(week.size<CORR.minWeeks||x.length<CORR.minWindows)return out;
+ const mean=L=>L.reduce((a,b)=>a+b,0)/L.length,mx=mean(x),my=mean(y);let xy=0,xx=0,yy=0;
+ for(let i=0;i<x.length;i++){xy+=(x[i]-mx)*(y[i]-my);xx+=(x[i]-mx)**2;yy+=(y[i]-my)**2}
+ return xx>0&&yy>0?{...out,value:Math.max(-1,Math.min(1,xy/Math.sqrt(xx*yy)))}:out;
+}
+function corrLabel(v){const n=Array.isArray(v)?v[0]:v;return !ok(n)?'':n>=CORR.high?'Casi lo mismo':n>=CORR.mid?'Parecido':'Distinto'}
+function withCorrelations(items,nucleo){
+ const S={nucleo:nucleo||[]};
+ for(const x of items){const P=x.calc?.series||[];S[x.id]=P.map(p=>({date:p.date,value:p.a}));if(x.id==='robeco')S.em=P.map(p=>({date:p.date,value:p.b}))}
+ return items.map(x=>{
+  const others=[...(x.id==='robeco'?['em']:[]),'nucleo',...items.map(o=>o.id).filter(o=>o!==x.id)];
+  return {...x,corr:others.map(o=>{
+   const own=correlation(S[x.id],S[o]),measured=own.value!==null,value=measured?own.value:HIST[x.id+'|'+o]??HIST[o+'|'+x.id]??null;
+   return {id:o,label:NAMES[o],value,measured,weeks:own.weeks,text:corrLabel(value)};
+  })};
+ });
 }
 // Los saldos ya incluyen gastos cargados. Solo se neutralizan flujos externos.
 // El periodo fijo 07/12/2026–31/12/2027 no contiene ningún 29 de febrero.
@@ -123,6 +155,21 @@ function assess(r){
  const label=r.actual<=eps?'Sin beneficio':pass?'Cumple el objetivo':annualPP< -eps?'Resta valor':'Ventaja insuficiente';
  return {pass,annualPP,label,tone:pass?'pos':r.actual< -eps||annualPP< -eps?'neg':'neutral',detail:r.state==='review'?'Cierre de cuarentena':'Provisional'};
 }
+// Tres salidas: quitar, seguir o plantear más dinero. Seguir es la regla del titular del 20/12/2026.
+// Para invertir más, la ventaja se mide también a igual riesgo: beta frente al comparador (misma estimación
+// histórica; Robeco 1, según su ficha) y un 2,25 % para el dinero sin riesgo.
+const CRITERIA=Object.freeze({stayPP:MONITOR.targetPP,morePP:3,rf:2.25,beta:Object.freeze({robeco:1,rock:.98,revolut:1.22})});
+function verdict(r,id){
+ const m=assess(r),value=r?.series?.at?.(-1)?.va,beta=CRITERIA.beta[id]??1;
+ const out={action:'wait',tone:'neutral',label:'Sigue en cuarentena',annualPP:m.annualPP,riskPP:null,
+  stayEUR:ok(value)?value*CRITERIA.stayPP/100:null,moreEUR:ok(value)?value*CRITERIA.morePP/100:null,beta,daysLeft:ok(r?.elapsed)?Math.max(0,MONITOR.minDays-r.elapsed):null};
+ if(m.pass===null)return {...out,text:out.daysLeft>0&&!r.partial?'Quedan '+out.daysLeft+' días para poder decidir.':'Faltan datos conciliados para decidir.'};
+ const year=p=>100*Math.expm1(Math.log1p(p/100)*365/r.elapsed),ref=year(r.ref);
+ out.riskPP=year(r.actual)-(CRITERIA.rf+beta*(ref-CRITERIA.rf));
+ if(!m.pass)return {...out,action:'remove',tone:'neg',label:'Quitar',text:r.actual<=1e-10?'No ha ganado dinero en el periodo.':'No llega a +1 pp anual sobre su comparador.'};
+ if(m.annualPP>=CRITERIA.morePP-1e-10&&out.riskPP>=CRITERIA.morePP-1e-10)return {...out,action:'more',tone:'pos',label:'Candidato a más dinero',text:'Gana al menos +3 pp al año, también a igual riesgo. Decides tú, dentro del límite del satélite.'};
+ return {...out,action:'stay',label:'Sigue en cuarentena',text:'Cumple +1 pp, pero no llega a +3 pp a igual riesgo. Sin dinero nuevo.'};
+}
 function monitor(r){
  const P=(r?.series||[]).filter(p=>p&&date(p.date)&&ok(p.a)&&ok(p.b)).slice().sort((a,b)=>a.date.localeCompare(b.date));
  const points=P.filter(p=>p.date>r.base), seen=new Set(),diffs=[];
@@ -131,12 +178,13 @@ function monitor(r){
  const maxUp=up.reduce((a,b)=>!a||b.pp>a.pp?b:a,null),maxDown=down.reduce((a,b)=>!a||b.pp<a.pp?b:a,null);
  return {n,up:up.length,down:down.length,equal,upPct:n?up.length/n*100:null,downPct:n?down.length/n*100:null,maxUp,maxDown,...assess(r)};
 }
-function review(r,today){
+function review(r,today,id){
  if(today<=END)return null;
  const m=assess(r);
  if(r.state!=='review'||m.pass===null||!date(r.date)||r.date>END||days(r.date,END)>7)return {tone:'neutral',label:'Revisar datos',text:'Faltan cierres o conciliación para decidir.'};
+ if(id&&verdict(r,id).action==='more')return {tone:'pos',label:'Revisar ampliación',text:'Supera +3 pp al año, también a igual riesgo. La decisión es manual.'};
  return m.pass?{tone:'pos',label:'Revisar continuidad',text:'Cumple ambos criterios. Se mantiene la revisión manual.'}:
  {tone:'neg',label:'Revisar consolidación',text:'Antes de decidir, revisar los costes y la fiscalidad de salida.'};
 }
-const api={monitor,MONITOR,review,START,END,BASE,APPROVAL,SPECS,getSpec,nucleoSeries,firstCommon,calculate,view};host.XpQuarantine=api;if(typeof module!=='undefined')module.exports=api;
+const api={verdict,CRITERIA,correlation,corrLabel,CORR,HIST,monitor,MONITOR,review,START,END,BASE,APPROVAL,SPECS,getSpec,nucleoSeries,firstCommon,calculate,view};host.XpQuarantine=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);
