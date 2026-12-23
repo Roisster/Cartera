@@ -47,3 +47,26 @@ test('Textos: sin &amp; a la vista, sin pasos pendientes falsos y con el estado 
 test('Crédito: el aviso de caducidad está a la vista',async()=>{
  for(const [hoy,re] of [['2026-12-22T09:00:00Z',/renovarla antes del 18\/01\/2027/],['2027-01-19T09:00:00Z',/ATENCIÓN.*caducada/]]){const a=await cargar({datos:cartera({vl:{'2026-12-18':diez}}),hoy});assert.match(a.t('xpcCad()'),re)}
 });
+test('Fronteras continuas · pesos, límites y máximo Sharpe analítico',async()=>{
+ const a=await cargar({datos:cartera({}),hoy:'2026-12-23T09:00:00Z'});
+ const ok=a.t(`(()=>{fro99();
+ const {libre,cinco,mu,cov}=FR;
+ for(const [f,min] of [[libre,0],[cinco,.05]]){
+  if(f.limite(.01)!==null)return false;
+  for(const [s,m,...w] of [...f.curva,f.estrella]){
+   const h=stFR(w);
+   if(w.some(x=>x<min-1e-10)||Math.abs(w.reduce((a,b)=>a+b)-1)>1e-9||Math.abs(s-h.vol)>1e-10||Math.abs(m-h.mu)>1e-10||h.sharpe>stFR(f.estrella.slice(2)).sharpe+1e-9)return false;
+  }
+ }
+ const ref=frontera75([.06,.08,.04,.05],mu.map((_,i)=>mu.map((_,j)=>i===j?.01:0)),0,.02);
+ return ref.estrella.slice(2).every((x,i)=>Math.abs(x-[4,6,2,3][i]/15)<1e-9)&&cinco.curva.every(([s,m])=>libre.limite(s)[1]+1e-10>=m);
+ })()`);
+ assert.equal(ok,true);
+});
+test('Frontera · corrección sin cambio de fecha e inicio incompleto',async()=>{
+ const a=await cargar({datos:cartera({}),hoy:'2026-12-31T23:01:00Z'});
+ assert.equal(a.t("OWN=Array.from({length:4},()=>[{fecha:'2026-11-30',vl:100},{fecha:'2026-12-31',vl:101}]);fro99();FR.n"),284);
+ const m=a.t('FR.mu[0]');
+ assert.ok(Math.abs(a.t('OWN[0][1].vl=102;fro99();FR.mu[0]')-m-.12/284)<1e-10);
+ assert.equal(a.t("OWN[0][0].fecha='2026-12-03';fro99();FR.n"),283);
+});
