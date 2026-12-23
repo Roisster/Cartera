@@ -14,8 +14,8 @@ const mov=(tipo,d,eur)=>[{id:'m1',fecha:'2026-12-18',tipo,d,eur,ts:100}];
  cerca(a.t('tramo99(inicio99(),VL.at(-1)).g[0]'),sin.t('tramo99(inicio99(),VL.at(-1)).g[0]'),'Comprar no es ganar (Sombra)');cerca(a.t('tramo99(inicio99(),VL.at(-1)).rR'),sin.t('tramo99(inicio99(),VL.at(-1)).rR'),'Comprar no es ganar (Núcleo real)',1e-9);
  // En el plan siguiente la base sigue y la Sombra no salta.
  for(const x of [sin,a])await registra(x,600,100);
- cerca(a.t('RR[1].B'),4710,'Aportado en el plan siguiente');cerca(a.t('exactitud80.estado(conMovs(),RR).baseReal.map(Number).reduce((x,y)=>x/y)*100'),4710,'Base exacta del reparto');
- cerca(a.t('RR[1].sombra[0].W'),s0+110+600,'S70 de la Sombra en el plan siguiente');cerca(a.t('RR[1].W-RR[1].sombra[0].W'),sin.t('RR[1].W-RR[1].sombra[0].W'),'Misma distancia con el Núcleo real');
+ cerca(a.t('RR[1].B'),4110,'Aportado en el plan siguiente');cerca(a.t('exactitud80.estado(conMovs(),RR).baseReal.map(Number).reduce((x,y)=>x/y)*100'),4110,'Base exacta del reparto');
+ cerca(a.t('RR[1].sombra[0].W'),s0+110,'S70 de la Sombra en el plan siguiente');cerca(a.t('RR[1].W-RR[1].sombra[0].W'),sin.t('RR[1].W-RR[1].sombra[0].W'),'Misma distancia con el Núcleo real');
  // Venta: sale el 10 % de la cartera y el 10 % de lo aportado; el margen sobre el suelo no se mueve.
  a=await caso(mov('venta',[[0,-37.272727]],410));cerca(a.t('NOW.B'),3600,'Aportado tras vender el 10 %',.02);cerca(a.t('NOW.def'),sin.t('NOW.W')&&4100/4000-1,'Margen tras vender',1e-5);
  // Traspaso y ajuste: no es dinero nuevo.

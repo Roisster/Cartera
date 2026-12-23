@@ -107,7 +107,9 @@ function validarCopia(d,hoy,op={}){
    if(ap){
     const x=L[0];
     // Las versiones antiguas redondeaban por separado las unidades y el VL a seis decimales.
-    if(x.vl!=null)exigir(Math.abs(x.vl*x.u-x.eur)<=.005+.00000051*(x.vl+x.u),orden+'El VL aplicado no coincide con los euros y las participaciones.');
+    const desfase=x.vl==null?0:desfaseVL(+x.vl,+x.u,+x.eur);
+    exigir(desfase!==null&&(desfase===0?x.desfaseConfirmado==null:
+      x.vlConfirmado===true&&x.desfaseConfirmado===desfase),orden+'El VL aplicado no coincide con los euros y las participaciones.');
     exigir(x.s===1&&id==='ap'+x.i&&(!r||importe(x.eur)&&(Math.round(x.eur*100)===linea.get(id).centimos||x.netoFinal===true&&x.vlConfirmado===true&&positivo(x.vl)&&Math.round(x.eur*100)<linea.get(id).centimos)),orden+'El importe o fondo de la compra no coincide con el plan.');
    }else exigir(L[0].s===-1&&L[1].s===1&&L[0].i!==L[1].i,orden+'Traspaso incoherente.');
   }
@@ -267,6 +269,15 @@ function factor(flujos,valor){let fac=1;const propios=[];
  for(const x of flujos||[]){const V=valor(x)*fac;if(!(V>0)){propios.push({...x,frac:0});continue}const q=Math.max(0,1+x.eur/V);propios.push(x.eur>0?x:{...x,frac:1-q});fac*=q}
  return{fac,flujos:propios}}
 
-const api={validarCopia,fechaReal,fechaDoc,sinSello,iguales,sellar,marcaBorrado,unir,formatoFecha,leerFecha,suma,mesNatural,mesQueToca,mesesSinPlan,corteMes,base,factor};
+// El efectivo del justificante prevalece. Un céntimo de diferencia requiere
+// confirmación separada y queda registrado sin deducir unidades ni precio.
+function desfaseVL(precio,u,eur){
+ if(![precio,u,eur].every(x=>Number.isFinite(x)&&x>0))return null;
+ const producto=precio*u;
+ if(Math.abs(producto-eur)<=.005+.00000051*(precio+u))return 0;
+ const diferencia=Math.round(producto*100)-Math.round(eur*100);
+ return Math.abs(diferencia)===1?diferencia:null;
+}
+const api={desfaseVL,validarCopia,fechaReal,fechaDoc,sinSello,iguales,sellar,marcaBorrado,unir,formatoFecha,leerFecha,suma,mesNatural,mesQueToca,mesesSinPlan,corteMes,base,factor};
 host.XpNucleo=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

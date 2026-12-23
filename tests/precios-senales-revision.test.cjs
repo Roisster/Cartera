@@ -71,7 +71,7 @@ test('Crédito caducado en Sombra deja la decisión sin dato',()=>{
 });
 test('P1 espera el día preciso sin sustituir el precio por un cierre posterior',async()=>{
  const d=datos(),hoy='2027-01-08T10:00:00Z';
- d.s70meses['2027-01']={...d.s70meses['2026-12'],mes:'2027-01',fecha:'2026-12-21',creado:Date.parse('2027-01-04T10:00:00Z'),aportacion:200};
+ d.s70meses['2027-01']={...d.s70meses['2026-12'],mes:'2027-01',fecha:'2026-12-21',creado:Date.parse('2027-01-04T10:00:00Z'),aportacion:200,hechos:{ap0:'L:2027-01-04'},mov:{ap0:[{i:0,s:1,u:20,eur:200,f:'2027-01-04'}]}};
  d.vl['2027-01-06']={...d.vl['2026-12-07'],fecha:'2027-01-06'};
  let a=await cargar({datos:d,hoy});
  assert.equal(a.t('p1Libros99().espera.prevista'),'2027-01-05');
@@ -94,7 +94,7 @@ test('P1 detiene la compra virtual si aparece un VL de fin de semana entre plan 
  for(const dia of ['07','09','11']){
   const fecha='2027-01-'+dia;d.vl[fecha]={...d.vl['2026-12-07'],fecha};
  }
- d.s70meses['2027-01']={...d.s70meses['2026-12'],mes:'2027-01',fecha:'2027-01-07',creado:Date.parse('2027-01-08T10:00:00Z'),aportacion:600};
+ d.s70meses['2027-01']={...d.s70meses['2026-12'],mes:'2027-01',fecha:'2027-01-07',creado:Date.parse('2027-01-08T10:00:00Z'),aportacion:600,hechos:{ap0:'L:2027-01-08'},mov:{ap0:[{i:0,s:1,u:60,eur:600,f:'2027-01-08'}]}};
  const a=await cargar({datos:d,hoy:'2027-01-12T10:00:00Z'});
  assert.equal(a.t('p1Libros99().planes[0].fecha'),null);
  assert.match(a.t('p1Libros99().falta'),/fuera de sesión/);
