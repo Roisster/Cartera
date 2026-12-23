@@ -30,12 +30,19 @@ function avisoOrden(hoy,ultimoPlan) {
  const o=ordenMes(y,m);
  return {...o,hoy:o.orden===hoy};
 }
-// Misma relación de cierres neoyorquinos que usa la previsión de VL.
-// TARGET y Nueva York no comparten todos los festivos.
-const ny=new Set('2026-12-25 2027-01-01 2027-01-18 2027-02-15 2027-03-26 2027-05-31 2027-06-18 2027-07-05 2027-09-06 2027-11-25 2027-12-24'.split(' '));
+// Calendario del índice VIX, no de acciones: Cboe también publica cierres en festivos con Global Trading Hours.
+// Cboe Hours & Holidays, calendario 2026/2027: https://www.cboe.com/about/hours/us-options
+// Contrastado con todos los cierres oficiales Cboe de enero a noviembre de 2026.
+const vixCerrado=new Set('2026-01-01 2026-04-03 2026-12-25 2027-01-01 2027-03-26 2027-12-24'.split(' '));
 function sesionVix(f) {
  const d=new Date(f+'T12:00:00Z');
- return Number.isFinite(+d)&&iso(d)===f&&d.getUTCDay()>0&&d.getUTCDay()<6&&!ny.has(f)&&!['01-01','12-25'].includes(f.slice(5));
+ return Number.isFinite(+d)&&iso(d)===f&&d.getUTCDay()>0&&d.getUTCDay()<6&&!vixCerrado.has(f)&&!['01-01','12-25'].includes(f.slice(5));
+}
+function sesionesVixMes(m) {
+ if(!/^(2026|2027)-(0[1-9]|1[012])$/.test(m||''))return null;
+ const [y,mo]=m.split('-').map(Number),out=[],n=new Date(Date.UTC(y,mo,0)).getUTCDate();
+ for(let d=1;d<=n;d++){const f=iso(utc(y,mo,d));if(sesionVix(f))out.push(f)}
+ return out;
 }
 function ultimoCierre(mes,abierto=sesion) {
  const [y,m]=mes.split('-').map(Number);
@@ -44,5 +51,5 @@ function ultimoCierre(mes,abierto=sesion) {
  for(;d.getUTCMonth()===m-1;d.setUTCDate(d.getUTCDate()-1))if(abierto(iso(d)))return iso(d);
  return null;
 }
-const api={avisoOrden,ultimoCierre,sesionVix,pascua,festivos,sesion,sesionesMes,ordenMes,proximaOrden};host.XpOrdenX11=api;if(typeof module!=='undefined')module.exports=api;
+const api={avisoOrden,ultimoCierre,sesionVix,sesionesVixMes,pascua,festivos,sesion,sesionesMes,ordenMes,proximaOrden};host.XpOrdenX11=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

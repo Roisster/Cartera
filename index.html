@@ -499,7 +499,7 @@ body.priv #oAlt :is(.upMetrics strong,.upChart,.upDates td:not(:first-child),tab
 <script src="./rec-calibracion.js?v=2"></script>
 <script src="./rec-caida.js?v=2"></script>
 <script src="./rec-fondos.js?v=1"></script>
-<script src="./calendario-orden.js?v=3"></script>
+<script src="./calendario-orden.js?v=4"></script>
 <script src="./ipca-oficial.js?v=2"></script>
 <script src="./xpc.js?v=4"></script>
 <script src="./espera2.js?v=1"></script>
@@ -1022,7 +1022,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   </form>
   <ol class="steps" id="pSteps" style="margin-top:8px"></ol>
   <p class="small" id="pNota"></p>
-  <details id="pDatos75" open><summary>Datos para comprobar la recomendación</summary>
+  <details id="pDatos75" open><summary>Datos para comprobar la recomendación</summary><div id="xpVixMes" class="small" style="margin:12px 0" hidden></div>
    <p class="small" id="pFechas75"></p>
    <label>Mes del IPCA <input id="pMes75" type="month"></label>
    <button type="button" class="sec" id="pIpcaBuscar" style="margin:8px 0">Consultar IPCA oficial</button>
@@ -1125,7 +1125,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <h2>Estado del proyecto</h2>
   <dl>
    <dt>Maestro de referencia</dt><dd>R132 · Anexo XP-UI-01 · 23/12/2026</dd>
-   <dt>App</dt><dd>v81 · 23/12/2026 · Cuarentena: correlación con el comparador y candidatos al Núcleo</dd>
+   <dt>App</dt><dd>v82 · 23/12/2026 · VIX mensual completo; conserva Cuarentena y XP-REC experimental</dd>
    <dt>Motor sellado</dt><dd>motor_r34.py 8bf75a92…</dd>
    <dt>Capital real</dt><dd>S70 desde dic. 2026</dd>
    <dt>Equilibrado inicial</dt><dd>Solo aportaciones hasta ene. 2027</dd>
@@ -1404,7 +1404,60 @@ const TF={N:10,LAG:2/21,POST:9/21,COSTE:.001,D:{"desde":"2025-12","hasta":"2026-
 // X9 (sombra X9A, R102 18/12/2026; PRERREGISTRO_X09_v1.0 0695bbe2…, expediente informes-externos/x09/). VIX del plan del mes m = último cierre del VIX en m−1.
 // Cierres de Cboe fijos hasta X9.D.hasta (se renuevan con cada relevo); después, los cierres de mes que trae el informe semanal (vix_mensual), guardados en s70/vix102.
 // Sin dato de ese mes: no hay señal y el brazo hace lo mismo que S70A (se avisa en su detalle).
-const X9={UMBRAL:30,COLCHON:.10,MIN_DIAS:10,D:{"desde":"2025-12","hasta":"2026-11","s":[14.95,17.44,19.86,25.25,16.89,15.32,16.45,15.99,14.92,16.34,19.42,21.85]},
+// XP-VIX-MES: una única media operativa del mes natural anterior a la orden.
+// Calendario de publicación VIX Cboe 2026–2027; media completa o N/D.
+// https://www.cboe.com/about/hours/us-options
+const XpVixMensual=(()=>{
+ const key='motorPatrimonial.vixMensual.v1',direct='https://cdn-api.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv',mirror='https://raw.githubusercontent.com/datasets/finance-vix/main/data/vix-daily.csv';
+ const date=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
+ const value=v=>typeof v==='number'&&Number.isFinite(v)&&v>0&&v<1000;
+ const month=(order)=>{if(!date(order))return null;const t=new Date(order.slice(0,7)+'-01T12:00:00Z');t.setUTCDate(0);return t.toISOString().slice(0,7)};
+ function sessions(m){return XpOrdenX11.sesionesVixMes(m)}
+ function parseCsv(text,m){
+  const wanted=sessions(m);if(!wanted)throw Error('Calendario no verificado');
+  if(typeof text!=='string'||text.length>2e6)throw Error('CSV no válido');
+  const ls=text.replace(/^\uFEFF/,'').trim().split(/\r?\n/),head=ls.shift()?.split(',').map(s=>s.trim().replaceAll('"','').toUpperCase());
+  if(!head||head.join(',')!=='DATE,OPEN,HIGH,LOW,CLOSE')throw Error('Formato distinto del CSV Cboe');
+  const a={},ym=new Set(wanted);
+  for(const l of ls){const row=l.split(',').map(s=>s.trim().replaceAll('"',''));let f=row[0];
+   if(/^\d{2}\/\d{2}\/\d{4}$/.test(f)){let [mm,dd,yy]=f.split('/');f=yy+'-'+mm+'-'+dd}
+   if(!date(f))throw Error('Fecha inválida en el CSV');
+   if(f.slice(0,7)!==m)continue;
+   if(row.length!==5||!ym.has(f)||Object.hasOwn(a,f)||!/^\d+(?:\.\d+)?$/.test(row[4])||!value(+row[4]))throw Error('Cierre duplicado, inválido o fuera de calendario');
+   a[f]=+row[4];
+  }
+  if(wanted.some(f=>!Object.hasOwn(a,f)))throw Error('Mes incompleto en la fuente');
+  return a;
+ }
+ function merge(m,manual,remote){
+  const dates=sessions(m),empty={mes:m,completo:false,v:null,n:0,total:dates?.length??null,manual:0,oficial:0,fuente:null,filas:[],faltan:dates||[],conflictos:[],motivo:dates?'faltan cierres':'calendario no verificado'};
+  if(!dates)return empty;
+  const records=new Map(),duplicates=new Set();
+  for(const x of manual||[]){if(!dates.includes(x?.f)||!value(x.v))continue;if(records.has(x.f)&&records.get(x.f)!==x.v)duplicates.add(x.f);else records.set(x.f,x.v)}
+  const filas=[],faltan=[],conflictos=[...duplicates];
+  for(const f of dates){const own=records.get(f),ext=remote?.values?.[f];if(value(own)){
+    if(value(ext)&&Math.abs(own-ext)>0.005+1e-10)conflictos.push(f);
+    filas.push({fecha:f,v:own,origen:'anotación'})
+   }else if(value(ext))filas.push({fecha:f,v:ext,origen:remote.source});else faltan.push(f)}
+  const manualN=filas.filter(r=>r.origen==='anotación').length,official=filas.length-manualN,completo=!faltan.length&&!conflictos.length;
+  const v=completo?filas.reduce((a,r)=>a+Math.round(r.v*1e6),0)/(dates.length*1e6):null;
+  return {mes:m,completo,v,n:filas.length,total:dates.length,manual:manualN,oficial:official,fuente:official?remote.source:'anotaciones',filas,faltan,conflictos:[...new Set(conflictos)],desde:dates[0],hasta:dates.at(-1),motivo:conflictos.length?'revisar discrepancias':faltan.length?'faltan cierres':null};
+ }
+ const memoria={},estado={},read=m=>{if(memoria[m])return memoria[m];try{const x=JSON.parse(localStorage.getItem(key)||'{}')[m];const ss=sessions(m);if(x&&ss&&ss.every(f=>value(x.values?.[f]))&&Object.keys(x.values).length===ss.length&&['Cboe directo','Cboe vía DataHub','CSV Cboe importado'].includes(x.source))return memoria[m]=x}catch(_){}return null};
+ function put(m,values,source){const x={values,source,consultado:new Date().toISOString()};memoria[m]=x;try{const all=JSON.parse(localStorage.getItem(key)||'{}');all[m]=x;localStorage.setItem(key,JSON.stringify(all))}catch(_){}return x}
+ async function fetchCSV(url){const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),6000);try{const res=await fetch(url,{mode:'cors',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:ctrl.signal});if(!res.ok)throw Error('HTTP '+res.status);return await res.text()}finally{clearTimeout(timeout)}}
+ async function request(m,force=false){if(!sessions(m)||estado[m]==='loading'||(!force&&(read(m)||estado[m])))return;
+  estado[m]='loading';
+  try{for(const [url,source] of [[direct,'Cboe directo'],[mirror,'Cboe vía DataHub']]){try{put(m,parseCsv(await fetchCSV(url),m),source);estado[m]='ok';return}catch(_){}}estado[m]='error'}finally{if(estado[m]==='loading')estado[m]='error'}
+ }
+ function report(order,manual){const m=month(order);return merge(m,manual,read(m))}
+ function importCSV(m,text){put(m,parseCsv(text,m),'CSV Cboe importado');estado[m]='ok'}
+ return {month,sessions,parseCsv,merge,report,request,importCSV,status:m=>estado[m]||'idle',direct,mirror};
+})();
+if(typeof window!=='undefined')window.XpVixMensual=XpVixMensual;
+if(typeof module!=='undefined')module.exports=XpVixMensual;
+
+const X9={UMBRAL:30,COLCHON:.10,D:{"desde":"2025-12","hasta":"2026-11","s":[14.95,17.44,19.86,25.25,16.89,15.32,16.45,15.99,14.92,16.34,19.42,21.85]},
  ant(m){const[y,mm]=m.split('-').map(Number);return mm===1?`${y-1}-12`:`${y}-${String(mm-1).padStart(2,'0')}`},
  mi(m){const[y,mm]=m.split('-').map(Number);return y*12+mm-1},
  hoy(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'})},
@@ -1417,22 +1470,16 @@ const X9={UMBRAL:30,COLCHON:.10,MIN_DIAS:10,D:{"desde":"2025-12","hasta":"2026-1
   const x=X9.H()[m];return x&&+x.cierre>0?{v:+x.cierre,f:x.fuente||'informe semanal',fecha:x.fecha||null}:null},
  decide(mes,h,a,B){const W=h.reduce((x,y)=>x+y,0);return X9.decideWB(mes,W+a,B)},
  // W y B ya con la aportación del mes (como el backtest X09: colchón = (W + A − 0,7·B) / (W + A)).
- // R103 · Plan real (orden = hoy): el titular invierte el día 28 con su nómina. Como en el backtest (cierre de la víspera de la orden),
- // vale la MEDIA de sus VIX apuntados en los 31 días antes de la orden (mínimo 10 días; exploratorio 18/12: media ≥ cierre); si no lo hay, el último cierre de mes ya terminado antes de la orden (Cboe/tu dato, nunca el informe). La sombra X9A sigue con cierres de mes.
- decideWB(mes,WA,B,orden){const col=WA>0?(WA-.7*B)/WA:0;let c=null,mp=X9.ant(mes);
-  if(orden){const M=X9.media(orden);if(M.n>=X9.MIN_DIAS){c={v:M.v,f:'media de tus '+M.n+' VIX del '+M.desde.slice(8,10)+'/'+M.desde.slice(5,7)+' al '+M.hasta.slice(8,10)+'/'+M.hasta.slice(5,7),fecha:M.hasta,n:M.n};mp=null}}
-  if(!c){if(orden)mp=X9.ant(orden.slice(0,7));c=X9.cierre(mp,!!orden)}
-  return{mes,mesVix:mp,vix:c?c.v:null,fuente:c?c.f:null,fechaVix:c?c.fecha:null,col,miedo:!!c&&c.v>X9.UMBRAL&&col>=X9.COLCHON,regla:'X09-A'}},
- // Media de los VIX apuntados en Precios en los 31 días antes de la orden (sin contar el día de la orden).
- media(orden){const d0=new Date(Date.parse(orden)-31*864e5).toISOString().slice(0,10),L=VIXD.c.filter(z=>z.f>=d0&&z.f<orden);
-  // Sumar a precisión de millonésimas para que 30,001 no se convierta en 30 antes de comparar.
-  const suma=L.reduce((a,z)=>a+Math.round(z.v*1e6),0);
-  return{n:L.length,v:L.length?suma/(L.length*1e6):null,desde:L.length?L[0].f:null,hasta:L.length?L.at(-1).f:null}},
+ // XP-VIX-MES: media completa del mes natural anterior al envío; las sombras conservan su hipótesis histórica.
+ decideWB(mes,WA,B,orden){const col=WA>0?(WA-.7*B)/WA:0;
+  if(orden){const M=X9.media(orden);return {mes,mesVix:M.mes,vix:M.v,fuente:M.completo?M.manual+' anotados · '+M.oficial+' '+M.fuente:null,fechaVix:M.completo?M.hasta:null,col,miedo:M.completo&&M.v>X9.UMBRAL&&col>=X9.COLCHON,regla:'X09-A-MES-v1',cobertura:{total:M.total,n:M.n,manual:M.manual,oficial:M.oficial,conflictos:M.conflictos,faltan:M.faltan,motivo:M.motivo},cierres:M.completo?M.filas:[]}}
+  const mp=X9.ant(mes),c=X9.cierre(mp,false);return{mes,mesVix:mp,vix:c?c.v:null,fuente:c?c.f:null,fechaVix:c?c.fecha:null,col,miedo:!!c&&c.v>X9.UMBRAL&&col>=X9.COLCHON,regla:'X09-A'}},
+ media(orden){return XpVixMensual.report(orden,VIXD.c)},
  rutaBolsa(a,v,w){const t=S70.alloc(w),T=v.reduce((x,y)=>x+y,0),gap=[0,1,2].map(i=>Math.max(0,(T+a)*t[i]-v[i])),eg=gap[0]+gap[1]+gap[2],r=[0,0,0,0];
   if(eg>0){const x=Math.min(a,eg);for(let i=0;i<3;i++)r[i]=x*gap[i]/eg;a-=x}
   if(a>0)[.8,.1,.1].forEach((p,i)=>r[i]+=a*p);return r}};
 // VIXD (R103): VIX que el titular apunta a mano cada día en Precios (campo vix del documento vl/<fecha>, fecha = día del cierre).
-// No es un fondo: no cambia participaciones ni carteras. Lo usa la regla «Comprar con miedo» (X09-A) con el último cierre de cada mes.
+// No es un fondo. El motor real usa la media mensual completa; la sombra histórica usa el último cierre.
 const VIXD={c:[],
  deRAW(R){const hoy=X9.hoy();VIXD.c=Object.values(R||{}).filter(d=>d&&+d.vix>=8&&+d.vix<=90&&XpOrdenX11.sesionVix(d.fecha)&&d.fecha<=hoy).map(d=>({f:d.fecha,v:+d.vix})).sort((a,b)=>a.f<b.f?-1:1)},
  ult(){return VIXD.c[VIXD.c.length-1]||null},
@@ -2446,7 +2493,7 @@ function candidato75(d){
     ||!['definitivo','provisional'].includes(d.estado))return null;
  const plan={mes:d.mes,fecha:d.corte,valores:(d.hist?.valores||NOW.v).slice(),...(d.hist?{fechaOrden:d.hist.orden,vlPlan:d.precios.map(x=>x.vl)}:{}),aportacion:d.centimos/100,
    ipca:d.ip,sinTraspasos:true};
- // R103 · Regla X09-A en el dinero real (decisión del titular 18/12/2026): mira el cierre del VIX del mes anterior y el colchón con esta aportación.
+ // XP-VIX-MES · Media completa del mes natural anterior a la orden y colchón con esta aportación.
  const s0=calcularS70(plan).at(-1);
  if(![s0.W,s0.B].every(Number.isFinite)||s0.B<=0)return null;
  plan.x9=X9.decideWB(d.mes,s0.W,s0.B,d.hist?.orden||hoyM());
@@ -2498,10 +2545,25 @@ $('pAtras').addEventListener('click',async e=>{const b=e.target.closest('button[
  if(b.dataset.at==='si'){MESATRAS=L[0];window.mp94para?.();$('pz94R')?.replaceChildren();render();return}
  b.disabled=true;await cerrarMeses(b.dataset.at==='todos'?L:L.slice(0,1));b.disabled=false});
 function x9Txt(x){if(!x)return'';const n=v=>Number(v).toLocaleString('es-ES',{maximumFractionDigits:6});
- if(x.vix==null)return'Comprar con miedo: faltan VIX apuntados (10 días del último mes) y el cierre de '+fm(x.mesVix)+' (apúntalo en Precios): se aplica S70 normal.';
- return'Comprar con miedo: VIX '+(x.mesVix?'al cierre de '+fm(x.mesVix):'del último mes')+' '+n(x.vix)+' ('+x.fuente+'), colchón '+pc(x.col*100)+' → '+(x.miedo?'MIEDO: toda la aportación a bolsa. Primero se cubren los pesos que faltan. El resto sigue el objetivo 80/10/10. Consulta los importes por fondo.':x.vix>X9.UMBRAL?'el colchón no llega al 10 %: S70 normal.':'sin miedo (30 o menos): S70 normal.')}
+ if(x.vix==null)return'Comprar con miedo: media completa de '+(x.mesVix?fm(x.mesVix):'mes anterior')+' N/D ('+(x.cobertura?.motivo||'faltan datos')+'); se aplica S70 normal, sin señal de miedo.';
+ return'Comprar con miedo: VIX medio de '+fm(x.mesVix)+' '+n(x.vix)+' ('+x.fuente+'), colchón '+pc(x.col*100)+' → '+(x.miedo?'MIEDO: toda la aportación a bolsa. Primero se cubren los pesos que faltan. El resto sigue el objetivo 80/10/10.':x.vix>X9.UMBRAL?'el colchón no llega al 10 %: S70 normal.':'sin miedo (30 o menos): S70 normal.')}
+function pintarVixMes(d){
+ const box=$('xpVixMes');if(!box)return;
+ const orden=d.hist?.orden||d.hoy,M=X9.media(orden),m=M.mes;
+ if(!m){box.hidden=true;return}box.hidden=false;
+ const sig=JSON.stringify([m,M.v,M.n,M.faltan,M.conflictos,XpVixMensual.status(m)]);
+ if(box.dataset.sig!==sig){box.dataset.sig=sig;
+  const n=v=>Number(v).toLocaleString('es-ES',{maximumFractionDigits:6});
+  const txt=M.completo?'VIX medio de '+fm(m)+': '+n(M.v)+' · '+M.manual+'/'+M.total+' anotados'+(M.oficial?' · '+M.oficial+' completados de '+M.fuente:'')+'.':'VIX de '+fm(m)+': '+(M.total===null?'calendario pendiente de verificar':M.n+'/'+M.total+' cierres')+' · '+(M.conflictos.length?'Revisa '+M.conflictos.map(fd).join(', ')+'. Puede ser una rectificación de Cboe. No se cambia tu anotación.':XpVixMensual.status(m)==='loading'?'Consultando Cboe…':M.motivo)+'. Sin media válida, S70 sin señal VIX.';
+  box.innerHTML='<b>VIX · mes anterior</b><p class="small" role="status">'+esc(txt)+'</p>'+(!M.completo&&M.total&& !M.conflictos.length?'<button type="button" class="sec" data-vix-retry>Consultar cierres</button> <details><summary>Si no responde la fuente</summary><p class="small">Descarga el CSV oficial e impórtalo: no necesitas copiar los números. Solo se completan fechas que faltan.</p><a target="_blank" rel="noopener noreferrer" href="'+XpVixMensual.direct+'">Descargar CSV de Cboe</a><input type="file" accept=".csv,text/csv" data-vix-file aria-label="Importar CSV oficial Cboe"><p class="small" data-vix-message></p></details>':'');
+ }
+ const attempt=force=>{const before=JSON.stringify(X9.media(orden));XpVixMensual.request(m,force).then(()=>{if(JSON.stringify(X9.media(orden))!==before){$('pConcilia75').checked=false;const p=$('pz94R');if(p?.children.length){p.replaceChildren();if($('pz94E'))$('pz94E').textContent='Se actualizó el VIX. Pulsa Analizar de nuevo.'}}planner()})};
+ if(!M.completo&&M.total&&!M.conflictos.length&&XpVixMensual.status(m)==='idle'){attempt(false)}
+ box.onclick=e=>{if(e.target.closest('[data-vix-retry]'))attempt(true)};
+ box.onchange=async e=>{if(!e.target.matches('[data-vix-file]')||!e.target.files?.[0])return;try{XpVixMensual.importCSV(m,await e.target.files[0].text());$('pConcilia75').checked=false;$('pz94R')?.replaceChildren();planner()}catch(err){const n=box.querySelector('[data-vix-message]');if(n)n.textContent=String(err.message||err)}};
+}
 function planner(){
- const d=datos75(),steps=$('pSteps'),save=$('pG');
+ const d=datos75(),steps=$('pSteps'),save=$('pG');pintarVixMes(d);
  save.disabled=true;$('pPor75').textContent='';save.textContent='Registrar en el diario local';
  $('pT').textContent=d.mes?'Aportación de '+fm(d.mes):'Tu próxima aportación';
  if(d.esperado&&$('pMes75').dataset.mes!==d.mes){
@@ -2533,9 +2595,10 @@ function planner(){
  if(cmp89){const a=cmp89.antes,b=compras,txt=L=>L.map(x=>N[x.a]+' '+e2(x.centimos/100)).join(' · ')||'nada',igual=JSON.stringify(a.map(x=>[x.a,x.centimos]))===JSON.stringify(b.map(x=>[x.a,x.centimos]));
   $('pMsg').textContent='Recalculado con el IPCA definitivo '+String(cmp89.ip).replace('.',',')+' (antes '+String(cmp89.ipAntes).replace('.',',')+'). '+(igual?'El reparto no cambia: '+txt(b)+'.':'El reparto cambia. Antes: '+txt(a)+'. Ahora: '+txt(b)+'.')+' Marca la casilla de comprobación y vuelve a registrarlo.';cmp89=null}
  const prov=d.estado==='provisional'&&PROV_OK89&&d.conciliado;
- save.disabled=!db||!(confirmada||prov)||!compras.length;
+ const consultandoVix=resultado.x9.vix==null&&XpVixMensual.status(resultado.x9.mesVix)==='loading';
+ save.disabled=!db||!(confirmada||prov)||!compras.length||consultandoVix;
  save.textContent=prov?'Registrar con IPCA provisional':'Registrar en el diario local';
- const por=[];if(d.estado!=='definitivo'&&!(d.estado==='provisional'&&PROV_OK89))por.push('indica el estado del IPCA');
+ const por=[];if(consultandoVix)por.push('espera a que termine la consulta del VIX');if(d.estado!=='definitivo'&&!(d.estado==='provisional'&&PROV_OK89))por.push('indica el estado del IPCA');
  if(!d.conciliado)por.push(NOW?.pend||NOW?.tran||NOW?.falta?'hay órdenes pendientes o en tránsito sin conciliar':'marca la casilla de comprobación en MyInvestor');
  $('pPor75').textContent=save.disabled&&por.length?'Para registrar: '+por.join(' y ')+'.':prov?'Se guardará marcado como provisional. Cuando tengas el nivel definitivo, la app te pedirá revisarlo.':'';
 }
@@ -4068,7 +4131,7 @@ function filaUS(){if(!SM.length)return'';const d=RAW[VQF],ya=d&&+d.usVL>0?+d.usV
 const nfV103=(x,d=2)=>Number(x).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
 function filaVIX103(){const d=RAW[VQF],ya=d&&+d.vix>0?+d.vix:null,u=VIXD.ult();
  const sub=ya!=null?'<small class="vqok">✓ Guardado: '+esc(nfV103(ya,2))+'</small>':'<small>Último: '+(u?esc(nfV103(u.v,2))+' · '+esc(fd(u.f)):'sin dato')+'</small>';
- return '<div class="vqr" data-k="vix|VIX"><label for="vq_vix"><b>VIX (cierre del día)</b> <span class="vqs">regla miedo</span>'+sub+'<small>Si la media de lo que apuntes en el mes antes de invertir pasa de 30, esa aportación va toda a bolsa (hacen falta 10 días con dato).</small><small class="vqerr" hidden></small></label>'+
+ return '<div class="vqr" data-k="vix|VIX"><label for="vq_vix"><b>VIX (cierre del día)</b> <span class="vqs">regla miedo</span>'+sub+'<small>Se usa el mes natural anterior completo. Si faltan sesiones, la app intenta completarlas con cierres Cboe; sin media completa no activa la regla.</small><small class="vqerr" hidden></small></label>'+
   '<input id="vq_vix" data-k="vix|VIX" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="'+(ya!=null?'Cambiar':u?esc(String(u.v).replace('.',',')):'Ej.: 18,45')+'"></div>'}
 function cambiarVIX103(documento,fecha,nuevo,anterior){const d=structuredClone(documento||{fecha}),registro=new Date().toISOString();
  d.revisiones=[...(d.revisiones||[]),{cartera:'mercado',fondo:'VIX',tipo:'Cierre VIX (regla X09-A)',anterior,nuevo,registro}];
@@ -7654,6 +7717,7 @@ function motorTabla(){
   ['Lo aportado real (base)',base!=null?e2(base):'—','El suelo es el 70 % de lo aportado, actualizado con el IPCA.'],
   ['IPCA de España del mes t−2 (nivel IPCA8091)',d&&d.ip>0?String(d.ip).replace('.',',')+' · '+(d.mesDato?fm(d.mesDato):'')+' · '+(d.estado||'sin estado'):'Sin escribir','Actualiza lo aportado con la inflación para calcular el suelo.'],
   ['Regla CPPI: suelo 70 %, multiplicador 8/3',(wPrev!=null?'Este reparto usa '+pc(wPrev*100)+' bolsa · '+pc(100-wPrev*100)+' bonos (señal del último plan registrado)':'—')+(c&&c.p&&Number.isFinite(c.p.wt)?' · señal nueva tras esta aportación: '+pc(c.p.wt*100)+' bolsa':''),'Bolsa = 8/3 × (cartera − suelo), máximo 100 %; dentro, 80/10/10 World/Emergentes/Small. Como en S70, el dinero de este mes se reparte con la señal del mes anterior; la nueva se aplica en el siguiente.'],
+  ['VIX · mes natural anterior',(()=>{const q=X9.media(d?.hist?.orden||X9.hoy());return q.completo?fm(q.mes)+' · '+f2(q.v)+' · '+q.manual+' anotados + '+q.oficial+' Cboe':(q.mes?fm(q.mes):'')+' · N/D ('+q.n+'/'+(q.total??'—')+' cierres)'})(),'Si todos los cierres están disponibles, media > 30 y colchón ≥ 10 %, toda la aportación a bolsa. Si faltan datos, S70 sin señal VIX.'],
   ['Equilibrado inicial',CFG&&CFG.soloAportacionHasta?'Solo aportación hasta '+fm(CFG.soloAportacionHasta)+' incluido':'—','Sin traspasos aunque haya desvíos.'],
   ['Céntimos sobrantes','Quedan «sin asignar»','El reparto se redondea a céntimos; lo que sobra no se invierte.'],
   ['Órdenes pendientes o en tránsito',NOW&&(NOW.pend||NOW.tran||NOW.falta)?'Hay órdenes sin conciliar':'Ninguna','Si las hay, no deja registrar un plan nuevo.'],
@@ -7869,7 +7933,7 @@ function cab99(a){if(a.dec==='revisar')return{t:TIT.revisar,s:''};const s=SEN[a.
 let TURNO=0; // cada análisis nuevo detiene el dibujo del anterior: un doble toque no duplica pasos
 function firmaAnalisis94(){
  const {SM,OWN,NOW,CFG}=window.mp91(),inf=window.mp101?.estado?.();
- return JSON.stringify([X9.hoy(),inf?.v.vigente?inf.r.huella:null,CFG.tactica94,SM,OWN,NOW?.un,NOW?.inv,VIXD.c]);
+ return JSON.stringify([X9.hoy(),inf?.v.vigente?inf.r.huella:null,CFG.tactica94,SM,OWN,NOW?.un,NOW?.inv,VIXD.c,X9.media(X9.hoy())]);
 }
 function pinta(a){const box=$('pz94R'),firma=firmaAnalisis94(),turno=++TURNO;
  const vigente=()=>{
@@ -8113,21 +8177,14 @@ function pasos(){revisar();const vg=!!(ACT&&ACT.v.vigente),P=[],t=vg?'<span clas
   P.push({t:'Estado de la bolsa',v:arriba===B.length?'Alcista':arriba?'Mixta':'Bajista',k:arriba===B.length?'ok':arriba?'warn':'bad',
    d:arriba+' de '+B.length+' índices por encima de su media de 200 sesiones (cierres hasta el '+h(fd(B[0].fecha))+') '+t+'. Solo informa: no cambia tu compra.',
    tabla:'<table class="pz"><tr><th>Índice</th><th>vs media 200 s.</th><th>Desde máx. 12 m</th><th>1 mes</th></tr>'+B.map(b=>'<tr><td>'+h(b.indice)+'</td><td>'+pc(b.vs_media_200)+'</td><td>'+pc(b.desde_max_12m)+'</td><td>'+pc(b.cambio_1m)+'</td></tr>').join('')+'</table>'})}
- {const hoy=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}),M=X9.media(hoy),ok=M.n>=X9.MIN_DIAS,dd=f=>f.slice(8,10)+'/'+f.slice(5,7),mc=X9.ant(hoy.slice(0,7)),C=ok?null:X9.cierre(mc,true);
-  const base=ok?M.v:C?C.v:null;
-  {const z=base==null?['Faltan datos','warn']:base<20?['Calma','ok']:base<=X9.UMBRAL?['Tensión','warn']:['Miedo','bad'];
-   P.push({t:'Miedo del mercado (VIX)',v:z[0]+(base==null?'':' · '+nf(base,Math.abs(base-30)<.01?5:1)),k:z[1],
-    d:(ok?'Media de tus '+M.n+' VIX apuntados en Precios (del '+dd(M.desde)+' al '+dd(M.hasta)+'): '+nf(M.v,Math.abs(M.v-30)<.01?5:2)+'. Es la que usa la regla.'
-      :'Llevas '+M.n+' día'+(M.n===1?'':'s')+' de VIX apuntado'+(M.n===1?'':'s')+' en el último mes'+(M.n?' (media '+nf(M.v,Math.abs(M.v-30)<.01?5:2)+')':'')+'; la regla necesita '+X9.MIN_DIAS+'. Mientras tanto usa el cierre de '+MES101[+mc.slice(5,7)-1]+(C?': '+nf(C.v,2)+' ('+h(C.f)+')':' (no lo tengo: sin señal)')+'.'+(X?' VIX del informe: '+nf(X.valor,2)+' al '+h(fd(X.fecha))+' '+t+', solo informativo.':''))+
-     ' Menos de 20 calma, de 20 a 30 tensión, más de 30 miedo. Regla X09-A: si la media pasa de 30 y tu colchón es del 10 % o más, la aportación va entera a bolsa.'})}}
+ {const M=X9.media(X9.hoy()),v=M.v,z=v==null?['Faltan datos','warn']:v<20?['Calma','ok']:v<=X9.UMBRAL?['Tensión','warn']:['Miedo','bad'];
+  P.push({t:'Miedo del mercado (VIX)',v:z[0]+(v==null?'':' · '+nf(v,Math.abs(v-30)<.01?5:1)),k:z[1],d:'Mes natural anterior '+M.mes+': '+M.n+'/'+(M.total??'N/D')+' cierres · '+M.manual+' anotados y '+M.oficial+' completados. '+(M.completo?'Media completa, usada por el motor.':'Media N/D: S70 normal.')+(X?' VIX del informe: '+nf(X.valor,2)+' al '+h(fd(X.fecha))+' '+t+', solo informativo.':'')})}
  return P}
 function candEstado(){try{const A=window.mp98ad1;if(!A||!ACT)return[];const ks=ACT.v.cands.map(c=>c.indice+' · '+c.isin);return A.estado().filter(x=>ks.includes(x.n))}catch(_){return[]}}
 function candTxt(x){if(!x.p)return h(x.n)+': sin datos suficientes';return h(x.n)+': '+(x.listo?'listo para proponer':x.p.ok?'cumple, en sombra '+x.racha+' de 12':'no cumple')+' ('+(x.p.dif>=0?'+':'−')+nf(Math.abs(x.p.dif),2)+' pp/año; mínimo +0,30)'}
 function resumen(){const B=ACT.v.bolsa,X=ACT.v.vix,p=[];if(B.length){const a=B.filter(b=>b.vs_media_200>0).length;p.push('bolsa '+(a===B.length?'alcista':a?'mixta':'bajista')+' ('+a+' de '+B.length+')')}
- {const M=X9.media(new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'})),et=v=>v<20?'calma':v<=X9.UMBRAL?'tensión':'miedo';
-  if(M.n>=X9.MIN_DIAS)p.push('tu VIX medio '+nf(M.v,Math.abs(M.v-30)<.01?5:1)+' ('+et(M.v)+', '+M.n+' días; es el que usa la regla)');
-  else{const C=X9.cierre(X9.ant(new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}).slice(0,7)),true);
-   p.push('VIX para la regla '+(C?nf(C.v,1)+' ('+et(C.v)+', último cierre de mes; usará tu media cuando lleves 10 días)':'sin dato')+(X?' · informe '+nf(X.valor,1):''))}}const ce=candEstado();if(ce.length)p.push('candidato '+ce.map(candTxt).join('; '));return p.join(' · ')}
+ {const M=X9.media(X9.hoy());p.push('VIX medio de '+M.mes+': '+(M.completo?nf(M.v,Math.abs(M.v-30)<.01?5:2)+' ('+M.n+' cierres)':'N/D')+(X?' · informe '+nf(X.valor,1):''))}
+const ce=candEstado();if(ce.length)p.push('candidato '+ce.map(candTxt).join('; '));return p.join(' · ')}
 function caja(){revisar();if(!ACT)return'<div class="inf101 off"><b>Sin informe de mercado</b>Uso tus VL y las reglas de siempre. Sin él no sale el paso «Estado de la bolsa»; el de «Miedo del mercado» sale igual, con tus VIX. Puedes cargar uno en Más → Informe de mercado.</div>';
  if(!ACT.v.vigente)return'<div class="inf101 warn"><b>⚠ Informe del '+h(fd(ACT.r.generado))+' caducado (valía hasta el '+h(fd(ACT.v.hasta))+')</b>No lo uso. Sigo con tus VL y las reglas de siempre.</div>';
  return'<div class="inf101 ok"><b>✓ Usando el informe de Claude del '+h(fd(ACT.r.generado))+' (vale hasta el '+h(fd(ACT.v.hasta))+')</b>'+resumen()+'. 🔒 El informe cambia la señal y los candidatos. El reparto solo lo cambia la regla del miedo, con tu VIX.</div>'}

@@ -24,7 +24,7 @@ test('Otra fecha permite confirmar el cambio del precio en el segundo clic',asyn
 });
 test('Una media de VIX de 30,001 supera el umbral. Una de 30 no lo supera',async()=>{
  for(const last of [30,30.01]){
-  const days=[4,5,6,7,8,11,12,13,14,15].map(i=>'2027-01-'+('0'+i).slice(-2));
+  const days=[4,5,6,7,8,11,12,13,14,15,18,19,20,21,22,25,26,27,28,29].map(i=>'2027-01-'+('0'+i).slice(-2));
   const d=cartera({vl:Object.fromEntries([...days,'2026-12-07','2027-02-02'].map(x=>[x,diez]))});
   Object.assign(d.s70meses['2026-12'],{valores:[3200,400,400,100],partInicio:[320,40,40,10],base:4100});
   d.s70meses['2027-01']={...d.s70meses['2026-12'],mes:'2027-01',fecha:'2027-01-04',creado:2};
