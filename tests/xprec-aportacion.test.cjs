@@ -92,3 +92,26 @@ test('28 ±2 · Inicio, Núcleo y los cuatro fondos a 320 px, sin alterar los re
  a.t('COREHEAT=false;homeRecVisual=false;FRecOn=false;drawHome114();drawTot95();drawFondo()');
  for(const [id] of arr)assert.ok(a.$(id+'Tabs').hidden&&a.$(id+'Info').hidden);
 });
+test('28 ±2 · segundo cierre simulado y recarga en la misma serie',async()=>{
+ const load=async(end,day)=>{
+  const vl=Object.fromEntries(p.slice(0,end).map(o=>[o.f,Array(4).fill(o.value)]));
+  const a=await cargar({datos:cartera({vl}),hoy:dec(day)+'T12:00:00Z'});await a.carga('XP-REC visual experimental');
+  return a;
+ };
+ const first=await load(13,22);
+ first.t('registraHeatAgregado()');
+ const stored=first.g.localStorage.getItem(m.KEY);
+ assert.equal(JSON.parse(stored).length,6);
+ const a=await load(14,23);
+ a.g.localStorage.setItem(m.KEY,stored);
+ a.t("registraRec();registraHeatAgregado();COREHEAT=true;homeRecVisual=true;FX=fondoInfo('s70','0');pintaRec(FX)");
+ const arr=[['home28','home114Graph'],['core28','gTot95'],['fund28','fChart']];
+ for(const [,svg] of arr)Object.assign(a.$(svg),{clientWidth:320,clientHeight:240});
+ a.t('drawHome114();drawTot95();drawFondo()');
+ for(const [id,svg] of arr){
+  await a.$(id+'New').click();
+  assert.match(a.$(id+'Info').innerHTML,/2 de 2/);
+  assert.equal((a.$(svg).innerHTML.match(/data-xp-hot/g)||[]).length,1);
+ }
+ const rows=m.read(a.g.localStorage);assert.equal(rows.length,12);assert.deepEqual(rows.slice(0,6),JSON.parse(stored));
+});
