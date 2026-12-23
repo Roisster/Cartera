@@ -130,6 +130,21 @@ function withCorrelation(x){
  const own=correlation(side('a'),side('b')),measured=own.value!==null,value=measured?own.value:HIST[x.id+'|'+id]??null;
  return {...x,corr:{id,label:NAMES[id],value,measured,weeks:own.weeks,text:corrLabel(value)}};
 }
+// Fondos en estudio para el Núcleo, sin dinero. Cada uno se compara con el fondo al que quitaría peso (regla AD-1:
+// 10 % de la bolsa a costa del World). Empieza en el primer cierre común desde el 07/12; no se rellena ningún VL que falte.
+// Decide AD-1 con el histórico: esta comparación diaria es informativa. hist: MSCI Europe menos TER frente a World, 89 meses (Curvo).
+const CANDIDATES=Object.freeze([Object.freeze({id:'europa',label:'iShares Europa',subtitle:'IE00BDRK7L36 · indexado de Europa · 0,10 % anual',field:'euVL',rule:'Europa',index:0,ref:'World indexado',hist:.85})]);
+function candidates({quotes,docs,today,flows}){
+ const upper=today<END?today:END,within=f=>date(f)&&f>=BASE&&f<=upper;
+ return CANDIDATES.map(x=>{
+  const closes=Object.values(docs||{}).filter(d=>flows.confirmedRecord(d)&&within(d.fecha)&&+d[x.field]>0).map(d=>({date:d.fecha,value:+d[x.field]})).sort((a,b)=>a.date.localeCompare(b.date));
+  const rows=(quotes||[]).filter(q=>flows.confirmedRecord(q)&&within(q.fecha)&&flows.ownIndex(q,x.index)&&Array.isArray(q.vl)&&+q.vl[x.index]>0).map(q=>({date:q.fecha,value:+q.vl[x.index]})).sort((a,b)=>a.date.localeCompare(b.date));
+  const refDates=new Set(rows.map(r=>r.date)),base=closes.find(c=>refDates.has(c.date))?.date;
+  const calc=base?calculate({closes,prices:[],benchmark:{rows},today,baseDate:base}):{state:'missing',series:[],note:'Falta un día con el VL de este fondo y el del World.'};
+  const P=calc.series||[],own=correlation(P.map(p=>({date:p.date,value:p.a})),P.map(p=>({date:p.date,value:p.b}))),measured=own.value!==null,value=measured?own.value:x.hist;
+  return {...x,calc,corr:{label:x.ref,value,measured,weeks:own.weeks,text:corrLabel(value)}};
+ });
+}
 // Los saldos ya incluyen gastos cargados. Solo se neutralizan flujos externos.
 // El periodo fijo 07/12/2026–31/12/2027 no contiene ningún 29 de febrero.
 const MONITOR=Object.freeze({targetPP:1,minDays:365,tiePP:0.005});
@@ -181,5 +196,5 @@ function review(r,today,id){
  return m.pass?{tone:'pos',label:'Revisar continuidad',text:'Cumple ambos criterios. Se mantiene la revisión manual.'}:
  {tone:'neg',label:'Revisar consolidación',text:'Antes de decidir, revisar los costes y la fiscalidad de salida.'};
 }
-const api={verdict,CRITERIA,correlation,corrLabel,CORR,HIST,monitor,MONITOR,review,START,END,BASE,APPROVAL,SPECS,getSpec,nucleoSeries,firstCommon,calculate,view};host.XpQuarantine=api;if(typeof module!=='undefined')module.exports=api;
+const api={candidates,CANDIDATES,verdict,CRITERIA,correlation,corrLabel,CORR,HIST,monitor,MONITOR,review,START,END,BASE,APPROVAL,SPECS,getSpec,nucleoSeries,firstCommon,calculate,view};host.XpQuarantine=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

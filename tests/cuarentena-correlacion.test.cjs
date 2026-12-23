@@ -41,4 +41,12 @@ const full=view(56),get=a=>full.find(x=>x.id===a).corr;
 assert.ok(get('robeco').measured&&get('robeco').value>.999);assert.ok(get('rock').value>.999);
 assert.ok(get('revolut').measured&&get('revolut').value<.95);
 assert.ok(q.view({carts:[],quotes:[],docs:{},today:'2026-12-20',flows}).every(x=>x.corr.weeks===0));
+// Candidato al Núcleo: sin dinero, desde el primer cierre común y sin inventar VL.
+const raw={},qs=make(3);qs.forEach((x,i)=>{raw[x.fecha]={fecha:x.fecha,...(i?{euVL:20+i}:{})}});
+const cand=o=>q.candidates({quotes:qs,docs:raw,today:qs.at(-1).fecha,flows,...o})[0];
+assert.equal(cand().calc.base,qs[1].fecha);assert.ok(Math.abs(cand().calc.actual-100*(22/21-1))<1e-9);
+assert.ok(Math.abs(cand().calc.ref-100*(qs[2].vl[0]/qs[1].vl[0]-1))<1e-9);assert.equal(cand().corr.value,.85);assert.equal(cand().corr.measured,false);
+assert.equal(cand({docs:{}}).calc.state,'missing');
+assert.equal(cand({docs:{...raw,[qs[1].fecha]:{...raw[qs[1].fecha],provisional:true}}}).calc.base,qs[2].fecha);
+assert.equal(cand({quotes:qs.map((x,i)=>i===1?{...x,propios:[1,2,3]}:x)}).calc.base,qs[2].fecha);
 console.log('OK · correlación propia y estimada, y criterios de quitar, seguir o invertir más');
