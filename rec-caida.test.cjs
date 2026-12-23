@@ -11,9 +11,9 @@ test('sin 12 variaciones no estima, pero sí detecta la caída',()=>{
 });
 test('la volatilidad propia sustituye a la de partida y manda en la estimación',()=>{
  const suave=X.estimar(zigzag(200,.002)),brusca=X.estimar(zigzag(200,.02));
- cerca(suave.volAnual,.2*Math.sqrt(252),.001);assert(suave.pesoPropio>.99999);
+ cerca(suave.volAnual,.2*Math.sqrt(261),.001);assert(suave.pesoPropio>.99999);
  for(const i of [0,1]){assert(brusca.horizontes[i].mediana>5*suave.horizontes[i].mediana);assert(brusca.horizontes[i].p90>brusca.horizontes[i].mediana)}
- cerca(suave.horizontes[1].mediana,100*(1-Math.exp(-.46984*.002*Math.sqrt(63))),1e-4);
+ cerca(suave.horizontes[1].mediana,100*(1-Math.exp(-.46724*.002*Math.sqrt(63))),1e-4);
 });
 test('la caída desde el máximo suma lo ya caído',()=>{
  const c=X.estimar(serie([...Array.from({length:20},()=>100),90])),h=c.horizontes[0];
@@ -30,4 +30,13 @@ test('la pantalla la rotula como no validada y calla si la serie está bloqueada
  const filas=zigzag(30,.01).map(p=>({f:p.f,W:p.value,B:100})),s=v.evaluate(filas,R,filas.at(-1).f),c=v.caida(s);
  assert.match(c.texto,/no validada/);assert.match(c.cells,/No detectada/);assert.match(c.cells,/3 meses/);
  assert.equal(v.caida(v.evaluate(filas,R,'2027-12-31')),null);
+});
+test('un hueco reparte la variación entre sus días y no cuenta como un solo día',()=>{
+ const lunes=[{f:'2027-01-04',value:100},{f:'2027-01-05',value:104}],hueco=[{f:'2027-01-04',value:100},{f:'2027-01-11',value:104}];
+ const a=X.varianzas(lunes).at(-1),b=X.varianzas(hueco).at(-1);assert(a>b,'el mismo salto en cinco días es menos volatilidad diaria');
+ assert.equal(X.indice('2027-01-11')-X.indice('2027-01-08'),1,'de viernes a lunes hay un día laborable');
+});
+test('un plazo con demasiados días sin cierre queda sin puntuar',()=>{
+ const s=serie(Array.from({length:40},()=>100));assert.equal(X.ventana(s,0,1,21).length,21);
+ assert.equal(X.ventana(s.filter((_,i)=>i<3||i>9),0,1,21),null,'faltan siete de 21 días');assert.equal(X.ventana(s.slice(0,15),0,1,21),null,'aún no ha terminado');
 });

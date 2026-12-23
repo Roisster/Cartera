@@ -486,7 +486,8 @@ body.priv #oAlt :is(.upMetrics strong,.upChart,.upDates td:not(:first-child),tab
 <script src="./urbanitae-pagos.js?v=2"></script>
 <script src="./recuperacion.js?v=3"></script>
 <script src="./rec-calibracion.js?v=2"></script>
-<script src="./rec-caida.js?v=1"></script>
+<script src="./rec-caida.js?v=2"></script>
+<script src="./rec-fondos.js?v=1"></script>
 <script src="./calendario-orden.js?v=3"></script>
 <script src="./ipca-oficial.js?v=2"></script>
 <script src="./xpc.js?v=4"></script>
@@ -890,6 +891,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <p class="small" id="fGn" style="margin-top:6px"></p>
   <div id="fEnt" style="overflow-x:auto"></div>
  </div>
+ <div class="card" id="fRec" hidden></div>
  <div class="card">
   <h2 id="fTipo"></h2>
   <p class="small" id="fAyuda"></p>
@@ -1044,7 +1046,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <h2>Estado del proyecto</h2>
   <dl>
    <dt>Maestro de referencia</dt><dd>R132 · Anexo XP-UI-01 · 23/12/2026</dd>
-   <dt>App</dt><dd>v79 · 23/12/2026 · XP-REC estima la caída adicional, sin validar</dd>
+   <dt>App</dt><dd>v80 · 23/12/2026 · XP-REC por fondo, experimental y sin validar</dd>
    <dt>Motor sellado</dt><dd>motor_r34.py 8bf75a92…</dd>
    <dt>Capital real</dt><dd>S70 desde dic. 2026</dd>
    <dt>Equilibrado inicial</dt><dd>Solo aportaciones hasta ene. 2027</dd>
@@ -1648,7 +1650,7 @@ function spark0(P,sube){if(!P||P.length<2)return'';const w=84,h=30,v=P.map(p=>p.
  return `<svg class="sp" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline points="${pts.join(' ')}" fill="none" stroke="${up?'#16794C':'#C2362B'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
  const colors86=['#d4af37','#ffad72','#54d9c0','#6bbaff','#f592be','#f5d761'];
  const icons86=['M12 2 2 7l10 5 10-5z M2 12l10 5 10-5M2 17l10 5 10-5','M12 2v20M2 12h20M5 5l14 14M19 5 5 19','M2 19 10 5l4 7 2-3 6 10z M7 19l5-9','M6 20V4h7a5 5 0 010 10H9m4 0 5 6','M4 21V6l10-3v18M14 10h6v11M8 9h2m-2 4h2m-2 4h2M2 21h20','M4 12h16M12 4v16'];
-function renderInicio(){const L=resumenCarteras();estadoCopiaLocal();try{renderTotInv()}catch(_){}
+function renderInicio(){const L=resumenCarteras();try{registraRec()}catch(e){console.warn('XP-REC por fondo',e)}estadoCopiaLocal();try{renderTotInv()}catch(_){}
  const V=L.reduce((s,x)=>s+patrimony142(x),0),I=L.reduce((s,x)=>s+x.I,0),P=L.reduce((s,x)=>s+x.pnl,0),D=L.filter(x=>x.dia!=null);
  $('gVal').textContent=L.length?e2(V):'—';$('gInv').textContent=L.length?e2(I):'—';
  $('gPnl').textContent=L.length?dif(P):'—';$('gPnl').className=cl(P);$('gPct').textContent=I>0?fp(P/I*100):'—';$('gPct').className=cl(P);
@@ -3316,6 +3318,29 @@ function entradas(i){const E=[],m0=SM[0];if(!m0)return E;
   E.push({f:x.fecha,vl:x.vlConfirmado===true&&+x.vl>0?+x.vl:null,u:d,eur,tipo:x.tipo==='compra'?'Compra (otros movimientos)':'Traspaso recibido'})}});
  return E.sort((a,b)=>a.f<b.f?-1:a.f>b.f?1:0)}
 const fv4=x=>(+x).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:4})+' €';
+// ── XP-REC por fondo · experimental, solo informa ──
+const cierresRec=o=>o.filter(p=>weekday95(p.fecha)&&p.fecha<=hoyM()&&!duplicateVL.has(p.fecha)&&XpFlows.confirmedRecord(RAW[p.fecha])).map(p=>({f:p.fecha,value:p.vl}));
+function estimaRec(i){
+ const c=cierresRec(OWN[i].filter(p=>!origenDato({c:'s70',f:String(i)},RAW[p.fecha]).startsWith('VL aplicado'))),un=NOW?.un?.[i],pm=un>0&&!faltaCosteInicial()?NOW.co[i]/un:null;
+ return {c,e:XpRecFondos.estimar(S70.ISIN[i],c,pm)};
+}
+function registraRec(){const st=homeRecStorage();if(st&&SM.length)XpRecFondos.registrar(st,[0,1,2,3].map(i=>estimaRec(i).e),new Date().toISOString())}
+function pintaRec(x){
+ const el=$('fRec');el.hidden=true;if(x?.c!=='s70')return;const {c,e}=estimaRec(+x.f);if(!e)return;
+ const pr=v=>v===null?'—':v>0&&v<.01?'menos del 1 %':v<1&&v>.99?'más del 99 %':Math.round(100*v)+' %',dato=(a,b)=>`<div><span>${a}</span><b>${b}</b></div>`,L=XpRecFondos.leer(homeRecStorage()||{getItem:()=>null});
+ const v2=v=>v.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}),H=e.horizontes,m=H[1],bajo=e.pm&&e.vl<e.pm;
+ const ev=L?XpRecFondos.evaluar(L,e.isin,c):null;
+ el.innerHTML=`<h2>¿Puede bajar de tu precio medio?</h2><p class="small">XP-REC · experimental. No es una orden de compra y no cambia S70.</p>
+  <div class="kpi">${dato('VL · '+esc(fd(e.f)),esc(fv4(e.vl)))}${dato('Precio medio de compra',e.pm?esc(fv4(e.pm)):'N/D')}${dato('Caída desde el máximo apuntado',esc(fp(e.caida)))}${dato('Probabilidad de bajar del precio medio · 21 días laborables',!m?'N/D':bajo?'Ya está por debajo':pr(m.bajaPm))}</div>`+
+  (!m?`<p class="small" style="margin-top:10px">Necesita ${e.minimo} variaciones diarias seguidas y hay ${e.variaciones}${e.hueco?`, contadas desde el ${esc(fd(e.hueco))} por un hueco de más de dos semanas`:''}.</p>`:
+  `<div style="overflow-x:auto"><table class="tbl2" style="font-size:12.5px;margin-top:12px"><thead><tr><th>Días</th><th>Baja del medio</th><th>VL probable</th><th>Punto más bajo</th></tr></thead><tbody>${H.map(q=>`<tr><td>${q.h}</td><td>${bajo?'Ya está':pr(q.bajaPm)}</td><td>${v2(q.p10)} a ${v2(q.p90)}</td><td>${v2(q.bajo50)}<div class="small">1 de 10: ${v2(q.bajo10)}</div></td></tr>`).join('')}</tbody></table></div>
+  <p class="small" style="margin-top:10px">En euros y días laborables. VL probable: 8 de cada 10 veces. Punto más bajo: valor central y el que solo se supera a la baja 1 de cada 10 veces.</p>
+  <p class="small"><b>Recuperación:</b> ${e.detectada?`mínimo de ${esc(fv4(e.min))} el ${esc(fd(e.fMin))}; ha subido un ${esc(pc(e.rebote))} desde ahí. Probabilidad de no marcar otro mínimo en 21 días laborables: ${pr(m.sinMinimoNuevo)}. ${e.posibleRecuperacion?'<b>Posible inicio de la recuperación</b>: esta señal acertó el 61 % de las veces en la prueba, menos de lo exigido.':'Aún sin señal de inicio.'}`:'no hay una caída del 5 % o más en los VL apuntados.'}</p>
+  <p class="small"><b>Dirección:</b> no hay una predicción fiable de si subirá o bajará. En el histórico, a 21 días laborables acabó más alto el ${pr(m.sube)} de las veces.</p>
+  <p class="small">Cuenta desde el primer VL al que podrías comprar: dos días laborables después del último conocido. Se ajusta con la volatilidad de tus VL (${pr(e.pesoPropio)} de datos propios); la forma de las caídas es la del histórico 2003–2021.</p>`)+
+  `<p class="small"><b>Registro:</b> ${!L?'no se puede leer o ha sido alterado. No se añaden predicciones nuevas.':`predicciones originales de este fondo: ${ev.guardadas}. Si alguna cambia, la app lo detecta. Con el plazo de 21 días cumplido: ${ev.cumplidas}.${ev.tardias?` Emitidas tarde, no cuentan: ${ev.tardias}.`:''}${ev.pm.n?` Bajó del precio medio el ${pr(ev.pm.real)}; se esperaba el ${pr(ev.pm.previsto)}.`:''} Se incluyen en «Exportar».`}</p>`;
+ el.hidden=false;
+}
 function drawFondo(){const x=FX,s=$('fChart');if(!x||!s)return;const i=x.c==='s70'?+x.f:-1,E=i>=0?entradas(i):[],Ev=E.filter(e=>e.vl>0&&e.f&&weekday95(e.f)),h=x.hist.slice().reverse().filter(p=>weekday95(p.fecha)&&!origenDato(x,RAW[p.fecha]).startsWith('VL aplicado')&&XpFlows.confirmedRecord(RAW[p.fecha])&&!duplicateVL.has(p.fecha));
  // Las órdenes se dibujan como referencias de compra. Solo los cierres forman la serie diaria.
  $('fGraf').hidden=!h.length&&!E.length;if($('fGraf').hidden)return;const W=s.clientWidth,H=s.clientHeight;if(!W)return;
@@ -3375,7 +3400,7 @@ function fondoExtra(){
  if(FSEL&&alt99(FSEL)){$('fSt').hidden=true;$('fGraf').hidden=true;FX=null;return}
  if(FSEL&&NOW!==undefined){const x=fondoInfo(FSEL.c,FSEL.f);if(x){const d=x.ult?diasDesde(x.ult.fecha):null;$('fSt').hidden=!(x.ult==null||d>=4);$('fSt').textContent=x.ult?`VL de hace ${d} días: conviene apuntar el último`:'Sin VL apuntado';
   if(esSaldo(x)){$('fSt').textContent=x.ult?'Saldo de hace '+d+' días':'Sin saldo';$('fGraf').hidden=true;FX=null;return}
-  FX=x;drawFondo()}}
+  FX=x;drawFondo();pintaRec(x)}}
 }
 $('bPct').addEventListener('click',()=>{PCT=!PCT;try{localStorage.setItem('motorPatrimonial.ui.pct',PCT?'1':'0')}catch(_){}render()});
 $('bPriv').addEventListener('click',()=>{PRIV=!PRIV;try{localStorage.setItem('motorPatrimonial.ui.priv',PRIV?'1':'0')}catch(_){}render()});
@@ -3728,7 +3753,7 @@ function unirSeguimiento(local,archivo,elegidos){
 }
 function exportar(){const col=MODO==='local'&&LDB?LDB.todo():{s70:Object.assign({config:CFG},MUD?{participaciones:MUD}:{}),s70meses:Object.fromEntries(SM.map(m=>[m.mes,m])),vl:JSON.parse(JSON.stringify(RAW)),carteras:Object.fromEntries(CARTS.map(c=>[c.id,c])),proyecciones:Object.fromEntries(PYS.map(p=>[p.fecha,p]))};
  return{formato:'motor-patrimonial-datos',version_formato:1,exportado:new Date().toISOString(),origen:MODO==='local'?'app en modo local (almacenamiento del navegador)':'base de datos del artefacto Motor Patrimonial (claude.ai)',
-  app_version:'R150',version_web:77,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),
+  app_version:'R150',version_web:77,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),
   calculado:{nota:'Calculado por la app al exportar (S70.calcular, sin cambios). Informativo: no se importa.',meses:RR.map(r=>({mes:r.mes,fecha:r.fecha,W:r.W,B:r.B,def:r.def,peor:r.peor,wt:r.wt,rv:r.rv,alerta:r.alerta,sombra:r.sombra.map(s=>({n:s.n,W:s.W,def:s.def,peor:s.peor,c30:s.c30,c35:s.c35}))})),
    ahora:NOW?{fecha:hoyM(),fecha_posiciones:hoyM(),fecha_ultimo_vl:VL.at(-1)?.fecha||null,fechas_vl:OWN.map(x=>x.at(-1)?.fecha||null),fecha_valoracion_comun:VL.at(-1)?.fecha||null,aviso_valoracion:avisoCierreActual(),coste_inicial_pendiente:faltaCosteInicial(),sin_cierre_posterior:OWN.map((x,i)=>SM.some(m=>Object.values(m.mov||{}).flat().some(r=>r.i===i&&r.f>(VL.at(-1)?.fecha||'')))||MU.some(m=>m.fecha>(VL.at(-1)?.fecha||'')&&m.d.some(([k])=>k===i))),valores:NOW.v,participaciones:NOW.un,invertido_fondo:NOW.co,invertido:NOW.inv,pnl:NOW.pnl,pendiente:NOW.pend,transito:NOW.tran,sin_ejecutar:NOW.sinEj,W:NOW.W,B:NOW.B,def:NOW.def,wt:NOW.wt}:null,
    otras_carteras:CARTS.map(c=>{const x=valCart(c);return{id:c.id,nombre:c.nombre,valor:x.V,invertido:x.I,pnl:x.pnl}}),
