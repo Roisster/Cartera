@@ -478,7 +478,7 @@ body.priv #oAlt :is(.upMetrics strong,.upChart,.upDates td:not(:first-child),tab
 }
 </script>
 <script src="./movimientos.js?v=12"></script>
-<script src="./nucleo-datos.js?v=4"></script>
+<script src="./nucleo-datos.js?v=5"></script>
 <script src="./proyeccion.js?v=13"></script>
 <script src="./escenarios.js?v=5"></script>
 <script src="./aporte-satelite.js?v=2"></script>
@@ -1027,7 +1027,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <h2>Estado del proyecto</h2>
   <dl>
    <dt>Maestro de referencia</dt><dd>R132 · Anexo XP-UI-01 · 23/12/2026</dd>
-   <dt>App</dt><dd>v77 · 23/12/2026 · Cuarentena con correlación y criterios de decisión</dd>
+   <dt>App</dt><dd>v78 · 23/12/2026 · Cuarentena con correlación y criterios de decisión</dd>
    <dt>Motor sellado</dt><dd>motor_r34.py 8bf75a92…</dd>
    <dt>Capital real</dt><dd>S70 desde dic. 2026</dd>
    <dt>Equilibrado inicial</dt><dd>Solo aportaciones hasta ene. 2027</dd>
@@ -1441,8 +1441,12 @@ function partes(k,f,exactas=false){const m=SM[k];if(!m||!RR[k])return null;const
   else u[i]+=s*x;
  };
  for(let j=0;j<=k;j++){const H=SM[j].hechos||{};for(const l of RR[j].lines)for(const x of movs(l,H[l.id],SM[j].mov))if(x.u!=null&&(j===k||(x.ts||0)>cr)&&(!f||(x.f&&x.f<=f)))incorporar(x.i,x.u,x.s)}
+ if(f)for(const x of tardias(k,f))incorporar(x.i,x.u,x.s);
  for(const x of MU)if((x.ts||0)>cr&&(!f||x.fecha<=f))for(const[i,d]of x.d)incorporar(i,d);return u}
 const unidades=r=>partes(RR.indexOf(r));
+// Órdenes de un plan registrado tarde: se ejecutaron antes de la fecha con la que se valoró ese plan. Esos días ya eran participaciones tuyas.
+function tardias(k,f){const o=[];for(let j=k+1;j<SM.length;j++){const H=SM[j].hechos||{};for(const l of RR[j]?.lines||[])for(const x of movs(l,H[l.id],SM[j].mov))if(x.u!=null&&x.f&&x.f<=f)o.push(x)}return o}
+const eurTardias=(k,f)=>tardias(k,f).reduce((s,x)=>s+(x.s>0?+x.eur||0:0),0);
 // ── Dinero que entra o sale fuera del plan («Otros movimientos») ──
 // Una compra o una venta cambia también lo aportado (la base del suelo) y entra igual en todos los brazos de la Sombra. Un traspaso o un ajuste no es dinero nuevo.
 // No se guarda nada: se calcula cada vez. Sin movimientos manuales, los planes pasan tal cual y S70 da exactamente lo mismo.
@@ -2094,7 +2098,16 @@ function hayOrdenActiva(m){
 const fechaDeEnvio=(m,id)=>m.xpFechasEnvio?.[id]||horaMadrid(m.xpEnvios?.[id]).fecha||'';
 
 function malFecha(m,f,envio){if(!fechaOK(f))return 'Escribe la fecha completa.';if(f>hoyM())return 'La fecha no puede ser posterior a hoy.';
- const ini=envio||m.fecha;return f<ini?(envio?'La ejecución no puede ser anterior al envío ('+fd(envio)+').':'La fecha no puede ser anterior al plan ('+fd(ini)+').'):''}
+ // El plan puede registrarse tarde, con precios posteriores al envío: el límite es el plan anterior, no la fecha de este.
+ const k=SM.findIndex(x=>x.mes===m.mes),ini=envio||XpNucleo.pisoOrden(m.mes,k>0?fechaDe(SM[k-1]):'',m.fecha);return f<ini?(envio?'La ejecución no puede ser anterior al envío ('+fd(envio)+').':'Una orden de '+fm(m.mes)+' no puede ser anterior al '+fd(ini)+'.'):''}
+// Avisos sobre una compra que no cuadra. No la impiden: piden un segundo toque con los mismos datos.
+// La referencia es el VL de tu diario más cercano a la ejecución (o el del plan). Solo sirve para comprobar; nunca se guarda ni completa un dato.
+function avisosCompra(l,{f,eur,u,cur,total}){const o=[],dias=x=>Math.abs(Date.parse(x)-Date.parse(f))/864e5;
+ const r=OWN[l.a].reduce((a,x)=>!a||dias(x.fecha)<dias(a.fecha)?x:a,null),p=eur/u;
+ if(r){const tol=dias(r.fecha)<=10?.03:.15,ok=x=>x>0&&Math.abs(x/r.vl-1)<=tol;
+  if(!ok(p))o.push('Las participaciones no cuadran: '+e2(eur)+' entre '+fu(u)+' dan '+fv(p)+' por participación y el VL del '+fd(r.fecha)+' es '+fv(r.vl)+'.'+
+   (!total&&u>cur&&ok(eur/(u-cur))?' Parece que has escrito el total en «nuevas».':total&&ok(eur/(u+cur))?' Parece que has escrito las nuevas en «total».':' Revisa si has escrito las nuevas o el total.'))}
+ return o}
 // Guarda cuándo se envió la orden de verdad. Sin hora se queda sin hora: no se usa la del momento en que tocaste el botón.
 async function guardaEnvio(mes,id,fecha,hora,franja=''){const m=SM.find(x=>x.mes===mes),H=m&&m.hechos||{};if(!db||!m||ST(H[id])!==1)return 'Esa orden ya no está en tránsito.';
  const mal=malFecha(m,fecha);if(mal)return mal;if(hora&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(hora))return 'Escribe la hora completa, por ejemplo 08:30.';
@@ -2111,11 +2124,11 @@ const linea=(l,H,Mv,btn,mes,m=null)=>{const hv=H&&H[l.id],e=ST(hv),fe=(typeof hv
   let fase=origen;
   if(!['antes','despues','desconocida'].includes(fase))try{fase=JSON.parse(localStorage.getItem('motorPatrimonial.infoCorteVL.v1')||'{}')[clave]}catch{}
   const ev=horaMadrid(m&&m.xpEnvios&&m.xpEnvios[l.id]),hEnv=ev.fecha===fe?ev.hora:'';
-  if(e===1)est=`Enviada el ${fd(fe)}${hEnv?' a las '+hEnv+(m.xpEnviosOrigen&&m.xpEnviosOrigen[l.id]==='indicada'?'':' (la hora en que lo marcaste)'):ap?', sin hora exacta'+(fase==='antes'?' · antes del corte':fase==='despues'?' · después del corte':' · corte desconocido'):''}: en tránsito. Cuando se ejecute, escribe las participaciones.`;
+  if(e===1)est=`Enviada el ${fd(fe)}${hEnv?' a las '+hEnv+(m.xpEnviosOrigen&&m.xpEnviosOrigen[l.id]==='indicada'?'':' (la hora en que lo marcaste)'):ap?', sin hora exacta'+(fase==='antes'?' · antes del corte':fase==='despues'?' · después del corte':' · corte desconocido'):''}: en tránsito. Cuando se ejecute, copia de MyInvestor el importe neto y las participaciones.`;
   else if(e===2&&!falta)est=(ap?'Comprada':'Liquidado')+' el '+fd(fe)+': '+ms.map(x=>(x.s>0?'+':'−')+fu(x.u)+' part. '+NL[x.i]).join(' · ');
   else if(falta)est=`Ejecutada el ${fd(fe)}: faltan las participaciones.`;
   if(ap&&e===2&&!falta)est+=ms[0]?.vlConfirmado?' · VL aplicado '+fv(ms[0].vl):' · Falta confirmar el VL aplicado en el justificante.';
-  const q=(e===1||falta)?`<div class="row4 q">${ap?inp('eur','Importe ejecutado (€)')+inp('vl','VL aplicado (€), si consta en la orden')+inp('n','Participaciones nuevas')+inp('t','o total que tienes ahora en '+NL[l.a]):inp('o','Participaciones que salen de '+NL[l.de])+inp('d','Participaciones recibidas en '+NL[l.a])}${inpF('f','Fecha de ejecución (la de MyInvestor)',e===2?fe:'',hoyM())}</div>${ap&&m?.recomendacionR75?'<label class="small"><input type="checkbox" data-q="final" style="width:auto"> Neto inferior definitivo según justificante. La orden ha terminado y el sobrante queda fuera del Núcleo.</label>':''}`:'';
+  const q=(e===1||falta)?`<div class="row4 q">${ap?inp('eur','Importe neto de MyInvestor (€)')+inp('vl','VL aplicado (€), si consta en la orden')+inp('n','Participaciones nuevas')+inp('t','o total que tienes ahora en '+NL[l.a]):inp('o','Participaciones que salen de '+NL[l.de])+inp('d','Participaciones recibidas en '+NL[l.a])}${inpF('f','Fecha de ejecución (la de MyInvestor)',e===2?fe:'',hoyM())}</div>${ap&&m?.recomendacionR75?'<label class="small"><input type="checkbox" data-q="final" style="width:auto"> Neto inferior definitivo según justificante. La orden ha terminado y el sobrante queda fuera del Núcleo.</label>':''}`:'';
   if(ap&&ms[0]?.desfaseConfirmado)est+=' · Diferencia de 0,01 € confirmada con el justificante';
   if(ap&&ms[0]?.netoFinal)est+=' · Neto '+e2(ms[0].eur)+' · Sin invertir '+e2(l.importe-ms[0].eur);
   const cor=e===1?`<details class="small"><summary>Corregir ${ap?'fecha y hora':'fecha'} de envío</summary><div class="row4 q">${inpF('ef','Fecha de envío',fe,hoyM())}${ap?inpH('eh','Hora de envío (Madrid)',hEnv)+`<label>Si no sabes la hora, confirma la franja<select data-q="franja"><option value="desconocida">Sin confirmar</option><option value="antes" ${fase==='antes'?'selected':''}>Antes del corte</option><option value="despues" ${fase==='despues'?'selected':''}>Después del corte</option></select></label>`:''}</div>${B('envf','Guardar envío',1)}</details>`:e===2&&!falta?`<details class="small"><summary>Corregir fecha de ejecución${ap?' o confirmar VL':''}</summary><div class="row4 q">${ap?inp('vl','VL del justificante (€). En blanco se mantiene el anterior'):''}${inpF('f','Fecha de ejecución (la de MyInvestor)',fe,hoyM())}</div>${B('liqf','Guardar cambios',1)}</details>`:'';
@@ -2468,7 +2481,7 @@ $('pU').addEventListener('click',async()=>{if(!db||SM.length<2)return;const m=SM
 $('sSteps').addEventListener('click',async e=>{const b=e.target.closest('button[data-s]');if(!b||!db||!SM.length)return;
  const j=SM.findIndex(x=>x.mes===b.dataset.m),m=SM[j],r=RR[j],id=b.dataset.s,l=r&&r.lines.find(x=>x.id===id);if(!m||!l)return;
  const box=b.closest('.act'),say=t=>{const s=box.querySelector('[data-r]');if(s)s.textContent=t},q=k=>{const x=box.querySelector(`[data-q="${k}"]`);return x&&x.value!==''?unidadesDiario(x.value):null};
- const h=Object.assign({},m.hechos||{}),M=Object.assign({},m.mov||{}),hoyS=hoyM(),e0=ST(h[id]),a=b.dataset.a,ts=Date.now(),xpFechasEnvio={...m.xpFechasEnvio},xpEnvios=Object.assign({},m.xpEnvios||{}),origen=Object.assign({},m.xpEnviosOrigen||{}),txt=k=>{const x=box.querySelector(`[data-q="${k}"]`);return x?String(x.value||'').trim():null};
+ const h=Object.assign({},m.hechos||{}),M=Object.assign({},m.mov||{}),hoyS=hoyM(),e0=ST(h[id]),a=b.dataset.a,ts=Date.now(),deshechas={...m.xpDeshechas},xpFechasEnvio={...m.xpFechasEnvio},xpEnvios=Object.assign({},m.xpEnvios||{}),origen=Object.assign({},m.xpEnviosOrigen||{}),txt=k=>{const x=box.querySelector(`[data-q="${k}"]`);return x?String(x.value||'').trim():null};
  if(a==='envf'){
   if(txt('ef')!==h[id]?.slice(2)&&!txt('eh')&&['antes','despues'].includes(txt('franja'))&&!confirm('¿Confirmas también la franja para la nueva fecha?'))return;
   const mal=await guardaEnvio(m.mes,id,txt('ef'),txt('eh')||'',txt('franja'));if(mal)say(mal);return}
@@ -2493,19 +2506,24 @@ $('sSteps').addEventListener('click',async e=>{const b=e.target.closest('button[
    if(ajuste)actualizado.desfaseConfirmado=ajuste;else delete actualizado.desfaseConfirmado;
    return actualizado;
   });h[id]='L:'+f}
- else if(a==='undo'){if(e0===2&&!(M[id]||[]).some(x=>x.u==null)&&b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Pulsa otra vez para deshacer';return}h[id]=false;delete M[id];delete xpFechasEnvio[id];delete xpEnvios[id];delete origen[id]}
+ else if(a==='undo'){if(e0===2&&!(M[id]||[]).some(x=>x.u==null)&&b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Pulsa otra vez para deshacer';return}
+  // Deshacer una compra la devuelve a «enviada»: cuándo se envió sigue siendo verdad. Sin envío anotado no se inventa uno.
+  if(e0===2&&enviada){h[id]='E:'+enviada;M[id]=[];deshechas[id]=ts}
+  else{h[id]=false;delete M[id];delete xpFechasEnvio[id];delete xpEnvios[id];delete origen[id];delete deshechas[id]}}
  else{const f=txt('f'),mal=malFecha(m,f,enviada);if(mal){say(mal);return}
   if(l.tipo==='aportacion'){
    const nu=q('n'),tt=q('t'),cur=NOW?.un?.[l.a],cent=importe75(txt('eur'));
-   if(!cent){say('Indica los euros realmente ejecutados con hasta dos decimales.');return}
+   if(!cent){say(txt('eur')?'No entiendo el importe neto. Escríbelo como 1.234,56. No se ha guardado.':'Falta el importe neto. Cópialo de la orden en MyInvestor: la app no lo calcula. No se ha guardado.');return}
    const diferencia=Math.round(l.importe*100)-cent;
-   if(diferencia&&(!m.recomendacionR75||diferencia<0||!box.querySelector('[data-q="final"]')?.checked)){say('El importe ejecutado no coincide con la orden de '+e2(l.importe)+'. Si es parcial, espera a la ejecución completa. No se ha actualizado el diario.');return}
+   if(diferencia&&(!m.recomendacionR75||diferencia<0||!box.querySelector('[data-q="final"]')?.checked)){say('El importe ejecutado no coincide con la orden de '+e2(l.importe)+'. Si es parcial, espera a la ejecución completa. Si es el neto definitivo del justificante, marca la casilla y escribe el VL aplicado. No se ha actualizado el diario.');return}
    if(nu!=null&&tt!=null){say('Escribe solo las participaciones nuevas o el total, no ambos.');return}
    const u=nu??(tt!=null&&Number.isFinite(cur)?r6(tt-cur):NaN);
    if(!Number.isFinite(cur)||!Number.isFinite(u)||!(u>0)||r6(u)!==u||!Number.isSafeInteger(Math.round((cur+u)*1e6))||!(r6(cent/100/u)>0)){
     say('Comprueba las participaciones. Usa hasta seis decimales y un total superior al que ya tienes.');return}
    const vl=precioDeOrden(txt('vl'),cent/100,u);
    if(Number.isNaN(vl)){say('El VL aplicado no cuadra con las participaciones y los euros de la orden.');return}
+   const avisos=avisosCompra(l,{f,eur:cent/100,u,cur,total:tt!=null}),firma=JSON.stringify([f,cent,u]);
+   if(avisos.length&&b.dataset.ok!==firma){b.dataset.ok=firma;say(avisos.join(' ')+' No se ha guardado. Si es correcto, pulsa otra vez.');return}
    if(diferencia&&!vl){say('Para conciliar un neto inferior confirma el VL aplicado en el justificante.');return}
    const ajuste=confirmarDesfaseVL(vl,u,cent/100,diferencia?l.importe:null);
    if(ajuste===false){say('Cancelado. La orden sigue sin cambios.');return}
@@ -2514,7 +2532,7 @@ $('sSteps').addEventListener('click',async e=>{const b=e.target.closest('button[
    M[id]=[{i:l.de,s:-1,f,eur:l.importe,u:o,manual:true,ts},{i:l.a,s:1,f,eur:l.importe,u:d,manual:true,ts}]}
   h[id]='L:'+f}
  b.disabled=true;
- try{await db.guardarOrden(m,id,{hechos:h,mov:M,xpFechasEnvio,xpEnvios,xpEnviosOrigen:origen},a==='liq'?MUD:undefined)}
+ try{await db.guardarOrden(m,id,{hechos:h,mov:M,xpFechasEnvio,xpEnvios,xpEnviosOrigen:origen,xpDeshechas:deshechas},a==='liq'?MUD:undefined)}
  catch(err){b.disabled=false;say(err.message||'No se ha podido guardar. Inténtalo de nuevo.')}});
 
 // Otros movimientos de participaciones (s70/participaciones.lista): {id, fecha, tipo, d:[[fondo, participaciones con signo]], eur, ts}.
@@ -2579,7 +2597,7 @@ const flujosHasta=(k,f)=>MU.length?flujosDe(k).filter(x=>!f||x.f<=f):[];
 const facBrazo=(s,fl)=>fl.length?XpNucleo.factor(fl,x=>x.valor(s)).fac:1;
 function sombraDias(){const out=S70.BRAZOS.map(()=>({ad:0,n:0}));const K=RR.length-1;
  RR.forEach((r,k)=>{const f0=fechaDe(r),f1=RR[k+1]?fechaDe(RR[k+1]):'9999';
-  for(const d of VL){if(d.fecha<XpFlows.COMMON_BASE||d.fecha<=f0||d.fecha>=f1)continue;const P=valorNucleoEn(k,d);if(P==null)continue;
+  for(const d of VL){if(d.fecha<XpFlows.COMMON_BASE||d.fecha<=f0||d.fecha>=f1)continue;let P=valorNucleoEn(k,d);if(P==null)continue;P-=eurTardias(k,d.fecha);
    brazosEn(k,d).forEach((A,j)=>{out[j].n++;if(A>P+0.005)out[j].ad++})}});return out}
 const nomB=n=>n==='S70'?'S70 modelo':n==='S70M'?'S70 suelo móvil':n==='SAT1'?'S70 + satélite SAT-1':n==='EU10'?'S70 + Europa 10 %':n==='EU20'?'S70 + Europa 20 %':n==='TF10'?'Filtro de tendencia 10 m':n==='S70A'?'S70 solo aportación':n==='X9A'?'Comprar con miedo (VIX)':n==='XPC'?'XP-CRÉDITO (MIX + crédito)':n==='ESP2'?'Espera 2 (MIX, 3 señales)':n;
 function renderShadow(){if(!NOW)return;const n=NOW,K=RR.length-1,u=n.u,L=VL[VL.length-1],A=brazosEn(K,L,true),dd=sombraDias();
@@ -2700,7 +2718,7 @@ $('sSom').addEventListener('click',e=>{const b=e.target.closest('button[data-b]'
 // La gráfica arranca en el cierre común, conservando el plan original en el diario.
 function serieSha(){return serieEuros().map(p=>{
  const k=RR.findLastIndex(r=>fechaDe(r)<=p.f),d=VL.find(v=>v.fecha===p.f);
- return {f:p.f,real:p.W,b:brazosEn(k,d),B:baseEn(k,p.f)};
+ return {f:p.f,real:p.W-eurTardias(k,p.f),b:brazosEn(k,d),B:baseEn(k,p.f)};
 })}
 function shVis(){const nb=S70.BRAZOS.length;if(!Array.isArray(SHV)||SHV.length!==nb+1)SHV=Array(nb+1).fill(true);return SHV}
 function renderShV(){const V=shVis(),B=S70.BRAZOS;
@@ -3475,7 +3493,7 @@ function localDb(semilla){
  const comprobar=(ok)=>{if(!ok)throw Error('El diario cambió. Revisa los datos antes de guardar.')};
  const comprobarBase=(d,planes,manual)=>comprobar(igual(d.s70.participaciones??null,manual??null)&&
   planes.length===Object.keys(d.s70meses).length&&planes.every(m=>igual(d.s70meses[m.mes],m)));
- const porOrden=['hechos','mov','xpEnvios','xpEnviosOrigen','xpFechasEnvio'];
+ const porOrden=['hechos','mov','xpEnvios','xpEnviosOrigen','xpFechasEnvio','xpDeshechas'];
  const firmaPlan=p=>Object.fromEntries(Object.entries(p).filter(([k])=>k!=='_mod'&&!porOrden.includes(k)));
  const diario={
   guardarCosteInicial:(prev,comprasIniciales,base)=>actualizar(d=>{
@@ -3679,6 +3697,8 @@ function unirSeguimiento(local,archivo,elegidos){
   if(o===undefined||elegidos.includes(ruta)){fin[k][id]=x;continue}
   if(XpNucleo.iguales(o,x))continue;
   if(k==='liquidaciones'){
+   // Misma orden, ejecutada solo en uno de los dos: vale la que tiene la ejecución. El diario la corrige si después se deshizo.
+   if(o.date===x.date&&!o.execution!==!x.execution){if(x.execution)fin[k][id]=x;continue}
    const a=+x.modLlegada||0,m=+o.modLlegada||0;
    if(a&&m&&a!==m&&o.date===x.date&&o.execution===x.execution&&o.observed===x.observed){
     if(a>m)fin[k][id]={...o,realArrival:x.realArrival??null,verifiedAt:x.verifiedAt??null,modLlegada:a};
@@ -3691,7 +3711,7 @@ function unirSeguimiento(local,archivo,elegidos){
 }
 function exportar(){const col=MODO==='local'&&LDB?LDB.todo():{s70:Object.assign({config:CFG},MUD?{participaciones:MUD}:{}),s70meses:Object.fromEntries(SM.map(m=>[m.mes,m])),vl:JSON.parse(JSON.stringify(RAW)),carteras:Object.fromEntries(CARTS.map(c=>[c.id,c])),proyecciones:Object.fromEntries(PYS.map(p=>[p.fecha,p]))};
  return{formato:'motor-patrimonial-datos',version_formato:1,exportado:new Date().toISOString(),origen:MODO==='local'?'app en modo local (almacenamiento del navegador)':'base de datos del artefacto Motor Patrimonial (claude.ai)',
-  app_version:'R150',version_web:73,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),
+  app_version:'R150',version_web:77,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),
   calculado:{nota:'Calculado por la app al exportar (S70.calcular, sin cambios). Informativo: no se importa.',meses:RR.map(r=>({mes:r.mes,fecha:r.fecha,W:r.W,B:r.B,def:r.def,peor:r.peor,wt:r.wt,rv:r.rv,alerta:r.alerta,sombra:r.sombra.map(s=>({n:s.n,W:s.W,def:s.def,peor:s.peor,c30:s.c30,c35:s.c35}))})),
    ahora:NOW?{fecha:hoyM(),fecha_posiciones:hoyM(),fecha_ultimo_vl:VL.at(-1)?.fecha||null,fechas_vl:OWN.map(x=>x.at(-1)?.fecha||null),fecha_valoracion_comun:VL.at(-1)?.fecha||null,aviso_valoracion:avisoCierreActual(),coste_inicial_pendiente:faltaCosteInicial(),sin_cierre_posterior:OWN.map((x,i)=>SM.some(m=>Object.values(m.mov||{}).flat().some(r=>r.i===i&&r.f>(VL.at(-1)?.fecha||'')))||MU.some(m=>m.fecha>(VL.at(-1)?.fecha||'')&&m.d.some(([k])=>k===i))),valores:NOW.v,participaciones:NOW.un,invertido_fondo:NOW.co,invertido:NOW.inv,pnl:NOW.pnl,pendiente:NOW.pend,transito:NOW.tran,sin_ejecutar:NOW.sinEj,W:NOW.W,B:NOW.B,def:NOW.def,wt:NOW.wt}:null,
    otras_carteras:CARTS.map(c=>{const x=valCart(c);return{id:c.id,nombre:c.nombre,valor:x.V,invertido:x.I,pnl:x.pnl}}),
@@ -3757,6 +3777,8 @@ async function importarTexto(t,origen,usarArchivo=null){if(MODO!=='local'||!LDB)
  const msg=$('dMsg');msg.replaceChildren();
  msg.textContent='Importados '+resumen+(estado.persistente?' en este navegador.':' en esta sesión. Exporta el JSON antes de cerrar.')+
   (cubre?' El archivo ya es tu copia de seguridad de carteras, seguimiento y escenarios guardados.':' Guarda una nueva copia para incluir los datos locales, el seguimiento y los escenarios.')+avisoEscenarios89;
+ const nomOrden=L=>L.map(id=>/^ap[0-3]$/.test(id)?NL[+id[2]]:id).join(', ');
+ for(const [m,o] of Object.entries(vacio?{}:u.ordenes))if(o.delArchivo.length)msg.textContent+=' Plan de '+fm(m)+': se han unido las órdenes de las dos copias. Del archivo: '+nomOrden(o.delArchivo)+'.';
  const firma=JSON.stringify([LDB.todo(),seguimientoXP(),escenarios89()]);
  for(const ruta of dudas){
   const [col,id]=ruta.split('/'),esSeg=col==='seguimiento',hist=esSeg?ruta.slice(('seguimiento/'+id+'/').length):'';
@@ -3767,7 +3789,10 @@ async function importarTexto(t,origen,usarArchivo=null){if(MODO!=='local'||!LDB)
   p.style.cssText='display:block;overflow-wrap:anywhere;margin-top:8px';
   const borrado=u.borrados.includes(ruta);
   p.textContent=(borrado?'No ha vuelto lo que borraste después de esa copia. ':'Se ha conservado la versión del móvil. ')+nombre+' · local '+detalle(actual)+' · archivo '+detalle(remoto)+'.';
+  const enDuda=col==='s70meses'&&u.ordenes[id]?.dudas||[];
+  if(enDuda.length)p.textContent='El plan de '+fm(id)+' tiene datos distintos en '+nomOrden(enDuda)+'. Se conserva lo de este móvil en '+(enDuda.length===1?'esa orden':'esas órdenes')+' y el resto se ha unido. '+enDuda.map(k=>nomOrden([k])+' · local '+detalle({hechos:actual.hechos?.[k],mov:actual.mov?.[k]})+' · archivo '+detalle({hechos:remoto.hechos?.[k],mov:remoto.mov?.[k]})).join('. ')+'.';
   msg.append(p);
+  if(enDuda.length){p.textContent+=' Corrígelo en «Órdenes» con los datos de MyInvestor.';continue}
   if(col==='s70meses'&&Object.entries(actual?.hechos||{}).some(([k,h])=>h&&(!igual(h,remoto.hechos?.[k])||!igual(actual.mov?.[k],remoto.mov?.[k])))){
    p.textContent+=' Hay órdenes enviadas o ejecutadas distintas. Concilia en el diario antes de sustituir el plan.';continue
   }
@@ -3928,7 +3953,8 @@ function inicio99(){return VL.find(v=>v.fecha===XpFlows.COMMON_BASE)||null}
 function valB99(k,d){const r=sombraAlCierre73(k,d?.fecha),pv=basePlan(k);if(!pv||!d||d.fecha===pv.fecha)return r.sombra.map(s=>s.W);if(d.fecha>fechaDe(r))return brazosEn(k,d);return r.sombra.map(s=>s.h.reduce((t,x,i)=>t+x*d.vl[i]/pv.vl[i],0)+(s.satV||0)+(s.euV||0)*euFac(s,pv,d))}
 // Lo que vale el Núcleo sin las órdenes por ejecutar, y las órdenes del plan k ejecutadas entre dos fechas: en el % cuentan como dinero que entra ese día.
 function ejecutadoEn(k,d){return valorNucleoEn(k,d)}
-function entradasEn(k,desde,hasta){const cr=+SM[k].creado||0,o=[];for(let j=0;j<=k;j++){const H=SM[j].hechos||{};for(const l of RR[j].lines)if(l.tipo==='aportacion')for(const x of movs(l,H[l.id],SM[j].mov))if(x.u!=null&&(j===k||(x.ts||0)>cr)&&x.f>desde&&x.f<=hasta)o.push({f:x.f,eur:+x.eur||0})}return o}
+function entradasEn(k,desde,hasta){const cr=+SM[k].creado||0,o=[];for(let j=0;j<=k;j++){const H=SM[j].hechos||{};for(const l of RR[j].lines)if(l.tipo==='aportacion')for(const x of movs(l,H[l.id],SM[j].mov))if(x.u!=null&&(j===k||(x.ts||0)>cr)&&x.f>desde&&x.f<=hasta)o.push({f:x.f,eur:+x.eur||0})}
+ for(const x of tardias(k,hasta))if(x.s>0&&x.f>desde)o.push({f:x.f,eur:+x.eur||0});return o}
 function tramo99(d0,L){const nb=S70.BRAZOS.length,g=Array(nb).fill(0),f=Array(nb).fill(1);let gR=0,fR=1,okR=true;
  RR.forEach((r,k)=>{const p0=fechaDe(r),p1=RR[k+1]?fechaDe(RR[k+1]):null;if((p1&&p1<=d0.fecha)||p0>L.fecha)return;
   const rCorte=sombraAlCierre73(k,L.fecha),S=d0.fecha>p0||k===0?valB99(k,d0):rCorte.sombra.map(x=>x.W),a1=p1&&p1<=L.fecha?(SM[k+1]?aporteNeto70(SM[k+1]):0):0,

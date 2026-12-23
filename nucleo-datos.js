@@ -21,6 +21,10 @@ function sellar(nuevo,previo,ahora){if(!nuevo||typeof nuevo!=='object'||Array.is
 const listaBorr=s=>{const l=s&&s[BORR]&&s[BORR].lista;return l&&typeof l==='object'?l:{}};
 function marcaBorrado(datos,ruta,ts){const l={...listaBorr(datos.s70)};if(ts)l[ruta]=ts;else if(l[ruta]===undefined)return;else delete l[ruta];
  if(Object.keys(l).length)datos.s70[BORR]={lista:l};else delete datos.s70[BORR]}
+// ── Órdenes del plan ────────────────────────────────────────────────────
+// Primer día en que pudo enviarse una orden del plan: el plan puede registrarse tarde, con precios posteriores al envío,
+// pero la orden nunca es anterior al corte del plan previo ni al mes anterior al del plan. El primer plan no tiene previo: vale su propia fecha.
+const pisoOrden=(mes,previo,propia)=>{if(!previo)return propia;const a=suma(mes,-1)+'-01';return previo>a?previo:a};
 // Antes de escribir se contrasta el archivo y también el resultado de la unión.
 // Las fechas de precio y de ejecución son hechos pasados. Un plan futuro sí
 // puede existir con corte, órdenes y datos disponibles hasta hoy.
@@ -58,8 +62,8 @@ function validarCopia(d,hoy,op={}){
   exigir(meses[0]==='2026-12','Falta el plan inicial de diciembre de 2026 o la serie comienza en otro mes. Revisa la copia.');
   meses.slice(1).forEach((m,i)=>exigir(m===suma(meses[i],1),'Falta el plan de '+suma(meses[i],1)+'. Revisa la copia.'));
  }
- for(const mes of meses){
-  const m=d.s70meses[mes],err='Plan '+mes+'. ',H=m.hechos??{},M=m.mov??{},r=m.recomendacionR75;
+ for(const [j,mes] of meses.entries()){
+  const m=d.s70meses[mes],piso=pisoOrden(mes,j?d.s70meses[meses[j-1]].fecha:'',m.fechaOrden||m.fecha),err='Plan '+mes+'. ',H=m.hechos??{},M=m.mov??{},r=m.recomendacionR75;
   exigir(/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)&&m.mes===mes&&fecha(m.fecha),err+'Mes o fecha de corte inválidos.');
   for(const k of ['fechaOrden','fechaVl','guardado'])if(m[k])exigir(fecha(m[k]),err+'Fecha inválida ('+k+').');
   exigir(cuatro(m.valores,noNeg)&&positivo(m.ipca)&&importe(m.aportacion??0)&&(m.base==null||noNeg(m.base)),err+'Valoración, IPCA, base o aportación inválidos.');
@@ -76,7 +80,7 @@ function validarCopia(d,hoy,op={}){
     for(const k of ['part','vl','eurReal','eurEstimado','comision'])if(c[k]!=null&&c[k]!=='')exigir(noNeg(c[k]),err+'Dato de compra inicial inválido.');
    }
   }
-  exigir(mapa(H)&&mapa(M)&&mapa(m.xpFechasEnvio??{})&&mapa(m.xpEnvios??{}),err+'Órdenes o movimientos inválidos.');
+  exigir(mapa(H)&&mapa(M)&&['xpFechasEnvio','xpEnvios','xpDeshechas'].every(k=>mapa(m[k]??{})),err+'Órdenes o movimientos inválidos.');
   const linea=new Map();
   if(r!=null){
    exigir(r.version==='R75'&&m.sinTraspasos===true&&Array.isArray(r.compras)&&r.compras.length,err+'Recomendación sin desglose válido.');
@@ -100,7 +104,7 @@ function validarCopia(d,hoy,op={}){
    const fechaHora=positivo(ts)&&Number.isFinite(new Date(ts).getTime())?new Date(ts).toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}):null;
    exigir((ts==null||fechaHora&&fecha(fechaHora))&&(!env||fecha(env))&&(!env||!fechaHora||env===fechaHora),orden+'Envío incoherente.');
    const salida=env||fechaHora;
-   exigir(f>=(m.fechaOrden||m.fecha)&&(!salida||salida>=(m.fechaOrden||m.fecha)&&salida<=f&&(h[0]==='L'||salida===f)),orden+'Fecha anterior al envío o al plan.');
+   exigir(f>=piso&&(!salida||salida>=piso&&salida<=f&&(h[0]==='L'||salida===f)),orden+'Fecha anterior al envío o al plan previo.');
    if(h[0]==='E'){exigir(!L.length,orden+'En tránsito con movimientos ejecutados.');continue}
    exigir(L.length===(ap?1:2),orden+'Falta el detalle de la ejecución.');
    for(const x of L)exigir(mapa(x)&&x.f===f&&idx(x.i)&&positivo(x.u)&&positivo(x.eur)&&(x.ts==null||positivo(x.ts))&&(x.vl==null||positivo(x.vl)),orden+'Revisa fecha, unidades y efectivo ejecutado.');
@@ -196,25 +200,55 @@ function unirCierre(m,a){
  return r;
 }
 // Una corrección de otra orden no puede borrar una ejecución. Partimos de
-// un mismo plan identificado y solo se agregan órdenes independientes.
+// un mismo plan identificado y se une orden a orden:
+// - la que solo está en un lado se añade;
+// - enviada en los dos y ejecutada en uno: vale la ejecución, salvo que se deshiciera después de anotarla;
+// - cualquier otra diferencia no se puede decidir: se queda la del móvil y su nombre va en «dudas».
+const CAMPOS_ORDEN=['hechos','mov','xpEnvios','xpEnviosOrigen','xpFechasEnvio','xpDeshechas'];
+const datosOrden=(x,id)=>{const h=x.hechos?.[id]||false;return{h,est:h?String(h)[0]:'',mov:x.mov?.[id]||[],
+ dia:x.xpFechasEnvio?.[id]||(String(h)[0]==='E'?h.slice(2):''),ts:num(x.xpEnvios?.[id]),sinHora:x.xpEnviosOrigen?.[id]==='sin hora'}};
+// Copia de la que manda en una orden que está en los dos lados: m, a o null si no se puede saber.
+function mandaOrden(m,a,id){
+ const p=datosOrden(m,id),q=datosOrden(a,id);
+ if(p.dia&&q.dia&&p.dia!==q.dia||p.ts!==q.ts&&(p.ts&&q.ts||p.sinHora||q.sinHora))return null;
+ if(p.h===q.h&&iguales(p.mov,q.mov))return !p.ts&&q.ts||!p.dia&&q.dia?a:m;
+ if([p.est,q.est].sort().join('')!=='EL')return null;
+ const [L,E,x,y]=p.est==='L'?[m,a,p,q]:[a,m,q,p];
+ if(y.dia>x.h.slice(2))return null;
+ return num(E.xpDeshechas?.[id])>Math.max(0,...x.mov.map(z=>num(z.ts)))?E:L;
+}
 function unirPlan(m,a){
- const campos=['hechos','mov','xpEnvios','xpEnviosOrigen','xpFechasEnvio'];
+ const campos=CAMPOS_ORDEN;
  const base=x=>Object.fromEntries(Object.entries(x).filter(([k])=>!campos.includes(k)&&k!=='_mod'));
  if(!m.creado||!iguales(base(m),base(a)))return null;
  const ids=x=>new Set(campos.flatMap(k=>Object.keys(x[k]||{})));
  const M=ids(m),A=ids(a),r={...m};
- for(const id of M)if(A.has(id)&&campos.some(k=>!iguales(m[k]?.[id],a[k]?.[id])))return null;
- if([...M].every(i=>A.has(i)))return a;
- if([...A].every(i=>M.has(i)))return m;
- for(const k of campos)if(m[k]||a[k])r[k]={...m[k],...a[k]};
+ const dudas=[],delArchivo=[];
+ for(const k of campos)if(m[k]||a[k])r[k]={...m[k]};
+ for(const id of A){
+  const g=M.has(id)?mandaOrden(m,a,id):a;
+  if(!g){dudas.push(id);continue}
+  const o=g===a?m:a,x=datosOrden(g,id),y=datosOrden(o,id);
+  if(g===a){
+   if(x.h!==y.h||!iguales(x.mov,y.mov))delArchivo.push(id);
+   for(const k of campos)if(Object.hasOwn(a[k]||{},id))r[k][id]=a[k][id];else if(r[k])delete r[k][id];
+  }
+  // Lo que solo sabe la otra copia sobre el mismo envío no se pierde.
+  if(!M.has(id)||!x.h)continue;
+  if(!x.dia&&y.dia)r.xpFechasEnvio={...r.xpFechasEnvio,[id]:y.dia};
+  if(!x.ts&&y.ts){r.xpEnvios={...r.xpEnvios,[id]:y.ts};if(o.xpEnviosOrigen?.[id])r.xpEnviosOrigen={...r.xpEnviosOrigen,[id]:o.xpEnviosOrigen[id]}}
+ }
+ // Si el resultado es una de las dos copias, se guarda tal cual.
+ const limpio=x=>Object.fromEntries(Object.entries(x).filter(([k,v])=>!campos.includes(k)||Object.keys(v||{}).length));
+ for(const x of [a,m])if(iguales(limpio(r),limpio(x)))return{plan:x,dudas,delArchivo};
  r._mod=Math.max(fechaDoc(a),fechaDoc(m));
- return r;
+ return{plan:r,dudas,delArchivo};
 }
 
 /* Une archivo y móvil. Gana el cambio más reciente. Si no se puede saber cuál lo es, se queda el del móvil y se avisa (conflictos).
    Lo que borraste en el móvil después de esa copia no vuelve (borrados). «usarArchivo» = rutas en las que eliges el archivo. */
 function unir({movil,archivo,exportado=0,usarArchivo=[]}){
- const datos={},conflictos=[],borrados=[],movilNuevo=[],elegidas=new Set(usarArchivo),BM=listaBorr(movil.s70),BA=listaBorr(archivo.s70),exp=typeof exportado==='number'?exportado:Date.parse(exportado)||0;
+ const datos={},conflictos=[],borrados=[],movilNuevo=[],ordenes={},elegidas=new Set(usarArchivo),BM=listaBorr(movil.s70),BA=listaBorr(archivo.s70),exp=typeof exportado==='number'?exportado:Date.parse(exportado)||0;
  for(const c of COLS){const M=movil[c]||{},A=archivo[c]||{};datos[c]={...M};
   for(const id of Object.keys(A)){const ruta=c+'/'+id;if(ruta==='s70/'+BORR)continue;
    const a=A[id],m=M[id],fa=fechaDoc(a);
@@ -222,8 +256,9 @@ function unir({movil,archivo,exportado=0,usarArchivo=[]}){
    if(!Object.hasOwn(M,id)){const b=num(BM[ruta]);if(b&&b>=(fa||exp)){borrados.push(ruta);continue}datos[c][id]=a;continue}
    if(iguales(a,m)){if(fa>fechaDoc(m))datos[c][id]=a;continue}
    const fm=fechaDoc(m);
-   const u=c==='vl'?unirCierre(m,a):c==='s70meses'?unirPlan(m,a):null;
-   if(u){datos[c][id]=u;continue}
+   const p=c==='s70meses'?unirPlan(m,a):null,u=c==='vl'?unirCierre(m,a):p?.plan;
+   if(p&&(p.dudas.length||p.delArchivo.length))ordenes[id]={dudas:p.dudas,delArchivo:p.delArchivo};
+   if(u){datos[c][id]=u;if(p?.dudas.length)conflictos.push(ruta);continue}
    // La fecha de creación de un archivo antiguo no demuestra que su contenido sea posterior.
    const distintaCreacion=m.creado!==a.creado&&(!num(m._mod)||!num(a._mod));
    if(!fm||!fa||distintaCreacion||c==='vl'||c==='s70meses'||ruta==='s70/participaciones')conflictos.push(ruta);
@@ -232,7 +267,7 @@ function unir({movil,archivo,exportado=0,usarArchivo=[]}){
    else conflictos.push(ruta)}}
  const l={};for(const [r,t] of [...Object.entries(BA),...Object.entries(BM)]){const i=r.indexOf('/'),c=r.slice(0,i),id=r.slice(i+1);if(datos[c]&&!Object.hasOwn(datos[c],id))l[r]=Math.max(num(l[r]),num(t))}
  delete datos.s70[BORR];if(Object.keys(l).length)datos.s70[BORR]={lista:l};
- return{datos,conflictos,borrados,movilNuevo}}
+ return{datos,conflictos,borrados,movilNuevo,ordenes}}
 
 // ── Fecha escrita a mano (dd/mm/aaaa) ───────────────────────────────────
 // Pone las barras y completa con 0 un día o un mes de una cifra (5/12/2026 → 05/12/2026).
@@ -278,6 +313,6 @@ function desfaseVL(precio,u,eur){
  const diferencia=Math.round(producto*100)-Math.round(eur*100);
  return Math.abs(diferencia)===1?diferencia:null;
 }
-const api={desfaseVL,validarCopia,fechaReal,fechaDoc,sinSello,iguales,sellar,marcaBorrado,unir,formatoFecha,leerFecha,suma,mesNatural,mesQueToca,mesesSinPlan,corteMes,base,factor};
+const api={pisoOrden,desfaseVL,validarCopia,fechaReal,fechaDoc,sinSello,iguales,sellar,marcaBorrado,unir,formatoFecha,leerFecha,suma,mesNatural,mesQueToca,mesesSinPlan,corteMes,base,factor};
 host.XpNucleo=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

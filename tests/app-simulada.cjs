@@ -52,4 +52,9 @@ function cartera({vl={},meses={},mov=[],creado=1,extra={}}={}){const f=(d,v)=>({
 async function registra(app,euros,ipca){const pon=async(id,v)=>{app.$(id).value=String(v);await app.$(id).emite('input')};
  await pon('pA',euros);await pon('pMes75',app.t('mesIPCA75(sig())'));await pon('pI',ipca);await pon('pEstado75','definitivo');app.$('pConcilia75').checked=true;await app.$('pConcilia75').emite('input');
  await app.$('pG').click();await app.espera()}
-module.exports={cargar,registra,cartera,elemento};
+// Pulsa un botón de «Órdenes» con lo escrito en sus casillas. Devuelve el aviso y el botón, para poder pulsarlo otra vez.
+async function toca(app,mes,id,accion,campos={},boton=null){const say=elemento('span'),lee=s=>/data-q="(\w+)"/.exec(s)?.[1];
+ const box={querySelector:s=>{const k=lee(s);return k?Object.hasOwn(campos,k)?{value:campos[k],checked:campos[k]===true}:null:say},querySelectorAll:()=>[]};
+ const b=boton||elemento('button');Object.assign(b.dataset,{s:id,a:accion,m:mes});b.closest=s=>/button/.test(s)?b:box;b.disabled=false;
+ await app.$('sSteps').emite('click',{target:b});await app.espera();return{aviso:say.textContent,boton:b}}
+module.exports={cargar,registra,cartera,elemento,toca};
