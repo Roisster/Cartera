@@ -42,7 +42,7 @@ test('Frontera: un mes sin cierre se dice y no detiene los siguientes',async()=>
 test('Textos: sin &amp; a la vista, sin pasos pendientes falsos y con el estado al día',()=>{
  assert(!html.includes('Faltan los pasos «Estado de la bolsa» y «Miedo del mercado»'));assert(!html.includes('R92 · 14/12/2026 · 217 pp.'));
  assert(!/TER '\+nf\(c\.ter,2\)\+' % · '\+h\(/.test(html),'el motivo no se escapa dos veces');
- const v=/motor-xperity-robo-v(\d+)/.exec(fs.readFileSync(path.join(path.dirname(process.env.INDEX||path.join(__dirname,'../index.html')),'sw.js'),'utf8'))[1];assert(html.includes('<dt>App</dt><dd>v'+v+' ·'),'«Estado del proyecto» dice la versión publicada');
+ const v=/motor-xperity-robo-v(\d+)/.exec(fs.readFileSync(path.join(path.dirname(process.env.INDEX||path.join(__dirname,'../index.html')),'sw.js'),'utf8'))[1];assert(html.includes('<dt>App</dt><dd>v'+v+' ·'),'«Estado del proyecto» dice la versión publicada');assert(html.includes('version_web:'+v+','),'la exportación lleva la versión publicada');
 });
 test('Crédito: el aviso de caducidad está a la vista',async()=>{
  for(const [hoy,re] of [['2026-12-22T09:00:00Z',/renovarla antes del 18\/01\/2027/],['2027-01-19T09:00:00Z',/ATENCIÓN.*caducada/]]){const a=await cargar({datos:cartera({vl:{'2026-12-18':diez}}),hoy});assert.match(a.t('xpcCad()'),re)}

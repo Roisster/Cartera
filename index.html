@@ -498,9 +498,9 @@ body.priv #oAlt :is(.upMetrics strong,.upChart,.upDates td:not(:first-child),tab
 <script src="./recuperacion.js?v=3"></script>
 <script src="./rec-calibracion.js?v=2"></script>
 <script src="./rec-caida.js?v=2"></script>
-<script src="./rec-fondos.js?v=1"></script>
-<script src="./calendario-orden.js?v=4"></script>
-<script src="./rec-aportacion.js?v=2"></script>
+<script src="./rec-fondos.js?v=2"></script>
+<script src="./calendario-orden.js?v=5"></script>
+<script src="./rec-aportacion.js?v=3"></script>
 <script src="./ipca-oficial.js?v=2"></script>
 <script src="./xpc.js?v=4"></script>
 <script src="./espera2.js?v=1"></script>
@@ -587,11 +587,14 @@ function verdict(s,v){
 // Confluencia de mínimos D1: no es distribución terminal ni señal operativa.
 const AGKEY='xp.rec.heat.aggregate.v1',AGZERO='0'.repeat(64),AGMODEL='REC-CAIDA-D1-v2';
 const biz=f=>host.XpRecCaida.indice(f);
+// Retraso en sesiones de fondos: un festivo o un domingo no hacen viejo el último cierre.
+const late=(f,today)=>host.XpOrdenX11.sesionesEntre(f,today)>1;
+let agOk='[]';
 const bizDate=n=>new Date((4+7*Math.floor(n/5)+n%5)*DAY).toISOString().slice(0,10);
 const agHash=r=>{const {hash,...data}=r;return host.XpRecFondos.sha256(JSON.stringify(data))};
 function agRead(storage){
- try{const L=JSON.parse(storage.getItem(AGKEY)||'[]');
- return Array.isArray(L)&&L.every((r,i)=>r&&r.prev===(i?L[i-1].hash:AGZERO)&&r.hash===agHash(r))?L:null}catch{return null}
+ try{const t=storage.getItem(AGKEY)||'[]',L=JSON.parse(t);if(t===agOk)return L;
+ if(!Array.isArray(L)||!L.every((r,i)=>r&&r.prev===(i?L[i-1].hash:AGZERO)&&r.hash===agHash(r)))return null;agOk=t;return L}catch{return null}
 }
 // D1-only warm-up: earlier observed valuations must meet the same perimeter and
 // consecutive business dates; never rewrite the visible 07/12 index or recovery ledger.
@@ -609,7 +612,7 @@ function agHistory(s,prior,anchor){
 }
 function agTrack(state,storage,scope,today){
  const L=agRead(storage),last=state.last;
- if(!L||!last||state.block||!['main','nucleo'].includes(scope)||last.f>today||biz(today)-biz(last.f)>1)return L;
+ if(!L||!last||state.block||!['main','nucleo'].includes(scope)||last.f>today||late(last.f,today))return L;
  if(L.some(r=>r.scope===scope&&r.origin>=last.f))return L;
  const model=host.XpRecCaida?.estimar(state.points);if(model?.version!==AGMODEL||!model.horizontes.length)return L;
  const h=model.horizontes.map(q=>({d:bizDate(biz(last.f)+q.dias),h:q.dias,lo:last.value*(1-q.p90/100),hi:last.value*(1-q.mediana/100)}));
@@ -621,7 +624,7 @@ function agCells(L,scope,today,last){
  if(!Array.isArray(L)||!last)return [];
  const groups=new Map(),seen=new Set();
  for(const r of L){
-  if(r.scope!==scope||r.model!==AGMODEL||r.origin>last||r.issued>today||r.issued<r.origin||biz(r.issued)-biz(r.origin)>1)continue;
+  if(r.scope!==scope||r.model!==AGMODEL||r.origin>last||r.issued>today||r.issued<r.origin||late(r.origin,r.issued))continue;
   for(const q of r.h||[]){
    if(![21,63].includes(q.h)||q.d!==bizDate(biz(r.origin)+q.h)||q.d<=last||q.d<today||!(q.lo>0&&q.hi>q.lo)||!Number.isFinite(q.hi))continue;
    const key=r.origin+'|'+q.h;if(seen.has(key))continue;seen.add(key);
@@ -643,7 +646,7 @@ function agView(s,storage,scope,today){
  else if(s.block)notice='Heatmap D1 · Pendiente: '+s.block+last;
  else if(cells.length)notice='Heatmap D1 · mínimo durante 21/63 sesiones (mediana a cola 10 %), situado al vencimiento. '+(new Set(cells.map(c=>c.f)).size===1?'Un vencimiento disponible. ':new Set(cells.map(c=>c.f)).size+' vencimientos disponibles. ')+(cells.some(c=>c.n>1)?'La intensidad indica coincidencias. ':'Primeras bandas: aún sin coincidencias al mismo vencimiento. ')+'No es el valor final ni probabilidad.';
  else if(missing)notice='Heatmap D1 · Recopilando datos: '+Math.min(n,min)+'/'+min+' variaciones confirmadas. Falta'+(missing===1?' ':'n ')+missing+' variaci'+(missing===1?'ón':'ones')+' para la primera previsión.'+last;
- else if(!s.last||s.last.f>today||biz(today)-biz(s.last.f)>1)notice='Heatmap D1 · Pendiente de un cierre común reciente.'+last;
+ else if(!s.last||s.last.f>today||late(s.last.f,today))notice='Heatmap D1 · Pendiente de un cierre común reciente.'+last;
  else notice='Heatmap D1 · No hay previsiones válidas guardadas para fechas futuras. Se comprobará con el siguiente cierre; no se reconstruyen emisiones antiguas.'+last;
  if(s.warmup)notice+=' Histórico D1: '+date(s.points[0].f)+' · '+s.warmup+(s.warmup===1?' cierre común anterior':' cierres comunes anteriores')+' a la gráfica.';
  return {cells,notice,n,min,missing}
@@ -1127,7 +1130,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <h2>Estado del proyecto</h2>
   <dl>
    <dt>Maestro de referencia</dt><dd>R132 · Anexo XP-UI-01 · 23/12/2026</dd>
-   <dt>App</dt><dd>v82 · 23/12/2026 · VIX mensual completo; conserva Cuarentena y XP-REC experimental</dd>
+   <dt>App</dt><dd>v85 · 24/12/2026 · XP-REC comprueba sus previsiones del 28 ±2; festivos y domingos corregidos</dd>
    <dt>Motor sellado</dt><dd>motor_r34.py 8bf75a92…</dd>
    <dt>Capital real</dt><dd>S70 desde dic. 2026</dd>
    <dt>Equilibrado inicial</dt><dd>Solo aportaciones hasta ene. 2027</dd>
@@ -3464,7 +3467,7 @@ function recHeatCells(L,isin,asof,horizon,indice){
  for(const r of L){
   if(!r||r.isin!==isin||!Array.isArray(r.h)||typeof r.f!=='string'||typeof r.emitida!=='string')continue;
   const o=indice(Date.parse(r.f)),em=indice(Date.parse(r.emitida.slice(0,10)));
-  if(!Number.isFinite(o)||!Number.isFinite(em)||o>asof||em<o||em>asof||em>o+2)continue;
+  if(!Number.isFinite(o)||!Number.isFinite(em)||o>asof||em<o||em>asof||(em>o+2&&!(typeof XpOrdenX11!=='undefined'&&XpOrdenX11.sesionesEntre(r.f,r.emitida.slice(0,10))<=2)))continue;
   for(const q of r.h){
    if(!Array.isArray(q)||![5,21,63].includes(q[0])||!Number.isFinite(q[1])||!Number.isFinite(q[3])||q[1]<=0||q[3]<=q[1])continue;
    const d=o+2+q[0],key=r.f+'|'+q[0];if(d<=asof||d>asof+2+horizon||seen.has(key))continue;
@@ -3996,7 +3999,7 @@ function unirSeguimiento(local,archivo,elegidos){
 }
 function exportar(){const col=MODO==='local'&&LDB?LDB.todo():{s70:Object.assign({config:CFG},MUD?{participaciones:MUD}:{}),s70meses:Object.fromEntries(SM.map(m=>[m.mes,m])),vl:JSON.parse(JSON.stringify(RAW)),carteras:Object.fromEntries(CARTS.map(c=>[c.id,c])),proyecciones:Object.fromEntries(PYS.map(p=>[p.fecha,p]))};
  return{formato:'motor-patrimonial-datos',version_formato:1,exportado:new Date().toISOString(),origen:MODO==='local'?'app en modo local (almacenamiento del navegador)':'base de datos del artefacto Motor Patrimonial (claude.ai)',
-  app_version:'R150',version_web:77,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
+  app_version:'R150',version_web:85,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
   calculado:{nota:'Calculado por la app al exportar (S70.calcular, sin cambios). Informativo: no se importa.',meses:RR.map(r=>({mes:r.mes,fecha:r.fecha,W:r.W,B:r.B,def:r.def,peor:r.peor,wt:r.wt,rv:r.rv,alerta:r.alerta,sombra:r.sombra.map(s=>({n:s.n,W:s.W,def:s.def,peor:s.peor,c30:s.c30,c35:s.c35}))})),
    ahora:NOW?{fecha:hoyM(),fecha_posiciones:hoyM(),fecha_ultimo_vl:VL.at(-1)?.fecha||null,fechas_vl:OWN.map(x=>x.at(-1)?.fecha||null),fecha_valoracion_comun:VL.at(-1)?.fecha||null,aviso_valoracion:avisoCierreActual(),coste_inicial_pendiente:faltaCosteInicial(),sin_cierre_posterior:OWN.map((x,i)=>SM.some(m=>Object.values(m.mov||{}).flat().some(r=>r.i===i&&r.f>(VL.at(-1)?.fecha||'')))||MU.some(m=>m.fecha>(VL.at(-1)?.fecha||'')&&m.d.some(([k])=>k===i))),valores:NOW.v,participaciones:NOW.un,invertido_fondo:NOW.co,invertido:NOW.inv,pnl:NOW.pnl,pendiente:NOW.pend,transito:NOW.tran,sin_ejecutar:NOW.sinEj,W:NOW.W,B:NOW.B,def:NOW.def,wt:NOW.wt}:null,
    otras_carteras:CARTS.map(c=>{const x=valCart(c);return{id:c.id,nombre:c.nombre,valor:x.V,invertido:x.I,pnl:x.pnl}}),

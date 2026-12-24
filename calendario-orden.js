@@ -15,6 +15,8 @@ function pascua(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=
 function festivos(y){const p=pascua(y),vs=new Date(p),lp=new Date(p);vs.setUTCDate(p.getUTCDate()-2);lp.setUTCDate(p.getUTCDate()+1);
  return new Set([y+'-01-01',iso(vs),iso(lp),y+'-05-01',y+'-12-25',y+'-12-26'])}
 function sesion(f){const d=new Date(f+'T12:00:00Z'),k=d.getUTCDay();return k!==0&&k!==6&&!festivos(d.getUTCFullYear()).has(f)}
+// Sesiones que hay después de la fecha a y hasta la fecha b, incluida. Se deja de contar al pasar de tope.
+function sesionesEntre(a,b,tope=40){let n=0;for(let t=Date.parse(a)+864e5,z=Date.parse(b);t<=z&&n<=tope;t+=864e5)if(sesion(new Date(t).toISOString().slice(0,10)))n++;return n}
 function sesionesMes(y,m){const out=[],n=new Date(Date.UTC(y,m,0)).getUTCDate();for(let d=1;d<=n;d++){const f=iso(utc(y,m,d));if(sesion(f))out.push(f)}return out}
 // Orden recomendada del mes (y, m), regla C: el día de la nómina. Devuelve también la de la regla B (sellada) y la sesión del VL aplicado.
 function ordenMes(y,m,diaNomina=28){const S=sesionesMes(y,m),nom=S.filter(f=>+f.slice(8)<=diaNomina).pop()||S[0],pen=S[S.length-2],
@@ -51,5 +53,5 @@ function ultimoCierre(mes,abierto=sesion) {
  for(;d.getUTCMonth()===m-1;d.setUTCDate(d.getUTCDate()-1))if(abierto(iso(d)))return iso(d);
  return null;
 }
-const api={avisoOrden,ultimoCierre,sesionVix,sesionesVixMes,pascua,festivos,sesion,sesionesMes,ordenMes,proximaOrden};host.XpOrdenX11=api;if(typeof module!=='undefined')module.exports=api;
+const api={avisoOrden,ultimoCierre,sesionVix,sesionesVixMes,pascua,festivos,sesion,sesionesEntre,sesionesMes,ordenMes,proximaOrden};host.XpOrdenX11=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);
