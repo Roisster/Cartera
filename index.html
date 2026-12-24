@@ -1130,7 +1130,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <h2>Estado del proyecto</h2>
   <dl>
    <dt>Maestro de referencia</dt><dd>R132 · Anexo XP-UI-01 · 23/12/2026</dd>
-   <dt>App</dt><dd>v85 · 24/12/2026 · XP-REC comprueba sus previsiones del 28 ±2; festivos y domingos corregidos</dd>
+   <dt>App</dt><dd>v86 · 25/12/2026 · XP-REC: canales vigentes; comprueba sus previsiones del 28 ±2; festivos y domingos corregidos</dd>
    <dt>Motor sellado</dt><dd>motor_r34.py 8bf75a92…</dd>
    <dt>Capital real</dt><dd>S70 desde dic. 2026</dd>
    <dt>Equilibrado inicial</dt><dd>Solo aportaciones hasta ene. 2027</dd>
@@ -9377,7 +9377,7 @@ function setup(q){
  let pos=d=>a.dates.findIndex(x=>Date.parse(x)/86400000>=d)
  for(let l of tr){let j=pos(l.first),k=pos(l.last);if(j<0||k<0)continue
  let m=l.ch.m,at=n=>l.base+m*(daily?n-j:(Date.parse(a.dates[n])/86400000-l.first)/7)
- a.groups.push({j,k,at,width:l.ch.d*l.ch.z,daily})}
+ a.groups.push({j,k,at,width:l.ch.d*l.ch.z,daily,first:l.first,confirm:l.start,last:l.last})}
  if(daily)a.events=tr.events.map(([d,z,name])=>[pos(d),z,name])
  }
  a.heat=maps[q.i].filter(x=>index.has(x[0])).map(([d,p,w])=>[index.get(d),p,w])
@@ -9398,9 +9398,22 @@ function setup(q){
  $('history').hidden=true
  $('history').replaceChildren()
  for(const [k,p] of a.buys){let b=document.createElement('button');b.textContent=day(rows[k])+' '+rows[k].slice(0,4)+' · '+eur(p,4);b.onclick=()=>{end=Math.min(rows.length,k+Math.ceil(num/2));end=Math.max(num,end);cur=k-end+num;span=-1;render()};$('history').append(b)}
- $('guide').textContent=idx?'El fondo sombreado a la derecha indica sesiones previstas. El rombo señala un giro estimado, no un cierre. El calor suma simulaciones de avisos y se normaliza en la vista. Máx. y mín. son cierres visibles. Canales por pivotes diarios en turquesa y semanales en violeta, con cinco guías. R indica ruptura, I impulso y B bandera. Los cálculos locales son experimentales. Avisos conserva el historial en este dispositivo.':'La variación mide el cambio de saldo entre los extremos visibles, incluidas las aportaciones. La tarjeta superior utiliza los saldos disponibles y la gráfica usa cierres comunes.'
+ $('guide').textContent=idx?'El fondo sombreado a la derecha indica sesiones previstas. El rombo señala un giro estimado, no un cierre. El calor suma simulaciones de avisos y se normaliza en la vista. Máx. y mín. son cierres visibles. Solo los canales experimentales vigentes para el cierre consultado: diario en turquesa y semanal en violeta. Los canales anteriores no se eliminan del historial. R indica ruptura, I impulso y B bandera. Los cálculos locales son experimentales. Avisos conserva el historial en este dispositivo.':'La variación mide el cambio de saldo entre los extremos visibles, incluidas las aportaciones. La tarjeta superior utiliza los saldos disponibles y la gráfica usa cierres comunes.'
  $('explain').open=false
  reset();return true
+}
+function canalesVigentes180(groups,fecha){
+ const d=Date.parse(fecha)/86400000;if(!Number.isFinite(d))return []
+ const dow=((d+3)%7+7)%7
+ const lastFriday=d-(dow>=4?dow-4:dow+3)
+ const result=[]
+ for(const daily of [false,true]){
+  const cut=daily?d:lastFriday
+  const active=groups.filter(g=>g.daily===daily&&g.confirm<=cut&&cut<=g.last)
+   .sort((a,b)=>b.confirm-a.confirm||b.first-a.first)[0]
+  if(active)result.push(active)
+ }
+ return result
 }
 function render(){
  if(!a||!rows.length)return;let s=end-num,vals=a.v.slice(s,end),first=vals[0],j=cur<0?num-1:clamp(cur,0,num-1),focus=vals[j],v0=a.ref[s+j],dp=idx?3:2
@@ -9453,7 +9466,7 @@ function render(){
  }
  if(idx&&toggles.channels){
  out+='<defs><clipPath id="chan"><rect x="0" y="'+top+'" width="'+split+'" height="'+(bot-top)+'"/></clipPath></defs><g clip-path="url(#chan)">'
- for(let g of a.groups){
+ for(let g of canalesVigentes180(a.groups,rows[s+j])){
  let l=Math.max(g.j,s),r=Math.min(g.k,end-1);if(l>=r||g.k<s||g.j>=end)continue
  let color=g.daily?(night?'#56e2ce':'#057d77'):(night?'#c5a5ff':'#714baa')
  out+='<g data-channel="'+(g.daily?'D':'S')+'" opacity=".76">'
