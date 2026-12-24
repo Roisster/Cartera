@@ -56,10 +56,13 @@ function estimate(points,today){
  return {bands,reason:'',n:changes.length};
 }
 function signature(row){const {digest,...fields}=row;return hash(JSON.stringify(fields))}
+// Si el texto guardado es idéntico al último comprobado, no se repite la comprobación.
+let checked='[]';
 function read(st){
  try{
-  const log=JSON.parse(st.getItem(KEY)??'[]');
+  const raw=st.getItem(KEY)??'[]',log=JSON.parse(raw);
   if(!Array.isArray(log))return null;
+  if(raw===checked)return log;
   const seen=new Set();
   for(let i=0;i<log.length;i++){
    const r=log[i],key=r.scope+'|'+r.origin;
@@ -68,8 +71,21 @@ function read(st){
     r.bands.some((b,j)=>!valid(b.f)||b.f<=r.issued||!pos(b.lo)||!pos(b.hi)||b.lo>=b.hi||(j&&r.bands[j-1].f>=b.f)))return null;
    seen.add(key);
   }
+  checked=raw;
   return log;
  }catch{return null}
+}
+// Compara lo guardado con el cierre de cada fecha prevista. Bayes solo cuenta donde se guardó al emitir, y al lado de la original.
+function evaluate(rows,points){
+ const close=new Map(points.map(p=>[p.f,p.value])),inside=(b,v)=>v>=b.lo&&v<=b.hi;
+ const out={n:0,original:0,months:0,pairs:0,pairOriginal:0,pairBayes:0},months=new Set();
+ for(const r of rows)for(const b of r.bands){
+  const v=close.get(b.f);if(!pos(v))continue;
+  const hit=Number(inside(b,v)),q=r.bayes?.find(x=>x.f===b.f);
+  out.n++;out.original+=hit;months.add(b.f.slice(0,7));
+  if(q){out.pairs++;out.pairOriginal+=hit;out.pairBayes+=Number(inside(q,v))}
+ }
+ out.months=months.size;return out;
 }
 function record(st,scope,points,today,block=''){
  if(block)return {rows:[],reason:block};
@@ -81,6 +97,9 @@ function record(st,scope,points,today,block=''){
  let reason=out.reason;
  if(!reason&&!all.some(r=>r.origin>=last.f||r.issued>today)){
   const r={scope,origin:last.f,issued:today,model:MODEL,bands:out.bands,prev:log.at(-1)?.digest||ZERO};
+  // Bayes se guarda al emitir, para poder comprobarlo después sin rehacerlo.
+  const fit=bayes(r,points,out.bands.map(b=>b.f),null);
+  if(fit)r.bayes=fit.bands.map(({f,lo,hi,mid})=>({f,lo:+lo.toPrecision(9),hi:+hi.toPrecision(9),mid:+mid.toPrecision(9)}));
   r.digest=signature(r);
   try{
    st.setItem(KEY,JSON.stringify([...log,r]));
@@ -90,7 +109,7 @@ function record(st,scope,points,today,block=''){
  const dates=windowDates(today);
  const rows=all.filter(r=>r.origin<=last.f&&r.issued<=today&&r.bands.some(b=>dates.includes(b.f)));
  if(!rows.length&&!reason)reason='La ventana ha cambiado. Esperando el siguiente cierre confirmado.';
- return {rows,dates,reason,tail:points.slice(-7)};
+ return {rows,dates,reason,tail:points.slice(-7),score:evaluate(all,points)};
 }
 // Segmentación exacta. Cada emisión solo puede votar una vez por fecha.
 function cells(rows,dates){
@@ -241,15 +260,16 @@ function render(svg,panel,data,visible,fund=false){
   const span=hot?(hot.first===hot.last?date(hot.first):hot.first.slice(8)+'–'+date(hot.last)):'';
   const info=model&&target?'<div class="xp28-result"><div>Recuadro Bayes · '+span+'<b>'+nf(target.lo)+' – '+nf(target.hi)+'</b></div></div>':hot?'<div class="xp28-result"><div>Máxima confluencia · '+span+'<b>'+nf(hot.lo)+' – '+nf(hot.hi)+'</b></div><div>Coinciden<b>'+hot.n+' de '+step+'</b></div></div>':
     step===1?'Primera banda guardada. El marco aparecerá cuando coincidan dos o más previsiones.':step>1?'Aún no coinciden los intervalos.':'';
+  const s=data.score,score=s?.n?'<div class="xp28-note" data-xp28-score>Comprobado: '+s.n+(s.n===1?' cierre previsto en ':' cierres previstos en ')+s.months+(s.months===1?' mes':' meses')+'. Dentro de la banda original: '+s.original+' de '+s.n+(s.pairs?'. Donde también se guardó Bayes: original '+s.pairOriginal+' y Bayes '+s.pairBayes+' de '+s.pairs:'')+'. Lo esperado es 8 de cada 10. Las previsiones de un mismo mes se solapan: cuentan casi como una sola.</div>':'';
   panel.innerHTML=menu+info+ranges+(data.reason?'<p class="xp28-reason"></p>':'')+
    (last?'<div class="xp28-steps"><button type="button" aria-label="Previsión anterior" '+(step<2?'disabled':'')+'>‹</button><span>VL del '+date(last.origin)+' · '+step+' / '+data.rows.length+'</span><button type="button" aria-label="Previsión siguiente" '+(step===data.rows.length?'disabled':'')+'>›</button></div>':'')+
-   '<div class="xp28-note">'+status+note+'Experimental · El azul indica coincidencias, no probabilidades. Fechas de cierre según TARGET, sujetas al calendario de cada fondo.</div>';
+   '<div class="xp28-note">'+status+note+'Experimental · El azul indica coincidencias, no probabilidades. Fechas de cierre según TARGET, sujetas al calendario de cada fondo.</div>'+score;
   if(data.reason)panel.querySelector('.xp28-reason').textContent=data.reason;
   if(fit)panel.querySelectorAll('.xp28-tabs button').forEach((el,i)=>el.onclick=()=>{useBayes=i===0;paint()});
   panel.querySelectorAll('.xp28-steps button').forEach((el,i)=>el.onclick=()=>{step=Math.max(1,Math.min(data.rows.length,step+(i?1:-1)));paint()});
  }
  paint();
 }
-const api=Object.freeze({KEY,MODEL,bayes,estimate,record,read,windowDates,cells,hottest,classic,alpha,render,draw,distance});
+const api=Object.freeze({KEY,MODEL,bayes,estimate,evaluate,record,read,windowDates,cells,hottest,classic,alpha,render,draw,distance});
 if(standalone)module.exports=api;else host.XpRec28=api;
 })(typeof globalThis==='undefined'?this:globalThis);

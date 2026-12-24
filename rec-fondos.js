@@ -5,7 +5,9 @@
    Cuantiles congelados con el panel del proyecto, 04/2003–12/2021. La reserva 2022–2026 no se ha usado. */
 (function(host){
 'use strict';
-const C=typeof module!=='undefined'&&module.exports?require('./rec-caida.js'):host.XpRecCaida;
+const enNode=typeof module!=='undefined'&&module.exports,C=enNode?require('./rec-caida.js'):host.XpRecCaida;
+// calendario-orden.js se carga después: se busca al usarlo, no al cargar.
+const cal=()=>enNode?require('./calendario-orden.js'):host.XpOrdenX11;
 const VERSION='REC-FONDO-V-v1',KEY='xp.rec.fondos.v1',RETRASO=2,MIN_VARIACIONES=12,HUECO=10,CERO='0'.repeat(64);
 // s0: volatilidad diaria histórica. sube: frecuencia con la que el VL acabó más alto. r y m: percentiles 0 a 100, en milésimas de volatilidad·√plazo, de la variación final y del punto más bajo.
 const D={
@@ -49,8 +51,9 @@ function estimar(isin,cierres,pm){
 }
 // ── Registro de predicciones ────────────────────────────────────────────
 // Cada fila se escribe una vez y lleva la huella de la anterior: cambiar o quitar una rompe la cadena. No impide borrar todo el navegador; por eso viaja en la exportación.
+const K=[],H0=[];for(let n=2;K.length<64;n++){let p=true;for(let i=2;i*i<=n;i++)if(n%i===0){p=false;break}if(p){if(H0.length<8)H0.push((Math.sqrt(n)%1)*2**32|0);K.push((Math.cbrt(n)%1)*2**32|0)}}
 function sha256(t){
- const K=[],H=[];for(let n=2;K.length<64;n++){let p=true;for(let i=2;i*i<=n;i++)if(n%i===0){p=false;break}if(p){if(H.length<8)H.push((Math.sqrt(n)%1)*2**32|0);K.push((Math.cbrt(n)%1)*2**32|0)}}
+ const H=H0.slice();
  const b=[...unescape(encodeURIComponent(t))].map(c=>c.charCodeAt(0)),l=b.length*8;b.push(128);while(b.length%64!==56)b.push(0);for(let i=7;i>=0;i--)b.push(Math.floor(l/2**(8*i))&255);
  const R=(x,n)=>x>>>n|x<<32-n;
  for(let o=0;o<b.length;o+=64){const w=[];for(let i=0;i<64;i++)w[i]=i<16?b[o+4*i]<<24|b[o+4*i+1]<<16|b[o+4*i+2]<<8|b[o+4*i+3]:(R(w[i-2],17)^R(w[i-2],19)^w[i-2]>>>10)+w[i-7]+(R(w[i-15],7)^R(w[i-15],18)^w[i-15]>>>3)+w[i-16]|0;
@@ -61,7 +64,9 @@ function sha256(t){
 const huella=r=>{const {huella:_,...x}=r;return sha256(JSON.stringify(x))};
 const integro=L=>Array.isArray(L)&&L.every((r,i)=>r&&r.previa===(i?L[i-1].huella:CERO)&&r.huella===huella(r));
 // null: ilegible o alterado. En ese caso no se añade nada, para no tapar el problema.
-function leer(storage){try{const L=JSON.parse(storage.getItem(KEY)||'[]');return integro(L)?L:null}catch{return null}}
+// La cadena se comprueba entera cada vez que el texto guardado cambia; si es idéntico al último comprobado, no se repite.
+let comprobado='[]';
+function leer(storage){try{const t=storage.getItem(KEY)||'[]',L=JSON.parse(t);if(t!==comprobado){if(!integro(L))return null;comprobado=t}return L}catch{return null}}
 const red=(x,n=6)=>x===null?null:+x.toPrecision(n);
 // Guarda la primera predicción de cada fondo y cierre. Corregir después el VL no la cambia.
 function registrar(storage,estimaciones,ahora){
@@ -80,7 +85,8 @@ function evaluar(L,isin,cierres,h=21){
  const o={guardadas:0,tardias:0,cumplidas:0,pm:{n:0,previsto:null,real:null},rango:{n:0,dentro:null}};let ps=0,ys=0,den=0;
  for(const r of L){
   if(r.isin!==isin)continue;o.guardadas++;
-  if(C.indice(r.emitida.slice(0,10))>C.indice(r.f)+RETRASO){o.tardias++;continue}
+  // En sesiones: un festivo o un domingo no hacen tardía una predicción.
+  if(cal().sesionesEntre(r.f,r.emitida.slice(0,10))>RETRASO){o.tardias++;continue}
   const t=cierres.findIndex(p=>p.f===r.f),w=t<0?null:C.ventana(cierres,t,RETRASO,RETRASO+h),x=r.h.find(y=>y[0]===h);if(!w||!x)continue;
   o.cumplidas++;const fin=w.at(-1).value;o.rango.n++;if(fin>=x[1]&&fin<=x[3])den++;
   if(x[7]!==null){o.pm.n++;ps+=x[7];ys+=Number(w.some(p=>p.value<r.pm))}
