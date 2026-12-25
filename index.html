@@ -800,8 +800,8 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <div class="card">
    <h2>Por fondo</h2>
    <div style="overflow-x:auto"><table id="sTab"><thead><tr><th>Fondo</th><th>Valor · peso</th><th>Coste ejecut.</th><th>PnL</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
-   <p class="small" id="tabNota" style="margin-top:8px"></p>
-   <details id="coD"><summary>Corregir lo invertido en cada fondo</summary>
+   <p class="small" id="tabNota" role="status" hidden></p>
+   <details id="coD"><summary id="coSummary198">Corregir lo invertido en cada fondo</summary>
     <p class="small" style="margin-top:8px">Escribe lo que de verdad se invirtió en cada fondo (lo que compró participaciones, el importe del cargo). Lo que pediste en la orden y no se invirtió volvió a la cuenta y no cuenta como coste. Confirma también la fecha de ejecución de cada compra inicial, anterior o igual al 07/12/2026. Cambiar estos datos no toca las participaciones ni los precios.</p>
     <form id="fCo" class="frm" autocomplete="off"><div id="coRows"></div>
      <p class="small" id="coChk"></p><button id="ajustaBase70" class="sec" type="button" hidden>Conciliar la base inicial con el coste confirmado</button>
@@ -1130,7 +1130,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <h2>Estado del proyecto</h2>
   <dl>
    <dt>Maestro de referencia</dt><dd>R132 · Anexo XP-UI-01 · 23/12/2026</dd>
-   <dt>App</dt><dd>v95 · 25/12/2026 · Gráfica de tinta y áreas de beneficio/pérdida</dd>
+   <dt>App</dt><dd>v96 · 25/12/2026 · Tabla del Núcleo simplificada</dd>
    <dt>Motor sellado</dt><dd>motor_r34.py 8bf75a92…</dd>
    <dt>Capital real</dt><dd>S70 desde dic. 2026</dd>
    <dt>Equilibrado inicial</dt><dd>Solo aportaciones hasta ene. 2027</dd>
@@ -2040,16 +2040,21 @@ function vistaCPPI(n){
  return {valido:true,nivel:n.def<=-.35?'bad':n.def<=-.30?'wa':'ok',pos:Math.max(0,Math.min(100,(n.def+.7)*100))};
 }
 function renderS70(){const n=NOW,vista=vistaNucleoUI(n);
- $('cValLabel').textContent='Patrimonio del Núcleo';
+ const notaVL=avisoCierreActual();
+ $('cValLabel').textContent='Patrimonio del Núcleo · VL '+fd(n.f)+(notaVL.includes('faltan cierres')?' · cierres pendientes':notaVL.includes('movimientos posteriores')?' · movimientos posteriores':notaVL?' · cierre pendiente':'');
+ $('cValLabel').title=notaVL;
  $('cVal').textContent=e2(n.W);$('cInv').textContent=e2(n.inv);$('cPnl').textContent=dif(n.pnl)+(n.inv>0?' · '+fp(n.pnl/n.inv*100):'');$('cPnl').className=cl(n.pnl);$('cTr').hidden=!(vista.ap>0.005);$('cTr').textContent=vista.ap>0.005?'Pendiente de enviar '+e2(n.pend)+' · En tránsito '+e2(n.tran)+'':'';
  const est=costeInicialPendiente;
  $('sTab').tBodies[0].innerHTML=N.map((x,i)=>{const p=n.v[i]-n.co[i]-n.com[i];return `<tr><td><a href="#fondo" data-fc="s70" data-ff="${i}">${NL[i]}</a><div class="small">${n.un?esc(fu(n.un[i]))+' part.':S70.ISIN[i]}</div></td><td>${esc(e2(n.v[i]))}<div class="small">${esc(pesoPosicion71(vista.pesos[i]))}</div></td><td>${esc(e2(n.co[i]))}${n.com[i]>0.004?`<div class="small">+ ${esc(e2(n.com[i]))} com.</div>`:''}${est(i)?'<div class="small">sin confirmar</div>':''}</td><td class="${cl(p)}">${esc(dif(p))}<div class="small">${n.co[i]>0?esc(fp(p/(n.co[i]+n.com[i])*100)):''}</div></td></tr>`}).join('');
  const subtotal=`<tr><td><b>Solo fondos</b></td><td><b>${esc(e2(vista.valor))}</b></td><td><b>${esc(e2(vista.coste))}</b></td><td class="${cl(vista.pnl)}"><b>${esc(dif(vista.pnl))}</b></td></tr>`;
  $('sTab').tFoot.innerHTML=subtotal;
- $('tabNota').textContent=`Cierre común del ${fd(n.f)}. ${avisoCierreActual()}Los pesos suman el 100 % del valor de los fondos. El coste ejecutado incluye las compras confirmadas y las comisiones; las aportaciones sin ejecutar se muestran aparte. Un nuevo VL no cambia las participaciones.`+(n.falta?' Hay órdenes ejecutadas sin participaciones: escríbelas en Inversión (mientras, cuentan como «en tránsito»).':'');
+ // Sin párrafo explicativo bajo la tabla. Solo avisos accionables; la
+ // discrepancia del coste con S70 queda en el control de conciliación.
  const inicial=baseConfirmable70(SM[0]);
- if(inicial)$('tabNota').textContent+=' Revisa la diferencia de '+dif(inicial-SM[0].base)+' entre el coste inicial y la base del suelo en «Corregir lo invertido».';
+ $('coSummary198').textContent='Corregir lo invertido en cada fondo'+(inicial?' · diferencia '+dif(inicial-SM[0].base):'');
+ $('tabNota').textContent=n.falta?'Órdenes ejecutadas sin participaciones: revisar en Inversión.':'';
  if(faltaCosteInicial()){$('tabNota').textContent=avisoCosteInicial;$('coD').open=true}
+ $('tabNota').hidden=!$('tabNota').textContent;
  const cp=vistaCPPI(n),g=$('gCur'),st=$('sEst');
  $('sDef').textContent=cp.valido?fp(n.def*100):'N/D';
  $('sReal').textContent=(cp.valido?'Resultado frente a lo aportado con IPCA'+'. ':'Falta una base S70 válida. ')+'PnL nominal: '+dif(n.pnl)+(n.inv>0?' ('+fp(n.pnl/n.inv*100)+')':'')+'.';
@@ -3999,7 +4004,7 @@ function unirSeguimiento(local,archivo,elegidos){
 }
 function exportar(){const col=MODO==='local'&&LDB?LDB.todo():{s70:Object.assign({config:CFG},MUD?{participaciones:MUD}:{}),s70meses:Object.fromEntries(SM.map(m=>[m.mes,m])),vl:JSON.parse(JSON.stringify(RAW)),carteras:Object.fromEntries(CARTS.map(c=>[c.id,c])),proyecciones:Object.fromEntries(PYS.map(p=>[p.fecha,p]))};
  return{formato:'motor-patrimonial-datos',version_formato:1,exportado:new Date().toISOString(),origen:MODO==='local'?'app en modo local (almacenamiento del navegador)':'base de datos del artefacto Motor Patrimonial (claude.ai)',
-  app_version:'R150',version_web:95,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
+  app_version:'R150',version_web:96,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
   calculado:{nota:'Calculado por la app al exportar (S70.calcular, sin cambios). Informativo: no se importa.',meses:RR.map(r=>({mes:r.mes,fecha:r.fecha,W:r.W,B:r.B,def:r.def,peor:r.peor,wt:r.wt,rv:r.rv,alerta:r.alerta,sombra:r.sombra.map(s=>({n:s.n,W:s.W,def:s.def,peor:s.peor,c30:s.c30,c35:s.c35}))})),
    ahora:NOW?{fecha:hoyM(),fecha_posiciones:hoyM(),fecha_ultimo_vl:VL.at(-1)?.fecha||null,fechas_vl:OWN.map(x=>x.at(-1)?.fecha||null),fecha_valoracion_comun:VL.at(-1)?.fecha||null,aviso_valoracion:avisoCierreActual(),coste_inicial_pendiente:faltaCosteInicial(),sin_cierre_posterior:OWN.map((x,i)=>SM.some(m=>Object.values(m.mov||{}).flat().some(r=>r.i===i&&r.f>(VL.at(-1)?.fecha||'')))||MU.some(m=>m.fecha>(VL.at(-1)?.fecha||'')&&m.d.some(([k])=>k===i))),valores:NOW.v,participaciones:NOW.un,invertido_fondo:NOW.co,invertido:NOW.inv,pnl:NOW.pnl,pendiente:NOW.pend,transito:NOW.tran,sin_ejecutar:NOW.sinEj,W:NOW.W,B:NOW.B,def:NOW.def,wt:NOW.wt}:null,
    otras_carteras:CARTS.map(c=>{const x=valCart(c);return{id:c.id,nombre:c.nombre,valor:x.V,invertido:x.I,pnl:x.pnl}}),
