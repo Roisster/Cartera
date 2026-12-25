@@ -1130,7 +1130,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <h2>Estado del proyecto</h2>
   <dl>
    <dt>Maestro de referencia</dt><dd>R132 · Anexo XP-UI-01 · 23/12/2026</dd>
-   <dt>App</dt><dd>v88 · 25/12/2026 · Estilo XP-ENTRY: paleta navy y gráficos de alto contraste; XP-REC y motor sin cambios</dd>
+   <dt>App</dt><dd>v89 · 25/12/2026 · Gráficas mínimas; tema del sistema; emisión XP-REC vigente y etiquetas derechas; motor sin cambios</dd>
    <dt>Motor sellado</dt><dd>motor_r34.py 8bf75a92…</dd>
    <dt>Capital real</dt><dd>S70 desde dic. 2026</dd>
    <dt>Equilibrado inicial</dt><dd>Solo aportaciones hasta ene. 2027</dd>
@@ -3999,7 +3999,7 @@ function unirSeguimiento(local,archivo,elegidos){
 }
 function exportar(){const col=MODO==='local'&&LDB?LDB.todo():{s70:Object.assign({config:CFG},MUD?{participaciones:MUD}:{}),s70meses:Object.fromEntries(SM.map(m=>[m.mes,m])),vl:JSON.parse(JSON.stringify(RAW)),carteras:Object.fromEntries(CARTS.map(c=>[c.id,c])),proyecciones:Object.fromEntries(PYS.map(p=>[p.fecha,p]))};
  return{formato:'motor-patrimonial-datos',version_formato:1,exportado:new Date().toISOString(),origen:MODO==='local'?'app en modo local (almacenamiento del navegador)':'base de datos del artefacto Motor Patrimonial (claude.ai)',
-  app_version:'R150',version_web:88,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
+  app_version:'R150',version_web:89,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
   calculado:{nota:'Calculado por la app al exportar (S70.calcular, sin cambios). Informativo: no se importa.',meses:RR.map(r=>({mes:r.mes,fecha:r.fecha,W:r.W,B:r.B,def:r.def,peor:r.peor,wt:r.wt,rv:r.rv,alerta:r.alerta,sombra:r.sombra.map(s=>({n:s.n,W:s.W,def:s.def,peor:s.peor,c30:s.c30,c35:s.c35}))})),
    ahora:NOW?{fecha:hoyM(),fecha_posiciones:hoyM(),fecha_ultimo_vl:VL.at(-1)?.fecha||null,fechas_vl:OWN.map(x=>x.at(-1)?.fecha||null),fecha_valoracion_comun:VL.at(-1)?.fecha||null,aviso_valoracion:avisoCierreActual(),coste_inicial_pendiente:faltaCosteInicial(),sin_cierre_posterior:OWN.map((x,i)=>SM.some(m=>Object.values(m.mov||{}).flat().some(r=>r.i===i&&r.f>(VL.at(-1)?.fecha||'')))||MU.some(m=>m.fecha>(VL.at(-1)?.fecha||'')&&m.d.some(([k])=>k===i))),valores:NOW.v,participaciones:NOW.un,invertido_fondo:NOW.co,invertido:NOW.inv,pnl:NOW.pnl,pendiente:NOW.pend,transito:NOW.tran,sin_ejecutar:NOW.sinEj,W:NOW.W,B:NOW.B,def:NOW.def,wt:NOW.wt}:null,
    otras_carteras:CARTS.map(c=>{const x=valCart(c);return{id:c.id,nombre:c.nombre,valor:x.V,invertido:x.I,pnl:x.pnl}}),
@@ -9299,7 +9299,8 @@ sh.innerHTML=`<style>
 #home114 #nh{font-size:14px}
 #home114 #nh+div{display:flex;align-items:center}
 #home114 #nh+div button{padding:0 5px}
-#home114 #dark{font-size:20px;min-width:31px}
+#home114 #channelState{margin:0 0 7px;font:11px/1.35 var(--f);color:#516073}
+#home114.night #channelState{color:#a9bacc}
 #home114 #records{max-height:168px;overflow:auto}
 #home114 #records button{display:block;font-size:12px}
 #home114 #book{padding:8px 0;font-size:13px}
@@ -9336,20 +9337,22 @@ sh.innerHTML=`<style>
 #home114 button:focus-visible,#home114 #plot:focus-visible{outline:2px solid #64aaff;outline-offset:-2px}
 </style><div id="home114" class="card">
 
-<div class=r><strong id=nh>Evolución</strong><div><button type="button" id=dark aria-label="Cambiar tema de la gráfica">☾</button><button type="button" id=unit>€ / %</button><button type="button" id=restore aria-label="Restablecer">↺</button><button type="button" id=full aria-label="Ampliar gráfica"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></div></div>
+<div class=r><strong id=nh>Evolución</strong><div><button type="button" id=unit>€ / %</button><button type="button" id=restore aria-label="Restablecer">↺</button><button type="button" id=full aria-label="Ampliar gráfica"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></div></div>
 <div><span id=figure></span><span id=diff></span><div id=day></div></div>
-<svg id=plot tabindex="0" role=img aria-label="Evolución por sesión. Usa las flechas para consultar cierres."></svg>
+<svg id=plot tabindex="0" role=img aria-label="Evolución por sesión. Usa las flechas para consultar cierres."></svg><p id=channelState hidden></p>
 <div class=r id=layers><button type="button" id=buys><i style="color:#1368c2">▲</i>Compras</button><button type="button" id=pm><i style="color:#b3831c">┄</i>Precio medio</button><button type="button" id=rec><i style="color:#d36420">▦</i>XP-REC</button><button type="button" id=cost><i style="color:#b3831c">┄</i>Invertido</button><button type="button" id=levels>Máx. / mín.</button><button type="button" id=channels>Canales</button><button type="button" id=logbook>Avisos</button></div>
 <details id=book hidden><summary>Historial de GIROS-10</summary><div id=records></div></details><div id=signal hidden></div><div class=r id=ranges><button>5D</button><button>1M</button><button>Todo</button><button type="button" aria-label="Alejar">−</button><button type="button" aria-label="Acercar">+</button></div>
 <div class=r id=links></div><div id=history hidden></div><div class=r><details id=explain><summary>Cómo leer</summary><p id=guide></p></details><button type="button" id=advanced>Ver gráfica avanzada</button></div></div>`
 const $=id=>sh.getElementById(id),plot=$('plot'),clamp=(v,l,h)=>Math.max(l,Math.min(v,h)),f=(v,n=2)=>v.toLocaleString('es-ES',{useGrouping:'always',minimumFractionDigits:n,maximumFractionDigits:n}),eur=(v,n=2)=>f(v,n)+' €',sg=v=>v>0?'+':'',day=d=>Number(d.slice(8))+' '+['ene','feb','mar','abr','may','jun','jul','ago','sept','oct','nov','dic'][+d.slice(5,7)-1]
 let idx=0,rows=[],end,num,cur=-1,span,X,left,right,percent=false,home=false,a=null,origin,prev='',obs
 const toggles={pm:true,rec:true,buys:true,cost:true,levels:true,channels:true}
-let night=matchMedia('(prefers-color-scheme: dark)').matches
-try{night=JSON.parse(localStorage.getItem('xp180.night'))??night}catch{}
-function theme(){slot.classList.toggle('night180',night);$('home114').classList.toggle('night',night);$('dark').textContent=night?'☀':'☾';$('dark').setAttribute('aria-pressed',night)}
+const temaSistema189=matchMedia('(prefers-color-scheme: dark)')
+let night=temaSistema189.matches
+function theme(){slot.classList.toggle('night180',night);$('home114').classList.toggle('night',night)}
 theme()
-$('dark').onclick=()=>{night=!night;try{localStorage.setItem('xp180.night',JSON.stringify(night))}catch{}theme();render()}
+const temaCambia189=()=>{night=temaSistema189.matches;theme();render()}
+if(temaSistema189.addEventListener)temaSistema189.addEventListener('change',temaCambia189)
+else temaSistema189.addListener?.(temaCambia189)
 $('logbook').onclick=()=>{$('book').hidden=!$('book').hidden;$('book').open=!$('book').hidden}
 function reset(){range(idx?1:2)}
 function range(i){span=i;end=rows.length;num=i===0?Math.min(5,end):i===1?Math.max(2,rows.filter(d=>Date.parse(rows.at(-1))-Date.parse(d)<31*86400000).length):end;cur=-1;render()}
@@ -9389,9 +9392,10 @@ function setup(q){
  b.onclick=()=>{let k=rows.findIndex(d=>d>=x.em);$('book').hidden=true;if(k<0){reset();$('signal').textContent='Archivo · '+b.textContent;return}end=Math.min(rows.length,Math.max(num,k+8));cur=k-end+num;render();$('signal').textContent='Archivo · '+b.textContent};$('records').append(b)}
  if(warn)$('records').prepend('No se pudo guardar en el dispositivo.')
  a.today=q.today;a.dates=rows.slice()
- let last=rows.at(-1),until=a.signs.at(-1)?.em||last
+ let last=rows.at(-1),ultimo=a.signs.at(-1),until=ultimo?.em||last
  let limit=new Date(Date.parse(until)+11*86400000).toISOString().slice(0,10)
- for(let x of a.signs)if(x.on&&x.T>limit)limit=x.T
+ if(ultimo?.on&&ultimo.T>limit)limit=ultimo.T
+ if(ultimo)for(const [d] of ultimo.cells||[])if(d>limit)limit=d
  for(let d=engine.next(last);d<=limit&&a.dates.length<rows.length+35;d=engine.next(d)){index.set(d,a.dates.length);a.dates.push(d)}
  a.groups=[]
  a.candidates=window.XpCanalCandidato?.build(a.v,{includeForming:true})||[]
@@ -9404,14 +9408,10 @@ function setup(q){
  a.groups.push({j,k,at,width:l.ch.d*l.ch.z,daily,first:l.first,confirm:l.start,last:l.last})}
  if(daily)a.events=tr.events.map(([d,z,name])=>[pos(d),z,name])
  }
- a.heat=maps[q.i].filter(x=>index.has(x[0])).map(([d,p,w])=>[index.get(d),p,w])
- let extra=new Map()
- for(let x of a.signs)if(x.local&&x.on)for(let [d,p,w] of x.cells||[]){
- if(!index.has(d))continue
- let k=d+'|'+p
- extra.set(k,[index.get(d),p,(extra.get(k)?.[2]||0)+w*x.p])
- }
- a.heat.push(...extra.values())
+ // El mapa agregado archivado se conserva, pero no se dibuja: carece de
+ // procedencia por emisión. Sólo las celdas del aviso seleccionado son trazables.
+ a.dateIndex=index
+ if(q.i===1)a.manualCalendar=engine.sets[1][0].filter(x=>x[0]>='2026-04-20'&&x[0]<'2026-12-23').map(x=>x[0]).concat('2026-12-23')
  a.dy=a.v.at(-1)*(idx===4?.000625:.0025)
  }
  $('nh').textContent=idx?'Valor liquidativo':home?'Patrimonio total':'Evolución del Núcleo'
@@ -9422,7 +9422,7 @@ function setup(q){
  $('history').hidden=true
  $('history').replaceChildren()
  for(const [k,p] of a.buys){let b=document.createElement('button');b.textContent=day(rows[k])+' '+rows[k].slice(0,4)+' · '+eur(p,4);b.onclick=()=>{end=Math.min(rows.length,k+Math.ceil(num/2));end=Math.max(num,end);cur=k-end+num;span=-1;render()};$('history').append(b)}
- $('guide').textContent=idx?'El fondo sombreado a la derecha indica sesiones previstas. El rombo señala un giro estimado, no un cierre. El calor suma simulaciones de avisos y se normaliza en la vista. Máx. y mín. son cierres visibles. Solo canales vigentes para el cierre consultado. Semanal en violeta, diario o candidato en verde. El candidato utiliza dos pivotes confirmados y el extremo intermedio; se proyecta con la misma pendiente por sesión y desaparece al invalidarse. No modifica GIROS-10 ni sus predicciones guardadas. R indica ruptura, I impulso y B bandera. Los cálculos locales son experimentales. Avisos conserva el historial en este dispositivo.':'La variación mide el cambio de saldo entre los extremos visibles, incluidas las aportaciones. La tarjeta superior utiliza los saldos disponibles y la gráfica usa cierres comunes.'
+ $('guide').textContent=idx?'El fondo sombreado a la derecha indica sesiones previstas. El rombo señala un giro estimado, no un cierre. El calor corresponde sólo a la última emisión activa disponible al cierre consultado; los avisos archivados sin celdas propias conservan su objetivo, pero no muestran un mapa inventado. Máx. y mín. son cierres visibles. Los niveles se etiquetan a la derecha; las compras mantienen su fecha original. Principal violeta: sólo se dibuja si consta revisión humana; los canales automáticos anteriores se conservan sin mostrarse. Posible canal verde discontinuo: experimental, no validado. No se modifican GIROS-10, sus predicciones ni sus señales. Avisos conserva el historial en este dispositivo.':'La variación mide el cambio de saldo entre los extremos visibles, incluidas las aportaciones. La tarjeta superior utiliza los saldos disponibles y la gráfica usa cierres comunes.'
  $('explain').open=false
  reset();return true
 }
@@ -9439,41 +9439,84 @@ function canalesVigentes180(groups,fecha){
  }
  return result
 }
+// Una emisión, una fecha de procedencia. Nunca se mezclan las celdas de avisos
+// anteriores ni se recupera el aviso activo anterior cuando el último es de silencio.
+function emisionVisible189(signs,fecha,limite,ultimo){
+ const q=signs.filter(x=>x.em<=limite&&x.vl<=fecha).at(-1)||null
+ return {q,stale:ultimo&&(!q||q.vl<fecha)}
+}
+function calorDeEmision189(q,fecha,limite,dates,stale=false){
+ if(stale||!q||!Array.isArray(q.cells))return []
+ const indice=new Map(dates.map((d,i)=>[d,i]))
+ const c=new Map()
+ for(let [d,p,w] of q.cells){
+  if(d<=fecha||d<q.em||d<limite||!indice.has(d)||!(Number.isFinite(p)&&p>0&&Number.isFinite(w)&&w>0))continue
+  let k=d+'|'+p,prev=c.get(k)
+  c.set(k,[indice.get(d),p,(prev?.[2]||0)+w*q.p])
+ }
+ return Array.from(c.values()).filter(x=>x[2]>0&&Number.isFinite(x[2]))
+}
+// Única geometría humana recibida a fecha 23/12/2026. La escala de la
+// herramienta de Miguel usa sesiones 1..171, con posiciones fraccionarias.
+// No se aplica si el calendario real no corresponde exactamente a sus anclas.
+function canalRevisado189(idx,rows,prices,k,calendar){
+ if(idx!==2||rows[k]<'2026-12-23')return null
+ const o=rows.indexOf('2026-04-20'),confirm=rows.indexOf('2026-12-23')
+ if(o<0||confirm!==o+170||rows[o+29]!=='2026-06-03'||rows[o+50]!=='2026-07-03'||rows[o+149]!=='2026-11-24'||!Array.isArray(calendar)||calendar.length!==171||calendar.some((d,i)=>rows[o+i]!==d))return null
+ const j=o+29.27,at=i=>14.78-.001354*(i-j),width=-2.47
+ // Tras una primera ruptura por cierre confirmado no reaparece.
+ for(let n=confirm;n<=k;n++)if(!(Number.isFinite(prices[n])&&prices[n]>=at(n)+width&&prices[n]<=at(n)))return null
+ return {j,k,at,width,manual:true,daily:false,confirmDate:'2026-12-23'}
+}
+// Distribuye etiquetas por su coordenada real y desplaza sólo su caja, nunca el valor.
+function posicionesEtiquetas189(labels,top,bot){
+ const a=labels.filter(l=>Number.isFinite(l.y)).map((l,i)=>({...l,i})).sort((l,r)=>l.y-r.y||l.i-r.i)
+ if(!a.length)return []
+ const low=top+9,high=Math.max(low,bot-9),gap=a.length>1?Math.min(22,(high-low)/(a.length-1)):22
+ for(let i=0;i<a.length;i++)a[i].pos=Math.max(low+i*gap,Math.min(high,a[i].y),i?a[i-1].pos+gap:low)
+ for(let i=a.length-1;i>=0;i--)a[i].pos=Math.min(a[i].pos,high-(a.length-1-i)*gap,i<a.length-1?a[i+1].pos-gap:high)
+ return a
+}
 function render(){
  if(!a||!rows.length)return;let s=end-num,vals=a.v.slice(s,end),first=vals[0],j=cur<0?num-1:clamp(cur,0,num-1),focus=vals[j],v0=a.ref[s+j],dp=idx?3:2
  const W=plot.clientWidth,H=plot.clientHeight;if(!W||!H)return
  const price=x=>percent?sg(x-first)+f((x/first-1)*100)+' %':eur(x,dp),ax=x=>percent?f((x/first-1)*100,1)+'%':f(x,idx?3:0)
- left=6;right=W-65
- const future=idx&&toggles.rec&&end===rows.length?a.dates.length-end:0
+ const labelWidth=idx?104:103
+ left=6;right=W-labelWidth
+ const fecha=rows[s+j],ultimo=cur<0&&end===rows.length,limite=ultimo?(a.today||fecha):fecha
+ const {q,stale}=idx&&toggles.rec?emisionVisible189(a.signs,fecha,limite,ultimo):{q:null,stale:false}
+ const future=idx&&toggles.rec&&ultimo&&!stale&&(q?.on||q?.cells?.length)?a.dates.length-end:0
  const candidate=idx&&toggles.channels?a.candidates?.[s+j]:null
+ const vigentes=idx&&toggles.channels?canalesVigentes180(a.groups,rows[s+j]):[]
+ const principal=idx&&toggles.channels?canalRevisado189(idx,rows,a.v,s+j,a.manualCalendar):null
  // Uniform session width while a candidate channel is displayed: a projected
  // parallel may never kink at the historical/future boundary.
  const share=(num-1)/(num-1+future)
- const split=future?left+(right-left)*(candidate?share:clamp(share,.54,.70)):right
+ const split=future?left+(right-left)*share:right
  X=i=>i<=num-1?left+i*(split-left)/(num-1):split+(i-num+1)*(right-split)/future
  const marks=a.buys.filter(([k,p])=>k>=s&&k<end&&toggles.buys),refs=a.ref.slice(s,end)
  const ref=!home&&(idx?toggles.pm:toggles.cost)&&refs.some(v=>v>0)
- const heat=idx&&toggles.rec?a.heat.filter(k=>k[0]>=s&&k[0]<end+future):[]
+ const heat=idx&&toggles.rec?calorDeEmision189(q,fecha,limite,a.dates,stale).filter(k=>k[0]>=s&&k[0]<end+future):[]
  let peak0=0;for(let h of heat)peak0=Math.max(peak0,h[2])
- const q=idx&&toggles.rec?a.signs.filter(x=>x.em<=(cur<0&&end===rows.length?a.signs.at(-1)?.em:rows[s+j])).at(-1):null
+ const ultimaCompra=idx&&toggles.buys?a.buys.filter(([k,p])=>k<=s+j&&Number.isFinite(p)&&p>0).sort((a,b)=>a[0]-b[0]).at(-1):null
+ $('channelState').hidden=!(idx&&toggles.channels)
+ $('channelState').textContent=idx&&toggles.channels?[principal?'Principal revisado · 23 dic':'Principal pendiente de revisión',candidate?('Posible '+(candidate.z>0?'alcista':'bajista')+' · experimental'):''].filter(Boolean).join('  ·  '):''
  $('signal').hidden=!(idx&&toggles.rec)
  if(idx&&toggles.rec){
- const stale=cur<0&&end===rows.length&&(!q||q.vl<rows.at(-1))
- $('signal').textContent=stale?'GIROS-10 · Sin emisión para este cierre':!q?'GIROS-10 · Sin emisión disponible':'GIROS-10 · '+day(q.em)+(q.local?' · Local experimental':' · Archivo')+(q.on?' · '+(q.z>0?'Máximo':'Mínimo')+' · '+day(q.T)+' · '+eur(q.P,3):' · Sin aviso')+(q.vl>rows.at(-1)?' · VL de archivo del '+day(q.vl):'')
+ $('signal').textContent=stale?'GIROS-10 · Sin emisión para este cierre':!q?'GIROS-10 · Sin emisión disponible':'GIROS-10 · '+day(q.em)+(q.local?' · Local experimental':' · Archivo')+(q.on?' · '+(q.z>0?'Máximo':'Mínimo')+' · '+day(q.T)+' · '+eur(q.P,3):' · Sin aviso')+(!Array.isArray(q.cells)?' · Mapa individual no archivado':'')
  }
 
- const live=future&&cur<0?a.signs.at(-1):null
- const target=live?.on&&live.vl>=rows.at(-1)&&live.T>=a.today&&live.T>rows.at(-1)&&a.dates.includes(live.T)?live:null
+ const objetivo=q?.on&&!stale&&q.T>=limite&&q.T>fecha?a.dates.indexOf(q.T):-1
+ const target=objetivo>=s&&objetivo<end+future?q:null
  const candidateStart=candidate?Math.max(s,candidate.a):0
  const candidateEnd=candidate?(cur<0?end-1+future:s+j):0
  const channelApi=window.XpCanalCandidato
  if(candidate&&channelApi&&toggles.rec){
-  const prefix=' · Canal '+(candidate.active===null?'en formación ':'candidato ')+(candidate.z>0?'alcista':'bajista')+' (experimental)'
-  $('signal').textContent+=prefix
   if(target&&channelApi.confluence(candidate,target.P,a.dates.indexOf(target.T),target.z,idx===4?.0025:.01))$('signal').textContent+=' · Confluencia de precio'
  }
  let hi=Math.max(...vals),lo=Math.min(...vals),extra=[...vals]
- if(target)extra.push(target.P);if(ref)extra.push(...refs.filter(v=>v>0))
+ if(target)extra.push(target.P);if(ref)extra.push(...refs.filter(v=>v>0));if(ultimaCompra)extra.push(ultimaCompra[1])
+ if(principal){let l=Math.max(principal.j,s),r=Math.min(principal.k,s+j);if(l<r)extra.push(principal.at(l),principal.at(l)+principal.width,principal.at(r),principal.at(r)+principal.width)}
  if(candidate&&channelApi&&candidateEnd>=candidateStart)extra.push(...channelApi.bounds(candidate,candidateStart),...channelApi.bounds(candidate,candidateEnd))
  for(let [k,p] of marks)extra.push(p)
  for(const h of heat)if(h[2]>.34*peak0)extra.push(h[1])
@@ -9484,7 +9527,15 @@ function render(){
  let line=(x,y,j,k,c='#e6ebf0',dash='',w=1)=>out+='<path d="M'+x+' '+y+' L'+j+' '+k+'" stroke="'+c+'" stroke-width="'+w+'" stroke-dasharray="'+dash+'"/>',txt=(x,y,t,c='#677381',anchor='middle')=>out+='<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" style="font:11px Arial,sans-serif;fill:'+c+'">'+t+'</text>',box=(x,y,w,h,c,op=1,r=3)=>out+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'" opacity="'+op+'"/>'
  if(future){box(split,top,right-split+5,bot-top,night?'#203247':'#eaf2fe',1,0);line(split,top,split,bot,'#8296b4','3 3')}
  let y=Y(focus)
- for(let i=0;i<5;i++){let p=low+(high-low)*(.06+i*.22),b=Y(p);line(0,b,right+4,b);if(Math.abs(y-b)>17)txt(W-4,b+4,ax(p),'#69768a','end')}
+ const labels=[{kind:'vl',name:idx?'VL':'Saldo',value:focus,y,date:fecha,color:col}]
+ if(toggles.levels){
+  labels.push({kind:'max',name:'Máx.',value:hi,y:Y(hi),date:rows[s+vals.indexOf(hi)],color:night?'#51d3af':'#00695c'})
+  labels.push({kind:'min',name:'Mín.',value:lo,y:Y(lo),date:rows[s+vals.indexOf(lo)],color:night?'#ff9199':'#a64235'})
+ }
+ if(ref&&Number.isFinite(v0)&&v0>0)labels.push({kind:idx?'pm':'invested',name:idx?'PM':'Invert.',value:v0,y:Y(v0),date:fecha,color:night?'#e7c56e':'#8c6313'})
+ if(ultimaCompra)labels.push({kind:'buy',name:'Compra',value:ultimaCompra[1],y:Y(ultimaCompra[1]),date:rows[ultimaCompra[0]],color:night?'#64aaff':'#1468d2'})
+ const etiquetas=posicionesEtiquetas189(labels,top,bot)
+ for(let i=0;i<5;i++){let p=low+(high-low)*(.06+i*.22),b=Y(p);line(0,b,right+4,b);if(etiquetas.every(l=>Math.abs(l.pos-b)>17))txt(W-4,b+4,ax(p),'#69768a','end')}
  let ticks=future?2:Math.min(num,Math.max(3,Math.floor(right/86)))
  for(let i=0;i<ticks;i++){let j=Math.round(i*(num-1)/(ticks-1));line(X(j),top,X(j),bot,'#edf0f3');txt(clamp(X(j),23,right-9),H-8,day(rows[s+j]))}
  if(future)txt(right,H-8,day(a.dates.at(-1)),'#4779ad','middle')
@@ -9492,60 +9543,61 @@ function render(){
  if(!idx)out+='<defs><linearGradient id="tint" x2="0" y2="1"><stop stop-color="'+col+'" stop-opacity=".2"/><stop offset="1" stop-color="'+col+'" stop-opacity=".01"/></linearGradient></defs><path d="'+d+' L'+right+' '+bot+' L'+left+' '+bot+'Z" fill="url(#tint)"/>'
  if(heat.length){
  let dx=X(1)-left,dy=Math.abs(Y(low+a.dy)-Y(low)),peak
- out+='<defs><clipPath id="frame"><rect x="0" y="6" width="'+(right+6)+'" height="'+(bot-5)+'"/></clipPath></defs><g clip-path="url(#frame)">'
+ out+='<defs><clipPath id="frame"><rect x="0" y="6" width="'+(right+6)+'" height="'+(bot-5)+'"/></clipPath></defs><g clip-path="url(#frame)" data-heat-emission="'+q.em+'">'
  for(const [k,p,wt] of heat){
  if(p<low||p>high)continue;let h=Math.sqrt(wt/peak0)
  let bw=k>=end?(right-split)/future:dx;box(X(k-s)-bw/2,Y(p)-dy/2,bw+.1,dy+.1,h>.78?'#dc4819':h>.54?'#ff8b18':'#ffc333',Math.min(.86,h**1.35*1.22),0)
  if((!future||k>=end)&&(!peak||peak[2]<h))peak=[k,p,h]
  }
- if(peak&&peak0>0){let [k,p]=peak;if(k>=end)dx=(right-split)/future;out+='<rect x="'+(X(k-s)-dx*.55)+'" y="'+(Y(p)-dy*2.7)+'" width="'+dx*1.1+'" height="'+dy*5.4+'" fill="none" stroke="#a53924" stroke-width="1.25" rx="3"/>'}
+ if(q?.on&&peak&&peak0>0){let [k,p]=peak;if(k>=end)dx=(right-split)/future;out+='<rect x="'+(X(k-s)-dx*.55)+'" y="'+(Y(p)-dy*2.7)+'" width="'+dx*1.1+'" height="'+dy*5.4+'" fill="none" stroke="#a53924" stroke-width="1.25" rx="3"/>'}
  out+='</g>'
  }
- if(idx&&toggles.channels){
- out+='<defs><clipPath id="chan"><rect x="0" y="'+top+'" width="'+split+'" height="'+(bot-top)+'"/></clipPath></defs><g clip-path="url(#chan)">'
- for(let g of canalesVigentes180(a.groups,rows[s+j]).filter(g=>!candidate||!g.daily)){
- let l=Math.max(g.j,s),r=Math.min(g.k,end-1);if(l>=r||g.k<s||g.j>=end)continue
- let color=g.daily?(night?'#51d3af':'#057d77'):(night?'#b2a4f5':'#714baa')
- out+='<g data-channel="'+(g.daily?'D':'S')+'" opacity=".76">'
- for(let k=0;k<=4;k++){let y1=Y(g.at(l)+k*g.width/4),y2=Y(g.at(r)+k*g.width/4);line(X(l-s),y1,X(r-s),y2,color,k===2?'5 3':k%2?'1 4':'',k===0||k===4?1.4:.85)}
- out+='</g>'
- }
- let prevx=-30
- for(let [k,z,n] of a.events)if(k>=s&&k<end&&X(k-s)>prevx+17&&X(k-s)<split-11){
- let x=X(k-s),p=clamp(Y(a.v[k])-18*z,top+9,bot-9);prevx=x
- box(x-7,p-8,14,16,z>0?'#006a62':'#98452e',.94);txt(x,p+4,n[0].toUpperCase(),'white')}
- out+='</g>'
+ if(principal){
+  let l=Math.max(principal.j,s),r=Math.min(principal.k,s+j)
+  if(l<r){
+   let c=night?'#b2a4f5':'#714baa'
+   out+='<defs><clipPath id="chan"><rect x="0" y="'+top+'" width="'+split+'" height="'+(bot-top)+'"/></clipPath></defs><g clip-path="url(#chan)" data-channel="'+(principal.daily?'D':'S')+'" data-channel-review="'+(principal.manual?'human':'pending')+'" opacity=".85"><title>'+(principal.manual?'Canal revisado por Miguel el 23/12/2026':'Canal principal automático, pendiente de revisión humana')+'</title>'
+   for(let k of [0,2,4])line(X(l-s),Y(principal.at(l)+k*principal.width/4),X(r-s),Y(principal.at(r)+k*principal.width/4),c,k===2?'5 3':principal.manual?'':'4 3',k===2?.8:1.55)
+   out+='</g>'
+  }
  }
  if(candidate&&channelApi&&candidateStart<candidateEnd){
   let [lo1,hi1]=channelApi.bounds(candidate,candidateStart),[lo2,hi2]=channelApi.bounds(candidate,candidateEnd)
   let c=night?'#51d3af':'#007f69',l=X(candidateStart-s),r=X(candidateEnd-s)
   out+='<defs><clipPath id="chanCandidate"><rect x="0" y="'+top+'" width="'+right+'" height="'+(bot-top)+'"/></clipPath></defs><g clip-path="url(#chanCandidate)" data-candidate-channel="'+(candidate.z>0?'up':'down')+'" data-channel-phase="'+(candidate.active===null?'forming':'active')+'"><title>Canal futuro candidato, no validado. Pivotes confirmados, sin datos futuros.</title>'
   out+='<path d="M'+l+' '+Y(lo1)+' L'+r+' '+Y(lo2)+' L'+r+' '+Y(hi2)+' L'+l+' '+Y(hi1)+' Z" fill="'+c+'" opacity=".07"/>'
-  for(let k=0;k<=4;k++){
-   let f=k/4;line(l,Y(lo1+(hi1-lo1)*f),r,Y(lo2+(hi2-lo2)*f),c,k===2?'5 3':k%2?'1 4':candidate.active===null?'7 4':'',k===0||k===4?1.9:1)
+  for(let k of [0,2,4]){
+   let f=k/4;line(l,Y(lo1+(hi1-lo1)*f),r,Y(lo2+(hi2-lo2)*f),c,k===2?'2 4':'7 4',k===2?.8:1.65)
   }
-  for(let ii of [candidate.a,candidate.b,candidate.c])if(ii>=s&&ii<=s+j)out+='<circle cx="'+X(ii-s)+'" cy="'+Y(a.v[ii])+'" r="3" fill="'+c+'" stroke="white" stroke-width=".8"/>'
   out+='</g>'
  }
- if(idx&&toggles.levels){
- for(let v of [hi,lo]){
- let x=X(vals.indexOf(v)),xx=clamp(x,39,split-39),yy=v===hi?top+9:bot-9,c=v===hi?'#00695c':'#a64235'
- line(x,Y(v),xx,yy,c,'2 2')
- out+='<circle cx="'+x+'" cy="'+Y(v)+'" r="3" fill="'+c+'"/>'
- box(xx-39,yy-9,78,18,c,.96);txt(xx,yy+4,(v===hi?'Máx. ':'Mín. ')+ax(v),'white')
- }}
+ if(toggles.levels)for(let [kind,v] of [['max',hi],['min',lo]]){
+  const c=labels.find(l=>l.kind===kind).color,x=X(vals.indexOf(v))
+  line(x,Y(v),right,Y(v),c,'2 4',.75)
+  out+='<circle data-level="'+kind+'" cx="'+x+'" cy="'+Y(v)+'" r="2.8" fill="'+c+'"/>'
+ }
 
  if(ref)for(let k=1;k<num;k++){let before=refs[k-1],now=refs[k];if(before>0&&now>0){line(X(k-1),Y(before),X(k),Y(before),'#b48520','5 4',1.45);if(before!==now)line(X(k),Y(before),X(k),Y(now),'#b48520','4 3',1.4)}}
- if(!idx&&toggles.levels)for(let p of [lo,hi]){line(left,Y(p),right,Y(p),'#718392','2 3');txt(10,Y(p)-5,ax(p),'#46586a','start')}
+
  if(idx&&toggles.buys){let mx=Math.max(1,...a.units);for(let k=1;k<num;k++)if(a.units[k+s-1]>0)line(X(k-1),Y(vals[k-1]),X(k),Y(vals[k]),'#d5e0eb','',2+4*a.units[k+s-1]/mx)}
  out+='<path d="'+d+'" stroke="'+(idx?'#163e67':col)+'" stroke-width="'+(idx?1.95:2.4)+'" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
  line(0,y,right+5,y,col,'3 3')
  if(cur>=0){let x=X(j);line(x,top,x,bot,'#5e6f84','3 3');box(clamp(x-34,0,W-68),H-25,68,24,'#25303e');txt(clamp(x,34,W-34),H-9,day(rows[s+j]),'white')}
  out+='<circle cx="'+X(j)+'" cy="'+y+'" r="4" fill="'+col+'" stroke="white" stroke-width="1.5"/>'
- for(let [k,amount] of marks){let x=X(k-s),p=Y(amount);out+='<path d="M'+x+' '+(p-5)+'l7 12h-14Z" fill="#1468d2" stroke="white" stroke-width="1.2"/>'}
- box(W-60,y-10,60,20,col);txt(W-30,y+4,ax(focus),'white')
+ for(let [k,amount] of marks){let x=X(k-s),p=Y(amount);out+='<path data-buy-date="'+rows[k]+'" d="M'+x+' '+(p-5)+'l7 12h-14Z" fill="#1468d2" stroke="white" stroke-width="1.2"><title>Compra '+rows[k]+' · '+eur(amount,dp)+'</title></path>'}
+ // El conector enlaza el nivel real con su caja desplazada. Valores/fechas
+ // permanecen inmutables aunque coincidan cotas, PM, ejecución y último VL.
+ const labelH=Math.min(16,...etiquetas.slice(1).map((l,i)=>Math.max(1,l.pos-etiquetas[i].pos-1)))
+ for(let l of etiquetas){
+  const boxX=right+10,boxW=W-boxX-2,c=l.color,active=l.kind==='vl'
+  out+='<g data-axis-level="'+l.kind+'" data-price="'+l.value+'" data-date="'+l.date+'" data-y="'+l.y+'" data-label-y="'+l.pos+'"><title>'+l.name+' · '+eur(l.value,dp)+' · '+l.date+'</title>'
+  line(right,l.y,boxX,l.pos,c,'',.85)
+  box(boxX,l.pos-labelH/2,boxW,labelH,active?col:night?'#101b2a':'#ffffff',1,3)
+  txt(boxX+boxW/2,l.pos+3,l.name+' '+ax(l.value),active?'white':c)
+  out+='</g>'
+ }
  if(target){
- let xx=X(a.dates.indexOf(target.T)-s),yy=Y(target.P),cc=night?'#e7c56e':'#874700'
+ let xx=X(objetivo-s),yy=Y(target.P),cc=night?'#e7c56e':'#874700'
  line(xx,29,xx,yy,cc,'3 2',1.25)
  out+='<path data-target="'+target.T+'" d="M'+xx+' '+(yy-6)+'l6 6 -6 6 -6 -6Z" fill="'+cc+'" stroke="'+(night?'#101b2a':'white')+'" stroke-width="1.5"/>'
  box(W-181,2,180,25,night?'#292b29':'#fff0d3')
