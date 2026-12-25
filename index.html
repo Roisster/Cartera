@@ -491,7 +491,7 @@ body.priv #oAlt :is(.upMetrics strong,.upChart,.upDates td:not(:first-child),tab
 <script src="./movimientos.js?v=12"></script>
 <script src="./nucleo-datos.js?v=6"></script>
 <script src="./proyeccion.js?v=13"></script>
-<script src="./escenarios.js?v=5"></script>
+<script src="./escenarios.js?v=6"></script>
 <script src="./aporte-satelite.js?v=2"></script>
 <script src="./cuarentena.js?v=11"></script>
 <script src="./urbanitae-pagos.js?v=2"></script>
@@ -1130,7 +1130,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <h2>Estado del proyecto</h2>
   <dl>
    <dt>Maestro de referencia</dt><dd>R132 · Anexo XP-UI-01 · 23/12/2026</dd>
-   <dt>App</dt><dd>v91 · 25/12/2026 · Una gráfica por vista; canales, extremos y rendimiento sin aportaciones</dd>
+   <dt>App</dt><dd>v92 · 25/12/2026 · Beneficio sobre capital invertido; XP-PRO y XP-SCEN en Inicio</dd>
    <dt>Motor sellado</dt><dd>motor_r34.py 8bf75a92…</dd>
    <dt>Capital real</dt><dd>S70 desde dic. 2026</dd>
    <dt>Equilibrado inicial</dt><dd>Solo aportaciones hasta ene. 2027</dd>
@@ -1784,7 +1784,7 @@ function spark0(P,sube){if(!P||P.length<2)return'';const w=84,h=30,v=P.map(p=>p.
  const colors86=['#d4af37','#ffad72','#54d9c0','#6bbaff','#f592be','#f5d761'];
  const icons86=['M12 2 2 7l10 5 10-5z M2 12l10 5 10-5M2 17l10 5 10-5','M12 2v20M2 12h20M5 5l14 14M19 5 5 19','M2 19 10 5l4 7 2-3 6 10z M7 19l5-9','M6 20V4h7a5 5 0 010 10H9m4 0 5 6','M4 21V6l10-3v18M14 10h6v11M8 9h2m-2 4h2m-2 4h2M2 21h20','M4 12h16M12 4v16'];
 function renderInicio(){const L=resumenCarteras();try{registraRec()}catch(e){console.warn('XP-REC por fondo',e)}try{registraHeatAgregado()}catch(e){console.warn('XP-REC agregado',e)}estadoCopiaLocal();try{renderTotInv()}catch(_){}
- const V=L.reduce((s,x)=>s+patrimony142(x),0),I=L.reduce((s,x)=>s+x.I,0),P=L.reduce((s,x)=>s+x.pnl,0),D=L.filter(x=>x.dia!=null);
+ const {V,I,P}=beneficioActual194(L),D=L.filter(x=>x.dia!=null);
  $('gVal').textContent=L.length?e2(V):'—';$('gInv').textContent=L.length?e2(I):'—';
  $('gPnl').textContent=L.length?dif(P):'—';$('gPnl').className=cl(P);$('gPct').textContent=I>0?fp(P/I*100):'—';$('gPct').className=cl(P);
  const tr=L.reduce((s,x)=>s+(x.Tr||0),0);$('gTr').hidden=!(tr>0.005);$('gTr').textContent=tr>0.005?txtSinEjecutar(tr):'';
@@ -3999,7 +3999,7 @@ function unirSeguimiento(local,archivo,elegidos){
 }
 function exportar(){const col=MODO==='local'&&LDB?LDB.todo():{s70:Object.assign({config:CFG},MUD?{participaciones:MUD}:{}),s70meses:Object.fromEntries(SM.map(m=>[m.mes,m])),vl:JSON.parse(JSON.stringify(RAW)),carteras:Object.fromEntries(CARTS.map(c=>[c.id,c])),proyecciones:Object.fromEntries(PYS.map(p=>[p.fecha,p]))};
  return{formato:'motor-patrimonial-datos',version_formato:1,exportado:new Date().toISOString(),origen:MODO==='local'?'app en modo local (almacenamiento del navegador)':'base de datos del artefacto Motor Patrimonial (claude.ai)',
-  app_version:'R150',version_web:91,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
+  app_version:'R150',version_web:92,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
   calculado:{nota:'Calculado por la app al exportar (S70.calcular, sin cambios). Informativo: no se importa.',meses:RR.map(r=>({mes:r.mes,fecha:r.fecha,W:r.W,B:r.B,def:r.def,peor:r.peor,wt:r.wt,rv:r.rv,alerta:r.alerta,sombra:r.sombra.map(s=>({n:s.n,W:s.W,def:s.def,peor:s.peor,c30:s.c30,c35:s.c35}))})),
    ahora:NOW?{fecha:hoyM(),fecha_posiciones:hoyM(),fecha_ultimo_vl:VL.at(-1)?.fecha||null,fechas_vl:OWN.map(x=>x.at(-1)?.fecha||null),fecha_valoracion_comun:VL.at(-1)?.fecha||null,aviso_valoracion:avisoCierreActual(),coste_inicial_pendiente:faltaCosteInicial(),sin_cierre_posterior:OWN.map((x,i)=>SM.some(m=>Object.values(m.mov||{}).flat().some(r=>r.i===i&&r.f>(VL.at(-1)?.fecha||'')))||MU.some(m=>m.fecha>(VL.at(-1)?.fecha||'')&&m.d.some(([k])=>k===i))),valores:NOW.v,participaciones:NOW.un,invertido_fondo:NOW.co,invertido:NOW.inv,pnl:NOW.pnl,pendiente:NOW.pend,transito:NOW.tran,sin_ejecutar:NOW.sinEj,W:NOW.W,B:NOW.B,def:NOW.def,wt:NOW.wt}:null,
    otras_carteras:CARTS.map(c=>{const x=valCart(c);return{id:c.id,nombre:c.nombre,valor:x.V,invertido:x.I,pnl:x.pnl}}),
@@ -5288,21 +5288,63 @@ document.addEventListener('mp87-context',e=>{
 // Visualización únicamente. Reutiliza el mismo libro y el rendimiento unitario
 // de la gráfica original: entradas95 elimina resultado previo de una cartera
 // incorporada, base106 encadena rendimientos descontando flujos.
-function serieVisual192(F,key){
- const series=F.map(({f,W,B})=>[f,W,B]);
- let rendimiento=null;
- if(F.length&&F.every(q=>Number.isFinite(q.W)&&q.W>0&&Number.isFinite(q.B)&&q.B>0)){
-  const ajustada=entradas95(F),D=base106(ajustada);
-  if(D&&D.vl.length===F.length&&D.vl.every(v=>Number.isFinite(v)&&v>0)&&ajustada.every(q=>Number.isFinite(q.B)&&q.B>0))
-   rendimiento=ajustada.map((q,i)=>[q.f,q.W-q.B,D.vl[i]]);
- }
- return {key,series,rendimiento};
+function beneficioActual194(L){
+ return {V:L.reduce((s,x)=>s+patrimony142(x),0),I:L.reduce((s,x)=>s+x.I,0),P:L.reduce((s,x)=>s+x.pnl,0)};
 }
+function serieVisual192(F,key,actual=null){
+ const series=F.map(({f,W,B})=>[f,W,B]);
+ const rendimiento=F.length&&F.every(q=>Number.isFinite(q.W)&&q.W>0&&Number.isFinite(q.B)&&q.B>0)
+  ?F.map(q=>[q.f,q.W-q.B,(q.W-q.B)/q.B*100]):null;
+ return {key,series,rendimiento,actual};
+}
+// Fotografía de la cabecera solamente si difiere del último cierre común.
+// No se usa para recalcular máximos/mínimos de cierres ni para predicción.
+function actualVisible194(a,rows,now){
+ if(!a.performance||!now||!Number.isFinite(now.V)||now.V<=0||!Number.isFinite(now.I)||now.I<=0||!Number.isFinite(now.P))return;
+ const last=a.performance.at(-1),v=now.P/now.I*100;
+ if(Math.abs(last[1]-now.P)>.005||Math.abs(a.v.at(-1)-now.V)>.005||Math.abs(a.ref.at(-1)-now.I)>.005){
+  a.currentIndex=rows.length;rows.push(now.date);a.v.push(now.V);a.ref.push(now.I);a.performance.push([now.date,now.P,v]);
+ }
+}
+// R194 · Las referencias originales se muestran en el mismo SVG. No se
+// recalculan ni guardan escenarios, ni se toma un escenario del Núcleo por total.
+window.XPHomeProjection194=async function(model,years){
+ const selectedCore=model==='scen';
+ const F=(selectedCore?serieEuros():homeSeries142(false)).filter(q=>q.W>0&&q.B>0&&weekday95(q.f)&&q.f<=hoyM()&&!q.noClose&&!q.ext&&!q.estimated&&!Object.values(q.byAccount||{}).some(a=>a.estimated)&&(!NOW?.f||q.f<=NOW.f));
+ const actual=F.map(q=>({f:q.f,eur:q.W-q.B,pct:100*(q.W-q.B)/q.B}));
+ const label=selectedCore?'XP-SCEN · Núcleo':'XP-PRO · Patrimonio';
+ const nd=message=>({label,actual,curve:[],message});
+ if(F.length<2)return nd('N/D · faltan cierres conciliados.');
+ if(selectedCore){
+  let doc;
+  try{doc=await window.XpScenarios.latestVerified(localStorage,window.XpHorizons,hoyM())}catch{}
+  if(!doc)return nd('N/D · no hay una versión XP-SCEN verificada guardada. No se emite una nueva automáticamente.');
+  const anchor=F.find(q=>q.f===doc.origin);
+  if(!anchor||!window.XpScenarios.validAnchor(doc,scenarioSnapshot112(),window.XpQuarantine?.nucleoSeries))return nd('N/D · el ancla histórica de XP-SCEN no está conciliada. Se conserva la versión.');
+  const curve=doc.points.slice(0,years*12+1).map((q,i)=>{
+   const B=anchor.B+i*doc.flow,euro=k=>q.eur[k]-B;
+   return {f:q.d,lo:euro(0),mid:euro(2),hi:euro(4),l33:euro(1),h67:euro(3),B};
+  });
+  return {label,actual,curve,message:'Referencia congelada '+fd(doc.origin)+' · solo Núcleo · P10/P33/P50/P67/P90 · '+(doc.flow>0?e2(doc.flow)+' al mes, supuesto original.':'sin nuevas aportaciones.')};
+ }
+ try{
+  const layer=homeXpApp?.show('twr');
+  if(!layer||layer.demo)return nd('N/D · no hay una referencia de patrimonio completo utilizable.');
+  const end=layer.ends[[1,3,5,10].indexOf(years)],pts=F.filter(q=>q.f>=layer.origin&&q.f<=end);
+  if(!pts.length)return nd('N/D · faltan cierres comunes en el horizonte de la referencia.');
+  const anchor=pts[0],overlay=layer.build({F,vl:homeUnits114(F),pts,end,range:years});
+  const curve=(overlay.curve||[]).map(q=>({f:q.f,lo:anchor.W*(1+q.lo/100)-anchor.B,mid:anchor.W*(1+q.mid/100)-anchor.B,hi:anchor.W*(1+q.hi/100)-anchor.B,B:anchor.B}));
+  if(!curve.length)return nd('N/D · la referencia no es comparable con los cierres actuales.');
+  const blocked=ledgerProjection().coverageBlocked;
+  return {label,actual,curve,message:(blocked?'Referencia previa orientativa; cobertura actual no acreditada. ':'Referencia por gestoras. ')+'Sin aportaciones futuras; ancla '+fd(anchor.f)+'.'};
+ }catch(e){return nd('N/D · referencia no disponible con los datos actuales.')}
+ finally{homeXpApp?.hide()}
+};
 window.XP177bridge=function(){
  const dates=x=>x.filter(q=>q.W>0&&weekday95(q.f)&&q.f<=hoyM()&&!q.noClose&&!q.ext&&!q.estimated&&!Object.values(q.byAccount||{}).some(a=>a.estimated))
  const mode=document.querySelector('section.on')?.id
- if(mode==='inicio')return serieVisual192(dates(homeSeries142(false)).filter(q=>!NOW?.f||q.f<=NOW.f),'home114')
- if(mode==='cartera'&&SEL==='s70')return serieVisual192(dates(serieEuros()),'tot95')
+ if(mode==='inicio')return serieVisual192(dates(homeSeries142(false)).filter(q=>!NOW?.f||q.f<=NOW.f),'home114',!faltaCosteInicial()?{...beneficioActual194(resumenCarteras()),date:hoyM()}:null)
+ if(mode==='cartera'&&SEL==='s70')return serieVisual192(dates(serieEuros()),'tot95',NOW&&!faltaCosteInicial()?{V:NOW.W,I:NOW.inv,P:NOW.pnl,date:hoyM()}:null)
  if(mode==='fondo'&&FSEL?.c==='s70'){
  let i=+FSEL.f,es=entradas(i).filter(q=>q.f&&q.f<=hoyM()&&q.u>0&&q.tipo.startsWith('Compra')),hist=cierresRec(OWN[i]).filter(q=>!origenDato({c:'s70',f:String(i)},RAW[q.f]).startsWith('VL aplicado'))
  const steps=Array.from(new Set([...es.map(e=>e.f),...MU.map(x=>x.fecha),...hist.map(q=>q.f)])).sort().filter(d=>es.length&&d>=es[0].f).map(d=>{let un=unEn(d)?.[i]||0,co=costes(d)?.[i];return [d,un>0&&Number.isFinite(co)?co/un:null,un]})
@@ -9354,14 +9396,32 @@ sh.innerHTML=`<style>
 #home114.night #signal{border-color:#dbba65;background:#383127;color:#dbba65}
 #home114.night #ranges{border-color:#393e45}
 #home114 button:focus-visible,#home114 #plot:focus-visible{outline:2px solid #dbba65;outline-offset:-2px}
+/* R194 · misma identidad en claro y oscuro; menos grises azulados. */
+#projectionControls194{display:flex;flex-direction:column;gap:6px;margin:9px 0 2px}
+#projectionView{display:flex;align-items:center;justify-content:space-between;width:100%;font-weight:650;color:#3b3830!important;padding:4px 9px!important;background:#f0ede6!important;border-radius:9px!important}
+#projectionView i{width:34px;height:20px;border-radius:20px;background:#a5a29b;position:relative}
+#projectionView i:before{content:'';position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:white}
+#projectionView[aria-checked=true] i{background:#ae8b33}
+#projectionView[aria-checked=true] i:before{left:17px}
+#projectionChoices194{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+#projectionChoices194 button,#projectionChoices194 select{background:#f0ede6;color:#4b4538;border:1px solid #e0d9c8;border-radius:7px;min-height:32px;font-size:12px;padding:4px 8px}
+#projectionChoices194 button[aria-pressed=true]{background:#e8d9ad;color:#624a14}
+#projectionNote194{font:12px/1.45 var(--f);color:#675d48;margin:4px 0}
+#home114:not(.night) #plot{background:#f8f7f4;outline-color:#e4dfd4}
+#home114:not(.night) #ranges button.on,#home114:not(.night) #layers button[aria-pressed=true]{background:#e8dfc7;color:#66501b}
+#home114:not(.night) #links button{color:#66501b}
+#home114.night #projectionView,#home114.night #projectionChoices194 :is(button,select){background:#39362e!important;color:#dbba65!important;border-color:#51483a}
+#home114.night #projectionChoices194 button[aria-pressed=true]{background:#51483a!important;color:#fafafa!important}
+#home114.night #projectionNote194{color:#dbba65}
 </style><div id="home114" class="card">
 
 <div class=r><strong id=nh>Evolución</strong><div><button type="button" id=unit>€ / %</button><button type="button" id=restore aria-label="Restablecer">↺</button><button type="button" id=full aria-label="Ampliar gráfica"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></div></div>
 <div><span id=figure></span><span id=diff></span><div id=day></div></div>
+<div id=projectionControls194 hidden><button type="button" id=projectionView role="switch" aria-checked="false"><span>Proyecciones</span><i aria-hidden="true"></i></button><div id=projectionChoices194 hidden><button type="button" id=projPro194 aria-pressed="true">XP-PRO</button><button type="button" id=projScen194 aria-pressed="false">XP-SCEN · Núcleo</button><select id=projYear194 aria-label="Horizonte"><option value=1>1 año</option><option value=3>3 años</option><option value=5>5 años</option><option value=10>10 años</option></select></div></div><p id=projectionNote194 hidden></p>
 <svg id=plot tabindex="0" role=img aria-label="Evolución por sesión. Usa las flechas para consultar cierres."></svg><p id=channelState hidden></p>
 <div class=r id=layers><button type="button" id=buys><i style="color:#1368c2">▲</i>Compras</button><button type="button" id=pm><i style="color:#b3831c">┄</i>Precio medio</button><button type="button" id=rec><i style="color:#d36420">▦</i>XP-REC</button><button type="button" id=cost><i style="color:#b3831c">┄</i>Invertido</button><button type="button" id=levels>Máx. / mín.</button><button type="button" id=channels>Canales</button><button type="button" id=logbook>Avisos</button></div>
 <details id=book hidden><summary>Historial de GIROS-10</summary><div id=records></div></details><div id=signal hidden></div><div class=r id=ranges><button>5D</button><button>1M</button><button>Todo</button><button type="button" aria-label="Alejar">−</button><button type="button" aria-label="Acercar">+</button></div>
-<div class=r id=links></div><div id=history hidden></div><div class=r><details id=explain><summary>Cómo leer</summary><p id=guide></p></details><button type="button" id=projectionView hidden>Proyecciones ›</button></div></div>`
+<div class=r id=links></div><div id=history hidden></div></div>`
 const $=id=>sh.getElementById(id),plot=$('plot'),clamp=(v,l,h)=>Math.max(l,Math.min(v,h)),f=(v,n=2)=>v.toLocaleString('es-ES',{useGrouping:'always',minimumFractionDigits:n,maximumFractionDigits:n}),eur=(v,n=2)=>f(v,n)+' €',sg=v=>v>0?'+':'',day=d=>Number(d.slice(8))+' '+['ene','feb','mar','abr','may','jun','jul','ago','sept','oct','nov','dic'][+d.slice(5,7)-1]
 let idx=0,rows=[],end,num,cur=-1,span,X,left,right,percent=false,home=false,a=null,origin,prev='',obs
 const toggles={pm:true,rec:true,buys:true,cost:true,levels:true,channels:true}
@@ -9393,10 +9453,11 @@ function setup(q){
  if(!idx&&Array.isArray(q.rendimiento)){
   const lookup=new Map(q.rendimiento.map(x=>[x[0],x]));
   let perf=rows.map(d=>lookup.get(d));
-  if(perf.every(x=>x&&Number.isFinite(x[1])&&Number.isFinite(x[2])&&x[2]>0))a.performance=perf;
+  if(perf.every(x=>x&&Number.isFinite(x[1])&&Number.isFinite(x[2])))a.performance=perf;
+  actualVisible194(a,rows,q.actual);
  }
  a.balanceMode=false;percent=false
- $('projectionView').hidden=!home
+ $('projectionControls194').hidden=!home
  $('unit').hidden=!idx&&!a.performance
  if(idx){
  let index=new Map(rows.map((d,k)=>[d,k]))
@@ -9449,8 +9510,6 @@ function setup(q){
  $('history').hidden=true
  $('history').replaceChildren()
  for(const [k,p] of a.buys){let b=document.createElement('button');b.textContent=day(rows[k])+' '+rows[k].slice(0,4)+' · '+eur(p,4);b.onclick=()=>{end=Math.min(rows.length,k+Math.ceil(num/2));end=Math.max(num,end);cur=k-end+num;span=-1;render()};$('history').append(b)}
- $('guide').textContent=idx?'El fondo sombreado a la derecha indica sesiones previstas. El rombo señala un giro estimado, no un cierre. El calor corresponde sólo a la última emisión disponible al cierre consultado; los avisos archivados sin celdas propias conservan su objetivo, pero no muestran un mapa inventado. Máx. y mín. son los extremos de todos los cierres disponibles. Si están fuera de la escala visible, se indica con una flecha. Los niveles se etiquetan a la derecha; las compras mantienen su fecha original. Principal violeta: conserva la revisión humana cuando existe; antes de ella las propuestas automáticas son experimentales. Canales secundarios verde y naranja: en formación o reacción confirmada, pendientes de validación. Se distinguen ruptura en observación, persistencia, retesteo y retorno. Cuartos y mediana son niveles geométricos. La confluencia con GIROS es orientativa; no cambia ninguna compra. No se modifican GIROS-10, sus predicciones ni sus señales. Avisos conserva el historial en este dispositivo.':'Rendimiento: las aportaciones y retiradas no son ganancias. En euros se muestra el resultado del periodo, descontando el capital aportado; en porcentaje se encadena el rendimiento unitario desde el primer cierre de la serie. Máx. y mín. son los extremos del histórico completo, independientemente del zoom. El patrimonio real, incluidos los movimientos de dinero, permanece en la tarjeta de saldo; no es una rentabilidad.'
- $('explain').open=false
  reset();return true
 }
 function canalesVigentes180(groups,fecha){
@@ -9587,7 +9646,7 @@ function posicionesEtiquetas189(labels,top,bot){
  return a
 }
 function render(){
- if(!a||!rows.length)return;let s=end-num,j=cur<0?num-1:clamp(cur,0,num-1),v0=a.ref[s+j],dp=idx?3:2
+ if(!a||!rows.length)return;if(home&&typeof projectionOpen193!=='undefined'&&projectionOpen193&&projectionData194){renderProjection194();return}let s=end-num,j=cur<0?num-1:clamp(cur,0,num-1),v0=a.ref[s+j],dp=idx?3:2
  if(!idx&&!a.performance){
   $('nh').textContent=home?'Rendimiento patrimonial':'Rendimiento del Núcleo'
   $('figure').textContent='N/D';$('diff').textContent='Rentabilidad pendiente de conciliar';$('diff').style.color=night?'#bdc2cb':'#606771'
@@ -9596,9 +9655,9 @@ function render(){
  }
  const perf=!idx&&a.performance&&!a.balanceMode,raw=a.v.slice(s,end)
  // Base absoluta de la serie: el zoom no cambia el rendimiento ni sus extremos.
- const fullVals=perf?a.performance.map(x=>percent?(x[2]/a.performance[0][2]-1)*100:x[1]-a.performance[0][1]):a.v
- const vals=fullVals.slice(s,end),first=vals[0],focus=vals[j],twr=perf?(a.performance[s+j][2]/a.performance[0][2]-1)*100:null,fundBase=a.v[0]
- const historicalMax=Math.max(...fullVals),historicalMin=Math.min(...fullVals)
+ const fullVals=perf?a.performance.map(x=>percent?x[2]:x[1]):a.v
+ const vals=fullVals.slice(s,end),first=vals[0],focus=vals[j],twr=perf?a.performance[s+j][2]:null,fundBase=a.v[0]
+ const historyVals=a.currentIndex==null?fullVals:fullVals.slice(0,a.currentIndex),historicalMax=Math.max(...historyVals),historicalMin=Math.min(...historyVals)
  const globalLevels=[{kind:'max',name:'Máx.',value:historicalMax,index:fullVals.indexOf(historicalMax)},{kind:'min',name:'Mín.',value:historicalMin,index:fullVals.indexOf(historicalMin)}]
  const W=plot.clientWidth,H=plot.clientHeight;if(!W||!H)return
  const price=x=>perf?sg(x)+(percent?f(x,2)+' %':eur(x,2)):idx&&percent?sg(x-fundBase)+f((x/fundBase-1)*100)+' %':eur(x,dp)
@@ -9652,7 +9711,7 @@ function render(){
   if(hits.length)$('signal').textContent+=' · Confluencia geométrica (experimental)'
   else if(candidates.some(c=>channelApi?.confluence(c,target.P,at,target.z,idx===4?.0025:.01)))$('signal').textContent+=' · Confluencia de precio (experimental)'
  }
- let hi=Math.max(...vals),lo=Math.min(...vals),extra=[...vals]
+ let hi=Math.max(...vals),lo=Math.min(...vals),extra=perf?[...vals,0]:[...vals]
  if(target)extra.push(target.P);if(ref)extra.push(...refs.filter(v=>v>0));if(ultimaCompra)extra.push(ultimaCompra[1])
  if(principal){let l=Math.max(principal.j,s),r=Math.min(principal.k,end-1);if(l<r)extra.push(principal.at(l),principal.at(l)+principal.width,principal.at(r),principal.at(r)+principal.width)}
  if(channelApi)for(let candidate of candidates){let l=Math.max(s,candidate.a);if(candidateEnd>=l)extra.push(...channelApi.bounds(candidate,l),...channelApi.bounds(candidate,candidateEnd))}
@@ -9665,7 +9724,7 @@ function render(){
  let line=(x,y,j,k,c='#e6ebf0',dash='',w=1)=>out+='<path d="M'+x+' '+y+' L'+j+' '+k+'" stroke="'+c+'" stroke-width="'+w+'" stroke-dasharray="'+dash+'"/>',txt=(x,y,t,c='#677381',anchor='middle')=>out+='<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" style="font:11px Arial,sans-serif;fill:'+c+'">'+t+'</text>',box=(x,y,w,h,c,op=1,r=3)=>out+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'" opacity="'+op+'"/>'
  if(future){box(split,top,right-split+5,bot-top,night?'#32363c':'#f1f2f4',1,0);line(split,top,split,bot,'#8296b4','3 3')}
  let y=Y(focus)
- const labels=[{kind:'vl',name:idx?'VL':perf?(percent?'Retorno':'PnL'):'Saldo',value:focus,y,date:fecha,color:col}]
+ const labels=[{kind:'vl',name:idx?'VL':perf?(a.currentIndex===s+j?'Actual':percent?'Retorno':'PnL'):'Saldo',value:focus,y,date:fecha,color:col}]
  if(toggles.levels)for(const level of globalLevels){
   const v=level.value,off=v>high?'up':v<low?'down':'',date=rows[level.index]
   const c=level.kind==='max'?(!idx&&!perf?(night?'#dbba65':'#896717'):(night?'#51d3af':'#00695c')):(!idx&&!perf?(night?'#bdc2cb':'#606771'):(night?'#ff9199':'#a64235'))
@@ -9676,11 +9735,13 @@ function render(){
  const etiquetas=posicionesEtiquetas189(labels,top,bot)
  for(let i=0;i<5;i++){let p=low+(high-low)*(.06+i*.22),b=Y(p);line(0,b,right+4,b);if(etiquetas.every(l=>Math.abs(l.pos-b)>17))txt(W-4,b+4,ax(p),'#69768a','end')}
  let ticks=future?2:Math.min(num,Math.max(3,Math.floor(right/86)))
- for(let i=0;i<ticks;i++){let j=Math.round(i*(num-1)/(ticks-1));line(X(j),top,X(j),bot,'#edf0f3');txt(clamp(X(j),23,right-9),H-8,day(rows[s+j]))}
+ for(let i=0;i<ticks;i++){let j=Math.round(i*(num-1)/(ticks-1));line(X(j),top,X(j),bot,'#edf0f3');txt(clamp(X(j),23,right-9),H-8,a.currentIndex===s+j?'Actual':day(rows[s+j]))}
  if(future)txt(right,H-8,day(a.dates.at(-1)),'#4779ad','middle')
- let d=vals.map((v,i)=>(i?'L':'M')+X(i)+' '+Y(v)).join(' ')
+ if(perf){out+='<g data-equilibrium="invested"><title>Cero: patrimonio igual al capital realmente invertido</title>';line(left,Y(0),right,Y(0),night?'#dbba65':'#987328','4 4',.85);out+='</g>';if(etiquetas.every(l=>Math.abs(l.pos-Y(0))>18))txt(right-4,Y(0)-4,'0 · invertido',night?'#dbba65':'#896717','end')}
+
+ const lineVals=a.currentIndex===end-1?vals.slice(0,-1):vals;let d=lineVals.map((v,i)=>(i?'L':'M')+X(i)+' '+Y(v)).join(' ')
  if(!idx){const fill=perf?(night?'#dbba65':'#896717'):col
-  out+='<defs><linearGradient id="tint" x2="0" y2="1"><stop stop-color="'+fill+'" stop-opacity=".12"/><stop offset="1" stop-color="'+fill+'" stop-opacity=".01"/></linearGradient></defs><path d="'+d+' L'+right+' '+(perf?clamp(Y(0),top,bot):bot)+' L'+left+' '+(perf?clamp(Y(0),top,bot):bot)+'Z" fill="url(#tint)"/>'
+  if(lineVals.length)out+='<defs><linearGradient id="tint" x2="0" y2="1"><stop stop-color="'+fill+'" stop-opacity=".12"/><stop offset="1" stop-color="'+fill+'" stop-opacity=".01"/></linearGradient></defs><path d="'+d+' L'+X(lineVals.length-1)+' '+(perf?clamp(Y(0),top,bot):bot)+' L'+left+' '+(perf?clamp(Y(0),top,bot):bot)+'Z" fill="url(#tint)"/>'
  }
  if(heat.length){
  let dx=X(1)-left,dy=Math.abs(Y(low+a.dy)-Y(low)),peak
@@ -9728,7 +9789,7 @@ function render(){
  if(idx&&toggles.buys){let mx=Math.max(1,...a.units);for(let k=1;k<num;k++)if(a.units[k+s-1]>0)line(X(k-1),Y(vals[k-1]),X(k),Y(vals[k]),'#d5e0eb','',2+4*a.units[k+s-1]/mx)}
  if(perf){
   // Sólo colorear como ganancia el tramo que está por encima de cero.
-  for(let i=1;i<vals.length;i++){
+  for(let i=1;i<lineVals.length;i++){
    let x1=X(i-1),x2=X(i),v1=vals[i-1],v2=vals[i],color=v=>v>=0?(night?'#4ade80':'#15803d'):(night?'#ff8a80':'#b42318');
    if((v1>=0)===(v2>=0))line(x1,Y(v1),x2,Y(v2),color(v1),'',2.4)
    else{let cross=x1+(x2-x1)*(-v1)/(v2-v1);line(x1,Y(v1),cross,Y(0),color(v1),'',2.4);line(cross,Y(0),x2,Y(v2),color(v2),'',2.4)}
@@ -9736,7 +9797,8 @@ function render(){
  }else out+='<path d="'+d+'" stroke="'+(idx?'#163e67':col)+'" stroke-width="'+(idx?1.95:2.4)+'" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
  line(0,y,right+5,y,col,'3 3')
  if(cur>=0){let x=X(j);line(x,top,x,bot,'#5e6f84','3 3');box(clamp(x-34,0,W-68),H-25,68,24,'#25303e');txt(clamp(x,34,W-34),H-9,day(rows[s+j]),'white')}
- out+='<circle cx="'+X(j)+'" cy="'+y+'" r="4" fill="'+col+'" stroke="white" stroke-width="1.5"/>'
+ if(a.currentIndex===end-1){const k=num-1;out+='<circle data-current-snapshot="true" cx="'+X(k)+'" cy="'+Y(vals[k])+'" r="4.3" fill="'+col+'" stroke="white" stroke-width="1.5"><title>Actual · últimos valores disponibles, no es un cierre común</title></circle>'}
+ if(a.currentIndex!==s+j)out+='<circle cx="'+X(j)+'" cy="'+y+'" r="4" fill="'+col+'" stroke="white" stroke-width="1.5"/>'
  for(let [k,amount] of marks){let x=X(k-s),p=Y(amount);out+='<path data-buy-date="'+rows[k]+'" d="M'+x+' '+(p-5)+'l7 12h-14Z" fill="#1468d2" stroke="white" stroke-width="1.2"><title>Compra '+rows[k]+' · '+eur(amount,dp)+'</title></path>'}
  // El conector enlaza el nivel real con su caja desplazada. Valores/fechas
  // permanecen inmutables aunque coincidan cotas, PM, ejecución y último VL.
@@ -9759,10 +9821,10 @@ function render(){
  if(night)out=out.replaceAll('#e6ebf0','#393e45').replaceAll('#edf0f3','#393e45').replaceAll('#163e67','#fafafa').replaceAll('#d5e0eb','#51483a').replaceAll('#677381','#bdc2cb').replaceAll('#69768a','#bdc2cb').replaceAll('#4779ad','#dbba65').replaceAll('#46586a','#bdc2cb').replaceAll('#b48520','#dbba65').replaceAll('#1468d2','#64aaff')
  plot.innerHTML=out
  $('figure').textContent=price(focus)
- $('diff').textContent=perf?(percent?sg(a.performance[s+j][1]-a.performance[0][1])+eur(a.performance[s+j][1]-a.performance[0][1],2)+' · resultado':sg(twr)+f(twr,2)+' % · rentabilidad'):!idx?(a.performance?'Saldo real · incluye aportaciones':'Saldo real · rentabilidad N/D'):percent?eur(focus,dp):sg(focus-first)+f((focus/first-1)*100)+' % · periodo'
- $('diff').style.color=!idx&&!perf?(night?'#bdc2cb':'#606771'):(perf?(percent?a.performance[s+j][1]-a.performance[0][1]:twr):focus-first)>=0?(night?'#4ade80':'#15803d'):(night?'#ff8a80':'#b42318')
- $('day').textContent=(cur>=0?day(rows[s+j])+' · Cierre':day(rows[s])+' – '+day(rows[end-1]))+(perf?' · base '+day(rows[0])+' · saldo '+eur(raw[j],2):idx&&percent?' · base '+day(rows[0]):'')+(ref&&v0>0?' · '+(idx?'PM ':'Invertido ')+eur(v0,dp):'')+(cur>=0?marks.filter(([k])=>k===s+j).map(([k,p])=>' · Compra '+eur(p,3)).join(''):'')
- if(!idx){$('nh').textContent=perf?(home?'Rendimiento patrimonial':'Rendimiento del Núcleo'):(home?'Patrimonio total':'Saldo del Núcleo');$('cost').hidden=home||!!perf}
+ $('diff').textContent=perf?(percent?sg(a.performance[s+j][1])+eur(a.performance[s+j][1],2)+' · resultado':sg(twr)+f(twr,2)+' % · retorno'):!idx?(a.performance?'Saldo real · incluye aportaciones':'Saldo real · rentabilidad N/D'):percent?eur(focus,dp):sg(focus-first)+f((focus/first-1)*100)+' % · periodo'
+ $('diff').style.color=!idx&&!perf?(night?'#bdc2cb':'#606771'):(perf?(percent?a.performance[s+j][1]:twr):focus-first)>=0?(night?'#4ade80':'#15803d'):(night?'#ff8a80':'#b42318')
+ $('day').textContent=(cur>=0?(a.currentIndex===s+j?'Actual':day(rows[s+j])+' · Cierre'):day(rows[s])+' – '+(a.currentIndex===end-1?'Actual':day(rows[end-1])))+(perf?(a.currentIndex===s+j?' · Actual · últimos VL disponibles':' · cierre común')+' · saldo '+eur(raw[j],2):idx&&percent?' · base '+day(rows[0]):'')+(ref&&v0>0?' · '+(idx?'PM ':'Invertido ')+eur(v0,dp):'')+(cur>=0?marks.filter(([k])=>k===s+j).map(([k,p])=>' · Compra '+eur(p,3)).join(''):'')
+ if(!idx){$('nh').textContent=perf?(home?'Beneficio patrimonial':'Beneficio del Núcleo'):(home?'Patrimonio total':'Saldo del Núcleo');$('cost').hidden=home||!!perf}
 
  for(let k in toggles)$(k).setAttribute('aria-pressed',toggles[k])
  Array.from($('ranges').children).forEach((el,k)=>{el.className=k===span?'on':'';el.disabled=k===3?num===rows.length:k===4&&num===3})
@@ -9773,12 +9835,12 @@ function ratio(x){return clamp((x-left)/(X(num-1)-left),0,1)}
 function inspect(x){if(x>X(num-1)+3){cur=-1;render();return}cur=clamp(Math.round((x-left)/(X(1)-left)),0,num-1);render()}
 const xx=e=>e.clientX-plot.getBoundingClientRect().left
 plot.onpointerdown=e=>{
- e.preventDefault();plot.setPointerCapture(e.pointerId);points.set(e.pointerId,xx(e));clearTimeout(hold)
+ if(projectionOpen193)return;e.preventDefault();plot.setPointerCapture(e.pointerId);points.set(e.pointerId,xx(e));clearTimeout(hold)
  if(points.size===1){mode='tap';start={x:xx(e),end};hold=setTimeout(()=>{if(mode==='tap'){mode='seek';inspect(start.x)}},325)}
  else{let [a,b]=[...points.values()];mode='pinch';start={n:num,dist:Math.max(4,Math.abs(a-b)),anchor:end-num+ratio((a+b)/2)*(num-1)}}
 }
 plot.onpointermove=e=>{
- let x=xx(e);if(!points.has(e.pointerId)){if(e.pointerType==='mouse'&&!points.size)inspect(x);return}
+ if(projectionOpen193)return;let x=xx(e);if(!points.has(e.pointerId)){if(e.pointerType==='mouse'&&!points.size)inspect(x);return}
  points.set(e.pointerId,x)
  if(mode==='pinch'&&points.size>=2){let [a,b]=[...points.values()];windowAt(start.n*start.dist/Math.max(4,Math.abs(a-b)),start.anchor,ratio((a+b)/2));return}
  if(mode==='tap'&&Math.abs(start.x-x)>5){mode='pan';clearTimeout(hold)}
@@ -9786,14 +9848,14 @@ plot.onpointermove=e=>{
  if(mode==='seek')inspect(x)
 }
 plot.onpointerup=plot.onpointercancel=e=>{
- clearTimeout(hold);points.delete(e.pointerId)
+ if(projectionOpen193)return;clearTimeout(hold);points.delete(e.pointerId)
  if(mode==='tap'&&e.type==='pointerup'){if(Date.now()-lastTap<300){reset();lastTap=0}else{inspect(xx(e));lastTap=Date.now()}}
  mode='idle'
 }
 plot.onpointerleave=e=>{if(!points.size&&e.pointerType==='mouse'){cur=-1;render()}}
-plot.onwheel=e=>{e.preventDefault();zoom(e.deltaY>0?1.18:.82,ratio(xx(e)))}
+plot.onwheel=e=>{if(projectionOpen193)return;e.preventDefault();zoom(e.deltaY>0?1.18:.82,ratio(xx(e)))}
 plot.oncontextmenu=e=>e.preventDefault()
-plot.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();cur=clamp((cur<0?num-1:cur)+(e.key==='ArrowLeft'?-1:1),0,num-1);render()}}
+plot.onkeydown=e=>{if(projectionOpen193)return;if(e.key.startsWith('Arrow')){e.preventDefault();cur=clamp((cur<0?num-1:cur)+(e.key==='ArrowLeft'?-1:1),0,num-1);render()}}
 
 for(let k in toggles)$(k).onclick=()=>{toggles[k]=!toggles[k];render()}
 Array.from($('ranges').children).forEach((el,k)=>el.onclick=()=>k<3?range(k):zoom(k===3?1.6:.66))
@@ -9806,26 +9868,57 @@ function full(){
  document.body.style.overflow=on?'hidden':'';$('full').setAttribute('aria-label',on?'Cerrar':'Ampliar gráfica');$('full').querySelector('path').setAttribute('d',on?'M5 5l14 14M5 19L19 5':'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6');requestAnimationFrame(render)
 }
 $('full').onclick=full
-let projectionOpen193=false
-function projection193(on){
- if(on&&(!home||!origin||origin.id!=='home114'))return false
- if(on){
-  if(slot.classList.contains('zoom177'))full()
-  projectionOpen193=true;slot.hidden=true
-  origin.classList.remove('legacy177');origin.classList.add('xp-pro-only193')
-  let head=origin.querySelector('.monthLevelHead'),back=origin.querySelector('#xpBack193')
-  if(head&&!back){back=document.createElement('button');back.id='xpBack193';back.type='button';back.textContent='‹ Beneficio';back.onclick=()=>projection193(false);head.append(back)}
-  window.XPHomeProjection193?.(true);requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')))
- }else{
-  const was=projectionOpen193;projectionOpen193=false
-  if(origin){origin.classList.remove('xp-pro-only193');origin.querySelector('#xpBack193')?.remove();origin.classList.add('legacy177')}
-  slot.hidden=false
-  if(was)window.XPHomeProjection193?.(false)
-  requestAnimationFrame(render)
+let projectionOpen193=false,projectionModel194='pro',projectionData194=null,projectionSeq194=0;
+function renderProjection194(){
+ const p=projectionData194;if(!p)return;
+ const W=plot.clientWidth,H=plot.clientHeight;if(!W||!H)return;
+ const actual=p.actual,curve=p.curve||[],values=actual.map(q=>percent?q.pct:q.eur);
+ const metric=(q,k)=>percent?100*q[k]/q.B:q[k];
+ const all=[0,...values,...curve.flatMap(q=>[metric(q,'lo'),metric(q,'hi')])].filter(Number.isFinite);
+ const lo=Math.min(...all),hi=Math.max(...all),pad=(hi-lo||1)*.12,top=13,bot=H-35;
+ const d0=Date.parse(actual[0]?.f||rows[0]),d1=Math.max(d0+864e5,Date.parse(curve.at(-1)?.f||actual.at(-1)?.f||rows.at(-1)));
+ left=8;right=W-65;
+ const xd=f=>left+(Date.parse(f)-d0)/(d1-d0)*(right-left);
+ const Y=v=>top+(hi+pad-v)/(hi-lo+2*pad)*(bot-top);
+ const path=(arr,get)=>arr.map((q,i)=>(i?'L':'M')+xd(q.f)+' '+Y(get(q))).join(' ');
+ const color=night?'#dbba65':'#987328',ink=night?'#bdc2cb':'#606771',grid=night?'#393e45':'#e0e3e7';
+ const fmt=v=>sg(v)+f(v,percent?1:0)+(percent?'%':' €');
+ let out='';
+ for(let i=0;i<5;i++){let v=lo-pad+(hi-lo+2*pad)*i/4,y=Y(v);out+='<path d="M0 '+y+'H'+right+'" stroke="'+grid+'"/><text x="'+(W-5)+'" y="'+(y+4)+'" text-anchor="end" fill="'+ink+'" font-size="10">'+fmt(v)+'</text>'}
+ out+='<path d="M0 '+Y(0)+'H'+right+'" stroke="'+ink+'" stroke-dasharray="3 4" opacity=".6"/>';
+ if(curve.length>1){
+  out+='<path data-projection-band="true" d="'+path(curve,q=>metric(q,'hi'))+path(curve.slice().reverse(),q=>metric(q,'lo')).replace(/^M/,'L')+'Z" fill="'+color+'" opacity=".14"/>';
+  if(curve.some(q=>Number.isFinite(q.l33)))out+='<path data-projection-intermediate="true" d="'+path(curve,q=>metric(q,'h67'))+path(curve.slice().reverse(),q=>metric(q,'l33')).replace(/^M/,'L')+'Z" fill="'+color+'" opacity=".20"/>';
+  for(const [key,dash] of [['lo','4 4'],['mid',''],['hi','4 4']])out+='<path data-projection="'+key+'" d="'+path(curve,q=>metric(q,key))+'" fill="none" stroke="'+color+'" stroke-width="'+(key==='mid'?1.8:1)+'" stroke-dasharray="'+dash+'"/>';
  }
- return true
+ if(actual.length){
+  out+='<path data-actual-history="true" d="'+path(actual,q=>percent?q.pct:q.eur)+'" fill="none" stroke="'+(night?'#f4f4f4':'#25303a')+'" stroke-width="2.4"/>';
+  const last=actual.at(-1);out+='<circle cx="'+xd(last.f)+'" cy="'+Y(percent?last.pct:last.eur)+'" r="3.5" fill="'+(night?'#f4f4f4':'#25303a')+'"/>';
+  $('figure').textContent=sg(percent?last.pct:last.eur)+(percent?f(last.pct,2)+' %':eur(last.eur,2));$('diff').textContent=percent?sg(last.eur)+eur(last.eur,2)+' · resultado':sg(last.pct)+f(last.pct,2)+' % · retorno';
+  $('diff').style.color=last.eur>=0?(night?'#4ade80':'#15803d'):(night?'#ff8a80':'#b42318');
+  $('day').textContent='Último cierre común · '+day(last.f)+(projectionModel194==='scen'?' · solo Núcleo':'');
+ }else{$('figure').textContent='N/D';$('diff').textContent='Sin cierres conciliados';$('day').textContent=''}
+ const final=curve.at(-1),start=actual[0]?.f||rows[0],finish=final?.f||actual.at(-1)?.f||rows.at(-1);
+ out+='<text x="'+left+'" y="'+(H-10)+'" font-size="11" fill="'+ink+'">'+day(start)+' '+start.slice(0,4)+'</text><text x="'+right+'" y="'+(H-10)+'" text-anchor="end" font-size="11" fill="'+ink+'">'+day(finish)+' '+finish.slice(0,4)+'</text>';
+ plot.setAttribute('viewBox','0 0 '+W+' '+H);plot.innerHTML=out;
+ $('nh').textContent=p.label;$('projectionNote194').textContent=(final?'Mediana '+fmt(metric(final,'mid'))+' · P10 '+fmt(metric(final,'lo'))+' · P90 '+fmt(metric(final,'hi'))+' · ':'')+p.message;
 }
-$('projectionView').onclick=()=>projection193(true)
+async function loadProjection194(){
+ const seq=++projectionSeq194;
+ projectionData194=null;$('projectionNote194').textContent='Cargando referencia…';render();
+ try{const p=await window.XPHomeProjection194(projectionModel194,+$('projYear194').value);if(seq!==projectionSeq194||!projectionOpen193)return;projectionData194=p;render()}
+ catch{if(seq===projectionSeq194)$('projectionNote194').textContent='N/D · referencia no disponible.'}
+}
+function projection193(on){
+ if(on&&(!home||!origin||origin.id!=='home114'))return false;
+ projectionOpen193=!!on;$('projectionView').setAttribute('aria-checked',String(on));
+ $('projectionChoices194').hidden=!on;$('projectionNote194').hidden=!on;$('ranges').hidden=!!on;
+ if(on){points.clear();clearTimeout(hold);cur=-1;loadProjection194()}else{projectionSeq194++;projectionData194=null;render()}
+ return true;
+}
+$('projectionView').onclick=()=>projection193(!projectionOpen193);
+for(const [id,model] of [['projPro194','pro'],['projScen194','scen']])$(id).onclick=()=>{projectionModel194=model;$('projPro194').setAttribute('aria-pressed',String(model==='pro'));$('projScen194').setAttribute('aria-pressed',String(model==='scen'));loadProjection194()};
+$('projYear194').onchange=loadProjection194;
 function release(){
  if(slot.classList.contains('zoom177'))full()
  if(projectionOpen193)projection193(false)

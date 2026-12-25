@@ -1,17 +1,23 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
 const src=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8'),x=(a,b)=>{let i=src.indexOf(a),j=src.indexOf(b,i);assert(i>=0&&j>i);return src.slice(i,j)};
 assert.doesNotMatch(src,/Ver gráfica avanzada/);
-assert.match(src,/<button type="button" id=projectionView hidden>Proyecciones/);
-assert.match(src,/\$\('projectionView'\).hidden=!home/);
+assert.doesNotMatch(src,/<summary>Cómo leer<\/summary>/);
+assert.match(src,/id=projectionView role="switch" aria-checked="false"/);
+assert.match(src,/\$\('projectionControls194'\).hidden=!home/);
 assert.doesNotMatch(src,/<button[^>]+id=balanceMode/);
-assert.match(src,/home114Mode=on\?'projection':'value';drawHome114\(\)/);
-assert.match(src,/home114Satellite=false;home114Vix=false/);
-assert.match(src,/#home114\.xp-pro-only193 #home114Modes/);
-function node(){let classes=new Set();return {id:'',hidden:false,children:[],classList:{add(...x){x.forEach(v=>classes.add(v))},remove(...x){x.forEach(v=>classes.delete(v))},contains(x){return classes.has(x)}},append(x){this.children.push(x);x.parent=this},remove(){if(this.parent)this.parent.children=this.parent.children.filter(x=>x!==this)},querySelector(x){return this.children.find(c=>('#'+c.id)===x)}}}
-let calls=[],slot=node(),origin=node(),head=node();origin.id='home114';origin.classList.add('legacy177');origin.querySelector=s=>s==='.monthLevelHead'?head:head.querySelector(s);
-let ctx=vm.createContext({home:true,slot,origin,document:{createElement:()=>node()},window:{XPHomeProjection193:on=>calls.push(on),dispatchEvent:()=>{}},Event:function(){},requestAnimationFrame:f=>f(),render:()=>{},full:()=>slot.classList.remove('zoom177')});
-vm.runInContext(x('let projectionOpen193=false',"$('projectionView').onclick="),ctx);
-assert.equal(ctx.projection193(true),true);assert(slot.hidden);assert(!origin.classList.contains('legacy177'));assert(origin.classList.contains('xp-pro-only193'));assert(head.querySelector('#xpBack193'));
-assert.equal(ctx.projection193(false),true);assert(!slot.hidden);assert(origin.classList.contains('legacy177'));assert(!origin.classList.contains('xp-pro-only193'));assert(!head.querySelector('#xpBack193'));assert.deepEqual(calls,[true,false]);
-ctx.home=false;assert.equal(ctx.projection193(true),false);assert(!slot.hidden);assert.deepEqual(calls,[true,false]);
-console.log('PASS: Inicio alterna beneficio/proyecciones en exclusiva; no hay acceso duplicado ni selector de saldo; Núcleo y fondos no abren proyección.');
+assert.match(src,/XP-PRO · Patrimonio/);assert.match(src,/XP-SCEN · Núcleo/);
+assert.match(src,/latestVerified\(localStorage,window.XpHorizons,hoyM\(\)\)/);
+assert.match(src,/validAnchor\(doc,scenarioSnapshot112\(\)/);
+const nodes={},$=id=>nodes[id]??(nodes[id]={value:1,hidden:false,textContent:'',style:{},setAttribute(k,v){this[k]=v}});
+let renders=0;
+const plot={clientWidth:390,clientHeight:335,setAttribute(){},innerHTML:''};
+let ctx=vm.createContext({home:true,origin:{id:'home114'},$,window:{XPHomeProjection194:async()=>({label:'XP-PRO · Patrimonio',actual:[{f:'2026-12-07',eur:-25,pct:-.4},{f:'2026-12-23',eur:24.23,pct:.32}],curve:[{f:'2026-12-07',lo:-25,mid:-25,hi:-25,B:6500},{f:'2027-12-07',lo:-700,mid:650,hi:1500,B:6500}],message:'Referencia congelada'})},render:()=>renders++,plot,points:new Map(),clearTimeout(){},hold:null,cur:0,night:false,left:0,right:0,percent:false,rows:['2026-12-07','2026-12-23'],day:d=>d.slice(5),f:(v,n)=>Number(v).toFixed(n),eur:(v,n)=>Number(v).toFixed(n)+' €',sg:v=>v>0?'+':''});
+vm.runInContext(x('let projectionOpen193=false','function release(){'),ctx);
+(async()=>{
+ assert.equal(ctx.projection193(true),true);assert.equal($('projectionView')['aria-checked'],'true');assert.equal($('projectionChoices194').hidden,false);await new Promise(r=>setImmediate(r));ctx.renderProjection194();
+ assert.match(plot.innerHTML,/data-actual-history="true"/);assert.match(plot.innerHTML,/data-projection-band="true"/);assert.match(plot.innerHTML,/data-projection="mid"/);assert.doesNotMatch(plot.innerHTML,/NaN|undefined|Infinity/);assert.equal($('figure').textContent,'+24.23 €');
+ ctx.percent=true;ctx.renderProjection194();assert.equal($('figure').textContent,'+0.32 %');assert.match($('projectionNote194').textContent,/P10/);
+ assert.equal(ctx.projection193(false),true);assert.equal($('projectionView')['aria-checked'],'false');assert($('projectionChoices194').hidden);assert(!$('ranges').hidden);
+ ctx.home=false;assert.equal(ctx.projection193(true),false);
+ console.log('PASS: switch superior, modelo y horizonte en la misma gráfica; modo fondo sin proyecciones; historial y banda con escala común.');
+})().catch(err=>{console.error(err);process.exitCode=1});

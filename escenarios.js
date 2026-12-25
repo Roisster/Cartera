@@ -294,6 +294,12 @@ function mount({get,xp,container,download,series}){
  host.addEventListener('resize',()=>{if(root.open)paint()});
  return refresh;
 }
-host.XpScenarios={mount,respaldo,conciliar};
+async function latestVerified(storage,xp,today){
+ const keys=Object.keys(storage).filter(k=>k.startsWith(prefix)).sort().reverse();
+ for(const key of keys)try{const doc=await verify(JSON.parse(storage.getItem(key)),xp,today);if(key===prefix+doc.id)return doc}catch{}
+ return null;
+}
+function validAnchor(doc,x,series){try{return typeof series==='function'&&track(doc,x,series).anchorValid}catch{return false}}
+host.XpScenarios={mount,respaldo,conciliar,latestVerified,validAnchor};
 if(typeof module!=='undefined'&&module.exports)module.exports={classify,due,monthEnd,simulate,issue,panel,anchor,track,verify,store,respaldo,conciliar};
 })(typeof window==='undefined'?globalThis:window);
