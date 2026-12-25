@@ -1130,7 +1130,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <h2>Estado del proyecto</h2>
   <dl>
    <dt>Maestro de referencia</dt><dd>R132 · Anexo XP-UI-01 · 23/12/2026</dd>
-   <dt>App</dt><dd>v87 · 25/12/2026 · XP-REC: canales vigentes y candidatos dinámicos; comprueba sus previsiones del 28 ±2; festivos y domingos corregidos</dd>
+   <dt>App</dt><dd>v88 · 25/12/2026 · Estilo XP-ENTRY: paleta navy y gráficos de alto contraste; XP-REC y motor sin cambios</dd>
    <dt>Motor sellado</dt><dd>motor_r34.py 8bf75a92…</dd>
    <dt>Capital real</dt><dd>S70 desde dic. 2026</dd>
    <dt>Equilibrado inicial</dt><dd>Solo aportaciones hasta ene. 2027</dd>
@@ -3999,7 +3999,7 @@ function unirSeguimiento(local,archivo,elegidos){
 }
 function exportar(){const col=MODO==='local'&&LDB?LDB.todo():{s70:Object.assign({config:CFG},MUD?{participaciones:MUD}:{}),s70meses:Object.fromEntries(SM.map(m=>[m.mes,m])),vl:JSON.parse(JSON.stringify(RAW)),carteras:Object.fromEntries(CARTS.map(c=>[c.id,c])),proyecciones:Object.fromEntries(PYS.map(p=>[p.fecha,p]))};
  return{formato:'motor-patrimonial-datos',version_formato:1,exportado:new Date().toISOString(),origen:MODO==='local'?'app en modo local (almacenamiento del navegador)':'base de datos del artefacto Motor Patrimonial (claude.ai)',
-  app_version:'R150',version_web:87,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
+  app_version:'R150',version_web:88,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
   calculado:{nota:'Calculado por la app al exportar (S70.calcular, sin cambios). Informativo: no se importa.',meses:RR.map(r=>({mes:r.mes,fecha:r.fecha,W:r.W,B:r.B,def:r.def,peor:r.peor,wt:r.wt,rv:r.rv,alerta:r.alerta,sombra:r.sombra.map(s=>({n:s.n,W:s.W,def:s.def,peor:s.peor,c30:s.c30,c35:s.c35}))})),
    ahora:NOW?{fecha:hoyM(),fecha_posiciones:hoyM(),fecha_ultimo_vl:VL.at(-1)?.fecha||null,fechas_vl:OWN.map(x=>x.at(-1)?.fecha||null),fecha_valoracion_comun:VL.at(-1)?.fecha||null,aviso_valoracion:avisoCierreActual(),coste_inicial_pendiente:faltaCosteInicial(),sin_cierre_posterior:OWN.map((x,i)=>SM.some(m=>Object.values(m.mov||{}).flat().some(r=>r.i===i&&r.f>(VL.at(-1)?.fecha||'')))||MU.some(m=>m.fecha>(VL.at(-1)?.fecha||'')&&m.d.some(([k])=>k===i))),valores:NOW.v,participaciones:NOW.un,invertido_fondo:NOW.co,invertido:NOW.inv,pnl:NOW.pnl,pendiente:NOW.pend,transito:NOW.tran,sin_ejecutar:NOW.sinEj,W:NOW.W,B:NOW.B,def:NOW.def,wt:NOW.wt}:null,
    otras_carteras:CARTS.map(c=>{const x=valCart(c);return{id:c.id,nombre:c.nombre,valor:x.V,invertido:x.I,pnl:x.pnl}}),
@@ -9311,6 +9311,29 @@ sh.innerHTML=`<style>
 #home114.night #signal{background:#322a20;color:#ffda91}
 #home114.night #ranges{border-color:#364860}
 @media(max-width:370px){#home114 #nh{font-size:12px}#home114 #nh+div button{padding:0 3px}#home114 #layers button{font-size:10px}}
+/* XP-ENTRY · apariencia de informe cuantitativo; solo presentación. */
+#home114{background:#ffffff;color:#172638}
+#home114 #nh{font-size:clamp(15px,3.8vw,18px);font-weight:750;letter-spacing:-.025em}
+#home114 #figure{font-size:clamp(27px,6.6vw,35px);font-weight:750;letter-spacing:-.045em;line-height:1.2}
+#home114 #plot{background:#f7f9fc;outline:1px solid #d5dfeb;outline-offset:-1px;border-radius:4px;margin:10px 0}
+#home114 #layers button{min-height:38px;border-radius:6px}
+#home114 #ranges button{border-radius:6px}
+#home114 #ranges button.on{background:#e5edf8;color:#17528e}
+#home114 #layers button[aria-pressed=true]{background:#e5edf8;color:#17528e}
+#home114 #layers button[aria-pressed=false]{background:#f7f9fc;box-shadow:inset 0 0 0 1px #d5dfeb;color:#516073}
+#home114.night,#home114.night.full{background:#162436!important;color:#e9eff8!important;color-scheme:dark}
+#home114.night.full{background:#101b2a!important}
+#home114.night :is(button,#day,#links button,#explain,#advanced){color:#a9bacc!important}
+#home114.night :is(#figure,#nh){color:#e9eff8!important}
+#home114.night #plot{background:#162436;outline-color:#2b3d51}
+#home114.night #layers button[aria-pressed=true],#home114.night #ranges button.on{background:#2b3d51;color:#e9eff8!important;box-shadow:inset 0 0 0 1px #41566c}
+#home114.night #layers button[aria-pressed=false]{background:#101b2a;box-shadow:inset 0 0 0 1px #2b3d51;color:#a9bacc!important}
+#home114.night #layers #buys i{color:#64aaff!important}
+#home114.night #layers #pm i,#home114.night #layers #cost i{color:#e7c56e!important}
+#home114.night #layers #rec i{color:#ffae5e!important}
+#home114.night #signal{border-color:#e7c56e;background:#292b29;color:#e7c56e}
+#home114.night #ranges{border-color:#2b3d51}
+#home114 button:focus-visible,#home114 #plot:focus-visible{outline:2px solid #64aaff;outline-offset:-2px}
 </style><div id="home114" class="card">
 
 <div class=r><strong id=nh>Evolución</strong><div><button type="button" id=dark aria-label="Cambiar tema de la gráfica">☾</button><button type="button" id=unit>€ / %</button><button type="button" id=restore aria-label="Restablecer">↺</button><button type="button" id=full aria-label="Ampliar gráfica"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></div></div>
@@ -9459,7 +9482,7 @@ function render(){
  let bot=H-29,top=idx?36:12,Y=v=>top+(high-v)/(high-low)*(bot-top),col=vals.at(-1)>=first?'#008575':'#c74250',out=''
  plot.setAttribute('viewBox','0 0 '+W+' '+H)
  let line=(x,y,j,k,c='#e6ebf0',dash='',w=1)=>out+='<path d="M'+x+' '+y+' L'+j+' '+k+'" stroke="'+c+'" stroke-width="'+w+'" stroke-dasharray="'+dash+'"/>',txt=(x,y,t,c='#677381',anchor='middle')=>out+='<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" style="font:11px Arial,sans-serif;fill:'+c+'">'+t+'</text>',box=(x,y,w,h,c,op=1,r=3)=>out+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'" opacity="'+op+'"/>'
- if(future){box(split,top,right-split+5,bot-top,night?'#213449':'#eaf2fe',1,0);line(split,top,split,bot,'#8296b4','3 3')}
+ if(future){box(split,top,right-split+5,bot-top,night?'#203247':'#eaf2fe',1,0);line(split,top,split,bot,'#8296b4','3 3')}
  let y=Y(focus)
  for(let i=0;i<5;i++){let p=low+(high-low)*(.06+i*.22),b=Y(p);line(0,b,right+4,b);if(Math.abs(y-b)>17)txt(W-4,b+4,ax(p),'#69768a','end')}
  let ticks=future?2:Math.min(num,Math.max(3,Math.floor(right/86)))
@@ -9482,7 +9505,7 @@ function render(){
  out+='<defs><clipPath id="chan"><rect x="0" y="'+top+'" width="'+split+'" height="'+(bot-top)+'"/></clipPath></defs><g clip-path="url(#chan)">'
  for(let g of canalesVigentes180(a.groups,rows[s+j]).filter(g=>!candidate||!g.daily)){
  let l=Math.max(g.j,s),r=Math.min(g.k,end-1);if(l>=r||g.k<s||g.j>=end)continue
- let color=g.daily?(night?'#56e2ce':'#057d77'):(night?'#c5a5ff':'#714baa')
+ let color=g.daily?(night?'#51d3af':'#057d77'):(night?'#b2a4f5':'#714baa')
  out+='<g data-channel="'+(g.daily?'D':'S')+'" opacity=".76">'
  for(let k=0;k<=4;k++){let y1=Y(g.at(l)+k*g.width/4),y2=Y(g.at(r)+k*g.width/4);line(X(l-s),y1,X(r-s),y2,color,k===2?'5 3':k%2?'1 4':'',k===0||k===4?1.4:.85)}
  out+='</g>'
@@ -9495,7 +9518,7 @@ function render(){
  }
  if(candidate&&channelApi&&candidateStart<candidateEnd){
   let [lo1,hi1]=channelApi.bounds(candidate,candidateStart),[lo2,hi2]=channelApi.bounds(candidate,candidateEnd)
-  let c=night?'#64e4c5':'#007f69',l=X(candidateStart-s),r=X(candidateEnd-s)
+  let c=night?'#51d3af':'#007f69',l=X(candidateStart-s),r=X(candidateEnd-s)
   out+='<defs><clipPath id="chanCandidate"><rect x="0" y="'+top+'" width="'+right+'" height="'+(bot-top)+'"/></clipPath></defs><g clip-path="url(#chanCandidate)" data-candidate-channel="'+(candidate.z>0?'up':'down')+'" data-channel-phase="'+(candidate.active===null?'forming':'active')+'"><title>Canal futuro candidato, no validado. Pivotes confirmados, sin datos futuros.</title>'
   out+='<path d="M'+l+' '+Y(lo1)+' L'+r+' '+Y(lo2)+' L'+r+' '+Y(hi2)+' L'+l+' '+Y(hi1)+' Z" fill="'+c+'" opacity=".07"/>'
   for(let k=0;k<=4;k++){
@@ -9522,16 +9545,16 @@ function render(){
  for(let [k,amount] of marks){let x=X(k-s),p=Y(amount);out+='<path d="M'+x+' '+(p-5)+'l7 12h-14Z" fill="#1468d2" stroke="white" stroke-width="1.2"/>'}
  box(W-60,y-10,60,20,col);txt(W-30,y+4,ax(focus),'white')
  if(target){
- let xx=X(a.dates.indexOf(target.T)-s),yy=Y(target.P),cc=night?'#ffcd79':'#874700'
+ let xx=X(a.dates.indexOf(target.T)-s),yy=Y(target.P),cc=night?'#e7c56e':'#874700'
  line(xx,29,xx,yy,cc,'3 2',1.25)
- out+='<path data-target="'+target.T+'" d="M'+xx+' '+(yy-6)+'l6 6 -6 6 -6 -6Z" fill="'+cc+'" stroke="'+(night?'#101b2c':'white')+'" stroke-width="1.5"/>'
- box(W-181,2,180,25,night?'#473319':'#fff0d3')
+ out+='<path data-target="'+target.T+'" d="M'+xx+' '+(yy-6)+'l6 6 -6 6 -6 -6Z" fill="'+cc+'" stroke="'+(night?'#101b2a':'white')+'" stroke-width="1.5"/>'
+ box(W-181,2,180,25,night?'#292b29':'#fff0d3')
  txt(W-91,18,(target.z>0?'Máx.':'Mín.')+' est. · '+day(target.T)+' · '+eur(target.P,3),cc)
  }else if(future)txt(W-4,19,'Proyección · sin giro vigente','#4779ad','end')
- if(night)out=out.replaceAll('#e6ebf0','#344458').replaceAll('#edf0f3','#2b3c4f').replaceAll('#163e67','#a7d6ff').replaceAll('#d5e0eb','#364e68').replaceAll('#677381','#bccddd').replaceAll('#69768a','#adbed1').replaceAll('#4779ad','#8dc5ff').replaceAll('#46586a','#cbd7e8').replaceAll('#b48520','#efc55c')
+ if(night)out=out.replaceAll('#e6ebf0','#2b3d51').replaceAll('#edf0f3','#2b3d51').replaceAll('#163e67','#e9eff8').replaceAll('#d5e0eb','#36516c').replaceAll('#677381','#a9bacc').replaceAll('#69768a','#a9bacc').replaceAll('#4779ad','#64aaff').replaceAll('#46586a','#a9bacc').replaceAll('#b48520','#e7c56e').replaceAll('#1468d2','#64aaff')
  plot.innerHTML=out
  $('figure').textContent=price(focus);$('diff').textContent=percent?eur(focus,dp):sg(focus-first)+f((focus/first-1)*100)+' % · '+(idx?'periodo':'saldo')
- $('diff').style.color=focus>=first?(night?'#54dfb9':'#007965'):(night?'#ff9199':'#ba3840')
+ $('diff').style.color=focus>=first?(night?'#51d3af':'#007965'):(night?'#ff9199':'#ba3840')
  $('day').textContent=(cur>=0?day(rows[s+j])+' · Cierre':day(rows[s])+' – '+day(rows[end-1]))+(ref&&v0>0?' · '+(idx?'PM ':'Invertido ')+eur(v0,dp):'')+(cur>=0?marks.filter(([k])=>k===s+j).map(([k,p])=>' · Compra '+eur(p,3)).join(''):'')
 
  for(let k in toggles)$(k).setAttribute('aria-pressed',toggles[k])
@@ -9598,6 +9621,43 @@ document.addEventListener('click',()=>setTimeout(sync,120))
 window.addEventListener('xp177refresh',()=>requestAnimationFrame(sync))
 setTimeout(sync,350)
 })()
-</script><style>body #xp177.night180{background:#101b2c!important;color-scheme:dark}</style></body>
+</script><style id="xp-entry-report-theme">
+/* XP-ENTRY · sistema visual del informe del 25/12/2026. Respeta el tema del
+ dispositivo y el control independiente de tema de la gráfica. */
+:root{--bg:#edf2f7;--card:#fff;--ink:#172638;--ink2:#536579;--line:#d5dfeb;--navy:#17528e;--band:#e5edf8;--ok:#087760;--bad:#b83852;--amber:#956018;--amberBg:#fff0d3;--okBg:#e2f5ee;--badBg:#fcebf0;--acc:#896717;--accInk:white;--r:12px;--sh:none;--xpBlue:#17528e}
+.card,#cLista .ccard{border-radius:12px;border:1px solid var(--line);box-shadow:none;background:var(--card)}
+#inicio>#balance{background:#162436!important;color:#e9eff8!important;border:1px solid #2b3d51;border-radius:12px;box-shadow:none}
+#balance:after{display:none}
+#balance h2{color:#a9bacc!important;font-weight:700;letter-spacing:.065em;font-size:12px;text-transform:uppercase}
+#balance h2:before{background:#e7c56e}
+#balance #gVal{color:#e9eff8;font-weight:750;letter-spacing:-.045em}
+#balance .kpi{border-color:#2b3d51}
+#balance .kpi span{color:#a9bacc!important}
+#balance .kpi b{color:#e9eff8}
+#balance .kpi .pos{color:#51d3af!important}
+#balance .kpi .neg{color:#ff9199!important}
+#inicio :is(#mpCarteras,#tot95,#aten) h2,#home114 h2{font-weight:750;letter-spacing:-.025em}
+.mpSectionHead h2{font-weight:750;letter-spacing:-.035em}
+.hbar button.ic{border-radius:7px;box-shadow:none}
+input,select,textarea{border-radius:7px;border-color:var(--line)}
+input:focus,select:focus,textarea:focus{border-color:var(--navy);background:var(--card)}
+.tip{border-color:var(--line);border-radius:7px;box-shadow:none}
+:where(.fig,.chartFrame)>svg{background:var(--card)}
+body #xp177{border-radius:12px;background:#fff!important}
+body #xp177.night180{background:#162436!important;color-scheme:dark;border-color:#2b3d51}
+body #xp177.zoom177{border:0;border-radius:0}
+body #xp177.zoom177.night180{background:#101b2a!important}
+@media(min-width:1050px){nav{background:#101b2a!important;border-color:#2b3d51}nav a{color:#a9bacc}nav a:hover{background:#162436}nav a[aria-current]{background:#223448!important;color:#e9eff8!important;box-shadow:inset 3px 0 #e7c56e}}
+@media(prefers-color-scheme:dark){
+ :root{color-scheme:dark;--bg:#101b2a;--card:#162436;--ink:#e9eff8;--ink2:#a9bacc;--line:#2b3d51;--band:#223448;--navy:#64aaff;--ok:#51d3af;--bad:#ff9199;--amber:#e7c56e;--amberBg:#292b29;--okBg:#163c34;--badBg:#442d39;--acc:#e7c56e;--accInk:#101b2a;--r66rail:#101b2a;--r66green:#223448;--sh:none;--xpBlue:#64aaff}
+ #tot95,#home114,#cuarentena{--xpBlue:#64aaff;--qAsset:#64aaff}
+ #mes91 .btns91 a{color:#101b2a}
+ .pos,.ccard .s.pos{color:#51d3af}
+ .neg,.ccard .s.neg{color:#ff9199}
+ .warn{color:#e7c56e}
+ .card button.sec,.hbar button.ic{border:1px solid var(--line)}
+ body.nm110 nav{background:#101b2a!important;border-color:#e7c56e!important}
+}
+</style></body>
 </html>
 
