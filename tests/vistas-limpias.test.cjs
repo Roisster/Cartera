@@ -1,7 +1,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
 const src=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8'),x=(a,b)=>{let i=src.indexOf(a),j=src.indexOf(b,i);assert(i>=0&&j>i);return src.slice(i,j)};
 assert.doesNotMatch(src,/Ver gráfica avanzada/);
-assert.doesNotMatch(src,/<summary>Cómo leer<\/summary>/);
+assert.doesNotMatch(src,/<summary>Cómo leer<\/summary>/);assert.doesNotMatch(src,/Ver Núcleo ›/);assert.match(src,/\$\('links'\).hidden=home/);
 assert.match(src,/id=projectionView role="switch" aria-checked="false"/);
 assert.match(src,/\$\('projectionControls194'\).hidden=!home/);
 assert.doesNotMatch(src,/<button[^>]+id=balanceMode/);
@@ -12,10 +12,10 @@ const nodes={},$=id=>nodes[id]??(nodes[id]={value:1,hidden:false,textContent:'',
 let renders=0;
 const plot={clientWidth:390,clientHeight:335,setAttribute(){},innerHTML:''};
 let ctx=vm.createContext({home:true,origin:{id:'home114'},$,window:{XPHomeProjection194:async(model)=>{assert.equal(model,'scen');return {label:'XP-SCEN · Núcleo',monthly:2000,actual:[{f:'2026-12-07',eur:-25,pct:-.4},{f:'2026-12-23',eur:24.23,pct:.32}],curve:[{f:'2026-12-07',lo:-25,mid:-25,hi:-25,B:6500},{f:'2027-12-07',lo:-700,mid:650,hi:1500,B:6500}],message:'Referencia congelada'}}},render:()=>renders++,plot,points:new Map(),clearTimeout(){},hold:null,cur:0,night:false,left:0,right:0,percent:false,rows:['2026-12-07','2026-12-23'],day:d=>d.slice(5),f:(v,n)=>Number(v).toFixed(n),eur:(v,n)=>Number(v).toFixed(n)+' €',sg:v=>v>0?'+':''});
-vm.runInContext(x('let projectionOpen193=false','function release(){'),ctx);
+vm.runInContext(x('function summaryVisibility196','function render(){')+x('let projectionOpen193=false','function release(){'),ctx);
 (async()=>{
  assert.equal(ctx.projection193(true),true);assert.equal($('projectionView')['aria-checked'],'true');assert.equal($('projectionChoices194').hidden,false);await new Promise(r=>setImmediate(r));ctx.renderProjection194();
- assert.match(plot.innerHTML,/data-actual-history="true"/);assert.match(plot.innerHTML,/data-projection-band="true"/);assert.match(plot.innerHTML,/data-projection="mid"/);assert.doesNotMatch(plot.innerHTML,/NaN|undefined|Infinity/);assert.equal($('figure').textContent,'+24.23 €');
+ assert.match(plot.innerHTML,/data-actual-history="true"/);assert.match(plot.innerHTML,/data-projection-band="true"/);assert.match(plot.innerHTML,/data-projection="mid"/);assert.match(plot.innerHTML,/data-projection-extreme="max" data-price="24.23"/);assert.match(plot.innerHTML,/data-projection-extreme="min" data-price="-25"/);assert.equal($('figure').hidden,true);assert.equal($('diff').hidden,true);assert.equal($('day').hidden,false);assert.doesNotMatch(plot.innerHTML,/NaN|undefined|Infinity/);assert.equal($('figure').textContent,'+24.23 €');
  ctx.percent=true;ctx.renderProjection194();assert.equal($('figure').textContent,'+0.32 %');assert.equal($('projectionNote194').textContent,'');assert.equal($('projectionNote194').hidden,true);assert.match($('day').textContent,/Escenario 2000 €\/mes/);
  assert.equal(ctx.projection193(false),true);assert.equal($('projectionView')['aria-checked'],'false');assert($('projectionChoices194').hidden);assert(!$('ranges').hidden);
  ctx.home=false;assert.equal(ctx.projection193(true),false);

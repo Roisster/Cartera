@@ -21,7 +21,7 @@ function render(home,percent,balanceMode,night,range,valid=true,preview=false,sn
  assert.doesNotMatch(plot.innerHTML,/NaN|undefined|Infinity/);return {svg:plot.innerHTML,nodes};
 }
 for(let home of [true,false])for(let night of [true,false]){
- let p=render(home,false,false,night,5);assert.equal(p.nodes.figure.textContent,'-10.00 €');assert.match(p.nodes.diff.textContent,/retorno/);assert.match(p.nodes.day.textContent,/saldo 1190.00 €/);assert.match(p.svg,/data-axis-level="max" data-price="10"/);assert.match(p.svg,/data-axis-level="min" data-price="-10"/);
+ let p=render(home,false,false,night,5);assert.equal(p.nodes.figure.textContent,'-10.00 €');assert.equal(p.nodes.chartSummary196.hidden,home);assert.equal(p.nodes.figure.hidden,home);assert.equal(p.nodes.day.hidden,home);assert.match(p.nodes.diff.textContent,/retorno/);assert.match(p.nodes.day.textContent,/saldo 1190.00 €/);assert.match(p.svg,/data-axis-level="max" data-price="10"/);assert.match(p.svg,/data-axis-level="min" data-price="-10"/);
  let pc=render(home,true,false,night,5);assert.match(pc.nodes.figure.textContent,/%$/);assert.match(pc.nodes.diff.textContent,/resultado/);
  let saldo=render(home,false,true,night,5);assert.equal(saldo.nodes.figure.textContent,'1190.00 €');assert.match(saldo.nodes.diff.textContent,/incluye aportaciones/);assert.match(saldo.svg,/data-axis-level="max" data-price="1710"/);
  let zoom=render(home,false,false,night,3);assert.equal(zoom.nodes.figure.textContent,'-10.00 €');assert.match(zoom.svg,/data-axis-level="max" data-price="10"/);
