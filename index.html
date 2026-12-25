@@ -1130,7 +1130,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <h2>Estado del proyecto</h2>
   <dl>
    <dt>Maestro de referencia</dt><dd>R132 · Anexo XP-UI-01 · 23/12/2026</dd>
-   <dt>App</dt><dd>v94 · 25/12/2026 · Inicio minimalista; extremos históricos en XP-SCEN</dd>
+   <dt>App</dt><dd>v95 · 25/12/2026 · Gráfica de tinta y áreas de beneficio/pérdida</dd>
    <dt>Motor sellado</dt><dd>motor_r34.py 8bf75a92…</dd>
    <dt>Capital real</dt><dd>S70 desde dic. 2026</dd>
    <dt>Equilibrado inicial</dt><dd>Solo aportaciones hasta ene. 2027</dd>
@@ -3999,7 +3999,7 @@ function unirSeguimiento(local,archivo,elegidos){
 }
 function exportar(){const col=MODO==='local'&&LDB?LDB.todo():{s70:Object.assign({config:CFG},MUD?{participaciones:MUD}:{}),s70meses:Object.fromEntries(SM.map(m=>[m.mes,m])),vl:JSON.parse(JSON.stringify(RAW)),carteras:Object.fromEntries(CARTS.map(c=>[c.id,c])),proyecciones:Object.fromEntries(PYS.map(p=>[p.fecha,p]))};
  return{formato:'motor-patrimonial-datos',version_formato:1,exportado:new Date().toISOString(),origen:MODO==='local'?'app en modo local (almacenamiento del navegador)':'base de datos del artefacto Motor Patrimonial (claude.ai)',
-  app_version:'R150',version_web:94,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
+  app_version:'R150',version_web:95,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
   calculado:{nota:'Calculado por la app al exportar (S70.calcular, sin cambios). Informativo: no se importa.',meses:RR.map(r=>({mes:r.mes,fecha:r.fecha,W:r.W,B:r.B,def:r.def,peor:r.peor,wt:r.wt,rv:r.rv,alerta:r.alerta,sombra:r.sombra.map(s=>({n:s.n,W:s.W,def:s.def,peor:s.peor,c30:s.c30,c35:s.c35}))})),
    ahora:NOW?{fecha:hoyM(),fecha_posiciones:hoyM(),fecha_ultimo_vl:VL.at(-1)?.fecha||null,fechas_vl:OWN.map(x=>x.at(-1)?.fecha||null),fecha_valoracion_comun:VL.at(-1)?.fecha||null,aviso_valoracion:avisoCierreActual(),coste_inicial_pendiente:faltaCosteInicial(),sin_cierre_posterior:OWN.map((x,i)=>SM.some(m=>Object.values(m.mov||{}).flat().some(r=>r.i===i&&r.f>(VL.at(-1)?.fecha||'')))||MU.some(m=>m.fecha>(VL.at(-1)?.fecha||'')&&m.d.some(([k])=>k===i))),valores:NOW.v,participaciones:NOW.un,invertido_fondo:NOW.co,invertido:NOW.inv,pnl:NOW.pnl,pendiente:NOW.pend,transito:NOW.tran,sin_ejecutar:NOW.sinEj,W:NOW.W,B:NOW.B,def:NOW.def,wt:NOW.wt}:null,
    otras_carteras:CARTS.map(c=>{const x=valCart(c);return{id:c.id,nombre:c.nombre,valor:x.V,invertido:x.I,pnl:x.pnl}}),
@@ -9648,6 +9648,19 @@ function posicionesEtiquetas189(labels,top,bot){
  for(let i=a.length-1;i>=0;i--)a[i].pos=Math.min(a[i].pos,high-(a.length-1-i)*gap,i<a.length-1?a[i+1].pos-gap:high)
  return a
 }
+// Tinta neutra y dos áreas recortadas por el equilibrio. El sombreado
+// nunca pasa del cero: la misma geometría se recorta arriba y abajo.
+function shade197(d,x0,x1,zero,top,bot,night){
+ if(!d||!(x1>x0))return '';
+ const z=Math.max(top,Math.min(bot,zero)),w=x1-x0,area=d+' L'+x1+' '+z+' L'+x0+' '+z+' Z';
+ const gain=night?'#4ade80':'#16a34a',loss=night?'#fb7185':'#dc2626',alpha=night?.18:.14;
+ return '<defs><clipPath id="inkGain197"><rect x="'+x0+'" y="'+top+'" width="'+w+'" height="'+(z-top)+'"/></clipPath><clipPath id="inkLoss197"><rect x="'+x0+'" y="'+z+'" width="'+w+'" height="'+(bot-z)+'"/></clipPath></defs>'+
+ '<path data-benefit-fill="gain" d="'+area+'" fill="'+gain+'" fill-opacity="'+alpha+'" clip-path="url(#inkGain197)"/>'+
+ '<path data-benefit-fill="loss" d="'+area+'" fill="'+loss+'" fill-opacity="'+alpha+'" clip-path="url(#inkLoss197)"/>';
+}
+function ink197(d,night,extra=''){
+ return '<path data-benefit-trace="ink" '+extra+' d="'+d+'" stroke="'+(night?'#f4f4f4':'#202124')+'" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
+}
 function summaryVisibility196(home,projection,valid){
  // Inicio ya muestra patrimonio, aportaciones y retorno en su tarjeta superior.
  // Mantener únicamente contexto del escenario o mensaje cuando no hay datos.
@@ -9747,12 +9760,11 @@ function render(){
  let ticks=future?2:Math.min(num,Math.max(3,Math.floor(right/86)))
  for(let i=0;i<ticks;i++){let j=Math.round(i*(num-1)/(ticks-1));line(X(j),top,X(j),bot,'#edf0f3');txt(clamp(X(j),23,right-9),H-8,a.currentIndex===s+j?'Actual':day(rows[s+j]))}
  if(future)txt(right,H-8,day(a.dates.at(-1)),'#4779ad','middle')
- if(perf){out+='<g data-equilibrium="invested"><title>Cero: patrimonio igual al capital realmente invertido</title>';line(left,Y(0),right,Y(0),night?'#dbba65':'#987328','4 4',.85);out+='</g>';if(etiquetas.every(l=>Math.abs(l.pos-Y(0))>18))txt(right-4,Y(0)-4,'0 · invertido',night?'#dbba65':'#896717','end')}
+ if(perf){out+='<g data-equilibrium="invested"><title>Cero: patrimonio igual al capital realmente invertido</title>';line(left,Y(0),right,Y(0),night?'#9ca3af':'#8a8c90','4 4',.85);out+='</g>';if(etiquetas.every(l=>Math.abs(l.pos-Y(0))>18))txt(right-4,Y(0)-4,'0 · invertido',night?'#bdc2cb':'#606771','end')}
 
  const lineVals=a.currentIndex===end-1?vals.slice(0,-1):vals;let d=lineVals.map((v,i)=>(i?'L':'M')+X(i)+' '+Y(v)).join(' ')
- if(!idx){const fill=perf?(night?'#dbba65':'#896717'):col
-  if(lineVals.length)out+='<defs><linearGradient id="tint" x2="0" y2="1"><stop stop-color="'+fill+'" stop-opacity=".12"/><stop offset="1" stop-color="'+fill+'" stop-opacity=".01"/></linearGradient></defs><path d="'+d+' L'+X(lineVals.length-1)+' '+(perf?clamp(Y(0),top,bot):bot)+' L'+left+' '+(perf?clamp(Y(0),top,bot):bot)+'Z" fill="url(#tint)"/>'
- }
+ if(perf&&lineVals.length>1)out+=shade197(d,left,X(lineVals.length-1),Y(0),top,bot,night)
+ else if(!idx&&!perf&&lineVals.length)out+='<defs><linearGradient id="tint" x2="0" y2="1"><stop stop-color="'+col+'" stop-opacity=".12"/><stop offset="1" stop-color="'+col+'" stop-opacity=".01"/></linearGradient></defs><path d="'+d+' L'+X(lineVals.length-1)+' '+bot+' L'+left+' '+bot+'Z" fill="url(#tint)"/>'
  if(heat.length){
  let dx=X(1)-left,dy=Math.abs(Y(low+a.dy)-Y(low)),peak
  out+='<defs><clipPath id="frame"><rect x="0" y="6" width="'+(right+6)+'" height="'+(bot-5)+'"/></clipPath></defs><g clip-path="url(#frame)" data-heat-emission="'+q.em+'">'
@@ -9797,14 +9809,7 @@ function render(){
  if(ref)for(let k=1;k<num;k++){let before=refs[k-1],now=refs[k];if(before>0&&now>0){line(X(k-1),Y(before),X(k),Y(before),'#b48520','5 4',1.45);if(before!==now)line(X(k),Y(before),X(k),Y(now),'#b48520','4 3',1.4)}}
 
  if(idx&&toggles.buys){let mx=Math.max(1,...a.units);for(let k=1;k<num;k++)if(a.units[k+s-1]>0)line(X(k-1),Y(vals[k-1]),X(k),Y(vals[k]),'#d5e0eb','',2+4*a.units[k+s-1]/mx)}
- if(perf){
-  // Sólo colorear como ganancia el tramo que está por encima de cero.
-  for(let i=1;i<lineVals.length;i++){
-   let x1=X(i-1),x2=X(i),v1=vals[i-1],v2=vals[i],color=v=>v>=0?(night?'#4ade80':'#15803d'):(night?'#ff8a80':'#b42318');
-   if((v1>=0)===(v2>=0))line(x1,Y(v1),x2,Y(v2),color(v1),'',2.4)
-   else{let cross=x1+(x2-x1)*(-v1)/(v2-v1);line(x1,Y(v1),cross,Y(0),color(v1),'',2.4);line(cross,Y(0),x2,Y(v2),color(v2),'',2.4)}
-  }
- }else out+='<path d="'+d+'" stroke="'+(idx?'#163e67':col)+'" stroke-width="'+(idx?1.95:2.4)+'" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
+ if(perf){if(lineVals.length>1)out+=ink197(d,night)}else out+='<path d="'+d+'" stroke="'+(idx?'#163e67':col)+'" stroke-width="'+(idx?1.95:2.4)+'" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
  line(0,y,right+5,y,col,'3 3')
  if(cur>=0){let x=X(j);line(x,top,x,bot,'#5e6f84','3 3');box(clamp(x-34,0,W-68),H-25,68,24,'#25303e');txt(clamp(x,34,W-34),H-9,day(rows[s+j]),'white')}
  if(a.currentIndex===end-1){const k=num-1;out+='<circle data-current-snapshot="true" cx="'+X(k)+'" cy="'+Y(vals[k])+'" r="4.3" fill="'+col+'" stroke="white" stroke-width="1.5"><title>Actual · últimos valores disponibles, no es un cierre común</title></circle>'}
@@ -9902,7 +9907,9 @@ function renderProjection194(){
   for(const [key,dash] of [['lo','4 4'],['mid',''],['hi','4 4']])out+='<path data-projection="'+key+'" d="'+path(curve,q=>metric(q,key))+'" fill="none" stroke="'+color+'" stroke-width="'+(key==='mid'?1.8:1)+'" stroke-dasharray="'+dash+'"/>';
  }
  if(actual.length){
-  out+='<path data-actual-history="true" d="'+path(actual,q=>percent?q.pct:q.eur)+'" fill="none" stroke="'+(night?'#f4f4f4':'#25303a')+'" stroke-width="2.4"/>';
+  const historicalPath=path(actual,q=>percent?q.pct:q.eur);
+  if(actual.length>1)out+=shade197(historicalPath,xd(actual[0].f),xd(actual.at(-1).f),Y(0),top,bot,night);
+  out+=ink197(historicalPath,night,'data-actual-history="true"');
   const last=actual.at(-1);out+='<circle cx="'+xd(last.f)+'" cy="'+Y(percent?last.pct:last.eur)+'" r="3.5" fill="'+(night?'#f4f4f4':'#25303a')+'"/>';
   const extrema=[['max','Máx. hist.',Math.max(...values),night?'#51d3af':'#00695c'],['min','Mín. hist.',Math.min(...values),night?'#ff9199':'#a64235']];
   for(let i=0;i<extrema.length;i++){
