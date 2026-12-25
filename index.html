@@ -1130,7 +1130,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <h2>Estado del proyecto</h2>
   <dl>
    <dt>Maestro de referencia</dt><dd>R132 · Anexo XP-UI-01 · 23/12/2026</dd>
-   <dt>App</dt><dd>v89 · 25/12/2026 · Gráficas mínimas; tema del sistema; emisión XP-REC vigente y etiquetas derechas; motor sin cambios</dd>
+   <dt>App</dt><dd>v90 · 25/12/2026 · Cuatro canales principales revisados; posible World y rupturas en observación; motor sin cambios</dd>
    <dt>Motor sellado</dt><dd>motor_r34.py 8bf75a92…</dd>
    <dt>Capital real</dt><dd>S70 desde dic. 2026</dd>
    <dt>Equilibrado inicial</dt><dd>Solo aportaciones hasta ene. 2027</dd>
@@ -3999,7 +3999,7 @@ function unirSeguimiento(local,archivo,elegidos){
 }
 function exportar(){const col=MODO==='local'&&LDB?LDB.todo():{s70:Object.assign({config:CFG},MUD?{participaciones:MUD}:{}),s70meses:Object.fromEntries(SM.map(m=>[m.mes,m])),vl:JSON.parse(JSON.stringify(RAW)),carteras:Object.fromEntries(CARTS.map(c=>[c.id,c])),proyecciones:Object.fromEntries(PYS.map(p=>[p.fecha,p]))};
  return{formato:'motor-patrimonial-datos',version_formato:1,exportado:new Date().toISOString(),origen:MODO==='local'?'app en modo local (almacenamiento del navegador)':'base de datos del artefacto Motor Patrimonial (claude.ai)',
-  app_version:'R150',version_web:89,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
+  app_version:'R150',version_web:90,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
   calculado:{nota:'Calculado por la app al exportar (S70.calcular, sin cambios). Informativo: no se importa.',meses:RR.map(r=>({mes:r.mes,fecha:r.fecha,W:r.W,B:r.B,def:r.def,peor:r.peor,wt:r.wt,rv:r.rv,alerta:r.alerta,sombra:r.sombra.map(s=>({n:s.n,W:s.W,def:s.def,peor:s.peor,c30:s.c30,c35:s.c35}))})),
    ahora:NOW?{fecha:hoyM(),fecha_posiciones:hoyM(),fecha_ultimo_vl:VL.at(-1)?.fecha||null,fechas_vl:OWN.map(x=>x.at(-1)?.fecha||null),fecha_valoracion_comun:VL.at(-1)?.fecha||null,aviso_valoracion:avisoCierreActual(),coste_inicial_pendiente:faltaCosteInicial(),sin_cierre_posterior:OWN.map((x,i)=>SM.some(m=>Object.values(m.mov||{}).flat().some(r=>r.i===i&&r.f>(VL.at(-1)?.fecha||'')))||MU.some(m=>m.fecha>(VL.at(-1)?.fecha||'')&&m.d.some(([k])=>k===i))),valores:NOW.v,participaciones:NOW.un,invertido_fondo:NOW.co,invertido:NOW.inv,pnl:NOW.pnl,pendiente:NOW.pend,transito:NOW.tran,sin_ejecutar:NOW.sinEj,W:NOW.W,B:NOW.B,def:NOW.def,wt:NOW.wt}:null,
    otras_carteras:CARTS.map(c=>{const x=valCart(c);return{id:c.id,nombre:c.nombre,valor:x.V,invertido:x.I,pnl:x.pnl}}),
@@ -9411,7 +9411,6 @@ function setup(q){
  // El mapa agregado archivado se conserva, pero no se dibuja: carece de
  // procedencia por emisión. Sólo las celdas del aviso seleccionado son trazables.
  a.dateIndex=index
- if(q.i===1)a.manualCalendar=engine.sets[1][0].filter(x=>x[0]>='2026-04-20'&&x[0]<'2026-12-23').map(x=>x[0]).concat('2026-12-23')
  a.dy=a.v.at(-1)*(idx===4?.000625:.0025)
  }
  $('nh').textContent=idx?'Valor liquidativo':home?'Patrimonio total':'Evolución del Núcleo'
@@ -9422,7 +9421,7 @@ function setup(q){
  $('history').hidden=true
  $('history').replaceChildren()
  for(const [k,p] of a.buys){let b=document.createElement('button');b.textContent=day(rows[k])+' '+rows[k].slice(0,4)+' · '+eur(p,4);b.onclick=()=>{end=Math.min(rows.length,k+Math.ceil(num/2));end=Math.max(num,end);cur=k-end+num;span=-1;render()};$('history').append(b)}
- $('guide').textContent=idx?'El fondo sombreado a la derecha indica sesiones previstas. El rombo señala un giro estimado, no un cierre. El calor corresponde sólo a la última emisión activa disponible al cierre consultado; los avisos archivados sin celdas propias conservan su objetivo, pero no muestran un mapa inventado. Máx. y mín. son cierres visibles. Los niveles se etiquetan a la derecha; las compras mantienen su fecha original. Principal violeta: sólo se dibuja si consta revisión humana; los canales automáticos anteriores se conservan sin mostrarse. Posible canal verde discontinuo: experimental, no validado. No se modifican GIROS-10, sus predicciones ni sus señales. Avisos conserva el historial en este dispositivo.':'La variación mide el cambio de saldo entre los extremos visibles, incluidas las aportaciones. La tarjeta superior utiliza los saldos disponibles y la gráfica usa cierres comunes.'
+ $('guide').textContent=idx?'El fondo sombreado a la derecha indica sesiones previstas. El rombo señala un giro estimado, no un cierre. El calor corresponde sólo a la última emisión disponible al cierre consultado; los avisos archivados sin celdas propias conservan su objetivo, pero no muestran un mapa inventado. Máx. y mín. son cierres visibles. Los niveles se etiquetan a la derecha; las compras mantienen su fecha original. Principal violeta: geometría exacta revisada por Miguel el 25/12, disponible a partir del corte indicado. Un cierre fuera no elimina el canal; dos consecutivos fuera marcan revisión pendiente. Posible canal verde discontinuo: World trazado revisado, experimental; los demás sólo nuevas propuestas automáticas posteriores al corte. A, B y C definen líneas continuas, no se ajustan al VL. Los canales automáticos anteriores se conservan sin mostrarse. No se modifican GIROS-10, sus predicciones ni sus señales. Avisos conserva el historial en este dispositivo.':'La variación mide el cambio de saldo entre los extremos visibles, incluidas las aportaciones. La tarjeta superior utiliza los saldos disponibles y la gráfica usa cierres comunes.'
  $('explain').open=false
  reset();return true
 }
@@ -9456,18 +9455,65 @@ function calorDeEmision189(q,fecha,limite,dates,stale=false){
  }
  return Array.from(c.values()).filter(x=>x[2]>0&&Number.isFinite(x[2]))
 }
-// Única geometría humana recibida a fecha 23/12/2026. La escala de la
-// herramienta de Miguel usa sesiones 1..171, con posiciones fraccionarias.
-// No se aplica si el calendario real no corresponde exactamente a sus anclas.
-function canalRevisado189(idx,rows,prices,k,calendar){
- if(idx!==2||rows[k]<'2026-12-23')return null
- const o=rows.indexOf('2026-04-20'),confirm=rows.indexOf('2026-12-23')
- if(o<0||confirm!==o+170||rows[o+29]!=='2026-06-03'||rows[o+50]!=='2026-07-03'||rows[o+149]!=='2026-11-24'||!Array.isArray(calendar)||calendar.length!==171||calendar.some((d,i)=>rows[o+i]!==d))return null
- const j=o+29.27,at=i=>14.78-.001354*(i-j),width=-2.47
- // Tras una primera ruptura por cierre confirmado no reaparece.
- for(let n=confirm;n<=k;n++)if(!(Number.isFinite(prices[n])&&prices[n]>=at(n)+width&&prices[n]<=at(n)))return null
- return {j,k,at,width,manual:true,daily:false,confirmDate:'2026-12-23'}
+// Lote revisado por Miguel el 25/12/2026, referido a los últimos cierres
+// 22/23 de diciembre. Las fechas congeladas preservan la escala continua
+// 1..n de su herramienta; sus anclas no se ajustan al precio observado.
+const referenciasManuales190=[
+{"cut":"2026-12-23","calendar":["2025-12-12","2025-12-15","2025-12-16","2025-12-17","2025-12-18","2025-12-19","2025-12-22","2025-12-23","2025-12-29","2025-12-30","2026-01-02","2026-01-05","2026-01-06","2026-01-07","2026-01-08","2026-01-09","2026-01-12","2026-01-13","2026-01-14","2026-01-15","2026-01-16","2026-01-20","2026-01-21","2026-01-22","2026-01-23","2026-01-26","2026-01-27","2026-01-28","2026-01-29","2026-01-30","2026-02-02","2026-02-03","2026-02-04","2026-02-05","2026-02-06","2026-02-09","2026-02-10","2026-02-11","2026-02-12","2026-02-13","2026-02-17","2026-02-18","2026-02-19","2026-02-20","2026-02-23","2026-02-24","2026-02-25","2026-02-26","2026-02-27","2026-03-02","2026-03-03","2026-03-04","2026-03-05","2026-03-06","2026-03-09","2026-03-10","2026-03-11","2026-03-12","2026-03-13","2026-03-16","2026-03-17","2026-03-18","2026-03-19","2026-03-20","2026-03-23","2026-03-24","2026-03-25","2026-03-26","2026-03-27","2026-03-30","2026-03-31","2026-04-01","2026-04-02","2026-04-07","2026-04-08","2026-04-09","2026-04-10","2026-04-13","2026-04-14","2026-04-15","2026-04-16","2026-04-17","2026-04-20","2026-04-21","2026-04-22","2026-04-23","2026-04-24","2026-04-27","2026-04-28","2026-04-29","2026-04-30","2026-05-05","2026-05-06","2026-05-07","2026-05-08","2026-05-11","2026-05-12","2026-05-13","2026-05-14","2026-05-15","2026-05-18","2026-05-19","2026-05-20","2026-05-21","2026-05-22","2026-05-26","2026-05-27","2026-05-28","2026-05-29","2026-06-01","2026-06-02","2026-06-03","2026-06-04","2026-06-05","2026-06-08","2026-06-09","2026-06-10","2026-06-11","2026-06-12","2026-06-15","2026-06-16","2026-06-17","2026-06-18","2026-06-22","2026-06-23","2026-06-24","2026-06-25","2026-06-26","2026-06-29","2026-06-30","2026-07-01","2026-07-02","2026-07-06","2026-07-07","2026-07-08","2026-07-09","2026-07-10","2026-07-13","2026-07-14","2026-07-15","2026-07-16","2026-07-17","2026-07-20","2026-07-21","2026-07-22","2026-07-23","2026-07-24","2026-07-27","2026-07-28","2026-07-29","2026-07-30","2026-07-31","2026-08-03","2026-08-04","2026-08-05","2026-08-06","2026-08-07","2026-08-10","2026-08-11","2026-08-12","2026-08-13","2026-08-14","2026-08-17","2026-08-18","2026-08-19","2026-08-20","2026-08-21","2026-08-24","2026-08-25","2026-08-26","2026-08-27","2026-08-28","2026-09-01","2026-09-02","2026-09-03","2026-09-04","2026-09-08","2026-09-09","2026-09-10","2026-09-11","2026-09-14","2026-09-15","2026-09-16","2026-09-17","2026-09-18","2026-09-21","2026-09-22","2026-09-23","2026-09-24","2026-09-25","2026-09-28","2026-09-29","2026-09-30","2026-10-01","2026-10-02","2026-10-05","2026-10-06","2026-10-07","2026-10-08","2026-10-09","2026-10-12","2026-10-13","2026-10-14","2026-10-15","2026-10-16","2026-10-19","2026-10-20","2026-10-21","2026-10-22","2026-10-23","2026-10-26","2026-10-27","2026-10-28","2026-10-29","2026-10-30","2026-11-02","2026-11-03","2026-11-04","2026-11-05","2026-11-06","2026-11-09","2026-11-10","2026-11-11","2026-11-12","2026-11-13","2026-11-16","2026-11-17","2026-11-18","2026-11-19","2026-11-20","2026-11-23","2026-11-24","2026-11-25","2026-11-27","2026-11-30","2026-12-01","2026-12-02","2026-12-03","2026-12-04","2026-12-07","2026-12-08","2026-12-09","2026-12-10","2026-12-11","2026-12-14","2026-12-15","2026-12-16","2026-12-17","2026-12-18","2026-12-21","2026-12-22","2026-12-23"],"points":[[123.47,12.09549,"2026-06-18"],[252,11.84634,"2026-12-23"],[252,12.57863,"2026-12-23"]],"future":[[230,11.59048,"2026-11-20"],[246,11.84684,"2026-12-15"],[238,12.55172,"2026-12-03"]]},
+{"cut":"2026-12-23","calendar":["2026-04-20","2026-04-21","2026-04-22","2026-04-23","2026-04-24","2026-04-27","2026-04-28","2026-04-29","2026-04-30","2026-05-05","2026-05-06","2026-05-07","2026-05-08","2026-05-11","2026-05-12","2026-05-13","2026-05-14","2026-05-15","2026-05-18","2026-05-19","2026-05-20","2026-05-21","2026-05-22","2026-05-26","2026-05-27","2026-05-28","2026-05-29","2026-06-01","2026-06-02","2026-06-03","2026-06-04","2026-06-05","2026-06-08","2026-06-09","2026-06-10","2026-06-11","2026-06-12","2026-06-15","2026-06-16","2026-06-17","2026-06-18","2026-06-22","2026-06-23","2026-06-24","2026-06-25","2026-06-26","2026-06-29","2026-06-30","2026-07-01","2026-07-02","2026-07-03","2026-07-06","2026-07-07","2026-07-08","2026-07-09","2026-07-10","2026-07-13","2026-07-14","2026-07-15","2026-07-16","2026-07-17","2026-07-20","2026-07-21","2026-07-22","2026-07-23","2026-07-24","2026-07-27","2026-07-28","2026-07-29","2026-07-30","2026-07-31","2026-08-03","2026-08-04","2026-08-05","2026-08-06","2026-08-07","2026-08-10","2026-08-11","2026-08-12","2026-08-13","2026-08-14","2026-08-17","2026-08-18","2026-08-19","2026-08-20","2026-08-21","2026-08-24","2026-08-25","2026-08-26","2026-08-27","2026-08-28","2026-09-01","2026-09-02","2026-09-03","2026-09-04","2026-09-07","2026-09-08","2026-09-09","2026-09-10","2026-09-11","2026-09-14","2026-09-15","2026-09-16","2026-09-17","2026-09-18","2026-09-21","2026-09-22","2026-09-23","2026-09-24","2026-09-28","2026-09-29","2026-09-30","2026-10-01","2026-10-02","2026-10-05","2026-10-06","2026-10-07","2026-10-08","2026-10-12","2026-10-13","2026-10-14","2026-10-15","2026-10-16","2026-10-19","2026-10-20","2026-10-21","2026-10-22","2026-10-23","2026-10-26","2026-10-27","2026-10-28","2026-10-29","2026-10-30","2026-11-02","2026-11-03","2026-11-04","2026-11-05","2026-11-06","2026-11-09","2026-11-10","2026-11-11","2026-11-12","2026-11-13","2026-11-16","2026-11-17","2026-11-18","2026-11-19","2026-11-20","2026-11-23","2026-11-24","2026-11-25","2026-11-26","2026-11-27","2026-11-30","2026-12-01","2026-12-02","2026-12-03","2026-12-04","2026-12-07","2026-12-08","2026-12-09","2026-12-10","2026-12-11","2026-12-14","2026-12-15","2026-12-16","2026-12-17","2026-12-18","2026-12-21","2026-12-22","2026-12-23"],"points":[[23.1,13.1566,"2026-05-22"],[164.37,12.0083,"2026-12-14"],[78.03,14.47478,"2026-08-11"]],"rejected":["2026-11-20","2026-12-15","2026-12-03"]},
+{"cut":"2026-12-22","calendar":["2026-01-02","2026-01-05","2026-01-06","2026-01-07","2026-01-08","2026-01-09","2026-01-12","2026-01-13","2026-01-14","2026-01-15","2026-01-16","2026-01-19","2026-01-20","2026-01-21","2026-01-22","2026-01-23","2026-01-26","2026-01-27","2026-01-28","2026-01-29","2026-01-30","2026-02-02","2026-02-03","2026-02-04","2026-02-05","2026-02-06","2026-02-09","2026-02-10","2026-02-11","2026-02-12","2026-02-13","2026-02-16","2026-02-17","2026-02-18","2026-02-19","2026-02-20","2026-02-23","2026-02-24","2026-02-25","2026-02-26","2026-02-27","2026-03-02","2026-03-03","2026-03-04","2026-03-05","2026-03-06","2026-03-09","2026-03-10","2026-03-11","2026-03-12","2026-03-13","2026-03-16","2026-03-17","2026-03-18","2026-03-19","2026-03-20","2026-03-23","2026-03-24","2026-03-25","2026-03-26","2026-03-27","2026-03-30","2026-03-31","2026-04-01","2026-04-02","2026-04-06","2026-04-07","2026-04-08","2026-04-09","2026-04-10","2026-04-13","2026-04-14","2026-04-15","2026-04-16","2026-04-17","2026-04-20","2026-04-21","2026-04-22","2026-04-23","2026-04-24","2026-04-27","2026-04-28","2026-04-29","2026-04-30","2026-05-01","2026-05-04","2026-05-05","2026-05-06","2026-05-07","2026-05-08","2026-05-11","2026-05-12","2026-05-13","2026-05-14","2026-05-15","2026-05-18","2026-05-19","2026-05-20","2026-05-21","2026-05-22","2026-05-25","2026-05-26","2026-05-27","2026-05-28","2026-05-29","2026-06-01","2026-06-02","2026-06-03","2026-06-04","2026-06-05","2026-06-08","2026-06-09","2026-06-10","2026-06-11","2026-06-12","2026-06-15","2026-06-16","2026-06-17","2026-06-18","2026-06-19","2026-06-22","2026-06-23","2026-06-24","2026-06-25","2026-06-26","2026-06-29","2026-06-30","2026-07-01","2026-07-02","2026-07-03","2026-07-06","2026-07-07","2026-07-08","2026-07-09","2026-07-10","2026-07-13","2026-07-14","2026-07-15","2026-07-16","2026-07-17","2026-07-20","2026-07-21","2026-07-22","2026-07-23","2026-07-24","2026-07-27","2026-07-28","2026-07-29","2026-07-30","2026-07-31","2026-08-03","2026-08-04","2026-08-05","2026-08-06","2026-08-07","2026-08-10","2026-08-11","2026-08-12","2026-08-13","2026-08-14","2026-08-17","2026-08-18","2026-08-19","2026-08-20","2026-08-21","2026-08-24","2026-08-25","2026-08-26","2026-08-27","2026-08-28","2026-08-31","2026-09-01","2026-09-02","2026-09-03","2026-09-04","2026-09-07","2026-09-08","2026-09-09","2026-09-10","2026-09-11","2026-09-14","2026-09-15","2026-09-16","2026-09-17","2026-09-18","2026-09-21","2026-09-22","2026-09-23","2026-09-24","2026-09-25","2026-09-28","2026-09-29","2026-09-30","2026-10-01","2026-10-02","2026-10-05","2026-10-06","2026-10-07","2026-10-08","2026-10-09","2026-10-12","2026-10-13","2026-10-14","2026-10-15","2026-10-16","2026-10-19","2026-10-20","2026-10-21","2026-10-22","2026-10-23","2026-10-26","2026-10-27","2026-10-28","2026-10-29","2026-10-30","2026-11-02","2026-11-03","2026-11-04","2026-11-05","2026-11-06","2026-11-09","2026-11-10","2026-11-11","2026-11-12","2026-11-13","2026-11-16","2026-11-17","2026-11-18","2026-11-19","2026-11-20","2026-11-23","2026-11-24","2026-11-25","2026-11-26","2026-11-27","2026-11-30","2026-12-01","2026-12-02","2026-12-03","2026-12-04","2026-12-07","2026-12-08","2026-12-09","2026-12-10","2026-12-11","2026-12-14","2026-12-15","2026-12-16","2026-12-17","2026-12-18","2026-12-21","2026-12-22"],"points":[[114,422.16814,"2026-06-11"],[252,419.99705,"2026-12-22"],[252,441.71539,"2026-12-22"]],"rejected":["2026-11-20","2026-12-15","2026-12-03"]},
+{"cut":"2026-12-22","calendar":["2026-01-02","2026-01-05","2026-01-06","2026-01-07","2026-01-08","2026-01-09","2026-01-12","2026-01-13","2026-01-14","2026-01-15","2026-01-16","2026-01-19","2026-01-20","2026-01-21","2026-01-22","2026-01-23","2026-01-26","2026-01-27","2026-01-28","2026-01-29","2026-01-30","2026-02-02","2026-02-03","2026-02-04","2026-02-05","2026-02-06","2026-02-09","2026-02-10","2026-02-11","2026-02-12","2026-02-13","2026-02-16","2026-02-17","2026-02-18","2026-02-19","2026-02-20","2026-02-23","2026-02-24","2026-02-25","2026-02-26","2026-02-27","2026-03-02","2026-03-03","2026-03-04","2026-03-05","2026-03-06","2026-03-09","2026-03-10","2026-03-11","2026-03-12","2026-03-13","2026-03-16","2026-03-17","2026-03-18","2026-03-19","2026-03-20","2026-03-23","2026-03-24","2026-03-25","2026-03-26","2026-03-27","2026-03-30","2026-03-31","2026-04-01","2026-04-02","2026-04-06","2026-04-07","2026-04-08","2026-04-09","2026-04-10","2026-04-13","2026-04-14","2026-04-15","2026-04-16","2026-04-17","2026-04-20","2026-04-21","2026-04-22","2026-04-23","2026-04-24","2026-04-27","2026-04-28","2026-04-29","2026-04-30","2026-05-01","2026-05-04","2026-05-05","2026-05-06","2026-05-07","2026-05-08","2026-05-11","2026-05-12","2026-05-13","2026-05-14","2026-05-15","2026-05-18","2026-05-19","2026-05-20","2026-05-21","2026-05-22","2026-05-25","2026-05-26","2026-05-27","2026-05-28","2026-05-29","2026-06-01","2026-06-02","2026-06-03","2026-06-04","2026-06-05","2026-06-08","2026-06-09","2026-06-10","2026-06-11","2026-06-12","2026-06-15","2026-06-16","2026-06-17","2026-06-18","2026-06-19","2026-06-22","2026-06-23","2026-06-24","2026-06-25","2026-06-26","2026-06-29","2026-06-30","2026-07-01","2026-07-02","2026-07-03","2026-07-06","2026-07-07","2026-07-08","2026-07-09","2026-07-10","2026-07-13","2026-07-14","2026-07-15","2026-07-16","2026-07-17","2026-07-20","2026-07-21","2026-07-22","2026-07-23","2026-07-24","2026-07-27","2026-07-28","2026-07-29","2026-07-30","2026-07-31","2026-08-03","2026-08-04","2026-08-05","2026-08-06","2026-08-07","2026-08-10","2026-08-11","2026-08-12","2026-08-13","2026-08-14","2026-08-17","2026-08-18","2026-08-19","2026-08-20","2026-08-21","2026-08-24","2026-08-25","2026-08-26","2026-08-27","2026-08-28","2026-08-31","2026-09-01","2026-09-02","2026-09-03","2026-09-04","2026-09-07","2026-09-08","2026-09-09","2026-09-10","2026-09-11","2026-09-14","2026-09-15","2026-09-16","2026-09-17","2026-09-18","2026-09-21","2026-09-22","2026-09-23","2026-09-24","2026-09-25","2026-09-28","2026-09-29","2026-09-30","2026-10-01","2026-10-02","2026-10-05","2026-10-06","2026-10-07","2026-10-08","2026-10-09","2026-10-12","2026-10-13","2026-10-14","2026-10-15","2026-10-16","2026-10-19","2026-10-20","2026-10-21","2026-10-22","2026-10-23","2026-10-26","2026-10-27","2026-10-28","2026-10-29","2026-10-30","2026-11-02","2026-11-03","2026-11-04","2026-11-05","2026-11-06","2026-11-09","2026-11-10","2026-11-11","2026-11-12","2026-11-13","2026-11-16","2026-11-17","2026-11-18","2026-11-19","2026-11-20","2026-11-23","2026-11-24","2026-11-25","2026-11-26","2026-11-27","2026-11-30","2026-12-01","2026-12-02","2026-12-03","2026-12-04","2026-12-07","2026-12-08","2026-12-09","2026-12-10","2026-12-11","2026-12-14","2026-12-15","2026-12-16","2026-12-17","2026-12-18","2026-12-21","2026-12-22"],"points":[[1,102.03271,"2026-01-02"],[252,99.49189,"2026-12-22"],[191,96.75822,"2026-09-28"]]}
+]
+function referenciaDisponible190(idx,rows,k){
+ const r=referenciasManuales190[idx-1]
+ if(!r||!rows[k]||rows[k]<r.cut)return null
+ const o=rows.indexOf(r.calendar[0]),review=rows.indexOf(r.cut)
+ if(o<0||review!==o+r.calendar.length-1||r.calendar.some((d,i)=>rows[o+i]!==d))return null
+ return {r,o,review}
 }
+function geometriaManual190(points,o){
+ const [[xa,ya],[xb,yb],[xc,yc]]=points
+ const j=o+xa-1,slope=(yb-ya)/(xb-xa),at=i=>ya+slope*(i-j),width=yc-at(o+xc-1)
+ return {j,at,width,slope,points}
+}
+function estadoCanal190(g,prices,k,review){
+ let fuera=0
+ for(let n=k;n>=review;n--){
+  const p=prices[n],v=g.at(n),l=Math.min(v,v+g.width),h=Math.max(v,v+g.width)
+  if(!Number.isFinite(p)||p>=l-1e-10&&p<=h+1e-10)break
+  fuera++
+ }
+ return {fuera,estado:fuera>1?'revision':fuera===1?'observacion':'dentro'}
+}
+function canalRevisado189(idx,rows,prices,k){
+ const x=referenciaDisponible190(idx,rows,k)
+ if(!x)return null
+ const g=geometriaManual190(x.r.points,x.o)
+ return {...g,...estadoCanal190(g,prices,k,x.review),k,manual:true,daily:false,confirmDate:x.r.cut,reviewDate:'2026-12-25'}
+}
+function firmaCandidato190(c,rows){return c?[rows[c.a],rows[c.b],rows[c.c]].join('|'):''}
+function candidatoVisible190(idx,rows,prices,k,raw){
+ if(raw&&(!Number.isInteger(raw.confirmed)||raw.confirmed>k))raw=null
+ const r=referenciasManuales190[idx-1]
+ if(!r||rows[k]<r.cut)return raw||null
+ const x=referenciaDisponible190(idx,rows,k)
+ // Nunca se aplica una revisión a una escala de sesiones diferente.
+ if(!x)return null
+ if(x.r.future){
+  const g=geometriaManual190(x.r.future,x.o)
+  const [a,b,c]=x.r.future.map(p=>x.o+p[0]-1)
+  const same=firmaCandidato190(raw,rows)===x.r.future.map(p=>p[2]).join('|')
+  // La geometría humana es de formación, no cambia el estado original
+  // del detector. Sólo conserva la confluencia informativa si coincide
+  // con las anclas del candidato que el motor mantiene activo.
+  return {a,b,c,z:Math.sign(g.slope),slope:g.slope,base:g.at(a),width:Math.abs(g.width),confirmed:x.review,active:same?raw.active:null,reviewed:true,reviewDate:'2026-12-25',confirmDate:x.r.cut,...estadoCanal190(g,prices,k,x.review)}
+ }
+ if(!raw||!(raw.confirmed>x.review)||!rows[raw.confirmed]||rows[raw.confirmed]>rows[k])return null
+ // Las anclas de EM y Small rechazadas en el corte no reaparecen.
+ if(x.r.rejected&&firmaCandidato190(raw,rows)===x.r.rejected.join('|'))return null
+ return raw
+}
+function notaEstado190(g){return !g||!g.fuera?'':g.estado==='revision'?' · fuera del canal · revisión pendiente':' · fuera del canal · ruptura en observación'}
 // Distribuye etiquetas por su coordenada real y desplaza sólo su caja, nunca el valor.
 function posicionesEtiquetas189(labels,top,bot){
  const a=labels.filter(l=>Number.isFinite(l.y)).map((l,i)=>({...l,i})).sort((l,r)=>l.y-r.y||l.i-r.i)
@@ -9485,10 +9531,11 @@ function render(){
  left=6;right=W-labelWidth
  const fecha=rows[s+j],ultimo=cur<0&&end===rows.length,limite=ultimo?(a.today||fecha):fecha
  const {q,stale}=idx&&toggles.rec?emisionVisible189(a.signs,fecha,limite,ultimo):{q:null,stale:false}
- const future=idx&&toggles.rec&&ultimo&&!stale&&(q?.on||q?.cells?.length)?a.dates.length-end:0
- const candidate=idx&&toggles.channels?a.candidates?.[s+j]:null
+ const rawCandidate=idx&&toggles.channels?a.candidates?.[s+j]:null
+ const candidate=idx&&toggles.channels?candidatoVisible190(idx,rows,a.v,s+j,rawCandidate):null
+ const future=idx&&ultimo&&(candidate||toggles.rec&&!stale&&(q?.on||q?.cells?.length))?a.dates.length-end:0
  const vigentes=idx&&toggles.channels?canalesVigentes180(a.groups,rows[s+j]):[]
- const principal=idx&&toggles.channels?canalRevisado189(idx,rows,a.v,s+j,a.manualCalendar):null
+ const principal=idx&&toggles.channels?canalRevisado189(idx,rows,a.v,s+j):null
  // Uniform session width while a candidate channel is displayed: a projected
  // parallel may never kink at the historical/future boundary.
  const share=(num-1)/(num-1+future)
@@ -9500,7 +9547,7 @@ function render(){
  let peak0=0;for(let h of heat)peak0=Math.max(peak0,h[2])
  const ultimaCompra=idx&&toggles.buys?a.buys.filter(([k,p])=>k<=s+j&&Number.isFinite(p)&&p>0).sort((a,b)=>a[0]-b[0]).at(-1):null
  $('channelState').hidden=!(idx&&toggles.channels)
- $('channelState').textContent=idx&&toggles.channels?[principal?'Principal revisado · 23 dic':'Principal pendiente de revisión',candidate?('Posible '+(candidate.z>0?'alcista':'bajista')+' · experimental'):''].filter(Boolean).join('  ·  '):''
+ $('channelState').textContent=idx&&toggles.channels?[principal?('Principal revisado · corte '+day(principal.confirmDate)+notaEstado190(principal)):'Principal pendiente de revisión',candidate?('Posible '+(candidate.z>0?'alcista':'bajista')+(candidate.reviewed?' · trazado revisado':'')+' · experimental'+notaEstado190(candidate)):''].filter(Boolean).join('  ·  '):''
  $('signal').hidden=!(idx&&toggles.rec)
  if(idx&&toggles.rec){
  $('signal').textContent=stale?'GIROS-10 · Sin emisión para este cierre':!q?'GIROS-10 · Sin emisión disponible':'GIROS-10 · '+day(q.em)+(q.local?' · Local experimental':' · Archivo')+(q.on?' · '+(q.z>0?'Máximo':'Mínimo')+' · '+day(q.T)+' · '+eur(q.P,3):' · Sin aviso')+(!Array.isArray(q.cells)?' · Mapa individual no archivado':'')
@@ -9556,7 +9603,7 @@ function render(){
   let l=Math.max(principal.j,s),r=Math.min(principal.k,s+j)
   if(l<r){
    let c=night?'#b2a4f5':'#714baa'
-   out+='<defs><clipPath id="chan"><rect x="0" y="'+top+'" width="'+split+'" height="'+(bot-top)+'"/></clipPath></defs><g clip-path="url(#chan)" data-channel="'+(principal.daily?'D':'S')+'" data-channel-review="'+(principal.manual?'human':'pending')+'" opacity=".85"><title>'+(principal.manual?'Canal revisado por Miguel el 23/12/2026':'Canal principal automático, pendiente de revisión humana')+'</title>'
+   out+='<defs><clipPath id="chan"><rect x="0" y="'+top+'" width="'+split+'" height="'+(bot-top)+'"/></clipPath></defs><g clip-path="url(#chan)" data-channel="'+(principal.daily?'D':'S')+'" data-channel-review="human" data-review-cut="'+principal.confirmDate+'" data-review-state="'+principal.estado+'" data-channel-width="'+principal.width+'" data-channel-slope="'+principal.slope+'" opacity=".85"><title>Canal revisado por Miguel el 25/12/2026 · corte '+principal.confirmDate+notaEstado190(principal)+'</title>'
    for(let k of [0,2,4])line(X(l-s),Y(principal.at(l)+k*principal.width/4),X(r-s),Y(principal.at(r)+k*principal.width/4),c,k===2?'5 3':principal.manual?'':'4 3',k===2?.8:1.55)
    out+='</g>'
   }
@@ -9564,7 +9611,7 @@ function render(){
  if(candidate&&channelApi&&candidateStart<candidateEnd){
   let [lo1,hi1]=channelApi.bounds(candidate,candidateStart),[lo2,hi2]=channelApi.bounds(candidate,candidateEnd)
   let c=night?'#51d3af':'#007f69',l=X(candidateStart-s),r=X(candidateEnd-s)
-  out+='<defs><clipPath id="chanCandidate"><rect x="0" y="'+top+'" width="'+right+'" height="'+(bot-top)+'"/></clipPath></defs><g clip-path="url(#chanCandidate)" data-candidate-channel="'+(candidate.z>0?'up':'down')+'" data-channel-phase="'+(candidate.active===null?'forming':'active')+'"><title>Canal futuro candidato, no validado. Pivotes confirmados, sin datos futuros.</title>'
+  out+='<defs><clipPath id="chanCandidate"><rect x="0" y="'+top+'" width="'+right+'" height="'+(bot-top)+'"/></clipPath></defs><g clip-path="url(#chanCandidate)" data-candidate-channel="'+(candidate.z>0?'up':'down')+'" data-channel-phase="'+(candidate.active===null?'forming':'active')+'" data-candidate-review="'+(candidate.reviewed?'human':'pending')+'"><title>'+(candidate.reviewed?'Posible canal trazado por Miguel el 25/12/2026, corte '+candidate.confirmDate+'; experimental':'Canal futuro candidato, pendiente de revisión. Pivotes confirmados, sin datos futuros.')+notaEstado190(candidate)+'</title>'
   out+='<path d="M'+l+' '+Y(lo1)+' L'+r+' '+Y(lo2)+' L'+r+' '+Y(hi2)+' L'+l+' '+Y(hi1)+' Z" fill="'+c+'" opacity=".07"/>'
   for(let k of [0,2,4]){
    let f=k/4;line(l,Y(lo1+(hi1-lo1)*f),r,Y(lo2+(hi2-lo2)*f),c,k===2?'2 4':'7 4',k===2?.8:1.65)
@@ -9602,7 +9649,7 @@ function render(){
  out+='<path data-target="'+target.T+'" d="M'+xx+' '+(yy-6)+'l6 6 -6 6 -6 -6Z" fill="'+cc+'" stroke="'+(night?'#101b2a':'white')+'" stroke-width="1.5"/>'
  box(W-181,2,180,25,night?'#292b29':'#fff0d3')
  txt(W-91,18,(target.z>0?'Máx.':'Mín.')+' est. · '+day(target.T)+' · '+eur(target.P,3),cc)
- }else if(future)txt(W-4,19,'Proyección · sin giro vigente','#4779ad','end')
+ }else if(future)txt(W-4,19,toggles.rec?'Proyección · sin giro vigente':'Proyección geométrica','#4779ad','end')
  if(night)out=out.replaceAll('#e6ebf0','#2b3d51').replaceAll('#edf0f3','#2b3d51').replaceAll('#163e67','#e9eff8').replaceAll('#d5e0eb','#36516c').replaceAll('#677381','#a9bacc').replaceAll('#69768a','#a9bacc').replaceAll('#4779ad','#64aaff').replaceAll('#46586a','#a9bacc').replaceAll('#b48520','#e7c56e').replaceAll('#1468d2','#64aaff')
  plot.innerHTML=out
  $('figure').textContent=price(focus);$('diff').textContent=percent?eur(focus,dp):sg(focus-first)+f((focus/first-1)*100)+' % · '+(idx?'periodo':'saldo')
