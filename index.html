@@ -1130,7 +1130,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <h2>Estado del proyecto</h2>
   <dl>
    <dt>Maestro de referencia</dt><dd>R132 · Anexo XP-UI-01 · 23/12/2026</dd>
-   <dt>App</dt><dd>v92 · 25/12/2026 · Beneficio sobre capital invertido; XP-PRO y XP-SCEN en Inicio</dd>
+   <dt>App</dt><dd>v93 · 25/12/2026 · Beneficio sobre capital invertido; XP-SCEN en Inicio</dd>
    <dt>Motor sellado</dt><dd>motor_r34.py 8bf75a92…</dd>
    <dt>Capital real</dt><dd>S70 desde dic. 2026</dd>
    <dt>Equilibrado inicial</dt><dd>Solo aportaciones hasta ene. 2027</dd>
@@ -3999,7 +3999,7 @@ function unirSeguimiento(local,archivo,elegidos){
 }
 function exportar(){const col=MODO==='local'&&LDB?LDB.todo():{s70:Object.assign({config:CFG},MUD?{participaciones:MUD}:{}),s70meses:Object.fromEntries(SM.map(m=>[m.mes,m])),vl:JSON.parse(JSON.stringify(RAW)),carteras:Object.fromEntries(CARTS.map(c=>[c.id,c])),proyecciones:Object.fromEntries(PYS.map(p=>[p.fecha,p]))};
  return{formato:'motor-patrimonial-datos',version_formato:1,exportado:new Date().toISOString(),origen:MODO==='local'?'app en modo local (almacenamiento del navegador)':'base de datos del artefacto Motor Patrimonial (claude.ai)',
-  app_version:'R150',version_web:92,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
+  app_version:'R150',version_web:93,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
   calculado:{nota:'Calculado por la app al exportar (S70.calcular, sin cambios). Informativo: no se importa.',meses:RR.map(r=>({mes:r.mes,fecha:r.fecha,W:r.W,B:r.B,def:r.def,peor:r.peor,wt:r.wt,rv:r.rv,alerta:r.alerta,sombra:r.sombra.map(s=>({n:s.n,W:s.W,def:s.def,peor:s.peor,c30:s.c30,c35:s.c35}))})),
    ahora:NOW?{fecha:hoyM(),fecha_posiciones:hoyM(),fecha_ultimo_vl:VL.at(-1)?.fecha||null,fechas_vl:OWN.map(x=>x.at(-1)?.fecha||null),fecha_valoracion_comun:VL.at(-1)?.fecha||null,aviso_valoracion:avisoCierreActual(),coste_inicial_pendiente:faltaCosteInicial(),sin_cierre_posterior:OWN.map((x,i)=>SM.some(m=>Object.values(m.mov||{}).flat().some(r=>r.i===i&&r.f>(VL.at(-1)?.fecha||'')))||MU.some(m=>m.fecha>(VL.at(-1)?.fecha||'')&&m.d.some(([k])=>k===i))),valores:NOW.v,participaciones:NOW.un,invertido_fondo:NOW.co,invertido:NOW.inv,pnl:NOW.pnl,pendiente:NOW.pend,transito:NOW.tran,sin_ejecutar:NOW.sinEj,W:NOW.W,B:NOW.B,def:NOW.def,wt:NOW.wt}:null,
    otras_carteras:CARTS.map(c=>{const x=valCart(c);return{id:c.id,nombre:c.nombre,valor:x.V,invertido:x.I,pnl:x.pnl}}),
@@ -5325,7 +5325,7 @@ window.XPHomeProjection194=async function(model,years){
    const B=anchor.B+i*doc.flow,euro=k=>q.eur[k]-B;
    return {f:q.d,lo:euro(0),mid:euro(2),hi:euro(4),l33:euro(1),h67:euro(3),B};
   });
-  return {label,actual,curve,message:'Referencia congelada '+fd(doc.origin)+' · solo Núcleo · P10/P33/P50/P67/P90 · '+(doc.flow>0?e2(doc.flow)+' al mes, supuesto original.':'sin nuevas aportaciones.')};
+  return {label,actual,curve,monthly:doc.flow,origin:doc.origin,message:'Referencia congelada '+fd(doc.origin)+' · solo Núcleo · P10/P33/P50/P67/P90 · '+(doc.flow>0?e2(doc.flow)+' al mes, supuesto original.':'sin nuevas aportaciones.')};
  }
  try{
   const layer=homeXpApp?.show('twr');
@@ -9403,7 +9403,9 @@ sh.innerHTML=`<style>
 #projectionView i:before{content:'';position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:white}
 #projectionView[aria-checked=true] i{background:#ae8b33}
 #projectionView[aria-checked=true] i:before{left:17px}
-#projectionChoices194{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+#projectionChoices194{display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#projectionLabel195{font:650 12px var(--f);color:#675d48;margin-left:4px}
+#home114.night #projectionLabel195{color:#dbba65}
 #projectionChoices194 button,#projectionChoices194 select{background:#f0ede6;color:#4b4538;border:1px solid #e0d9c8;border-radius:7px;min-height:32px;font-size:12px;padding:4px 8px}
 #projectionChoices194 button[aria-pressed=true]{background:#e8d9ad;color:#624a14}
 #projectionNote194{font:12px/1.45 var(--f);color:#675d48;margin:4px 0}
@@ -9417,7 +9419,7 @@ sh.innerHTML=`<style>
 
 <div class=r><strong id=nh>Evolución</strong><div><button type="button" id=unit>€ / %</button><button type="button" id=restore aria-label="Restablecer">↺</button><button type="button" id=full aria-label="Ampliar gráfica"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></div></div>
 <div><span id=figure></span><span id=diff></span><div id=day></div></div>
-<div id=projectionControls194 hidden><button type="button" id=projectionView role="switch" aria-checked="false"><span>Proyecciones</span><i aria-hidden="true"></i></button><div id=projectionChoices194 hidden><button type="button" id=projPro194 aria-pressed="true">XP-PRO</button><button type="button" id=projScen194 aria-pressed="false">XP-SCEN · Núcleo</button><select id=projYear194 aria-label="Horizonte"><option value=1>1 año</option><option value=3>3 años</option><option value=5>5 años</option><option value=10>10 años</option></select></div></div><p id=projectionNote194 hidden></p>
+<div id=projectionControls194 hidden><button type="button" id=projectionView role="switch" aria-checked="false"><span>Proyecciones</span><i aria-hidden="true"></i></button><div id=projectionChoices194 hidden><span id=projectionLabel195>XP-SCEN · Núcleo</span><select id=projYear194 aria-label="Horizonte"><option value=1>1 año</option><option value=3>3 años</option><option value=5>5 años</option><option value=10>10 años</option></select></div></div><p id=projectionNote194 hidden></p>
 <svg id=plot tabindex="0" role=img aria-label="Evolución por sesión. Usa las flechas para consultar cierres."></svg><p id=channelState hidden></p>
 <div class=r id=layers><button type="button" id=buys><i style="color:#1368c2">▲</i>Compras</button><button type="button" id=pm><i style="color:#b3831c">┄</i>Precio medio</button><button type="button" id=rec><i style="color:#d36420">▦</i>XP-REC</button><button type="button" id=cost><i style="color:#b3831c">┄</i>Invertido</button><button type="button" id=levels>Máx. / mín.</button><button type="button" id=channels>Canales</button><button type="button" id=logbook>Avisos</button></div>
 <details id=book hidden><summary>Historial de GIROS-10</summary><div id=records></div></details><div id=signal hidden></div><div class=r id=ranges><button>5D</button><button>1M</button><button>Todo</button><button type="button" aria-label="Alejar">−</button><button type="button" aria-label="Acercar">+</button></div>
@@ -9868,7 +9870,7 @@ function full(){
  document.body.style.overflow=on?'hidden':'';$('full').setAttribute('aria-label',on?'Cerrar':'Ampliar gráfica');$('full').querySelector('path').setAttribute('d',on?'M5 5l14 14M5 19L19 5':'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6');requestAnimationFrame(render)
 }
 $('full').onclick=full
-let projectionOpen193=false,projectionModel194='pro',projectionData194=null,projectionSeq194=0;
+let projectionOpen193=false,projectionData194=null,projectionSeq194=0;
 function renderProjection194(){
  const p=projectionData194;if(!p)return;
  const W=plot.clientWidth,H=plot.clientHeight;if(!W||!H)return;
@@ -9896,28 +9898,31 @@ function renderProjection194(){
   const last=actual.at(-1);out+='<circle cx="'+xd(last.f)+'" cy="'+Y(percent?last.pct:last.eur)+'" r="3.5" fill="'+(night?'#f4f4f4':'#25303a')+'"/>';
   $('figure').textContent=sg(percent?last.pct:last.eur)+(percent?f(last.pct,2)+' %':eur(last.eur,2));$('diff').textContent=percent?sg(last.eur)+eur(last.eur,2)+' · resultado':sg(last.pct)+f(last.pct,2)+' % · retorno';
   $('diff').style.color=last.eur>=0?(night?'#4ade80':'#15803d'):(night?'#ff8a80':'#b42318');
-  $('day').textContent='Último cierre común · '+day(last.f)+(projectionModel194==='scen'?' · solo Núcleo':'');
+  $('day').textContent='Último cierre común · '+day(last.f)+(Number.isFinite(p.monthly)?' · Escenario '+(p.monthly>0?eur(p.monthly,0)+'/mes':'sin aportaciones'):'');
  }else{$('figure').textContent='N/D';$('diff').textContent='Sin cierres conciliados';$('day').textContent=''}
  const final=curve.at(-1),start=actual[0]?.f||rows[0],finish=final?.f||actual.at(-1)?.f||rows.at(-1);
  out+='<text x="'+left+'" y="'+(H-10)+'" font-size="11" fill="'+ink+'">'+day(start)+' '+start.slice(0,4)+'</text><text x="'+right+'" y="'+(H-10)+'" text-anchor="end" font-size="11" fill="'+ink+'">'+day(finish)+' '+finish.slice(0,4)+'</text>';
  plot.setAttribute('viewBox','0 0 '+W+' '+H);plot.innerHTML=out;
- $('nh').textContent=p.label;$('projectionNote194').textContent=(final?'Mediana '+fmt(metric(final,'mid'))+' · P10 '+fmt(metric(final,'lo'))+' · P90 '+fmt(metric(final,'hi'))+' · ':'')+p.message;
+ $('nh').textContent=p.label;
+ // En el gráfico quedan las bandas y sus niveles; no repetirlos en un párrafo.
+ $('projectionNote194').hidden=!!final;
+ $('projectionNote194').textContent=final?'':p.message;
+ if(final)plot.setAttribute('aria-label','XP-SCEN · proyección del Núcleo. Mediana '+fmt(metric(final,'mid'))+'; P10 '+fmt(metric(final,'lo'))+'; P90 '+fmt(metric(final,'hi'))+'. '+p.message);
 }
 async function loadProjection194(){
  const seq=++projectionSeq194;
- projectionData194=null;$('projectionNote194').textContent='Cargando referencia…';render();
- try{const p=await window.XPHomeProjection194(projectionModel194,+$('projYear194').value);if(seq!==projectionSeq194||!projectionOpen193)return;projectionData194=p;render()}
+ projectionData194=null;$('projectionNote194').hidden=false;$('projectionNote194').textContent='Cargando referencia…';render();
+ try{const p=await window.XPHomeProjection194('scen',+$('projYear194').value);if(seq!==projectionSeq194||!projectionOpen193)return;projectionData194=p;render()}
  catch{if(seq===projectionSeq194)$('projectionNote194').textContent='N/D · referencia no disponible.'}
 }
 function projection193(on){
  if(on&&(!home||!origin||origin.id!=='home114'))return false;
  projectionOpen193=!!on;$('projectionView').setAttribute('aria-checked',String(on));
  $('projectionChoices194').hidden=!on;$('projectionNote194').hidden=!on;$('ranges').hidden=!!on;
- if(on){points.clear();clearTimeout(hold);cur=-1;loadProjection194()}else{projectionSeq194++;projectionData194=null;render()}
+ if(on){points.clear();clearTimeout(hold);cur=-1;loadProjection194()}else{projectionSeq194++;projectionData194=null;plot.setAttribute('aria-label','Evolución por sesión. Usa las flechas para consultar cierres.');render()}
  return true;
 }
 $('projectionView').onclick=()=>projection193(!projectionOpen193);
-for(const [id,model] of [['projPro194','pro'],['projScen194','scen']])$(id).onclick=()=>{projectionModel194=model;$('projPro194').setAttribute('aria-pressed',String(model==='pro'));$('projScen194').setAttribute('aria-pressed',String(model==='scen'));loadProjection194()};
 $('projYear194').onchange=loadProjection194;
 function release(){
  if(slot.classList.contains('zoom177'))full()
