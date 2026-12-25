@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
 const src=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8'),x=(a,b)=>{let i=src.indexOf(a),j=src.indexOf(b,i);assert(i>=0&&j>i);return src.slice(i,j)};
-assert.doesNotMatch(src,/Ver gráfica avanzada/);assert.doesNotMatch(src,/Los pesos suman el 100 % del valor de los fondos/);assert.match(src,/id="coSummary198"/);assert.match(src,/\$\('tabNota'\)\.hidden=!\$\('tabNota'\)\.textContent/);
+assert.doesNotMatch(src,/Ver gráfica avanzada/);assert.doesNotMatch(src,/Resultado = patrimonio menos los euros que pusiste/);assert.match(src,/<h2>Planes mensuales<\/h2>/);assert.match(src,/<th>Aporte ejec.<\/th><th>Valor plan<\/th>/);assert.doesNotMatch(src,/Los pesos suman el 100 % del valor de los fondos/);assert.match(src,/id="coSummary198"/);assert.match(src,/\$\('tabNota'\)\.hidden=!\$\('tabNota'\)\.textContent/);
 assert.doesNotMatch(src,/<summary>Cómo leer<\/summary>/);assert.doesNotMatch(src,/Ver Núcleo ›/);assert.match(src,/\$\('links'\).hidden=home/);
 assert.match(src,/id=projectionView role="switch" aria-checked="false"/);
 assert.match(src,/\$\('projectionControls194'\).hidden=!home/);
