@@ -31,7 +31,7 @@ test('Código sin uso: fuera zoom.js y los bloques ocultos antiguos',()=>{
  assert(!fs.existsSync(path.join(raiz,'zoom.js')));
  for(const id of ['board85','noticias','pyC','dRestaurar'])assert(!html.includes('id="'+id+'"')&&!html.includes("id='"+id+"'"),id);
  // Todo módulo suelto lo carga la app, en la misma versión que guarda para usarla sin conexión.
- const carga=[...html.matchAll(/<script src="\.\/([\w-]+\.js\?v=\d+)"/g)].map(x=>x[1]),sw=lee('sw.js');
+ const carga=[...html.matchAll(/<script src="\.\/([\w-]+\.js\?v=\d+)"/g),...html.matchAll(/new Worker\('\.\/([\w-]+\.js\?v=\d+)'\)/g)].map(x=>x[1]),sw=lee('sw.js');
  for(const f of fs.readdirSync(raiz).filter(f=>/^[\w-]+\.js$/.test(f)&&f!=='sw.js'))assert(carga.some(x=>x.startsWith(f+'?')),f+' no lo usa la app');
  for(const x of carga)assert(sw.includes('./'+x),x+' no está en la copia sin conexión');
 });

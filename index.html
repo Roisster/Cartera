@@ -1130,7 +1130,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <h2>Estado del proyecto</h2>
   <dl>
    <dt>Maestro de referencia</dt><dd>R132 · Anexo XP-UI-01 · 23/12/2026</dd>
-   <dt>App</dt><dd>v90 · 25/12/2026 · Cuatro canales principales revisados; posible World y rupturas en observación; motor sin cambios</dd>
+   <dt>App</dt><dd>v91 · 25/12/2026 · Una gráfica por vista; canales, extremos y rendimiento sin aportaciones</dd>
    <dt>Motor sellado</dt><dd>motor_r34.py 8bf75a92…</dd>
    <dt>Capital real</dt><dd>S70 desde dic. 2026</dd>
    <dt>Equilibrado inicial</dt><dd>Solo aportaciones hasta ene. 2027</dd>
@@ -3999,7 +3999,7 @@ function unirSeguimiento(local,archivo,elegidos){
 }
 function exportar(){const col=MODO==='local'&&LDB?LDB.todo():{s70:Object.assign({config:CFG},MUD?{participaciones:MUD}:{}),s70meses:Object.fromEntries(SM.map(m=>[m.mes,m])),vl:JSON.parse(JSON.stringify(RAW)),carteras:Object.fromEntries(CARTS.map(c=>[c.id,c])),proyecciones:Object.fromEntries(PYS.map(p=>[p.fecha,p]))};
  return{formato:'motor-patrimonial-datos',version_formato:1,exportado:new Date().toISOString(),origen:MODO==='local'?'app en modo local (almacenamiento del navegador)':'base de datos del artefacto Motor Patrimonial (claude.ai)',
-  app_version:'R150',version_web:90,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
+  app_version:'R150',version_web:91,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
   calculado:{nota:'Calculado por la app al exportar (S70.calcular, sin cambios). Informativo: no se importa.',meses:RR.map(r=>({mes:r.mes,fecha:r.fecha,W:r.W,B:r.B,def:r.def,peor:r.peor,wt:r.wt,rv:r.rv,alerta:r.alerta,sombra:r.sombra.map(s=>({n:s.n,W:s.W,def:s.def,peor:s.peor,c30:s.c30,c35:s.c35}))})),
    ahora:NOW?{fecha:hoyM(),fecha_posiciones:hoyM(),fecha_ultimo_vl:VL.at(-1)?.fecha||null,fechas_vl:OWN.map(x=>x.at(-1)?.fecha||null),fecha_valoracion_comun:VL.at(-1)?.fecha||null,aviso_valoracion:avisoCierreActual(),coste_inicial_pendiente:faltaCosteInicial(),sin_cierre_posterior:OWN.map((x,i)=>SM.some(m=>Object.values(m.mov||{}).flat().some(r=>r.i===i&&r.f>(VL.at(-1)?.fecha||'')))||MU.some(m=>m.fecha>(VL.at(-1)?.fecha||'')&&m.d.some(([k])=>k===i))),valores:NOW.v,participaciones:NOW.un,invertido_fondo:NOW.co,invertido:NOW.inv,pnl:NOW.pnl,pendiente:NOW.pend,transito:NOW.tran,sin_ejecutar:NOW.sinEj,W:NOW.W,B:NOW.B,def:NOW.def,wt:NOW.wt}:null,
    otras_carteras:CARTS.map(c=>{const x=valCart(c);return{id:c.id,nombre:c.nombre,valor:x.V,invertido:x.I,pnl:x.pnl}}),
@@ -4898,6 +4898,12 @@ function renderHomeStats147(P){
  el.hidden=false;
 }
 
+// Único selector de la vista de proyección: conserva íntegro XP-PRO y
+// sus anclas congeladas; no activa satélites, VIX ni recuperación.
+window.XPHomeProjection193=function(on){
+ setHomeRecVisual(false);home114Satellite=false;home114Vix=false;
+ home114Mode=on?'projection':'value';drawHome114();
+};
 function drawHome114(){
  const s=$('home114Graph');if(!s||!s.clientWidth)return;$('homeRecovery142').hidden=true;$('homeRecoveryBody142').innerHTML='';if($('homeStats147'))$('homeStats147').hidden=true;const project=!homeRecVisual&&home114Mode==='projection';
  if(homeRecVisual){home114Satellite=false;home114Vix=false;home114Mode='value'}
@@ -5279,11 +5285,24 @@ document.addEventListener('mp87-context',e=>{
  e.detail.data={ready:!!(NOW&&NOW.un?.length===4&&m&&VL.length),pending:!!(NOW&&(NOW.pend||NOW.tran||NOW.falta)),
    month:m?fm(m):'',expected:m?fm(mesIPCA75(m)):'',def:Number.isFinite(NOW?.def)?NOW.def:null};
 });
+// Visualización únicamente. Reutiliza el mismo libro y el rendimiento unitario
+// de la gráfica original: entradas95 elimina resultado previo de una cartera
+// incorporada, base106 encadena rendimientos descontando flujos.
+function serieVisual192(F,key){
+ const series=F.map(({f,W,B})=>[f,W,B]);
+ let rendimiento=null;
+ if(F.length&&F.every(q=>Number.isFinite(q.W)&&q.W>0&&Number.isFinite(q.B)&&q.B>0)){
+  const ajustada=entradas95(F),D=base106(ajustada);
+  if(D&&D.vl.length===F.length&&D.vl.every(v=>Number.isFinite(v)&&v>0)&&ajustada.every(q=>Number.isFinite(q.B)&&q.B>0))
+   rendimiento=ajustada.map((q,i)=>[q.f,q.W-q.B,D.vl[i]]);
+ }
+ return {key,series,rendimiento};
+}
 window.XP177bridge=function(){
  const dates=x=>x.filter(q=>q.W>0&&weekday95(q.f)&&q.f<=hoyM()&&!q.noClose&&!q.ext&&!q.estimated&&!Object.values(q.byAccount||{}).some(a=>a.estimated))
  const mode=document.querySelector('section.on')?.id
- if(mode==='inicio')return {key:'home114',series:dates(homeSeries142(false)).filter(q=>!NOW?.f||q.f<=NOW.f).map(({f,W})=>[f,W])}
- if(mode==='cartera'&&SEL==='s70')return {key:'tot95',series:dates(serieEuros()).map(({f,W,B})=>[f,W,B])}
+ if(mode==='inicio')return serieVisual192(dates(homeSeries142(false)).filter(q=>!NOW?.f||q.f<=NOW.f),'home114')
+ if(mode==='cartera'&&SEL==='s70')return serieVisual192(dates(serieEuros()),'tot95')
  if(mode==='fondo'&&FSEL?.c==='s70'){
  let i=+FSEL.f,es=entradas(i).filter(q=>q.f&&q.f<=hoyM()&&q.u>0&&q.tipo.startsWith('Compra')),hist=cierresRec(OWN[i]).filter(q=>!origenDato({c:'s70',f:String(i)},RAW[q.f]).startsWith('VL aplicado'))
  const steps=Array.from(new Set([...es.map(e=>e.f),...MU.map(x=>x.fecha),...hist.map(q=>q.f)])).sort().filter(d=>es.length&&d>=es[0].f).map(d=>{let un=unEn(d)?.[i]||0,co=costes(d)?.[i];return [d,un>0&&Number.isFinite(co)?co/un:null,un]})
@@ -9087,7 +9106,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 #fondo:has(#xp177) #fSel button[aria-pressed=true]{order:-2}
 body.priv #xp177{pointer-events:none}
 #cS70:has(#xp177) #cTr{font-size:13px;margin:6px 0 0!important}
-body .legacy177{display:none!important}body #xp177{padding:16px!important;background:white!important;order:-5;min-width:0;margin:0 0 12px}body #inicio>#xp177{margin:0}body.priv #xp177{visibility:hidden!important}body #xp177.zoom177{position:fixed!important;z-index:99998!important;inset:0!important;transform:none!important;padding:0!important;margin:0}body:has(.zoom177) nav{display:none!important}#cS70:has(#xp177) #tabNota:empty{display:none}#inicio:has(#xp177) .mpIntro{display:none!important}</style><script src="./canal-candidato.js?v=1"></script><script>(()=>{
+body .legacy177{display:none!important}body #xp177{padding:16px!important;background:white!important;order:-5;min-width:0;margin:0 0 12px}body #inicio>#xp177{margin:0}body.priv #xp177{visibility:hidden!important}body #xp177.zoom177{position:fixed!important;z-index:99998!important;inset:0!important;transform:none!important;padding:0!important;margin:0}body:has(.zoom177) nav{display:none!important}#cS70:has(#xp177) #tabNota:empty{display:none}#inicio:has(#xp177) .mpIntro{display:none!important}</style><script src="./canal-candidato.js?v=1"></script><script src="./xp-channel-visual.js?v=1"></script><script>(()=>{
 'use strict'
 function giros177(input){
  const [sets,vix,coef]=input, names=['World','EM','Small','Bond'],day=d=>Date.parse(d)/86400000,iso=t=>new Date(t*86400000).toISOString().slice(0,10)
@@ -9244,7 +9263,7 @@ sh.innerHTML=`<style>
 :root{color-scheme:light!important}
 #inicio>#home114{background:white!important;padding:12px 15px!important;color:#202936;margin:0;font-variant-numeric:tabular-nums}
 #home114 .r,#items .r{display:flex;align-items:center;gap:6px;justify-content:space-between}
-#home114 button,#items button{background:none;color:#516073;border:0;box-shadow:none;padding:0 7px;font:600 13px var(--f);border-radius:9px;min-height:37px;cursor:pointer;touch-action:manipulation}
+#home114 button,#items button{background:none;color:#606771;border:0;box-shadow:none;padding:0 7px;font:600 13px var(--f);border-radius:9px;min-height:37px;cursor:pointer;touch-action:manipulation}
 #home114 .tabs{background:#eff1f4;border-radius:12px;padding:3px;margin-bottom:6px}
 #home114 .tabs button{flex:1}
 #home114 button.on{background:#222a35;color:white}
@@ -9287,7 +9306,7 @@ sh.innerHTML=`<style>
 #home114 #history button{display:block}
 #home114 #signal{font-size:12px;line-height:1.55;border-left:3px solid #e7af45;padding:5px 9px;margin:6px 0;background:#fff9ed;color:#60471c}
 #home114 #unit{padding:0 8px}
-#home114 #explain{margin-top:5px;font:12px/1.5 var(--f);color:#516073}
+#home114 #explain{margin-top:5px;font:12px/1.5 var(--f);color:#606771}
 #home114 summary{cursor:pointer}
 #home114 #links{gap:1px;flex-wrap:wrap}
 #home114.full #links,#home114.full #explain,#home114.full #history,#home114.full #advanced{display:none!important}
@@ -9299,42 +9318,42 @@ sh.innerHTML=`<style>
 #home114 #nh{font-size:14px}
 #home114 #nh+div{display:flex;align-items:center}
 #home114 #nh+div button{padding:0 5px}
-#home114 #channelState{margin:0 0 7px;font:11px/1.35 var(--f);color:#516073}
-#home114.night #channelState{color:#a9bacc}
+#home114 #channelState{margin:0 0 7px;font:11px/1.35 var(--f);color:#606771}
+#home114.night #channelState{color:#bdc2cb}
 #home114 #records{max-height:168px;overflow:auto}
 #home114 #records button{display:block;font-size:12px}
 #home114 #book{padding:8px 0;font-size:13px}
-#home114.night,#home114.night.full{background:#101b2c!important;color:#eef6ff!important}
-#home114.night :is(button,#day,#links button,#explain,#advanced){color:#bfcee2!important}
+#home114.night,#home114.night.full{background:#181a1d!important;color:#eef6ff!important}
+#home114.night :is(button,#day,#links button,#explain,#advanced){color:#bdc2cb!important}
 #home114.night :is(#figure,#nh){color:white!important}
-#home114.night #layers button,#home114.night #ranges button.on{background:#263b53;color:#ecf4ff!important}
-#home114.night #layers button[aria-pressed=false]{background:#142135;box-shadow:inset 0 0 0 1px #364860;color:#92a3bb!important}
+#home114.night #layers button,#home114.night #ranges button.on{background:#383127;color:#fafafa!important}
+#home114.night #layers button[aria-pressed=false]{background:#181a1d;box-shadow:inset 0 0 0 1px #393e45;color:#bdc2cb!important}
 #home114.night #signal{background:#322a20;color:#ffda91}
-#home114.night #ranges{border-color:#364860}
+#home114.night #ranges{border-color:#393e45}
 @media(max-width:370px){#home114 #nh{font-size:12px}#home114 #nh+div button{padding:0 3px}#home114 #layers button{font-size:10px}}
 /* XP-ENTRY · apariencia de informe cuantitativo; solo presentación. */
-#home114{background:#ffffff;color:#172638}
+#home114{background:#ffffff;color:#22262c}
 #home114 #nh{font-size:clamp(15px,3.8vw,18px);font-weight:750;letter-spacing:-.025em}
 #home114 #figure{font-size:clamp(27px,6.6vw,35px);font-weight:750;letter-spacing:-.045em;line-height:1.2}
-#home114 #plot{background:#f7f9fc;outline:1px solid #d5dfeb;outline-offset:-1px;border-radius:4px;margin:10px 0}
+#home114 #plot{background:#f5f6f7;outline:1px solid #dfe2e6;outline-offset:-1px;border-radius:4px;margin:10px 0}
 #home114 #layers button{min-height:38px;border-radius:6px}
 #home114 #ranges button{border-radius:6px}
-#home114 #ranges button.on{background:#e5edf8;color:#17528e}
-#home114 #layers button[aria-pressed=true]{background:#e5edf8;color:#17528e}
-#home114 #layers button[aria-pressed=false]{background:#f7f9fc;box-shadow:inset 0 0 0 1px #d5dfeb;color:#516073}
-#home114.night,#home114.night.full{background:#162436!important;color:#e9eff8!important;color-scheme:dark}
-#home114.night.full{background:#101b2a!important}
-#home114.night :is(button,#day,#links button,#explain,#advanced){color:#a9bacc!important}
-#home114.night :is(#figure,#nh){color:#e9eff8!important}
-#home114.night #plot{background:#162436;outline-color:#2b3d51}
-#home114.night #layers button[aria-pressed=true],#home114.night #ranges button.on{background:#2b3d51;color:#e9eff8!important;box-shadow:inset 0 0 0 1px #41566c}
-#home114.night #layers button[aria-pressed=false]{background:#101b2a;box-shadow:inset 0 0 0 1px #2b3d51;color:#a9bacc!important}
+#home114 #ranges button.on{background:#f4ead2;color:#896717}
+#home114 #layers button[aria-pressed=true]{background:#f4ead2;color:#896717}
+#home114 #layers button[aria-pressed=false]{background:#f5f6f7;box-shadow:inset 0 0 0 1px #dfe2e6;color:#606771}
+#home114.night,#home114.night.full{background:#23262b!important;color:#fafafa!important;color-scheme:dark}
+#home114.night.full{background:#181a1d!important}
+#home114.night :is(button,#day,#links button,#explain,#advanced){color:#bdc2cb!important}
+#home114.night :is(#figure,#nh){color:#fafafa!important}
+#home114.night #plot{background:#23262b;outline-color:#393e45}
+#home114.night #layers button[aria-pressed=true],#home114.night #ranges button.on{background:#393e45;color:#fafafa!important;box-shadow:inset 0 0 0 1px #51483a}
+#home114.night #layers button[aria-pressed=false]{background:#181a1d;box-shadow:inset 0 0 0 1px #393e45;color:#bdc2cb!important}
 #home114.night #layers #buys i{color:#64aaff!important}
-#home114.night #layers #pm i,#home114.night #layers #cost i{color:#e7c56e!important}
+#home114.night #layers #pm i,#home114.night #layers #cost i{color:#dbba65!important}
 #home114.night #layers #rec i{color:#ffae5e!important}
-#home114.night #signal{border-color:#e7c56e;background:#292b29;color:#e7c56e}
-#home114.night #ranges{border-color:#2b3d51}
-#home114 button:focus-visible,#home114 #plot:focus-visible{outline:2px solid #64aaff;outline-offset:-2px}
+#home114.night #signal{border-color:#dbba65;background:#383127;color:#dbba65}
+#home114.night #ranges{border-color:#393e45}
+#home114 button:focus-visible,#home114 #plot:focus-visible{outline:2px solid #dbba65;outline-offset:-2px}
 </style><div id="home114" class="card">
 
 <div class=r><strong id=nh>Evolución</strong><div><button type="button" id=unit>€ / %</button><button type="button" id=restore aria-label="Restablecer">↺</button><button type="button" id=full aria-label="Ampliar gráfica"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></div></div>
@@ -9342,7 +9361,7 @@ sh.innerHTML=`<style>
 <svg id=plot tabindex="0" role=img aria-label="Evolución por sesión. Usa las flechas para consultar cierres."></svg><p id=channelState hidden></p>
 <div class=r id=layers><button type="button" id=buys><i style="color:#1368c2">▲</i>Compras</button><button type="button" id=pm><i style="color:#b3831c">┄</i>Precio medio</button><button type="button" id=rec><i style="color:#d36420">▦</i>XP-REC</button><button type="button" id=cost><i style="color:#b3831c">┄</i>Invertido</button><button type="button" id=levels>Máx. / mín.</button><button type="button" id=channels>Canales</button><button type="button" id=logbook>Avisos</button></div>
 <details id=book hidden><summary>Historial de GIROS-10</summary><div id=records></div></details><div id=signal hidden></div><div class=r id=ranges><button>5D</button><button>1M</button><button>Todo</button><button type="button" aria-label="Alejar">−</button><button type="button" aria-label="Acercar">+</button></div>
-<div class=r id=links></div><div id=history hidden></div><div class=r><details id=explain><summary>Cómo leer</summary><p id=guide></p></details><button type="button" id=advanced>Ver gráfica avanzada</button></div></div>`
+<div class=r id=links></div><div id=history hidden></div><div class=r><details id=explain><summary>Cómo leer</summary><p id=guide></p></details><button type="button" id=projectionView hidden>Proyecciones ›</button></div></div>`
 const $=id=>sh.getElementById(id),plot=$('plot'),clamp=(v,l,h)=>Math.max(l,Math.min(v,h)),f=(v,n=2)=>v.toLocaleString('es-ES',{useGrouping:'always',minimumFractionDigits:n,maximumFractionDigits:n}),eur=(v,n=2)=>f(v,n)+' €',sg=v=>v>0?'+':'',day=d=>Number(d.slice(8))+' '+['ene','feb','mar','abr','may','jun','jul','ago','sept','oct','nov','dic'][+d.slice(5,7)-1]
 let idx=0,rows=[],end,num,cur=-1,span,X,left,right,percent=false,home=false,a=null,origin,prev='',obs
 const toggles={pm:true,rec:true,buys:true,cost:true,levels:true,channels:true}
@@ -9371,6 +9390,14 @@ function setup(q){
  if(pairs.length<2)return false
  rows=pairs.map(p=>p[0])
  a={v:pairs.map(p=>p[1]),ref:pairs.map(p=>p[2]),heat:[],buys:[],signs:[],units:[]}
+ if(!idx&&Array.isArray(q.rendimiento)){
+  const lookup=new Map(q.rendimiento.map(x=>[x[0],x]));
+  let perf=rows.map(d=>lookup.get(d));
+  if(perf.every(x=>x&&Number.isFinite(x[1])&&Number.isFinite(x[2])&&x[2]>0))a.performance=perf;
+ }
+ a.balanceMode=false;percent=false
+ $('projectionView').hidden=!home
+ $('unit').hidden=!idx&&!a.performance
  if(idx){
  let index=new Map(rows.map((d,k)=>[d,k]))
  a.buys=q.es.filter(([d,p])=>index.has(d)&&p>0).map(([d,p])=>[index.get(d),p])
@@ -9399,6 +9426,7 @@ function setup(q){
  for(let d=engine.next(last);d<=limit&&a.dates.length<rows.length+35;d=engine.next(d)){index.set(d,a.dates.length);a.dates.push(d)}
  a.groups=[]
  a.candidates=window.XpCanalCandidato?.build(a.v,{includeForming:true})||[]
+ prepararCanales191(a,idx,rows)
  for(let daily of [true,false]){
  let tr=[];tr.events=[]
  engine.weekly(rows,a.v,Date.parse(last)/86400000,tr,daily)
@@ -9421,7 +9449,7 @@ function setup(q){
  $('history').hidden=true
  $('history').replaceChildren()
  for(const [k,p] of a.buys){let b=document.createElement('button');b.textContent=day(rows[k])+' '+rows[k].slice(0,4)+' · '+eur(p,4);b.onclick=()=>{end=Math.min(rows.length,k+Math.ceil(num/2));end=Math.max(num,end);cur=k-end+num;span=-1;render()};$('history').append(b)}
- $('guide').textContent=idx?'El fondo sombreado a la derecha indica sesiones previstas. El rombo señala un giro estimado, no un cierre. El calor corresponde sólo a la última emisión disponible al cierre consultado; los avisos archivados sin celdas propias conservan su objetivo, pero no muestran un mapa inventado. Máx. y mín. son cierres visibles. Los niveles se etiquetan a la derecha; las compras mantienen su fecha original. Principal violeta: geometría exacta revisada por Miguel el 25/12, disponible a partir del corte indicado. Un cierre fuera no elimina el canal; dos consecutivos fuera marcan revisión pendiente. Posible canal verde discontinuo: World trazado revisado, experimental; los demás sólo nuevas propuestas automáticas posteriores al corte. A, B y C definen líneas continuas, no se ajustan al VL. Los canales automáticos anteriores se conservan sin mostrarse. No se modifican GIROS-10, sus predicciones ni sus señales. Avisos conserva el historial en este dispositivo.':'La variación mide el cambio de saldo entre los extremos visibles, incluidas las aportaciones. La tarjeta superior utiliza los saldos disponibles y la gráfica usa cierres comunes.'
+ $('guide').textContent=idx?'El fondo sombreado a la derecha indica sesiones previstas. El rombo señala un giro estimado, no un cierre. El calor corresponde sólo a la última emisión disponible al cierre consultado; los avisos archivados sin celdas propias conservan su objetivo, pero no muestran un mapa inventado. Máx. y mín. son los extremos de todos los cierres disponibles. Si están fuera de la escala visible, se indica con una flecha. Los niveles se etiquetan a la derecha; las compras mantienen su fecha original. Principal violeta: conserva la revisión humana cuando existe; antes de ella las propuestas automáticas son experimentales. Canales secundarios verde y naranja: en formación o reacción confirmada, pendientes de validación. Se distinguen ruptura en observación, persistencia, retesteo y retorno. Cuartos y mediana son niveles geométricos. La confluencia con GIROS es orientativa; no cambia ninguna compra. No se modifican GIROS-10, sus predicciones ni sus señales. Avisos conserva el historial en este dispositivo.':'Rendimiento: las aportaciones y retiradas no son ganancias. En euros se muestra el resultado del periodo, descontando el capital aportado; en porcentaje se encadena el rendimiento unitario desde el primer cierre de la serie. Máx. y mín. son los extremos del histórico completo, independientemente del zoom. El patrimonio real, incluidos los movimientos de dinero, permanece en la tarjeta de saldo; no es una rentabilidad.'
  $('explain').open=false
  reset();return true
 }
@@ -9514,6 +9542,41 @@ function candidatoVisible190(idx,rows,prices,k,raw){
  return raw
 }
 function notaEstado190(g){return !g||!g.fuera?'':g.estado==='revision'?' · fuera del canal · revisión pendiente':' · fuera del canal · ruptura en observación'}
+// C05 visual: ejecución asíncrona local. La cartera y GIROS permanecen intactos.
+const cacheCanales191=new Map()
+function prepararCanales191(target,idx,dias){
+ if(!idx||!window.XpChannelVisual||typeof Worker==='undefined')return
+ const k=dias.length-1,ref=referenciaDisponible190(idx,dias,k)
+ let seed=null
+ if(ref){let g=geometriaManual190(ref.r.points,ref.o),base=g.at(0)
+  seed={start:g.j,issued:ref.review,slope:g.slope,low:Math.min(base,base+g.width),high:Math.max(base,base+g.width),confirmDate:ref.r.cut}
+ }
+ const key=JSON.stringify([idx,dias,target.v,seed])
+ if(cacheCanales191.has(key)){target.visualTimeline=cacheCanales191.get(key);return}
+ target.channelPending=true
+ let worker
+ try{worker=new Worker('./xp-channel-worker.js?v=1')}catch{target.channelPending=false;return}
+ const finish=x=>{worker.terminate();target.channelPending=false
+  if(x?.ok&&Array.isArray(x.timeline)&&x.timeline.length===target.v.length){
+   target.visualTimeline=x.timeline;cacheCanales191.set(key,x.timeline)
+   if(cacheCanales191.size>8)cacheCanales191.delete(cacheCanales191.keys().next().value)
+  }
+  if(a===target)render()
+ }
+ worker.onmessage=e=>finish(e.data);worker.onerror=()=>finish(null)
+ worker.postMessage({prices:target.v,seed})
+}
+function principalVisual191(frame,k,rows){
+ const c=frame?.main
+ if(!c||!window.XpChannelVisual)return null
+ return {j:c.start,k:c.status==='ruptura_confirmada'&&Number.isInteger(c.confirmedDate)?Math.min(k,c.confirmedDate):k,at:n=>c.low+c.slope*n,width:c.high-c.low,slope:c.slope,manual:!!c.manual,daily:false,confirmDate:c.confirmDate||rows[c.issued],estado:c.status,fuera:c.outside}
+}
+function notaCanal191(c){
+ if(!c)return ''
+ const mapping={ruptura_en_observacion:'ruptura en observación',ruptura_persistente:'ruptura persistente',ruptura_confirmada:'ruptura confirmada',revision:'revisión pendiente',observacion:'ruptura en observación'}
+ return mapping[c.estado||c.status]?' · '+mapping[c.estado||c.status]:''
+}
+function situacionCanal191(c){return c.double?'Canal doble (hipótesis)':c.structural?'Nueva estructura (hipótesis)':c.z>0?'Posible alcista':'Posible bajista'}
 // Distribuye etiquetas por su coordenada real y desplaza sólo su caja, nunca el valor.
 function posicionesEtiquetas189(labels,top,bot){
  const a=labels.filter(l=>Number.isFinite(l.y)).map((l,i)=>({...l,i})).sort((l,r)=>l.y-r.y||l.i-r.i)
@@ -9524,30 +9587,56 @@ function posicionesEtiquetas189(labels,top,bot){
  return a
 }
 function render(){
- if(!a||!rows.length)return;let s=end-num,vals=a.v.slice(s,end),first=vals[0],j=cur<0?num-1:clamp(cur,0,num-1),focus=vals[j],v0=a.ref[s+j],dp=idx?3:2
+ if(!a||!rows.length)return;let s=end-num,j=cur<0?num-1:clamp(cur,0,num-1),v0=a.ref[s+j],dp=idx?3:2
+ if(!idx&&!a.performance){
+  $('nh').textContent=home?'Rendimiento patrimonial':'Rendimiento del Núcleo'
+  $('figure').textContent='N/D';$('diff').textContent='Rentabilidad pendiente de conciliar';$('diff').style.color=night?'#bdc2cb':'#606771'
+  $('day').textContent=day(rows[s])+' – '+day(rows[end-1]);plot.innerHTML='';$('cost').hidden=true
+  return
+ }
+ const perf=!idx&&a.performance&&!a.balanceMode,raw=a.v.slice(s,end)
+ // Base absoluta de la serie: el zoom no cambia el rendimiento ni sus extremos.
+ const fullVals=perf?a.performance.map(x=>percent?(x[2]/a.performance[0][2]-1)*100:x[1]-a.performance[0][1]):a.v
+ const vals=fullVals.slice(s,end),first=vals[0],focus=vals[j],twr=perf?(a.performance[s+j][2]/a.performance[0][2]-1)*100:null,fundBase=a.v[0]
+ const historicalMax=Math.max(...fullVals),historicalMin=Math.min(...fullVals)
+ const globalLevels=[{kind:'max',name:'Máx.',value:historicalMax,index:fullVals.indexOf(historicalMax)},{kind:'min',name:'Mín.',value:historicalMin,index:fullVals.indexOf(historicalMin)}]
  const W=plot.clientWidth,H=plot.clientHeight;if(!W||!H)return
- const price=x=>percent?sg(x-first)+f((x/first-1)*100)+' %':eur(x,dp),ax=x=>percent?f((x/first-1)*100,1)+'%':f(x,idx?3:0)
+ const price=x=>perf?sg(x)+(percent?f(x,2)+' %':eur(x,2)):idx&&percent?sg(x-fundBase)+f((x/fundBase-1)*100)+' %':eur(x,dp)
+ const ax=x=>perf?(sg(x)+f(x,percent?2:0)+(percent?'%':'')):idx&&percent?f((x/fundBase-1)*100,1)+'%':f(x,idx?3:0)
  const labelWidth=idx?104:103
  left=6;right=W-labelWidth
  const fecha=rows[s+j],ultimo=cur<0&&end===rows.length,limite=ultimo?(a.today||fecha):fecha
  const {q,stale}=idx&&toggles.rec?emisionVisible189(a.signs,fecha,limite,ultimo):{q:null,stale:false}
- const rawCandidate=idx&&toggles.channels?a.candidates?.[s+j]:null
- const candidate=idx&&toggles.channels?candidatoVisible190(idx,rows,a.v,s+j,rawCandidate):null
- const future=idx&&ultimo&&(candidate||toggles.rec&&!stale&&(q?.on||q?.cells?.length))?a.dates.length-end:0
- const vigentes=idx&&toggles.channels?canalesVigentes180(a.groups,rows[s+j]):[]
- const principal=idx&&toggles.channels?canalRevisado189(idx,rows,a.v,s+j):null
+ // Zoom, desplazamiento y cursor no son nuevas sesiones. Se conserva la
+ // geometría del último ciclo estructural en todo su rango temporal. Si el
+ // visor va completamente antes de su origen, se consulta la estructura
+ // histórica correspondiente; nunca se reajusta a los puntos visibles.
+ const latestCut=rows.length-1,latestVisual=idx&&toggles.channels?a.visualTimeline?.[latestCut]:null
+ const channelCut=latestVisual?.main&&end-1<latestVisual.main.start?end-1:latestCut
+ const visual=idx&&toggles.channels?a.visualTimeline?.[channelCut]:null
+ const fallbackCandidate=idx&&toggles.channels?candidatoVisible190(idx,rows,a.v,channelCut,a.candidates?.[channelCut]):null
+ let candidates=visual&&window.XpChannelVisual?window.XpChannelVisual.visible(visual,channelCut):fallbackCandidate?[fallbackCandidate]:[]
+ // World reviewed prospective geometry remains a reference until its first
+ // materially persistent exit. Do not duplicate the automatic hypothesis.
+ if(visual&&fallbackCandidate?.reviewed&&fallbackCandidate.fuera<3){
+  const at=channelCut,api=window.XpCanalCandidato,rr=api.bounds(fallbackCandidate,at),ww=rr[1]-rr[0]
+  candidates=[fallbackCandidate,...candidates.filter(c=>{let b=api.bounds(c,at);return c.z!==fallbackCandidate.z||Math.abs(b[0]-rr[0])+Math.abs(b[1]-rr[1])>.28*ww})].slice(0,2)
+ }
+ if(!toggles.channels||!idx)candidates=[];else candidates=candidates.filter(c=>c.a<=end-1)
+ const future=idx&&end===rows.length&&(candidates.length||ultimo&&toggles.rec&&!stale&&(q?.on||q?.cells?.length))?a.dates.length-end:0
+ const principal=idx&&toggles.channels?(visual?principalVisual191(visual,channelCut,rows):canalRevisado189(idx,rows,a.v,channelCut)):null
  // Uniform session width while a candidate channel is displayed: a projected
  // parallel may never kink at the historical/future boundary.
  const share=(num-1)/(num-1+future)
  const split=future?left+(right-left)*share:right
  X=i=>i<=num-1?left+i*(split-left)/(num-1):split+(i-num+1)*(right-split)/future
  const marks=a.buys.filter(([k,p])=>k>=s&&k<end&&toggles.buys),refs=a.ref.slice(s,end)
- const ref=!home&&(idx?toggles.pm:toggles.cost)&&refs.some(v=>v>0)
+ const ref=!perf&&!home&&(idx?toggles.pm:toggles.cost)&&refs.some(v=>v>0)
  const heat=idx&&toggles.rec?calorDeEmision189(q,fecha,limite,a.dates,stale).filter(k=>k[0]>=s&&k[0]<end+future):[]
  let peak0=0;for(let h of heat)peak0=Math.max(peak0,h[2])
  const ultimaCompra=idx&&toggles.buys?a.buys.filter(([k,p])=>k<=s+j&&Number.isFinite(p)&&p>0).sort((a,b)=>a[0]-b[0]).at(-1):null
  $('channelState').hidden=!(idx&&toggles.channels)
- $('channelState').textContent=idx&&toggles.channels?[principal?('Principal revisado · corte '+day(principal.confirmDate)+notaEstado190(principal)):'Principal pendiente de revisión',candidate?('Posible '+(candidate.z>0?'alcista':'bajista')+(candidate.reviewed?' · trazado revisado':'')+' · experimental'+notaEstado190(candidate)):''].filter(Boolean).join('  ·  '):''
+ $('channelState').textContent=idx&&toggles.channels?[principal?((principal.estado==='ruptura_confirmada'?'Principal anterior · invalidado':principal.manual?'Principal revisado':'Principal automático · experimental')+' · corte '+day(principal.confirmDate)+(channelCut===latestCut?' · estructura actual':' · estructura histórica')+notaCanal191(principal)):'Principal pendiente de revisión',...candidates.map(c=>situacionCanal191(c)+(c.reviewed?' · trazado revisado':'')+(c.active!==null?' · reacción confirmada':' · en formación')+notaCanal191(c)),a.channelPending?'Actualizando canales…':''].filter(Boolean).join('  ·  '):''
  $('signal').hidden=!(idx&&toggles.rec)
  if(idx&&toggles.rec){
  $('signal').textContent=stale?'GIROS-10 · Sin emisión para este cierre':!q?'GIROS-10 · Sin emisión disponible':'GIROS-10 · '+day(q.em)+(q.local?' · Local experimental':' · Archivo')+(q.on?' · '+(q.z>0?'Máximo':'Mínimo')+' · '+day(q.T)+' · '+eur(q.P,3):' · Sin aviso')+(!Array.isArray(q.cells)?' · Mapa individual no archivado':'')
@@ -9555,29 +9644,32 @@ function render(){
 
  const objetivo=q?.on&&!stale&&q.T>=limite&&q.T>fecha?a.dates.indexOf(q.T):-1
  const target=objetivo>=s&&objetivo<end+future?q:null
- const candidateStart=candidate?Math.max(s,candidate.a):0
- const candidateEnd=candidate?(cur<0?end-1+future:s+j):0
+ const candidateEnd=end-1+future
  const channelApi=window.XpCanalCandidato
- if(candidate&&channelApi&&toggles.rec){
-  if(target&&channelApi.confluence(candidate,target.P,a.dates.indexOf(target.T),target.z,idx===4?.0025:.01))$('signal').textContent+=' · Confluencia de precio'
+ if(target&&toggles.channels&&toggles.rec&&channelCut===s+j){
+  const at=a.dates.indexOf(target.T),va=window.XpChannelVisual
+  const hits=visual&&va?[visual.main,...candidates].filter(Boolean).flatMap(c=>Number.isFinite(c.low)?va.confluence(c,target.P,at,target.z,idx===4?.0025:.01):[]):[]
+  if(hits.length)$('signal').textContent+=' · Confluencia geométrica (experimental)'
+  else if(candidates.some(c=>channelApi?.confluence(c,target.P,at,target.z,idx===4?.0025:.01)))$('signal').textContent+=' · Confluencia de precio (experimental)'
  }
  let hi=Math.max(...vals),lo=Math.min(...vals),extra=[...vals]
  if(target)extra.push(target.P);if(ref)extra.push(...refs.filter(v=>v>0));if(ultimaCompra)extra.push(ultimaCompra[1])
- if(principal){let l=Math.max(principal.j,s),r=Math.min(principal.k,s+j);if(l<r)extra.push(principal.at(l),principal.at(l)+principal.width,principal.at(r),principal.at(r)+principal.width)}
- if(candidate&&channelApi&&candidateEnd>=candidateStart)extra.push(...channelApi.bounds(candidate,candidateStart),...channelApi.bounds(candidate,candidateEnd))
+ if(principal){let l=Math.max(principal.j,s),r=Math.min(principal.k,end-1);if(l<r)extra.push(principal.at(l),principal.at(l)+principal.width,principal.at(r),principal.at(r)+principal.width)}
+ if(channelApi)for(let candidate of candidates){let l=Math.max(s,candidate.a);if(candidateEnd>=l)extra.push(...channelApi.bounds(candidate,l),...channelApi.bounds(candidate,candidateEnd))}
  for(let [k,p] of marks)extra.push(p)
  for(const h of heat)if(h[2]>.34*peak0)extra.push(h[1])
  let low=Math.min(...extra),high=Math.max(...extra),pad=(high-low||.02)*.13
  low-=pad;high+=pad
- let bot=H-29,top=idx?36:12,Y=v=>top+(high-v)/(high-low)*(bot-top),col=vals.at(-1)>=first?'#008575':'#c74250',out=''
+ let bot=H-29,top=idx?36:12,Y=v=>top+(high-v)/(high-low)*(bot-top),col=!idx&&!perf?(night?'#dbba65':'#896717'):(perf?vals.at(-1)>=0:vals.at(-1)>=first)?'#008575':'#c74250',out=''
  plot.setAttribute('viewBox','0 0 '+W+' '+H)
  let line=(x,y,j,k,c='#e6ebf0',dash='',w=1)=>out+='<path d="M'+x+' '+y+' L'+j+' '+k+'" stroke="'+c+'" stroke-width="'+w+'" stroke-dasharray="'+dash+'"/>',txt=(x,y,t,c='#677381',anchor='middle')=>out+='<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" style="font:11px Arial,sans-serif;fill:'+c+'">'+t+'</text>',box=(x,y,w,h,c,op=1,r=3)=>out+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'" opacity="'+op+'"/>'
- if(future){box(split,top,right-split+5,bot-top,night?'#203247':'#eaf2fe',1,0);line(split,top,split,bot,'#8296b4','3 3')}
+ if(future){box(split,top,right-split+5,bot-top,night?'#32363c':'#f1f2f4',1,0);line(split,top,split,bot,'#8296b4','3 3')}
  let y=Y(focus)
- const labels=[{kind:'vl',name:idx?'VL':'Saldo',value:focus,y,date:fecha,color:col}]
- if(toggles.levels){
-  labels.push({kind:'max',name:'Máx.',value:hi,y:Y(hi),date:rows[s+vals.indexOf(hi)],color:night?'#51d3af':'#00695c'})
-  labels.push({kind:'min',name:'Mín.',value:lo,y:Y(lo),date:rows[s+vals.indexOf(lo)],color:night?'#ff9199':'#a64235'})
+ const labels=[{kind:'vl',name:idx?'VL':perf?(percent?'Retorno':'PnL'):'Saldo',value:focus,y,date:fecha,color:col}]
+ if(toggles.levels)for(const level of globalLevels){
+  const v=level.value,off=v>high?'up':v<low?'down':'',date=rows[level.index]
+  const c=level.kind==='max'?(!idx&&!perf?(night?'#dbba65':'#896717'):(night?'#51d3af':'#00695c')):(!idx&&!perf?(night?'#bdc2cb':'#606771'):(night?'#ff9199':'#a64235'))
+  labels.push({...level,name:level.name+(off==='up'?' ↑':off==='down'?' ↓':''),date,y:clamp(Y(v),top,bot),off,total:true,color:c})
  }
  if(ref&&Number.isFinite(v0)&&v0>0)labels.push({kind:idx?'pm':'invested',name:idx?'PM':'Invert.',value:v0,y:Y(v0),date:fecha,color:night?'#e7c56e':'#8c6313'})
  if(ultimaCompra)labels.push({kind:'buy',name:'Compra',value:ultimaCompra[1],y:Y(ultimaCompra[1]),date:rows[ultimaCompra[0]],color:night?'#64aaff':'#1468d2'})
@@ -9587,7 +9679,9 @@ function render(){
  for(let i=0;i<ticks;i++){let j=Math.round(i*(num-1)/(ticks-1));line(X(j),top,X(j),bot,'#edf0f3');txt(clamp(X(j),23,right-9),H-8,day(rows[s+j]))}
  if(future)txt(right,H-8,day(a.dates.at(-1)),'#4779ad','middle')
  let d=vals.map((v,i)=>(i?'L':'M')+X(i)+' '+Y(v)).join(' ')
- if(!idx)out+='<defs><linearGradient id="tint" x2="0" y2="1"><stop stop-color="'+col+'" stop-opacity=".2"/><stop offset="1" stop-color="'+col+'" stop-opacity=".01"/></linearGradient></defs><path d="'+d+' L'+right+' '+bot+' L'+left+' '+bot+'Z" fill="url(#tint)"/>'
+ if(!idx){const fill=perf?(night?'#dbba65':'#896717'):col
+  out+='<defs><linearGradient id="tint" x2="0" y2="1"><stop stop-color="'+fill+'" stop-opacity=".12"/><stop offset="1" stop-color="'+fill+'" stop-opacity=".01"/></linearGradient></defs><path d="'+d+' L'+right+' '+(perf?clamp(Y(0),top,bot):bot)+' L'+left+' '+(perf?clamp(Y(0),top,bot):bot)+'Z" fill="url(#tint)"/>'
+ }
  if(heat.length){
  let dx=X(1)-left,dy=Math.abs(Y(low+a.dy)-Y(low)),peak
  out+='<defs><clipPath id="frame"><rect x="0" y="6" width="'+(right+6)+'" height="'+(bot-5)+'"/></clipPath></defs><g clip-path="url(#frame)" data-heat-emission="'+q.em+'">'
@@ -9600,34 +9694,46 @@ function render(){
  out+='</g>'
  }
  if(principal){
-  let l=Math.max(principal.j,s),r=Math.min(principal.k,s+j)
+  let l=Math.max(principal.j,s),r=Math.min(principal.k,end-1)
   if(l<r){
    let c=night?'#b2a4f5':'#714baa'
-   out+='<defs><clipPath id="chan"><rect x="0" y="'+top+'" width="'+split+'" height="'+(bot-top)+'"/></clipPath></defs><g clip-path="url(#chan)" data-channel="'+(principal.daily?'D':'S')+'" data-channel-review="human" data-review-cut="'+principal.confirmDate+'" data-review-state="'+principal.estado+'" data-channel-width="'+principal.width+'" data-channel-slope="'+principal.slope+'" opacity=".85"><title>Canal revisado por Miguel el 25/12/2026 · corte '+principal.confirmDate+notaEstado190(principal)+'</title>'
-   for(let k of [0,2,4])line(X(l-s),Y(principal.at(l)+k*principal.width/4),X(r-s),Y(principal.at(r)+k*principal.width/4),c,k===2?'5 3':principal.manual?'':'4 3',k===2?.8:1.55)
+   out+='<defs><clipPath id="chan"><rect x="0" y="'+top+'" width="'+split+'" height="'+(bot-top)+'"/></clipPath></defs><g clip-path="url(#chan)" data-channel="'+(principal.daily?'D':'S')+'" data-channel-review="'+(principal.manual?'human':'experimental')+'" data-review-cut="'+principal.confirmDate+'" data-review-state="'+principal.estado+'" data-channel-width="'+principal.width+'" data-channel-slope="'+principal.slope+'" data-channel-origin="'+principal.j+'" data-channel-base="'+principal.at(0)+'" data-chart-channel-cut="'+rows[channelCut]+'" opacity=".85"><title>'+(principal.manual?'Canal revisado por Miguel':'Principal automático experimental')+' · corte '+principal.confirmDate+notaCanal191(principal)+'</title>'
+   for(let k of [0,1,2,3,4])line(X(l-s),Y(principal.at(l)+k*principal.width/4),X(r-s),Y(principal.at(r)+k*principal.width/4),c,k===2?'5 3':k%2?'1 5':principal.manual&&principal.estado!=='ruptura_confirmada'?'':'4 3',k===2?.8:k%2?.55:1.55)
    out+='</g>'
   }
  }
- if(candidate&&channelApi&&candidateStart<candidateEnd){
+ if(channelApi)for(let ci=0;ci<candidates.length;ci++){
+  let candidate=candidates[ci],candidateStart=Math.max(s,candidate.a);if(candidateStart>=candidateEnd)continue
   let [lo1,hi1]=channelApi.bounds(candidate,candidateStart),[lo2,hi2]=channelApi.bounds(candidate,candidateEnd)
-  let c=night?'#51d3af':'#007f69',l=X(candidateStart-s),r=X(candidateEnd-s)
-  out+='<defs><clipPath id="chanCandidate"><rect x="0" y="'+top+'" width="'+right+'" height="'+(bot-top)+'"/></clipPath></defs><g clip-path="url(#chanCandidate)" data-candidate-channel="'+(candidate.z>0?'up':'down')+'" data-channel-phase="'+(candidate.active===null?'forming':'active')+'" data-candidate-review="'+(candidate.reviewed?'human':'pending')+'"><title>'+(candidate.reviewed?'Posible canal trazado por Miguel el 25/12/2026, corte '+candidate.confirmDate+'; experimental':'Canal futuro candidato, pendiente de revisión. Pivotes confirmados, sin datos futuros.')+notaEstado190(candidate)+'</title>'
-  out+='<path d="M'+l+' '+Y(lo1)+' L'+r+' '+Y(lo2)+' L'+r+' '+Y(hi2)+' L'+l+' '+Y(hi1)+' Z" fill="'+c+'" opacity=".07"/>'
-  for(let k of [0,2,4]){
-   let f=k/4;line(l,Y(lo1+(hi1-lo1)*f),r,Y(lo2+(hi2-lo2)*f),c,k===2?'2 4':'7 4',k===2?.8:1.65)
+  let c=candidate.double?(night?'#79a8ff':'#2763ae'):candidate.z<0?(night?'#ffbf76':'#b26b1c'):(night?'#51d3af':'#007f69'),l=X(candidateStart-s),r=X(candidateEnd-s)
+  out+='<defs><clipPath id="chanCandidate'+ci+'"><rect x="0" y="'+top+'" width="'+right+'" height="'+(bot-top)+'"/></clipPath></defs><g clip-path="url(#chanCandidate'+ci+')" data-candidate-channel="'+(candidate.z>0?'up':'down')+'" data-channel-phase="'+(candidate.active===null?'forming':'active')+'" data-candidate-review="'+(candidate.reviewed?'human':'pending')+'"><title>'+situacionCanal191(candidate)+' · experimental'+notaCanal191(candidate)+'</title>'
+  out+='<path d="M'+l+' '+Y(lo1)+' L'+r+' '+Y(lo2)+' L'+r+' '+Y(hi2)+' L'+l+' '+Y(hi1)+' Z" fill="'+c+'" opacity=".05"/>'
+  for(let k of [0,1,2,3,4]){
+   let f=k/4;line(l,Y(lo1+(hi1-lo1)*f),r,Y(lo2+(hi2-lo2)*f),c,k===2?'4 4':k%2?'1 5':'7 4',k===2?.8:k%2?.55:1.4)
   }
   out+='</g>'
  }
- if(toggles.levels)for(let [kind,v] of [['max',hi],['min',lo]]){
-  const c=labels.find(l=>l.kind===kind).color,x=X(vals.indexOf(v))
-  line(x,Y(v),right,Y(v),c,'2 4',.75)
-  out+='<circle data-level="'+kind+'" cx="'+x+'" cy="'+Y(v)+'" r="2.8" fill="'+c+'"/>'
+ if(toggles.levels)for(const level of globalLevels){
+  const v=level.value,kind=level.kind,l=labels.find(l=>l.kind===kind)
+  // Los niveles fuera de escala conservan su caja y fecha, sin dibujar
+  // una línea ficticia ni incluirse en el autoescalado de la ventana.
+  if(l.off)continue
+  const visible=level.index>=s&&level.index<end,x=visible?X(level.index-s):left
+  line(x,Y(v),right,Y(v),l.color,'2 4',.75)
+  if(visible)out+='<circle data-level="'+kind+'" cx="'+x+'" cy="'+Y(v)+'" r="2.8" fill="'+l.color+'"/>'
  }
 
  if(ref)for(let k=1;k<num;k++){let before=refs[k-1],now=refs[k];if(before>0&&now>0){line(X(k-1),Y(before),X(k),Y(before),'#b48520','5 4',1.45);if(before!==now)line(X(k),Y(before),X(k),Y(now),'#b48520','4 3',1.4)}}
 
  if(idx&&toggles.buys){let mx=Math.max(1,...a.units);for(let k=1;k<num;k++)if(a.units[k+s-1]>0)line(X(k-1),Y(vals[k-1]),X(k),Y(vals[k]),'#d5e0eb','',2+4*a.units[k+s-1]/mx)}
- out+='<path d="'+d+'" stroke="'+(idx?'#163e67':col)+'" stroke-width="'+(idx?1.95:2.4)+'" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
+ if(perf){
+  // Sólo colorear como ganancia el tramo que está por encima de cero.
+  for(let i=1;i<vals.length;i++){
+   let x1=X(i-1),x2=X(i),v1=vals[i-1],v2=vals[i],color=v=>v>=0?(night?'#4ade80':'#15803d'):(night?'#ff8a80':'#b42318');
+   if((v1>=0)===(v2>=0))line(x1,Y(v1),x2,Y(v2),color(v1),'',2.4)
+   else{let cross=x1+(x2-x1)*(-v1)/(v2-v1);line(x1,Y(v1),cross,Y(0),color(v1),'',2.4);line(cross,Y(0),x2,Y(v2),color(v2),'',2.4)}
+  }
+ }else out+='<path d="'+d+'" stroke="'+(idx?'#163e67':col)+'" stroke-width="'+(idx?1.95:2.4)+'" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
  line(0,y,right+5,y,col,'3 3')
  if(cur>=0){let x=X(j);line(x,top,x,bot,'#5e6f84','3 3');box(clamp(x-34,0,W-68),H-25,68,24,'#25303e');txt(clamp(x,34,W-34),H-9,day(rows[s+j]),'white')}
  out+='<circle cx="'+X(j)+'" cy="'+y+'" r="4" fill="'+col+'" stroke="white" stroke-width="1.5"/>'
@@ -9637,9 +9743,9 @@ function render(){
  const labelH=Math.min(16,...etiquetas.slice(1).map((l,i)=>Math.max(1,l.pos-etiquetas[i].pos-1)))
  for(let l of etiquetas){
   const boxX=right+10,boxW=W-boxX-2,c=l.color,active=l.kind==='vl'
-  out+='<g data-axis-level="'+l.kind+'" data-price="'+l.value+'" data-date="'+l.date+'" data-y="'+l.y+'" data-label-y="'+l.pos+'"><title>'+l.name+' · '+eur(l.value,dp)+' · '+l.date+'</title>'
-  line(right,l.y,boxX,l.pos,c,'',.85)
-  box(boxX,l.pos-labelH/2,boxW,labelH,active?col:night?'#101b2a':'#ffffff',1,3)
+  out+='<g data-axis-level="'+l.kind+'" data-price="'+l.value+'" data-date="'+l.date+'" data-y="'+l.y+'" data-label-y="'+l.pos+'" data-extreme-scope="'+(l.total?'historico':'visible')+'" data-extreme-offscreen="'+(l.off||'')+'"><title>'+l.name+(l.total?' total histórico':'')+' · '+(perf&&percent?f(l.value,2)+' %':eur(l.value,dp))+' · '+l.date+(l.off?' · fuera de escala':'')+'</title>'
+  if(!l.off)line(right,l.y,boxX,l.pos,c,'',.85)
+  box(boxX,l.pos-labelH/2,boxW,labelH,active?col:night?'#181a1d':'#ffffff',1,3)
   txt(boxX+boxW/2,l.pos+3,l.name+' '+ax(l.value),active?'white':c)
   out+='</g>'
  }
@@ -9650,11 +9756,13 @@ function render(){
  box(W-181,2,180,25,night?'#292b29':'#fff0d3')
  txt(W-91,18,(target.z>0?'Máx.':'Mín.')+' est. · '+day(target.T)+' · '+eur(target.P,3),cc)
  }else if(future)txt(W-4,19,toggles.rec?'Proyección · sin giro vigente':'Proyección geométrica','#4779ad','end')
- if(night)out=out.replaceAll('#e6ebf0','#2b3d51').replaceAll('#edf0f3','#2b3d51').replaceAll('#163e67','#e9eff8').replaceAll('#d5e0eb','#36516c').replaceAll('#677381','#a9bacc').replaceAll('#69768a','#a9bacc').replaceAll('#4779ad','#64aaff').replaceAll('#46586a','#a9bacc').replaceAll('#b48520','#e7c56e').replaceAll('#1468d2','#64aaff')
+ if(night)out=out.replaceAll('#e6ebf0','#393e45').replaceAll('#edf0f3','#393e45').replaceAll('#163e67','#fafafa').replaceAll('#d5e0eb','#51483a').replaceAll('#677381','#bdc2cb').replaceAll('#69768a','#bdc2cb').replaceAll('#4779ad','#dbba65').replaceAll('#46586a','#bdc2cb').replaceAll('#b48520','#dbba65').replaceAll('#1468d2','#64aaff')
  plot.innerHTML=out
- $('figure').textContent=price(focus);$('diff').textContent=percent?eur(focus,dp):sg(focus-first)+f((focus/first-1)*100)+' % · '+(idx?'periodo':'saldo')
- $('diff').style.color=focus>=first?(night?'#51d3af':'#007965'):(night?'#ff9199':'#ba3840')
- $('day').textContent=(cur>=0?day(rows[s+j])+' · Cierre':day(rows[s])+' – '+day(rows[end-1]))+(ref&&v0>0?' · '+(idx?'PM ':'Invertido ')+eur(v0,dp):'')+(cur>=0?marks.filter(([k])=>k===s+j).map(([k,p])=>' · Compra '+eur(p,3)).join(''):'')
+ $('figure').textContent=price(focus)
+ $('diff').textContent=perf?(percent?sg(a.performance[s+j][1]-a.performance[0][1])+eur(a.performance[s+j][1]-a.performance[0][1],2)+' · resultado':sg(twr)+f(twr,2)+' % · rentabilidad'):!idx?(a.performance?'Saldo real · incluye aportaciones':'Saldo real · rentabilidad N/D'):percent?eur(focus,dp):sg(focus-first)+f((focus/first-1)*100)+' % · periodo'
+ $('diff').style.color=!idx&&!perf?(night?'#bdc2cb':'#606771'):(perf?(percent?a.performance[s+j][1]-a.performance[0][1]:twr):focus-first)>=0?(night?'#4ade80':'#15803d'):(night?'#ff8a80':'#b42318')
+ $('day').textContent=(cur>=0?day(rows[s+j])+' · Cierre':day(rows[s])+' – '+day(rows[end-1]))+(perf?' · base '+day(rows[0])+' · saldo '+eur(raw[j],2):idx&&percent?' · base '+day(rows[0]):'')+(ref&&v0>0?' · '+(idx?'PM ':'Invertido ')+eur(v0,dp):'')+(cur>=0?marks.filter(([k])=>k===s+j).map(([k,p])=>' · Compra '+eur(p,3)).join(''):'')
+ if(!idx){$('nh').textContent=perf?(home?'Rendimiento patrimonial':'Rendimiento del Núcleo'):(home?'Patrimonio total':'Saldo del Núcleo');$('cost').hidden=home||!!perf}
 
  for(let k in toggles)$(k).setAttribute('aria-pressed',toggles[k])
  Array.from($('ranges').children).forEach((el,k)=>{el.className=k===span?'on':'';el.disabled=k===3?num===rows.length:k===4&&num===3})
@@ -9691,16 +9799,37 @@ for(let k in toggles)$(k).onclick=()=>{toggles[k]=!toggles[k];render()}
 Array.from($('ranges').children).forEach((el,k)=>el.onclick=()=>k<3?range(k):zoom(k===3?1.6:.66))
 $('links').onclick=e=>{let b=e.target.closest('button');if(!b)return;if(b.id==='entry')$('history').hidden=!$('history').hidden;else window.open177(+b.dataset.go)}
 $('restore').onclick=reset
-$('unit').onclick=()=>{percent=!percent;render()}
+$('unit').onclick=()=>{if(idx||a?.performance&&!a.balanceMode){percent=!percent;render()}}
+
 function full(){
  let on=$('home114').classList.toggle('full');slot.classList.toggle('zoom177',on)
  document.body.style.overflow=on?'hidden':'';$('full').setAttribute('aria-label',on?'Cerrar':'Ampliar gráfica');$('full').querySelector('path').setAttribute('d',on?'M5 5l14 14M5 19L19 5':'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6');requestAnimationFrame(render)
 }
 $('full').onclick=full
-$('advanced').onclick=()=>{if(slot.classList.contains('zoom177'))full();origin.classList.toggle('legacy177');$('advanced').textContent=origin.classList.contains('legacy177')?'Ver gráfica avanzada':'Cerrar gráfica avanzada';if(!origin.classList.contains('legacy177')){window.dispatchEvent(new Event('resize'));origin.scrollIntoView({block:'start'})}}
+let projectionOpen193=false
+function projection193(on){
+ if(on&&(!home||!origin||origin.id!=='home114'))return false
+ if(on){
+  if(slot.classList.contains('zoom177'))full()
+  projectionOpen193=true;slot.hidden=true
+  origin.classList.remove('legacy177');origin.classList.add('xp-pro-only193')
+  let head=origin.querySelector('.monthLevelHead'),back=origin.querySelector('#xpBack193')
+  if(head&&!back){back=document.createElement('button');back.id='xpBack193';back.type='button';back.textContent='‹ Beneficio';back.onclick=()=>projection193(false);head.append(back)}
+  window.XPHomeProjection193?.(true);requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')))
+ }else{
+  const was=projectionOpen193;projectionOpen193=false
+  if(origin){origin.classList.remove('xp-pro-only193');origin.querySelector('#xpBack193')?.remove();origin.classList.add('legacy177')}
+  slot.hidden=false
+  if(was)window.XPHomeProjection193?.(false)
+  requestAnimationFrame(render)
+ }
+ return true
+}
+$('projectionView').onclick=()=>projection193(true)
 function release(){
  if(slot.classList.contains('zoom177'))full()
- origin?.classList.remove('legacy177');slot.remove();origin=null;prev=''
+ if(projectionOpen193)projection193(false)
+ origin?.classList.remove('legacy177','xp-pro-only193');slot.hidden=false;slot.remove();origin=null;prev=''
 }
 function sync(){
  try{
@@ -9708,9 +9837,11 @@ function sync(){
  if(!el||!el.closest('section.on')||q.series.length<2){if(origin)release();return}
  let hash=JSON.stringify(q)
  if(prev===hash&&origin===el&&slot.isConnected)return
+ const reopen=projectionOpen193&&origin===el&&q.key==='home114'
  release();origin=el;el.before(slot)
  if(!setup(q))return release()
- prev=hash;el.classList.add('legacy177');$('advanced').textContent='Ver gráfica avanzada'
+ prev=hash;el.classList.add('legacy177')
+ if(reopen)projection193(true)
  }catch(e){release();console.error('R177',e)}
 }
 new ResizeObserver(()=>{if(a&&slot.isConnected)render()}).observe(plot)
@@ -9723,18 +9854,18 @@ setTimeout(sync,350)
 </script><style id="xp-entry-report-theme">
 /* XP-ENTRY · sistema visual del informe del 25/12/2026. Respeta el tema del
  dispositivo y el control independiente de tema de la gráfica. */
-:root{--bg:#edf2f7;--card:#fff;--ink:#172638;--ink2:#536579;--line:#d5dfeb;--navy:#17528e;--band:#e5edf8;--ok:#087760;--bad:#b83852;--amber:#956018;--amberBg:#fff0d3;--okBg:#e2f5ee;--badBg:#fcebf0;--acc:#896717;--accInk:white;--r:12px;--sh:none;--xpBlue:#17528e}
+:root{--bg:#f1f2f4;--card:#fff;--ink:#22262c;--ink2:#606771;--line:#dfe2e6;--navy:var(--ink);--band:#eceef1;--ok:#15803d;--bad:#b42318;--amber:#896717;--amberBg:#f4ead2;--okBg:#e6f5ec;--badBg:#fdecea;--acc:#896717;--accInk:white;--r:12px;--sh:none;--xpBlue:#896717}
 .card,#cLista .ccard{border-radius:12px;border:1px solid var(--line);box-shadow:none;background:var(--card)}
-#inicio>#balance{background:#162436!important;color:#e9eff8!important;border:1px solid #2b3d51;border-radius:12px;box-shadow:none}
+#inicio>#balance{background:#24272c!important;color:#fafafa!important;border:1px solid #393e45;border-radius:12px;box-shadow:none}
 #balance:after{display:none}
-#balance h2{color:#a9bacc!important;font-weight:700;letter-spacing:.065em;font-size:12px;text-transform:uppercase}
-#balance h2:before{background:#e7c56e}
-#balance #gVal{color:#e9eff8;font-weight:750;letter-spacing:-.045em}
-#balance .kpi{border-color:#2b3d51}
-#balance .kpi span{color:#a9bacc!important}
-#balance .kpi b{color:#e9eff8}
-#balance .kpi .pos{color:#51d3af!important}
-#balance .kpi .neg{color:#ff9199!important}
+#balance h2{color:#d9dce1!important;font-weight:700;letter-spacing:.065em;font-size:12px;text-transform:uppercase}
+#balance h2:before{background:#dfbd69}
+#balance #gVal{color:#fafafa;font-weight:750;letter-spacing:-.045em}
+#balance .kpi{border-color:#393e45}
+#balance .kpi span{color:#d9dce1!important}
+#balance .kpi b{color:#fafafa}
+#balance .kpi .pos{color:#4ade80!important}
+#balance .kpi .neg{color:#ff8a80!important}
 #inicio :is(#mpCarteras,#tot95,#aten) h2,#home114 h2{font-weight:750;letter-spacing:-.025em}
 .mpSectionHead h2{font-weight:750;letter-spacing:-.035em}
 .hbar button.ic{border-radius:7px;box-shadow:none}
@@ -9743,20 +9874,28 @@ input:focus,select:focus,textarea:focus{border-color:var(--navy);background:var(
 .tip{border-color:var(--line);border-radius:7px;box-shadow:none}
 :where(.fig,.chartFrame)>svg{background:var(--card)}
 body #xp177{border-radius:12px;background:#fff!important}
-body #xp177.night180{background:#162436!important;color-scheme:dark;border-color:#2b3d51}
+body #xp177.night180{background:#24272c!important;color-scheme:dark;border-color:#393e45}
 body #xp177.zoom177{border:0;border-radius:0}
-body #xp177.zoom177.night180{background:#101b2a!important}
-@media(min-width:1050px){nav{background:#101b2a!important;border-color:#2b3d51}nav a{color:#a9bacc}nav a:hover{background:#162436}nav a[aria-current]{background:#223448!important;color:#e9eff8!important;box-shadow:inset 3px 0 #e7c56e}}
+body #xp177.zoom177.night180{background:#181a1d!important}
+@media(min-width:1050px){nav{background:#181a1d!important;border-color:#393e45}nav a{color:#d9dce1}nav a:hover{background:#24272c}nav a[aria-current]{background:#32363c!important;color:#fafafa!important;box-shadow:inset 3px 0 #dfbd69}}
 @media(prefers-color-scheme:dark){
- :root{color-scheme:dark;--bg:#101b2a;--card:#162436;--ink:#e9eff8;--ink2:#a9bacc;--line:#2b3d51;--band:#223448;--navy:#64aaff;--ok:#51d3af;--bad:#ff9199;--amber:#e7c56e;--amberBg:#292b29;--okBg:#163c34;--badBg:#442d39;--acc:#e7c56e;--accInk:#101b2a;--r66rail:#101b2a;--r66green:#223448;--sh:none;--xpBlue:#64aaff}
- #tot95,#home114,#cuarentena{--xpBlue:#64aaff;--qAsset:#64aaff}
- #mes91 .btns91 a{color:#101b2a}
- .pos,.ccard .s.pos{color:#51d3af}
- .neg,.ccard .s.neg{color:#ff9199}
- .warn{color:#e7c56e}
+ :root{color-scheme:dark;--bg:#181a1d;--card:#23262b;--ink:#fafafa;--ink2:#bdc2cb;--line:#393e45;--band:#32363c;--navy:var(--ink);--ok:#4ade80;--bad:#ff8a80;--amber:#dbba65;--amberBg:#383127;--okBg:#163326;--badBg:#3a2321;--acc:#dbba65;--accInk:#181a1d;--r66rail:#181a1d;--r66green:#32363c;--sh:none;--xpBlue:#dbba65}
+ #tot95,#home114,#cuarentena{--xpBlue:#dbba65;--qAsset:#dbba65}
+ #mes91 .btns91 a{color:#181a1d}
+ .pos,.ccard .s.pos{color:#4ade80}
+ .neg,.ccard .s.neg{color:#ff8a80}
+ .warn{color:#dfbd69}
  .card button.sec,.hbar button.ic{border:1px solid var(--line)}
- body.nm110 nav{background:#101b2a!important;border-color:#e7c56e!important}
+ body.nm110 nav{background:#181a1d!important;border-color:#dfbd69!important}
 }
+
+/* Una sola gráfica visible por vista; las funciones anteriores y los datos permanecen. */
+#home114.xp-pro-only193 .monthLevelHead h2{font-size:0}
+#home114.xp-pro-only193 .monthLevelHead h2::after{content:"Proyecciones patrimoniales";font-size:18px}
+#home114.xp-pro-only193 #home114Modes,
+#home114.xp-pro-only193 :is(#homeRecovery142,#homeStats147,#homeRecVisualSummary,#home28Tabs,#home28Info){display:none!important}
+#home114.xp-pro-only193 #xpBack193{background:var(--band);border:1px solid var(--line);border-radius:8px;color:var(--acc);padding:7px 12px;font-weight:650;min-height:36px}
+#inicio>#home114:not(.xp-pro-only193) #home114Modes :is(#homeSatelliteToggle,#homeVixToggle,#homeRecVisualToggle){display:none!important}
 </style></body>
 </html>
 
