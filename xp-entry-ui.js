@@ -4,7 +4,7 @@
 const by=id=>document.getElementById(id),api=()=>host.XpEntry101,cal=()=>host.XpOrdenX11;
 const fmt=(x,n=2)=>Number(x).toLocaleString('es-ES',{minimumFractionDigits:n,maximumFractionDigits:n}),dd=d=>d?d.slice(8)+'/'+d.slice(5,7):'—';
 const KEY='xp.entry101.journal.v1';
-let cacheKey='',last=null,ctx=null,scheduled=false,storageWarning=false;
+let cacheKey='',last=null,ctx=null,scheduled=false,storageWarning=false,visual=null,visualRange=126;
 function localDay(){
  let d=new Date();let parts=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d);
  let p=Object.fromEntries(parts.map(x=>[x.type,x.value]));return {date:p.year+'-'+p.month+'-'+p.day,hour:+p.hour}
@@ -63,11 +63,12 @@ function evaluate(){
    else limit=Math.max(0,15-api().dist(c.available,day))
   }
   if(c.kind==='observe')amounts=null;
-  const key=JSON.stringify([day,limit,input.history,input.vix,c]);
+  const key=JSON.stringify([day,limit,input.history,input.vix,c,input.holdings]);
   if(key===cacheKey){renderCard();return}
   cacheKey=key;ctx=c;
-  const s=host.XPEntrySource101(input.history,input.vix,day);
-  last=api().evaluate({series:s.series,signals:s.signals,day,amounts,limit});
+  const s=host.XPEntrySource101(input.history,input.vix,day,input.holdings);
+  last=api().evaluate({series:s.series,signals:s.signals,day,amounts,limit,display:s.display});
+  visual=null;
   record(last,c);renderCard();
   host.dispatchEvent(new Event('xpentry101updated'))
  }catch(e){cacheKey='';last={reason:'No se pudo calcular una previsión válida.'};renderCard();host.dispatchEvent(new Event('xpentry101updated'))}
@@ -79,12 +80,26 @@ function renderCore(node){
  const head=document.createElement('div');head.style.cssText='display:flex;align-items:center;justify-content:space-between;font-size:12px;gap:8px;margin:6px 0';
  const t=document.createElement('strong');t.textContent='XP-ENTRY · 15 sesiones';const badge=document.createElement('span');badge.textContent='Experimental';badge.style.color='#af8a34';head.append(t,badge);node.append(head);
  if(!last||last.reason){let p=document.createElement('p');p.textContent=last?.reason||'Calculando…';node.append(p);return}
- const box=document.createElement('div'),dark=matchMedia('(prefers-color-scheme: dark)').matches;box.innerHTML=api().svg(last,dark);node.append(box);
- const legend=document.createElement('div');legend.style.cssText='display:flex;flex-wrap:wrap;justify-content:center;gap:8px;font-size:11px;margin:3px 0';
- for(const c of last.geometry.alternatives){let b=document.createElement('span'),colors=dark?['#ff9b83','#e0be62','#53c8af']:['#b44838','#a18129','#188574'];b.style.color=colors[c.direction+1];b.textContent=['Bajista','Lateral','Alcista'][c.direction+1]+' '+fmt(c.mass*100,0)+'%';legend.append(b)}
- if(last.geometry.anchor){const b=document.createElement('span');b.textContent='⋯ Anclaje al pasado';b.style.color='#8265ad';legend.append(b)}node.append(legend);
+ const g=last.displayGeometry||last.geometry,dark=matchMedia('(prefers-color-scheme: dark)').matches,box=document.createElement('div');
+ const geom=host.XpEntryGeometry102;
+ if(geom&&g.history?.length){
+  if(!visual)visual=geom.find(g);
+  box.innerHTML=geom.graphic(g,visual,last,dark,visualRange);node.append(box);
+  const controls=document.createElement('div');controls.style.cssText='display:flex;justify-content:center;gap:6px;margin:5px 0';
+  for(const [label,n] of [['1M',22],['3M',66],['6M',126]]){let b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-pressed',String(visualRange===n));b.style.cssText='padding:4px 10px;border:1px solid currentColor;border-radius:6px;font-size:11px';b.onclick=()=>{visualRange=n;renderCore(node)};controls.append(b)}
+  node.append(controls);const legend=document.createElement('div');legend.style.cssText='display:flex;flex-direction:column;gap:5px;font-size:12px;margin:5px 0';
+  const main=visual.principal,c=visual.selected;
+  if(main){const b=document.createElement('span');b.style.color='#aa99e9';b.textContent='Lila · '+(main.lostCeiling?'techo sin alcanzar · ':'')+(main.breach?(main.recovered?'suelo perforado · reentrada':'ruptura en observación'):'canal histórico');legend.append(b)}
+  if(c){const b=document.createElement('span');b.style.color=c.direction===-1?(dark?'#ff9b83':'#b44838'):c.direction===1?'#168574':'#a38729';
+   b.textContent='Posible canal '+['bajista','lateral','alcista'][c.direction+1]+' · '+c.lowTouches.length+' apoyos / '+c.highTouches.length+' rechazos · '+fmt(c.heat.inside*100,0)+'% masa media dentro';legend.append(b);
+   const p=document.createElement('span');p.style.cssText='font-size:10px;opacity:.8';p.textContent='Continuo: ajuste a VL observados · punteado: proyección · círculos: contactos reales. En formación, no confirmado.';legend.append(p);
+   if(c.transition){const alt=visual.candidates.filter(x=>x.direction!==c.direction).sort((a,b)=>b.score-a.score)[0];if(alt){const a=document.createElement('span');a.style.cssText='font-size:10px;opacity:.8';a.textContent='Escenario alternativo '+['bajista','lateral','alcista'][alt.direction+1]+' ('+fmt(alt.heat.inside*100,0)+'% masa media dentro).';legend.append(a)}}
+  }else{const b=document.createElement('span');b.textContent='Sin nuevo canal respaldado por contactos históricos y heatmap.';legend.append(b)}
+  node.append(legend);
+ }else{box.innerHTML=api().svg(last,dark);node.append(box)}
+
  const p=document.createElement('p');p.style.cssText='font-size:12px;margin:8px 0';p.textContent=name(last,ctx)+' · '+summary(last,ctx);node.append(p);
- const small=document.createElement('p');small.style.cssText='font-size:10px;opacity:.76;margin:6px 0';small.textContent='Índice de referencia 64/8/8/20, base 100 en últimos VL. Canales hipotéticos; masas no calibradas. S70 conserva el reparto.';node.append(small);
+ const small=document.createElement('p');small.style.cssText='font-size:10px;opacity:.76;margin:6px 0';small.textContent=(last.displayGeometry?'El mapa visual se normaliza al índice técnico con los pesos de la cesta al último cierre común. ':'Índice técnico de referencia 64/8/8/20. ')+'XP-ENTRY mantiene su regla de entrada y S70 conserva el reparto. Masas no calibradas.';node.append(small);
 }
 const ui={refresh,renderCore,get:()=>last,name,summary};host.XpEntryUI101=ui;
 document.addEventListener('DOMContentLoaded',()=>{by('xpEntryMap101')?.addEventListener('click',()=>host.XPEntryOpen101?.());refresh()});

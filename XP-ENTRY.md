@@ -30,3 +30,27 @@
 - XP-REC-15/03: horizonte de espera todo el mes, predictor 15 sesiones,
   resultado idéntico; predictor 23 sesiones, peor en 2025–26. No cambiar
   el horizonte por ese motivo.
+
+## v102 · geometría C11 exclusivamente visual
+El botón XP-ENTRY reemplaza (no duplica) la gráfica del Núcleo. La serie histórica
+es exactamente el índice técnico de Núcleo, libre de aportaciones. Se revalúan
+las mismas trayectorias del heatmap por los pesos de cesta al último cierre
+común, ancladas a su índice real. Si no existen datos de posiciones conciliadas,
+se usa 64/8/8/20. La regla EV y sus pesos de decisión no se modifican.
+
+Se conserva el canal principal C10 causal. Se detecta agotamiento por techo
+sin alcanzar, suelo perforado y eventual reentrada. C11 genera candidatos
+paralelos a partir de pivotes históricos separados en ambas bandas; exige
+tres contactos, alternancia, duración, tolerancia y que las zonas de calor
+apoyen la estructura. Prioriza una alternativa opuesta cuando se debilita
+un canal principal alcista, sin confirmar el cambio antes de datos reales.
+Los puntos históricos son observados; la extensión punteada futura es hipótesis.
+La selección permanece igual al cambiar el rango visual.
+
+El corte de archivo público del 22/12/2026, emitido para el 28/12, recupera
+un canal posible bajista con tres apoyos y tres rechazos. Su masa media dentro
+del rango futuro es 32,4% (ponderada, no probabilidad calibrada). En 22 cortes
+exploratorios previos se seleccionan 21 candidatos; en los 19 evaluables con
+>=10 cierres futuros, la contención estricta media agrupada fue 44,5%.
+La evidencia no permite elevarlo a señal de compra. Sin modificación de
+S70, EV15, órdenes, participaciones o predicciones archivadas.

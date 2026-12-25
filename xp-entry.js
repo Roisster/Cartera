@@ -96,7 +96,29 @@ function geom(st,px,w,d){
  }
  return {yy,w,alternatives:alts,anchored:anchors,anchorFit,hx,hy,common}
 }
-function evaluate({series,signals,day,amounts,limit=15,allowStale=false}={}){
+// Display the same joint scenarios expressed on the actual contribution-neutral
+// technical index. EV decisions keep their original frozen 64/8/8/20 geometry.
+function projectDisplay(st,px,geom0,display,day){
+ if(!display||!Array.isArray(display.series)||display.series.length<2)return null;
+ const history=display.series.filter(q=>valid(q[0])&&q[0]<day&&Number.isFinite(q[1])&&q[1]>0).map(([f,v])=>({day:f,x:dist(day,f),value:v}));
+ if(history.length<2)return null;
+ const last=history.at(-1),maps=st.ps.map(a=>new Map(a)),p0=maps.map(m=>m.get(last.day));
+ if(!p0.every(p=>Number.isFinite(p)&&p>0))return null;
+ const w0=Array.isArray(display.weights)&&display.weights.length===4&&display.weights.every(v=>Number.isFinite(v)&&v>=0)&&sum(display.weights)>0?normalize(display.weights):W;
+ const scaled=w0.map((v,i)=>v*st.p[i]/p0[i]*last.value),yy=px.map(a=>X.map(h=>dot(scaled,L.map((l,i)=>a[(h-l)*4+i])))),w=geom0.w;
+ const slopes=yy.map(a=>dot(a,xc)/normxc),sc=Math.max(.03*last.value/100,Math.sqrt(dot(w,slopes.map(x=>x*x)))),cls=slopes.map(x=>x<-.35*sc?-1:x>.35*sc?1:0),alternatives=[];
+ for(let kind of [-1,0,1]){
+  const ix=cls.map((c,i)=>c===kind?i:-1).filter(i=>i>=0),mass=sum(ix.map(i=>w[i]));if(!(mass>0))continue;
+  const v=ix.map(i=>w[i]/mass),y=ix.map(i=>yy[i]),cy=X.map((_,j)=>dot(v,y.map(a=>a[j]))),slope=dot(cy,xc)/normxc,inter=mean(cy)-9*slope,rr=y.flatMap(a=>a.map((z,j)=>z-inter-slope*X[j])),ww=v.flatMap(z=>X.map(()=>z)),a=weightedQ(rr,ww,.15),b=weightedQ(rr,ww,.85),lo=inter+a,hi=lo+Math.max(.001*last.value,b-a);
+  alternatives.push({direction:kind,mass,slope,lo,hi});
+ }
+ const values=yy.flat(),ww=w.flatMap(v=>X.map(()=>v));let min=weightedQ(values,ww,.015),max=weightedQ(values,ww,.985);
+ min=Math.min(min,...alternatives.flatMap(c=>X.map(x=>c.lo+c.slope*x)));max=Math.max(max,...alternatives.flatMap(c=>X.map(x=>c.hi+c.slope*x)));
+ min-=.0015*last.value;max+=.0015*last.value;const bin=(max-min)/42;
+ const heat=X.map((h,j)=>{let b=Array(42).fill(0);yy.forEach((a,i)=>{let k=Math.floor((a[j]-min)/bin);if(k>=0&&k<42)b[k]+=w[i]});return b});
+ return {history:history.slice(-126),fullHistory:history,alternatives,min,max,bin,heat,x:X,forecastDays:X.map(h=>next(day,h)),basis:'Índice técnico del Núcleo',last: last.value,weights:w0,lastDate:last.day};
+}
+function evaluate({series,signals,day,amounts,limit=15,allowStale=false,display=null}={}){
  if(!B||!bank||!cal||!N)return {model,reason:'Modelo no disponible.'};
  const st=state(series,day,allowStale);if(!st)return {model,reason:'Faltan VL confirmados recientes de los cuatro fondos.'};
  const px=prices(st),geom0=geom(st,px,weightedPaths(st,px,W,signals,day),day);
@@ -119,8 +141,11 @@ function evaluate({series,signals,day,amounts,limit=15,allowStale=false}={}){
  if(bounds){min=Math.min(min,bounds.lo+bounds.slope*15,bounds.lo+bounds.slope*(geom0.hx[0]??-10));max=Math.max(max,bounds.hi+bounds.slope*15,bounds.hi+bounds.slope*(geom0.hx[0]??-10))}
  min-=.15;max+=.15;let bin=(max-min)/42;
  let heat=X.map((h,j)=>{let b=Array(42).fill(0);geom0.yy.forEach((a,i)=>{let k=Math.floor((a[j]-min)/bin);if(k>=0&&k<42)b[k]+=geom0.w[i]});return b});
+ // Full visible reference history uses the exact same fixed basket as the
+ // heatmap; the last ten observations still anchor the frozen EV model.
+ const maps=st.ps.map(a=>new Map(a)),history=st.ps[0].filter(q=>maps.every(m=>m.has(q[0]))).slice(-126).map(([f])=>({day:f,x:dist(day,f),value:100*dot(W,maps.map((m,i)=>m.get(f)/st.p[i]))}));
  let best=eligible.slice().sort((a,b)=>b.score-a.score||a.h-b.h)[0]||null;
- return {model,day,latest:st.last,days:st.days,limit,amounts:a?amounts.slice():null,recommendation:a?(best?'wait':'today'):'observe',best,decisions,geometry:{alternatives:geom0.alternatives,anchor:bounds,hx:geom0.hx,hy:geom0.hy,historyDates:geom0.common,min,max,bin,heat,x:X,forecastDays:X.map(h=>next(day,h))}}
+ return {model,day,latest:st.last,days:st.days,limit,displayGeometry:projectDisplay(st,px,geom0,display,day),amounts:a?amounts.slice():null,recommendation:a?(best?'wait':'today'):'observe',best,decisions,geometry:{alternatives:geom0.alternatives,anchor:bounds,hx:geom0.hx,hy:geom0.hy,historyDates:geom0.common,history,min,max,bin,heat,x:X,forecastDays:X.map(h=>next(day,h))}}
 }
 function svg(result,night=false){
  if(!result?.geometry)return '';

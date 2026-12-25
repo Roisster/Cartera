@@ -1157,7 +1157,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <h2>Estado del proyecto</h2>
   <dl>
    <dt>Maestro de referencia</dt><dd>R132 · Anexo XP-UI-01 · 23/12/2026</dd>
-   <dt>App</dt><dd>v101 · 25/12/2026 · XP-ENTRY experimental</dd>
+   <dt>App</dt><dd>v102 · 25/12/2026 · XP-ENTRY con canales integrados</dd>
    <dt>Motor sellado</dt><dd>motor_r34.py 8bf75a92…</dd>
    <dt>Capital real</dt><dd>S70 desde dic. 2026</dd>
    <dt>Equilibrado inicial</dt><dd>Solo aportaciones hasta ene. 2027</dd>
@@ -4126,7 +4126,7 @@ function unirSeguimiento(local,archivo,elegidos){
 }
 function exportar(){const col=MODO==='local'&&LDB?LDB.todo():{s70:Object.assign({config:CFG},MUD?{participaciones:MUD}:{}),s70meses:Object.fromEntries(SM.map(m=>[m.mes,m])),vl:JSON.parse(JSON.stringify(RAW)),carteras:Object.fromEntries(CARTS.map(c=>[c.id,c])),proyecciones:Object.fromEntries(PYS.map(p=>[p.fecha,p]))};
  return{formato:'motor-patrimonial-datos',version_formato:1,exportado:new Date().toISOString(),origen:MODO==='local'?'app en modo local (almacenamiento del navegador)':'base de datos del artefacto Motor Patrimonial (claude.ai)',
-  app_version:'R150',version_web:101,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
+  app_version:'R150',version_web:102,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
   calculado:{nota:'Calculado por la app al exportar (S70.calcular, sin cambios). Informativo: no se importa.',meses:RR.map(r=>({mes:r.mes,fecha:r.fecha,W:r.W,B:r.B,def:r.def,peor:r.peor,wt:r.wt,rv:r.rv,alerta:r.alerta,sombra:r.sombra.map(s=>({n:s.n,W:s.W,def:s.def,peor:s.peor,c30:s.c30,c35:s.c35}))})),
    ahora:NOW?{fecha:hoyM(),fecha_posiciones:hoyM(),fecha_ultimo_vl:VL.at(-1)?.fecha||null,fechas_vl:OWN.map(x=>x.at(-1)?.fecha||null),fecha_valoracion_comun:VL.at(-1)?.fecha||null,aviso_valoracion:avisoCierreActual(),coste_inicial_pendiente:faltaCosteInicial(),sin_cierre_posterior:OWN.map((x,i)=>SM.some(m=>Object.values(m.mov||{}).flat().some(r=>r.i===i&&r.f>(VL.at(-1)?.fecha||'')))||MU.some(m=>m.fecha>(VL.at(-1)?.fecha||'')&&m.d.some(([k])=>k===i))),valores:NOW.v,participaciones:NOW.un,invertido_fondo:NOW.co,invertido:NOW.inv,pnl:NOW.pnl,pendiente:NOW.pend,transito:NOW.tran,sin_ejecutar:NOW.sinEj,W:NOW.W,B:NOW.B,def:NOW.def,wt:NOW.wt}:null,
    otras_carteras:CARTS.map(c=>{const x=valCart(c);return{id:c.id,nombre:c.nombre,valor:x.V,invertido:x.I,pnl:x.pnl}}),
@@ -5482,7 +5482,8 @@ window.XPEntryInput101=function(){
   if(m.fechaOrden&&m.fechaOrden<guardado)context.blocked='Plan histórico: no se genera una nueva recomendación de envío.';
   else context={kind:'pending',plan:String(m.mes)+'|'+String(m.creado||guardado),available,amounts:[0,1,2,3].map(i=>unsent.filter(l=>l.a===i).reduce((a,l)=>a+l.importe,0))};
  }else if(!NOW.pend&&window.XPEntryPreview101)context=window.XPEntryPreview101;
- return {history,vix,context};
+ const holdings=VL.filter(v=>v.fecha>=XpFlows.COMMON_BASE&&!v.duplicateConflict&&v.fecha<=today).map(v=>[v.fecha,unEn(v.fecha)]).filter(x=>Array.isArray(x[1])&&x[1].length===4&&x[1].every(v=>Number.isFinite(v)&&v>=0));
+ return {history,vix,context,holdings};
 };
 window.XP177bridge=function(){
  const dates=x=>x.filter(q=>q.W>0&&weekday95(q.f)&&q.f<=hoyM()&&!q.noClose&&!q.ext&&!q.estimated&&!Object.values(q.byAccount||{}).some(a=>a.estimated))
@@ -9297,7 +9298,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 #fondo:has(#xp177) #fSel button[aria-pressed=true]{order:-2}
 body.priv #xp177{pointer-events:none}
 #cS70:has(#xp177) #cTr{font-size:13px;margin:6px 0 0!important}
-body .legacy177{display:none!important}body #xp177{padding:16px!important;background:white!important;order:-5;min-width:0;margin:0 0 12px}body #inicio>#xp177{margin:0}body.priv #xp177{visibility:hidden!important}body #xp177.zoom177{position:fixed!important;z-index:99998!important;inset:0!important;transform:none!important;padding:0!important;margin:0}body:has(.zoom177) nav{display:none!important}#cS70:has(#xp177) #tabNota:empty{display:none}#inicio:has(#xp177) .mpIntro{display:none!important}</style><script src="./canal-candidato.js?v=1"></script><script src="./xp-channel-visual.js?v=2"></script><script src="./xp-core-index.js?v=1"></script><script src="./xp-entry-bank.js?v=1"></script><script src="./xp-entry.js?v=1"></script><script src="./xp-entry-ui.js?v=1"></script><script>(()=>{
+body .legacy177{display:none!important}body #xp177{padding:16px!important;background:white!important;order:-5;min-width:0;margin:0 0 12px}body #inicio>#xp177{margin:0}body.priv #xp177{visibility:hidden!important}body #xp177.zoom177{position:fixed!important;z-index:99998!important;inset:0!important;transform:none!important;padding:0!important;margin:0}body:has(.zoom177) nav{display:none!important}#cS70:has(#xp177) #tabNota:empty{display:none}#inicio:has(#xp177) .mpIntro{display:none!important}</style><script src="./canal-candidato.js?v=1"></script><script src="./xp-channel-visual.js?v=2"></script><script src="./xp-core-index.js?v=1"></script><script src="./xp-entry-bank.js?v=1"></script><script src="./xp-channel-cache.js?v=1"></script><script src="./xp-entry.js?v=2"></script><script src="./xp-entry-geometry.js?v=1"></script><script src="./xp-entry-ui.js?v=2"></script><script>(()=>{
 'use strict'
 function giros177(input){
  const [sets,vix,coef]=input, names=['World','EM','Small','Bond'],day=d=>Date.parse(d)/86400000,iso=t=>new Date(t*86400000).toISOString().slice(0,10)
@@ -9451,7 +9452,7 @@ const slot=document.createElement('div')
 slot.id='xp177';slot.className='card'
 const sh=slot.attachShadow({mode:'open'})
 // Same frozen GIROS implementation as the fund chart, strictly causal.
-window.XPEntrySource101=(hist,vx,day)=>{
+window.XPEntrySource101=(hist,vx,day,holdings=[])=>{
  const series=engine.sets.map(([p],i)=>{
   let w=new Map(p.filter(x=>x[0]<day));
   for(let pair of hist[i]||[])if(pair[0]<day)w.set(pair[0],pair[1]);
@@ -9462,7 +9463,13 @@ window.XPEntrySource101=(hist,vx,day)=>{
   if(q?.local)try{const y=JSON.parse(localStorage.getItem('xp180.giros10.'+i+'.'+q.em)||'null');if(y&&y.em===q.em&&y.vl===q.vl&&Number.isFinite(y.P))q=y}catch{}
   return q;
  });
- return {series,signals};
+ let display=null;
+ if(window.XpCoreIndex100){
+  const core=window.XpCoreIndex100.build(series,[],holdings,day);
+  const last=core.series.at(-1)?.[0],units=holdings.filter(x=>x[0]<=last).sort((a,b)=>a[0].localeCompare(b[0])).at(-1)?.[1];
+  if(last){const p=series.map(a=>a.find(x=>x[0]===last)?.[1]),weights=units&&p.every(x=>x>0)?units.map((u,i)=>u*p[i]):null;display={series:core.series,weights};}
+ }
+ return {series,signals,display};
 };
 sh.innerHTML=`<style>
 :root{color-scheme:light!important}
@@ -9603,7 +9610,7 @@ function range(i){span=i;end=rows.length;num=i===0?Math.min(5,end):i===1?Math.ma
 function windowAt(n,anchor,r){num=clamp(Math.round(n),Math.min(3,rows.length),rows.length);end=clamp(Math.round(anchor-r*(num-1))+num,num,rows.length);span=-1;cur=-1;render()}
 function zoom(f,r=1){windowAt(num*f,end-num+r*(num-1),r)}
 function setup(q){
- activeQ100=q;home=q.key==='home114';if(q.key!=='tot95')entryMode101=false;plot.hidden=!!entryMode101;idx=q.key==='fGraf'?q.i+1:q.key==='tot95'&&coreMode100&&!entryMode101?5:0
+ activeQ100=q;home=q.key==='home114';if(q.key!=='tot95')entryMode101=false;plot.toggleAttribute('hidden',!!entryMode101);plot.style.display=entryMode101?'none':'';idx=q.key==='fGraf'?q.i+1:q.key==='tot95'&&coreMode100&&!entryMode101?5:0
  $('coreModeRow100').hidden=q.key!=='tot95';$('coreMode100').setAttribute('aria-checked',String(idx===5));
  let pairs=q.series.filter(v=>Number.isFinite(v[1])&&v[1]>0),core100=null
  if(idx===5){
@@ -10048,7 +10055,7 @@ $('links').onclick=e=>{let b=e.target.closest('button');if(!b)return;if(b.id==='
 function entryDisplay101(){
  const on=entryMode101&&activeQ100?.key==='tot95';
  $('entryMode101').setAttribute('aria-checked',String(!!on));
- $('entryCanvas101').hidden=!on;plot.hidden=!!on;
+ $('entryCanvas101').hidden=!on;plot.toggleAttribute('hidden',!!on);plot.style.display=on?'none':'';
  if(on){
   $('nh').textContent='Oportunidades del Núcleo';
   $('chartSummary196').hidden=true;$('layers').hidden=true;$('ranges').hidden=true;$('channelState').hidden=true;$('signal').hidden=true;$('unit').hidden=true;$('restore').hidden=true;

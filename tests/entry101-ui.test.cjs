@@ -8,7 +8,7 @@ const fecha='2026-12-23T07:30:00Z',vl={'2026-12-07':[10,10,10,10],'2026-12-18':[
 test('read-only plan adapter, fixed benchmark starts after earliest cutoff, block sent orders',()=>{
  const data={u:{lines:[{id:'a',tipo:'aportacion',a:0,importe:400},{id:'b',tipo:'aportacion',a:3,importe:200}]},falta:0,tran:0,pend:600}
  const m={mes:'2027-01',creado:Date.parse('2026-12-22T09:00:00Z'),guardado:'2026-12-22',hechos:{}},OWN=fx[0].series
- const g={NOW:data,OWN,SM:[m],VLD:[],XpOrdenX11:require('../calendario-orden.js'),XpEntry101:api,
+ const g={NOW:data,OWN,SM:[m],VLD:[],VL:[],XpFlows:{COMMON_BASE:'2026-12-07'},unEn:()=>[1,1,1,1],XpOrdenX11:require('../calendario-orden.js'),XpEntry101:api,
  hoyM:()=> '2026-12-23',cierresRec:h=>h.map(([f,value])=>({f,value})),duplicateVL:new Set(),RAW:{},origenDato:()=>'',horaMadrid:()=>({fecha:'2026-12-22',hora:'10:00'}),ST:x=>x?1:0};
  g.window=g;const ctx=vm.createContext(g);
  vm.runInContext(src.slice(src.indexOf('window.XPEntryInput101=function(){'),src.indexOf('window.XP177bridge=function(){')),ctx)
