@@ -123,6 +123,16 @@ button.ic{background:var(--card);color:var(--ink2);box-shadow:var(--sh);padding:
 .mbar{height:8px;border-radius:99px;background:var(--bg);margin:12px 0 8px;overflow:hidden}.mbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--ok),#5BC08E)}
 .rrow{margin:12px 0}.rh{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px}.rh span:last-child{color:var(--ink2)}
 .rbar{position:relative;height:8px;border-radius:99px;background:var(--bg)}.rbar i{display:block;height:100%;border-radius:99px;background:var(--navy)}.rbar u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);border-radius:2px;text-decoration:none}
+#repo .rbar .pesoMarca199{position:absolute;top:-4px;bottom:-4px;width:2px;border-radius:1px;transform:translateX(-1px);z-index:1}
+#repo .rbar .min199{background:var(--bad)}
+#repo .rbar .max199{background:#356eac}
+#repo .rbar .same199{background:linear-gradient(to bottom,var(--bad) 50%,#356eac 50%)}
+#repo .rbar u{z-index:2;box-shadow:0 0 0 .5px var(--card);transform:translateX(-1px)}
+#repo .pesoRango199{display:flex;justify-content:space-between;font-size:11px;color:var(--ink2);margin-top:7px;line-height:1.3}
+#repo .pesoRango199 .min199{color:var(--bad)}#repo .pesoRango199 .max199{color:#356eac}
+@media (prefers-color-scheme:dark){#repo .rbar .max199{background:#85b4ef}#repo .pesoRango199 .max199{color:#85b4ef}}
+#repo .pesoEstado199{font-size:11px;color:var(--ink2);margin:-4px 0 8px}
+
 .sbar{display:flex;height:10px;border-radius:99px;overflow:hidden;gap:2px;margin:4px 0 8px}.sbar i{display:block;height:100%}
 .slg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--ink2);margin-bottom:10px}.slg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
 .tmap{display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(5,auto);gap:4px;margin:12px 0}
@@ -817,7 +827,6 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <div class="card">
    <h2>Reparto frente al objetivo</h2>
    <div id="repo"></div>
-   <p class="small" style="margin-top:8px">Pesos sobre el valor de las participaciones, sin órdenes pendientes o en tránsito. La marca vertical es el objetivo del último plan guardado (o el objetivo CPPI actual si no hay plan). Los desvíos se corrigen mediante aportaciones.</p>
   </div>
   <div class="card" id="cMapa">
    <h2>Dónde invierte tu dinero · regiones</h2>
@@ -1130,7 +1139,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <h2>Estado del proyecto</h2>
   <dl>
    <dt>Maestro de referencia</dt><dd>R132 · Anexo XP-UI-01 · 23/12/2026</dd>
-   <dt>App</dt><dd>v96 · 25/12/2026 · Tabla del Núcleo simplificada</dd>
+   <dt>App</dt><dd>v97 · 25/12/2026 · Rango histórico de pesos conciliados</dd>
    <dt>Motor sellado</dt><dd>motor_r34.py 8bf75a92…</dd>
    <dt>Capital real</dt><dd>S70 desde dic. 2026</dd>
    <dt>Equilibrado inicial</dt><dd>Solo aportaciones hasta ene. 2027</dd>
@@ -3435,9 +3444,51 @@ function renderTop(){const w=eqW();if(!w){$('top5').innerHTML='';return}const S=
  $('top5').innerHTML='<table class="rt"><tbody>'+T.map((x,i)=>`<tr><td>${i+1}. ${esc(x.n)}</td><td><i style="width:${(x.peso/mx*100).toFixed(0)}%"></i></td><td>${esc(pc(x.peso*100))}<div class="small">≈ ${esc(e2(x.eur))}</div></td></tr>`).join('')+'</tbody></table>';
  $('topN').textContent='Peso de la empresa en toda la cartera del Núcleo = peso del fondo × peso de la empresa en su índice (MSCI World y MSCI Emerging Markets, 30/11/2026, orientativo: no es la cartera exacta del fondo). Small-Cap y bonos no se incluyen. Dato fijo: se renueva con cada relevo.'}
 const pesoPosicion71=x=>x==null?'N/D':(x*100).toLocaleString('es-ES',{maximumFractionDigits:2})+' %';
-function renderReparto(){const n=NOW;if(!n)return;const v=vistaNucleoUI(n);
- const bars=pesos=>N.map((x,i)=>{const r=pesos[i]==null?null:pesos[i]*100,o=n.obj[i]*100;return `<div class="rrow"><div class="rh"><span>${NL[i]}</span><span>${esc(pesoPosicion71(pesos[i]))} · obj. ${esc(pc(o))}</span></div><div class="rbar"><i style="width:${r==null?0:Math.min(100,r).toFixed(1)}%"></i><u style="left:${Math.min(100,o).toFixed(1)}%"></u></div></div>`}).join('');
- $('repo').innerHTML='<p class="small">Valor en fondos · '+esc(e2(v.valor))+'</p>'+bars(v.pesos);
+// R199 · Extremos de pesos reales: únicamente cierres propios y conciliados.
+// No se incluye la fotografía actual si hay órdenes abiertas, ni se reconstruye
+// una posición histórica utilizando las participaciones actuales.
+function rangoPesos199(quotes,resolve,confirmed,base,today){
+ const valid=[],count=new Map();
+ for(const q of quotes)count.set(q.fecha,(count.get(q.fecha)||0)+1);
+ for(const q of [...quotes].sort((a,b)=>a.fecha.localeCompare(b.fecha))){
+  const d=q.fecha;
+  if(count.get(d)!==1||d<base||d>today||![1,2,3,4,5].includes(new Date(d).getUTCDay())||!confirmed(q))continue;
+  const x=resolve(d);if(!x||!x.t||[x.t.pend,x.t.tran,x.t.falta,x.t.tras].some(v=>!Number.isFinite(v)||v!==0))continue;
+  const u=x.u;
+  if(!Array.isArray(u)||u.length!==4||!u.every(v=>Number.isFinite(v)&&v>=0))continue;
+  const v=u.map((n,i)=>n*q.vl[i]),sum=v.reduce((a,b)=>a+b,0);
+  if(!Number.isFinite(sum)||sum<=0||!v.every(n=>Number.isFinite(n)&&n>=0))continue;
+  valid.push({d,w:v.map(n=>n/sum)});
+ }
+ if(!valid.length)return null;
+ const funds=Array.from({length:4},(_,i)=>{
+  let min=valid[0],max=valid[0];
+  for(const z of valid){if(z.w[i]<min.w[i])min=z;if(z.w[i]>max.w[i])max=z}
+  return {min:{f:min.d,w:min.w[i]},max:{f:max.d,w:max.w[i]}};
+ });
+ return {first:valid[0].d,last:valid.at(-1).d,n:valid.length,funds};
+}
+function pesosConciliados199(){
+ if(sinConciliar()||faltaCosteInicial())return null;
+ return rangoPesos199(VLD,d=>{
+  const k=scenarioPlan112(d);if(k<0)return null;
+  const q=VL.find(z=>z.fecha===d);
+  if(!q||valorNucleoEn(k,q)==null)return null;
+  return {t:transito(k,d),u:partes(k,d)};
+ },q=>window.XpFlows.coreClose(q),window.XpFlows.COMMON_BASE,hoyM());
+}
+function marcasPeso199(range){
+ if(!range)return {marks:'',legend:''};
+ const {min,max}=range,mark=(x,cls,label)=>`<b class="pesoMarca199 ${cls}" style="left:${(x.w*100).toFixed(4)}%" title="${esc(label+' '+pesoPosicion71(x.w)+' · '+fd(x.f))}" aria-label="${esc(label+' '+pesoPosicion71(x.w)+' · '+fd(x.f))}"></b>`;
+ const marks=Math.abs(max.w-min.w)<1e-10?mark(min,'same199','Mínimo y máximo'):mark(min,'min199','Mínimo histórico')+mark(max,'max199','Máximo histórico');
+ const legend=`<div class="pesoRango199"><span class="min199">Mín. ${esc(pesoPosicion71(min.w))}</span><span class="max199">Máx. ${esc(pesoPosicion71(max.w))}</span></div>`;
+ return {marks,legend};
+}
+function renderReparto(){const n=NOW;if(!n)return;const v=vistaNucleoUI(n),hist=pesosConciliados199();
+ const pendiente=!!(n.pend||n.tran||n.falta||n.sinEj);
+ const bars=pesos=>N.map((x,i)=>{const r=pesos[i]==null?null:pesos[i]*100,o=n.obj[i]*100,m=marcasPeso199(hist?.funds[i]);return `<div class="rrow"><div class="rh"><span>${NL[i]}</span><span>${esc(pesoPosicion71(pesos[i]))} · obj. ${esc(pc(o))}</span></div><div class="rbar"><i style="width:${r==null?0:Math.min(100,r).toFixed(1)}%"></i>${m.marks}<u style="left:${Math.min(100,o).toFixed(1)}%" title="Peso objetivo"></u></div>${m.legend}</div>`}).join('');
+ const status=(pendiente?'Pesos transitorios · órdenes abiertas': 'Pesos actuales')+(hist?' · Rango hasta '+fd(hist.last):' · Sin rango conciliado');
+ $('repo').innerHTML='<p class="small">Valor en fondos · '+esc(e2(v.valor))+'</p><div class="pesoEstado199">'+esc(status)+'</div>'+bars(v.pesos);
 }
 function renderExtra(){
  document.body.classList.toggle('priv',PRIV);$('bPriv').setAttribute('aria-pressed',PRIV);$('bPct').setAttribute('aria-pressed',PCT);$('bPriv').textContent=PRIV?'Mostrar':'Ocultar';
@@ -4004,7 +4055,7 @@ function unirSeguimiento(local,archivo,elegidos){
 }
 function exportar(){const col=MODO==='local'&&LDB?LDB.todo():{s70:Object.assign({config:CFG},MUD?{participaciones:MUD}:{}),s70meses:Object.fromEntries(SM.map(m=>[m.mes,m])),vl:JSON.parse(JSON.stringify(RAW)),carteras:Object.fromEntries(CARTS.map(c=>[c.id,c])),proyecciones:Object.fromEntries(PYS.map(p=>[p.fecha,p]))};
  return{formato:'motor-patrimonial-datos',version_formato:1,exportado:new Date().toISOString(),origen:MODO==='local'?'app en modo local (almacenamiento del navegador)':'base de datos del artefacto Motor Patrimonial (claude.ai)',
-  app_version:'R150',version_web:96,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
+  app_version:'R150',version_web:97,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
   calculado:{nota:'Calculado por la app al exportar (S70.calcular, sin cambios). Informativo: no se importa.',meses:RR.map(r=>({mes:r.mes,fecha:r.fecha,W:r.W,B:r.B,def:r.def,peor:r.peor,wt:r.wt,rv:r.rv,alerta:r.alerta,sombra:r.sombra.map(s=>({n:s.n,W:s.W,def:s.def,peor:s.peor,c30:s.c30,c35:s.c35}))})),
    ahora:NOW?{fecha:hoyM(),fecha_posiciones:hoyM(),fecha_ultimo_vl:VL.at(-1)?.fecha||null,fechas_vl:OWN.map(x=>x.at(-1)?.fecha||null),fecha_valoracion_comun:VL.at(-1)?.fecha||null,aviso_valoracion:avisoCierreActual(),coste_inicial_pendiente:faltaCosteInicial(),sin_cierre_posterior:OWN.map((x,i)=>SM.some(m=>Object.values(m.mov||{}).flat().some(r=>r.i===i&&r.f>(VL.at(-1)?.fecha||'')))||MU.some(m=>m.fecha>(VL.at(-1)?.fecha||'')&&m.d.some(([k])=>k===i))),valores:NOW.v,participaciones:NOW.un,invertido_fondo:NOW.co,invertido:NOW.inv,pnl:NOW.pnl,pendiente:NOW.pend,transito:NOW.tran,sin_ejecutar:NOW.sinEj,W:NOW.W,B:NOW.B,def:NOW.def,wt:NOW.wt}:null,
    otras_carteras:CARTS.map(c=>{const x=valCart(c);return{id:c.id,nombre:c.nombre,valor:x.V,invertido:x.I,pnl:x.pnl}}),
