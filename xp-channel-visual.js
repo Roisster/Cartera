@@ -1,4 +1,4 @@
-/* XP-CHANNEL · C05 visual. Geometría causal, sin órdenes ni cambios de GIROS.
+/* XP-CHANNEL · C10 visual. Geometría causal, sin órdenes ni cambios de GIROS.
    Las propuestas son experimentales; una revisión humana conserva sus coeficientes.
    Una salida no invalida el canal: persistencia, retest y alternativa estructural
    se distinguen. El techo/suelo anterior puede convertirse en mediana (canal doble). */
@@ -12,60 +12,63 @@ const bounds=(c,i)=>[c.low+c.slope*i,c.high+c.slope*i],width=c=>c.high-c.low;
 function make(role,start,issued,slope,low,high,v,tl,th,score){
  let w=high-low;return {uid:[role,start,issued,slope.toFixed(9),low.toFixed(8),high.toFixed(8)].join(':'),role,start,issued,slope,low,high,vol:v,tol:Math.min(Math.max(v*.45,w*.035),w*.14),touchesLow:tl,touchesHigh:th,score,status:role==='principal'?'vigente':'en_formacion',side:0,outside:0,breakDate:-1,peak:0,retest:false,falseBreaks:0,lastFalse:-1,confirmedAt:null,newLow:[],newHigh:[]};
 }
-function primary(p){
- let n=p.length;if(n<80)return null;let s=Math.max(0,n-252),v=p.slice(s),m=v.length,x=v.map((_,i)=>i),rv=vol(v),best=[];
- for(let z of [1,-1]){let pp=piv(v,5,z);
-  for(let A of pp)for(let B of pp){
-   if(B-A<Math.max(15,Math.floor((m-A)*.5),Math.floor(m*.25))||A>m*.65)continue;
-   let k=(v[B]-v[A])/(B-A),q=v.map((p,i)=>p-k*i),ss=q.slice(A).sort((a,b)=>a-b),lo=ss[1],hi=ss.at(-2),w=hi-lo;
-   if(w<3*rv)continue;let dn=x.map(i=>(lo-q[i])/rv),up=x.map(i=>(q[i]-hi)/rv),st=A;
-   while(st>0&&Math.max(dn[st-1],up[st-1])<=.5)st--;
-   if(Math.max(dn.at(-1),up.at(-1))>1)continue;
-   let count1=0,count2=0,exc=0,loss=0;
-   for(let b=0;b<10;b++){let l=Math.floor(b*m/10),r=Math.floor((b+1)*m/10);let hit1=false,hit2=false;
-    for(let i=Math.max(st,l);i<r;i++){if(Math.abs(dn[i])<=.5)hit1=true;if(Math.abs(up[i])<=.5)hit2=true;if(Math.max(dn[i],up[i])>1)exc++;loss+=Math.max(0,dn[i])+Math.max(0,up[i]);}
-    count1+=+hit1;count2+=+hit2;
-   }
-   if(!count1||!count2||exc/(m-st)>.05)continue;
-   let score=Math.log(w/rv)+.55*st/m-.16*(B-A)/m-.085*(count1+count2+Math.min(count1,count2))+.025*loss;
-   best.push({score,c:make('principal',s+st,n-1,k,lo-k*s,hi-k*s,rv,[],[],-score)});
-  }
- }
- if(!best.length)return null;let score=Math.min(...best.map(q=>q.score));return best.filter(q=>q.score<=score+.15).sort((a,b)=>a.c.start-b.c.start||a.score-b.score)[0].c;
+/* C10 · mismas reglas geométricas de los cuatro cortes revisados. */
+const roundEven=x=>{let l=Math.floor(x),d=x-l;return d===.5?(l%2?l+1:l):Math.round(x)};
+const sortedQ=(a,q)=>{let i=(a.length-1)*q,j=Math.floor(i);return a[j]+(a[Math.min(j+1,a.length-1)]-a[j])*(i-j)};
+const sortNum=a=>a.slice().sort((x,y)=>x-y);
+const distinct=a=>[...new Set(a)].sort((x,y)=>x-y);
+function different(a,b,t){
+ if(!b)return true;
+ return Math.abs(a.slope-b.slope)*Math.min(t+1-a.start,t+1-b.start)>.36*width(b)||
+ Math.abs((a.low+a.high)/2+a.slope*t-(b.low+b.high)/2-b.slope*t)>.35*width(b)||
+ (width(a)<.62*width(b)&&a.start>=b.start+12)
 }
-function different(a,b,t){if(!b)return true;let [al,ah]=bounds(a,t),[bl,bh]=bounds(b,t);return Math.sign(a.slope)!==Math.sign(b.slope)||Math.abs(width(a)-width(b))>.18*width(b)||(Math.abs(al-bl)+Math.abs(ah-bh))/2>.14*width(b)}
-function alternatives(p,main){
- const n=p.length;if(n<40)return {};const span=Math.min(n,80),s=n-span,v=p.slice(s),rv=vol(v),lp=piv(v,3,1),hp=piv(v,3,-1),res={1:[],'-1':[]};
- let starts=[0,...Array.from({length:Math.ceil((span-24)/8)},(_,i)=>i*8),...lp.filter(i=>i<=span-25),...hp.filter(i=>i<=span-25)];starts=[...new Set(starts)].sort((a,b)=>a-b);
- for(let st of starts){
-  let m=span-st,ll=lp.filter(i=>i>=st),hh=hp.filter(i=>i>=st);if(!ll.length||!hh.length||ll.length+hh.length<3)continue;
-  const vv=v.slice(st),xx=vv.map((_,i)=>st+i),xm=mean(xx),ym=mean(vv),den=xx.reduce((a,x)=>a+(x-xm)**2,0),slopes=[0,xx.reduce((a,x,i)=>a+(x-xm)*(vv[i]-ym),0)/den];
-  for(let a of [ll,hh])for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++)if(a[j]-a[i]>=Math.max(7,m*.2))slopes.push((v[a[j]]-v[a[i]])/(a[j]-a[i]));
-  let ks=[...new Set(slopes.map(k=>Math.round(k*m/rv*10)/10))].map(k=>k*rv/m);
-  for(let k of ks){
-   if(Math.abs(k)*m<.5*rv)continue;let sig=k>0?1:-1,q=vv.map((p,i)=>p-k*(i+st)),rl=ll.map(i=>v[i]-k*i),rh=hh.map(i=>v[i]-k*i),los=[...new Set([0,.25,.5,.75].map(x=>quantile(rl,x)))],his=[...new Set([.25,.5,.75,1].map(x=>quantile(rh,x)))];
-   for(let lo of los)for(let hi of his){
-    let w=hi-lo;if(w<Math.max(3*rv,quantile(v,.5)*.003))continue;
-    if(main&&w>.68*width(main)&&n-1-(s+st)<.75*(n-1-main.start))continue;
-    let z=q.map(x=>(x-lo)/w),tol=Math.min(.17,Math.max(.07,.6*rv/w));if(Math.max(-z.at(-1),z.at(-1)-1)>.16)continue;
-    let out=z.map(x=>Math.max(-x,x-1));if(out.filter(x=>x>tol).length/m>.34||out.filter(x=>x>.50).length/m>.12)continue;
-    let lhit=[],hhit=[];
-    for(let [rr,ids,side,hits] of [[rl,ll,1,lhit],[rh,hh,-1,hhit]])for(let i=0;i<ids.length;i++){
-     let r=(rr[i]-lo)/w,t=ids[i];if(side===1?!(r>=-.33&&r<=tol):!(r>=1-tol&&r<=1.50))continue;
-     let look=z.slice(t-st+1,Math.min(m,t-st+9));if(look.length<3)continue;
-     if((side===1?Math.max(...look)-r:r-Math.min(...look))>=.16&&(!hits.length||t-hits.at(-1)>=5))hits.push(t);
-    }
-    if(!lhit.length||!hhit.length||lhit.length+hhit.length<3)continue;
-    let hits=[...lhit.map(t=>[t,1]),...hhit.map(t=>[t,-1])].sort((a,b)=>a[0]-b[0]),alt=hits.slice(1).filter((h,i)=>h[1]!==hits[i][1]).length;
-    if(!alt)continue;let touchspan=(hits.at(-1)[0]-hits[0][0]+1)/m;if(touchspan<.38)continue;
-    let score=2.2*m/span+.55*Math.min(lhit.length,hhit.length)+.30*Math.min(alt,4)+.45*touchspan-.9*out.filter(x=>x>tol).length/m-mean(out.map(x=>Math.max(x,0)))-.40*(hits[0][0]-st)/m-.15*Math.log(w/rv)-.1*Math.abs(quantile(z,.5)-.5);
-    let c=make('secundario',s+st,n-1,k,lo-k*s,hi-k*s,rv,lhit.map(i=>i+s),hhit.map(i=>i+s),score);
-    if(different(c,main,n-1))res[sig].push(c);
+function fit(p){
+ const n=p.length,t=n-1;if(n<24)return {main:null,candidate:null};
+ const rv=vol(p),lp=piv(p,3,1),hp=piv(p,3,-1),possible=[];
+ const starts=distinct([0,...lp.filter(i=>i<=t-23),...hp.filter(i=>i<=t-23)]);
+ for(const start of starts){
+  const m=n-start,ls=lp.filter(i=>i>=start),hs=hp.filter(i=>i>=start);
+  if(!ls.length||!hs.length)continue;
+  let sx=0,sy=0,xm=(start+t)/2;
+  for(let i=start;i<n;i++){sx+=(i-xm)**2;sy+=(i-xm)*p[i]}
+  const ks=[0,sy/sx];
+  for(const a of [ls,hs])for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++)if(a[j]-a[i]>=Math.max(7,.25*m))ks.push((p[a[j]]-p[a[i]])/(a[j]-a[i]));
+  const slopes=distinct(ks.map(k=>roundEven(k*m/rv*10)/10*rv/m));
+  for(const k of slopes){
+   const r=p.slice(start).map((v,j)=>v-k*(j+start)),lr=ls.map(i=>p[i]-k*i),hr=hs.map(i=>p[i]-k*i),sr=sortNum(r),sl=sortNum(lr),sh=sortNum(hr);
+   const los=distinct([0,.15,.3,.5].map(q=>sortedQ(sl,q)).concat([.015,.04].map(q=>sortedQ(sr,q)))),his=distinct([.5,.7,.85,1].map(q=>sortedQ(sh,q)).concat([.96,.985].map(q=>sortedQ(sr,q))));
+   for(const low of los)for(const high of his){
+    const w=high-low;if(w<Math.max(3.2*rv,.012*p[t]))continue;
+    const tol=Math.min(.17,Math.max(.075,.65*rv/w)),dlast=(r.at(-1)-low)/w;if(Math.max(-dlast,dlast-1)>.22)continue;
+    let count=0,big=0,longest=0,run=0,excess=0;
+    for(const z of r){let x=(z-low)/w,v=Math.max(-x,x-1);if(v>tol){count++;run++;longest=Math.max(longest,run)}else run=0;if(v>.35)big++;excess+=Math.max(0,v)}
+    const out=count/m;if(out>.12||big/m>.025||longest>Math.max(5,Math.floor(.07*m)))continue;
+    const l=[],h=[];
+    for(let i=0;i<ls.length;i++){let x=(lr[i]-low)/w;if(x>=-tol*1.6&&x<=tol&&(!l.length||ls[i]-l.at(-1)>=7))l.push(ls[i])}
+    for(let i=0;i<hs.length;i++){let x=(hr[i]-low)/w;if(x>=1-tol&&x<=1+tol*1.6&&(!h.length||hs[i]-h.at(-1)>=7))h.push(hs[i])}
+    if(!l.length||!h.length||l.length+h.length<3)continue;
+    const hit=[...l.map(i=>[i,0]),...h.map(i=>[i,1])].sort((a,b)=>a[0]-b[0]);let alt=0;for(let i=1;i<hit.length;i++)alt+=+(hit[i][1]!==hit[i-1][1]);
+    const spread=(hit.at(-1)[0]-hit[0][0])/m;if(alt<1||spread<.38)continue;
+    const overlap=Math.max(0,Math.min(l.at(-1),h.at(-1))-Math.max(l[0],h[0]))/m;
+    const confirmedGeometry=l.length>=2&&h.length>=2&&alt>=2&&spread>=.5&&m>=50&&overlap>=.16&&out<=.075&&t-l.at(-1)<=Math.max(35,.45*m)&&t-h.at(-1)<=Math.max(35,.45*m)&&!(m>=100&&alt<3);
+    const score=2.7*m/n+.75*Math.min(l.length,h.length)+.19*Math.min(alt,6)+.65*spread-.55*Math.log(w/rv)-2*out-1.5*excess/m-.5*(hit[0][0]-start)/m-.3*Math.abs((sortedQ(sr,.5)-low)/w-.5);
+    possible.push({start,issued:t,slope:k,low,high,score,confirmedGeometry,out,width:w,touches_low:l,touches_high:h})
    }
   }
  }
- let ans={};for(let sign of [1,-1]){if(!res[sign].length)continue;let best=Math.max(...res[sign].map(c=>c.score));ans[sign]=res[sign].filter(c=>c.score>=best-.12).sort((a,b)=>a.start-b.start||b.score-a.score)[0]}return ans;
+ const main=possible.filter(x=>x.confirmedGeometry).sort((a,b)=>b.score-a.score)[0]||null;
+ const score=c=>c.score+1.1*c.start/n+(main&&c.slope*main.slope<0?.45:0);
+ const candidate=possible.filter(x=>different(x,main,t)&&x.start>=Math.max(0,t-105)&&x.start>(main?main.start+10:-1)).sort((a,b)=>score(b)-score(a))[0]||null;
+ return {main,candidate}
 }
+function fromProposal(c,role,p,t){
+ if(!c)return null;
+ const v=vol(p),x=make(role,c.start,t,c.slope,c.low,c.high,v,c.touches_low,c.touches_high,c.score);
+ x.tol=Math.min(.17*width(x),Math.max(.075*width(x),.65*v));return x
+}
+function primary(p){return fromProposal(fit(p).main,'principal',p,p.length-1)}
+function alternatives(p,main){let q=fromProposal(fit(p).candidate,'secundario',p,p.length-1);return q&&different(q,main,p.length-1)?{[q.sign||1]:q}:{}}
 function update(c,p,t){
  if(c.status==='ruptura_confirmada')return;
  let [lo,hi]=bounds(c,t),dl=lo-p,dh=p-hi,side=dh>c.tol?1:dl>c.tol?-1:0;
@@ -76,56 +79,51 @@ function update(c,p,t){
  if(c.outside>=5&&c.retest&&dist>=Math.max(.18*width(c),1.8*c.vol)){c.status='ruptura_confirmada';c.confirmedDate=t}else c.status=c.outside>=3?'ruptura_persistente':'ruptura_en_observacion';
 }
 function confirmedReaction(c,p,t){
- let k=t-3;if(k<=c.issued||k<3)return;let [l,h]=bounds(c,k),v=p[k],x=p.slice(k-3,k+4);
- if(v<=Math.min(...x)&&Math.abs(v-l)<=c.tol&&Math.max(...p.slice(k+1,k+4))-v>=width(c)*.16)c.newLow.push(k);
- if(v>=Math.max(...x)&&Math.abs(v-h)<=c.tol&&v-Math.min(...p.slice(k+1,k+4))>=width(c)*.16)c.newHigh.push(k);
+ let k=t-3;if(k<c.issued||k<3)return;let [l,h]=bounds(c,k),v=p[k],x=p.slice(k-3,k+4);
+ if(v<=Math.min(...x)&&v>=l-.18*width(c)&&v<=l+.12*width(c)&&Math.max(...p.slice(k+1,k+4))-v>=width(c)*.16&&(!c.newLow.length||k-c.newLow.at(-1)>=5))c.newLow.push(k);
+ if(v>=Math.max(...x)&&v>=h-.12*width(c)&&v<=h+.18*width(c)&&v-Math.min(...p.slice(k+1,k+4))>=width(c)*.16&&(!c.newHigh.length||k-c.newHigh.at(-1)>=5))c.newHigh.push(k);
  if(c.newLow.length&&c.newHigh.length&&c.confirmedAt===null)c.confirmedAt=t;
 }
 const clone=c=>c?{...c,touchesLow:[...c.touchesLow],touchesHigh:[...c.touchesHigh],newLow:[...c.newLow],newHigh:[...c.newHigh]}:null;
+function archiveData(){
+ if(typeof globalThis!=='undefined'&&globalThis.XpChannelArchive100)return globalThis.XpChannelArchive100;
+ if(typeof require==='function')try{return require('./xp-channel-cache.js')}catch{}
+ return []
+}
+function archiveFor(p){
+ let match=null,best=0;
+ for(const a of archiveData()){
+  let k=0;while(k<Math.min(p.length,a.values.length)&&Math.abs(p[k]-a.values[k])<=1e-10*Math.max(1,Math.abs(p[k])))k++;
+  if(k>best){best=k;match=a}
+ }
+ return {match,best}
+}
 function build(p,{seed=null}={}){
- let main=null,secondary={},timeline=[];
+ let main=null,alt=null,timeline=[];const {match,best}=archiveFor(p);
  for(let t=0;t<p.length;t++){
   let v=p[t];if(!Number.isFinite(v)||v<=0){timeline.push(null);continue}
-  for(let c of [main,...Object.values(secondary)].filter(Boolean)){update(c,v,t);if(c.role!=='principal')confirmedReaction(c,p,t)}
-  for(let z of [1,-1]){let c=secondary[z];if(c&&(c.status==='ruptura_confirmada'||c.outside>=10))delete secondary[z]}
+  for(let c of [main,alt].filter(Boolean)){update(c,v,t);if(c.role!=='principal')confirmedReaction(c,p,t)}
+  if(alt&&(alt.status==='ruptura_confirmada'||alt.outside>=10))alt=null;
+  if(main&&(main.status==='ruptura_confirmada'||(!main.manual&&main.outside>=12)))main=null;
   if(seed&&t===seed.issued){
-   // Geometry is preserved from the exact reviewed session calendar, not refitted.
    main=make('principal',seed.start,t,seed.slope,seed.low,seed.high,vol(p.slice(0,t+1)),[],[],0);main.manual=true;main.confirmDate=seed.confirmDate;update(main,v,t);
-   // Filter existing look-alike proposals but retain genuinely different internal structures.
-   for(let z of [1,-1])if(secondary[z]&&!different(secondary[z],main,t))delete secondary[z];
-  }
-  if(t>=79&&t%5===4){
-   let candidate=!main||main.outside>=8||main.status==='ruptura_confirmada'?primary(p.slice(0,t+1)):null;
-   if(!main&&candidate){main=candidate;update(main,v,t)}
-   else if(main&&candidate&&candidate.start>main.start&&t-candidate.start+1>=Math.min(60,Math.max(40,Math.floor((t-main.start+1)*.45)))){
-    let [l,h]=bounds(candidate,t);
-    if(v>=l-candidate.tol&&v<=h+candidate.tol&&different(candidate,main,t)){
-     const [ml,mh]=bounds(main,t),structural=Math.sign(candidate.slope)!==Math.sign(main.slope)||Math.abs((l+h-ml-mh)/2)>=.45*width(main);
-     // A human-reviewed line remains unchanged through noise and persistence.
-     // Replace only after a confirmed invalidation. An automatic line can also
-     // be invalidated by sustained departure + a genuinely different mature structure.
-     const invalid=main.status==='ruptura_confirmada'||(!main.manual&&main.outside>=8&&structural);
-     if(invalid){candidate.replaces=main.uid;candidate.transition=t;main=candidate;update(main,v,t)}
-     else{
-      candidate.role='secundario';candidate.status='en_formacion';candidate.structural=true;let s=candidate.slope>=0?1:-1;
-      if(!secondary[s]||candidate.start<secondary[s].start)secondary[s]=candidate;
-     }
-    }
-   }
+   if(alt&&!different(alt,main,t))alt=null
   }
   if(t>=39&&t%5===4){
-   let q=alternatives(p.slice(0,t+1),main);for(let z of [1,-1])if(q[z]){
-    let old=secondary[z];if(!old||(q[z].start<=old.start-8&&q[z].score>=old.score+.20&&old.status==='en_formacion'&&!old.structural)){secondary[z]=q[z];update(secondary[z],v,t)}
-   }
+   const pre=p.slice(0,t+1),r=(t<best&&match?.proposals[t])||fit(pre),m=fromProposal(r.main,'principal',pre,t),c=fromProposal(r.candidate,'secundario',pre,t);
+   if(m&&(!main||(!main.manual&&main.outside>=8&&different(m,main,t)))){main=m;update(main,v,t)}
+   const pool=[c,fromProposal(r.main,'secundario',pre,t)].filter(x=>x&&different(x,main,t)).sort((a,b)=>(b.score+.5*b.start/Math.max(1,t))-(a.score+.5*a.start/Math.max(1,t)));
+   if(pool.length){let q=pool[0];if(!alt||(different(q,alt,t)&&(q.start<=alt.start-8||q.score>=alt.score+.35))){alt=q;update(alt,v,t)}}
+   if(alt&&main&&!different(alt,main,t))alt=null
   }
   let double=null;
   if(main&&main.side&&main.outside>=3&&main.status!=='ruptura_confirmada'){
    let center=main.side===1?main.high:main.low,w=width(main);
    double=make('secundario',main.start,main.breakDate+2,main.slope,center-w,center+w,main.vol,[],[],0);double.double=true;double.source=main.uid;update(double,v,t)
   }
-  timeline.push({main:clone(main),up:clone(secondary[1]),down:clone(secondary[-1]),double});
+  timeline.push({main:clone(main),up:clone(alt&&alt.sign>=0?alt:null),down:clone(alt&&alt.sign<0?alt:null),double})
  }
- return timeline;
+ return timeline
 }
 function view(c,t){
  if(!c)return null;let z=c.slope<0?-1:1,base=(z===1?c.low:c.high)+c.slope*c.start;
@@ -147,5 +145,5 @@ function confluence(c,p,t,dir,relative){
  for(let f of [0,.25,.5,.75,1]){let v=lo+f*(hi-lo);if(Math.abs(v-p)<=tol)levels.push({f,v,dir})}
  return levels;
 }
-return {build,view,visible,bounds,width,make,primary,alternatives,update,confluence};
+return {build,fit,view,visible,bounds,width,make,primary,alternatives,update,confluence};
 });

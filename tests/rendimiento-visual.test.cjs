@@ -10,7 +10,7 @@ assert.equal(q.series[2][1],1710);assert.equal(q.rendimiento[1][1],10);assert.eq
 const account=ctx.serieVisual192([{f:dates[0],W:1000,B:1000},{f:dates[1],W:1750,B:1700,aj:50}],'home114');
 assert.equal(account.rendimiento[1][1],50);assert.equal(account.rendimiento[1][2],50/1700*100);
 assert.equal(ctx.serieVisual192([{f:dates[0],W:1000,B:undefined},{f:dates[1],W:1700,B:1700}],'home114').rendimiento,null);
-assert.match(src,/if\(mode==='inicio'\)return serieVisual192/);assert.match(src,/mode==='cartera'&&SEL==='s70'\)return serieVisual192/);
+assert.match(src,/if\(mode==='inicio'\)return serieVisual192/);assert.match(src,/mode==='cartera'&&SEL==='s70'\)\{\s*const q=serieVisual192/);
 assert.match(src,/--bg:#181a1d;--card:#23262b;--ink:#fafafa;--ink2:#bdc2cb/);assert.match(src,/--acc:#dbba65/);
 function render(home,percent,balanceMode,night,range,valid=true,preview=false,snapshot=false){
  let data={v:f.map(q=>q.W),ref:f.map(q=>q.B),performance:valid?Array.from(q.rendimiento):undefined,balanceMode,buys:[],signs:[],heat:[],units:[],dates};let nodes={},$=id=>nodes[id]??{hidden:false,style:{},setAttribute(){},children:Array.from({length:5},()=>({})),textContent:''};
