@@ -1,3 +1,31 @@
+# XP-ENTRY v105 · Fechas de suscripción
+
+En Invertir, S70/VIX sigue calculando el reparto. C22 al 100 % propone una
+fecha por línea de compra de ese plan. La app solo muestra una previsión,
+sin conexión al bróker. No modifica órdenes, posiciones, importes ni el
+historial anterior. C18 sigue disponible para corregir la geometría.
+
+Se supone el cobro el 28 o el viernes anterior si cae en fin de semana.
+El primer día de orden es la primera sesión TARGET a partir del cobro.
+El plan se identifica por el mes que financia, el siguiente al del cobro.
+Se presupone envío manual a las 10 h de Madrid. T+2 para iShares es una
+hipótesis ajustable en el dispositivo. Para ambos se cuentan aperturas
+estrictamente posteriores. Small Cap usa la segunda apertura contando la
+del envío cuando esté abierta y bonos la primera. El calendario de las
+gestoras es orientativo. Si falta cobertura o VIX, no se asignan fechas.
+
+Se usan 61 precios por fondo y se toma como referencia el penúltimo cierre
+anterior al primer envío. Una vista previa puede cambiar al actualizar los
+datos. Se conserva el día de cobro si hay bonos, regla de miedo, historial
+insuficiente o línea menor de 2 €. Si la rentabilidad logarítmica de los
+últimos 20 cierres de la cesta 80/10/10 de bolsa supera a la de bonos en
+más de 3 puntos, cada línea apta espera las sesiones TARGET que quedan
+después del primer envío hasta final de mes menos su plazo, con mínimo
+cero y máximo cinco. Se comprueba que el VL previsto quede antes del
+siguiente cobro. El aviso caduca y no reenvía órdenes ya anotadas.
+
+Los apartados siguientes son el historial de versiones previas.
+
 # XP-ENTRY 101 · experimental
 - Entrada recomendada en modo observación. No escribe órdenes, participaciones,
   aportaciones, objetivos ni calculadora S70/VIX. Reusa el reparto de S70 de la

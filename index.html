@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="xPerity">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#f6f3ec">
+<meta name="theme-color" content="#091522">
 <style>
 :root{--bg:#F5F6F8;--card:#FFFFFF;--ink:#0B1220;--ink2:#6B7482;--line:#ECEEF2;--amber:#B7791F;--amberBg:#FFF6E0;--ok:#16794C;--okBg:#E6F5EC;--bad:#C2362B;--badBg:#FDECEA;--band:#EAF0FF;--navy:#27408B;
  --f:"Inter","Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--r:18px;--sh:0 1px 2px rgba(16,24,40,.04),0 8px 24px -12px rgba(16,24,40,.10)}
@@ -1045,7 +1045,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <p id="xpEntryDetail101" style="margin:4px 0 8px;font-size:13px"></p>
   <div id="xpEntryCut101" class="small" style="margin:4px 0"></div>
   <button type="button" class="sec" id="xpEntryMap101" style="margin-top:8px">Corregir canal y ver mapa ›</button>
-  <details style="margin-top:8px"><summary class="small">Historial de recomendaciones</summary><div id="xpEntryJournal101"></div></details>
+  <details style="margin-top:8px"><summary class="small">Historial anterior de XP-ENTRY</summary><div id="xpEntryJournal101"></div></details>
  </div>
  <div class="card">
   <h2 id="pT">Inversión del mes</h2>
@@ -1157,7 +1157,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <h2>Estado del proyecto</h2>
   <dl>
    <dt>Maestro de referencia</dt><dd>R132 · Anexo XP-UI-01 · 23/12/2026</dd>
-   <dt>App</dt><dd>v104 · 26/12/2026 · C18 en el Núcleo y sus cuatro fondos</dd>
+   <dt>App</dt><dd>v105 · 26/12/2026 · Nómina y calendario C22 · C18 en el Núcleo</dd>
    <dt>Motor sellado</dt><dd>motor_r34.py 8bf75a92…</dd>
    <dt>Capital real</dt><dd>S70 desde dic. 2026</dd>
    <dt>Equilibrado inicial</dt><dd>Solo aportaciones hasta ene. 2027</dd>
@@ -2624,7 +2624,7 @@ function planner(){
  if(!d.centimos){empty('Indica un importe positivo, con un máximo de dos decimales.');$('pNota').textContent='Solo se reparte el dinero nuevo. Esta copia no recomienda traspasos ni ventas.';return;}
  if(!resultado){$('pDatos75').open=true;$('pPor75').textContent='';empty('Escribe el índice positivo sin separadores de miles, con dos decimales como máximo (p. ej. 105,09), para '+fm(d.esperado)+' e indica su estado.');$('pNota').textContent='No se reutiliza el IPCA de un mes anterior.';return;}
  const {p,compras,cajaCentimos}=resultado, confirmada=d.estado==='definitivo'&&d.conciliado;
- if(!d.hist)window.XPEntryPreview101={kind:'preview',plan:d.mes,amounts:[0,1,2,3].map(i=>compras.filter(l=>l.a===i).reduce((a,l)=>a+l.centimos/100,0)),confirmed:confirmada};
+ if(!d.hist)window.XPEntryPreview101={kind:'preview',plan:d.mes,x9:resultado.x9,resto:cajaCentimos,amounts:[0,1,2,3].map(i=>compras.filter(l=>l.a===i).reduce((a,l)=>a+l.centimos/100,0)),confirmed:confirmada};
  steps.innerHTML=compras.map(l=>'<li><span class="what">'+esc(N[l.a])+'</span><span class="amt">'+esc(e2(l.centimos/100))+'</span><span class="det">'+esc(S70.ISIN[l.a])+'</span></li>').join('');
  if(cajaCentimos)steps.innerHTML+='<li><span class="what">Sin asignar</span><span class="amt">'+esc(e2(cajaCentimos/100))+'</span><span class="det">Redondeo o mínimo indicativo por fondo.</span></li>';
  const rv=((d.hist?.valores||NOW.v).slice(0,3).reduce((a,b)=>a+b,0)+compras.filter(l=>l.a<3).reduce((a,b)=>a+b.centimos/100,0))/p.W;
@@ -4126,7 +4126,7 @@ function unirSeguimiento(local,archivo,elegidos){
 }
 function exportar(){const col=MODO==='local'&&LDB?LDB.todo():{s70:Object.assign({config:CFG},MUD?{participaciones:MUD}:{}),s70meses:Object.fromEntries(SM.map(m=>[m.mes,m])),vl:JSON.parse(JSON.stringify(RAW)),carteras:Object.fromEntries(CARTS.map(c=>[c.id,c])),proyecciones:Object.fromEntries(PYS.map(p=>[p.fecha,p]))};
  return{formato:'motor-patrimonial-datos',version_formato:1,exportado:new Date().toISOString(),origen:MODO==='local'?'app en modo local (almacenamiento del navegador)':'base de datos del artefacto Motor Patrimonial (claude.ai)',
-  app_version:'R150',version_web:104,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
+  app_version:'R150',version_web:105,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
   calculado:{nota:'Calculado por la app al exportar (S70.calcular, sin cambios). Informativo: no se importa.',meses:RR.map(r=>({mes:r.mes,fecha:r.fecha,W:r.W,B:r.B,def:r.def,peor:r.peor,wt:r.wt,rv:r.rv,alerta:r.alerta,sombra:r.sombra.map(s=>({n:s.n,W:s.W,def:s.def,peor:s.peor,c30:s.c30,c35:s.c35}))})),
    ahora:NOW?{fecha:hoyM(),fecha_posiciones:hoyM(),fecha_ultimo_vl:VL.at(-1)?.fecha||null,fechas_vl:OWN.map(x=>x.at(-1)?.fecha||null),fecha_valoracion_comun:VL.at(-1)?.fecha||null,aviso_valoracion:avisoCierreActual(),coste_inicial_pendiente:faltaCosteInicial(),sin_cierre_posterior:OWN.map((x,i)=>SM.some(m=>Object.values(m.mov||{}).flat().some(r=>r.i===i&&r.f>(VL.at(-1)?.fecha||'')))||MU.some(m=>m.fecha>(VL.at(-1)?.fecha||'')&&m.d.some(([k])=>k===i))),valores:NOW.v,participaciones:NOW.un,invertido_fondo:NOW.co,invertido:NOW.inv,pnl:NOW.pnl,pendiente:NOW.pend,transito:NOW.tran,sin_ejecutar:NOW.sinEj,W:NOW.W,B:NOW.B,def:NOW.def,wt:NOW.wt}:null,
    otras_carteras:CARTS.map(c=>{const x=valCart(c);return{id:c.id,nombre:c.nombre,valor:x.V,invertido:x.I,pnl:x.pnl}}),
@@ -5480,7 +5480,7 @@ window.XPEntryInput101=function(){
   // primer corte, usamos la sesión siguiente como referencia prudente.
   const available=window.XpEntry101&&(!XpOrdenX11.sesion(guardado)||local?.fecha===guardado&&+String(local.hora||'00:00').slice(0,2)>=9)?window.XpEntry101.next(guardado,1):guardado;
   if(m.fechaOrden&&m.fechaOrden<guardado)context.blocked='Plan histórico: no se genera una nueva recomendación de envío.';
-  else context={kind:'pending',plan:String(m.mes)+'|'+String(m.creado||guardado),available,amounts:[0,1,2,3].map(i=>unsent.filter(l=>l.a===i).reduce((a,l)=>a+l.importe,0))};
+  else context={kind:'pending',x9:m.x9,resto:m.recomendacionR75?.cajaCentimos,plan:String(m.mes)+'|'+String(m.creado||guardado),available,amounts:[0,1,2,3].map(i=>unsent.filter(l=>l.a===i).reduce((a,l)=>a+l.importe,0))};
  }else if(!NOW.pend&&window.XPEntryPreview101)context=window.XPEntryPreview101;
  const holdings=VL.filter(v=>v.fecha>=XpFlows.COMMON_BASE&&!v.duplicateConflict&&v.fecha<=today).map(v=>[v.fecha,unEn(v.fecha)]).filter(x=>Array.isArray(x[1])&&x[1].length===4&&x[1].every(v=>Number.isFinite(v)&&v>=0));
  return {history,vix,context,holdings};
@@ -7891,7 +7891,7 @@ const cardOf=h=>h&&h.closest('.card');
 // 1 · Recomendar (Invertir): el plan del mes, visible y primero.
 const inv=id('inversion'),planCard=id('pT').closest('.card'),oCard=id('oCard'),review=id('review87'),more=id('more87'),contrib=id('contrib87'),pend=id('pendC');
 const diary=[...id('plan87').children].find(x=>x.tagName==='DETAILS');
-const head=el('div',null,'mpSectionHead');head.innerHTML='<span class="mpKicker">Este mes</span><h2>Qué invertir y dónde</h2><p>El motor S70 reparte el dinero nuevo entre los cuatro fondos del Núcleo. Tú das la orden en MyInvestor y aquí apuntas lo ejecutado.</p><div id="x11Ord" class="x11Ord"></div>';
+const head=el('div',null,'mpSectionHead');head.innerHTML='<span class="mpKicker">Este mes</span><h2>Qué invertir y dónde</h2><p>El motor S70 reparte el dinero nuevo entre los cuatro fondos del Núcleo. Tú das la orden en MyInvestor y aquí apuntas lo ejecutado.</p><div id="pay105"></div>';
 inv.prepend(head);
 head.after(planCard);
 planCard.after(oCard);
@@ -7957,11 +7957,6 @@ function vlPrevistos(f){const K=window.XpCortesVL,dd=x=>x.slice(8)+'/'+x.slice(5
 function pintar(){
  try{
   const {SM,RR,NOW,ST,fm,fd,e2,NL,S70}=window.mp91?window.mp91():{};if(!SM)return;
-  // X11 regla C (20/12/2026, fijada por el titular): día recomendado para dar la orden del Núcleo. Solo informa; S70, importes y reparto no cambian.
-  try{const x=id('x11Ord'),C=window.XpOrdenX11;if(x&&C){const hoy=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}),o=C.avisoOrden(hoy,SM.at(-1)?.mes),
-   dd=f=>new Date(f+'T12:00:00Z').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'numeric',timeZone:'UTC'});
-   x.replaceChildren(el('b',o.hoy?'Da la orden hoy':'Da la orden el '+dd(o.orden)),document.createTextNode(' (día de la nómina). '+vlPrevistos(o.orden)));
-   x.title='Regla C de X11 (Maestro p. 249), fijada por el titular el 20/12/2026: ordenar el día de la nómina compró +0,36 % más participaciones por aportación en 2003–2021 y +0,48 % en 2022–2026 frente a hacerlo a principios de mes.'}}catch(_){}
   const ord=id('mes91Ord'),L=id('mes91L'),N=id('mes91N'),B=id('mes91B'),T=id('mes91T');
   // Plan registrado con órdenes sin terminar
   ord.replaceChildren();B.replaceChildren();
@@ -8251,7 +8246,7 @@ function pinta(a){const box=$('pz94R'),firma=firmaAnalisis94(),turno=++TURNO;
    (a.T===0&&a.dec!=='revisar'&&a.dec!=='seguir'?'<p class="small ok99">La señal no cambia tu compra: es solo informativa y se guarda para medir si acierta.</p>':'')+
    '<ul class="pzl">'+lin+'</ul><p class="small">'+h(modoTxt(a.T))+' Datos de mercado hasta '+h(mesN(a.datos))+' (Curvo) y tus VL diarios. Reglas '+h(a.reglas)+'.</p>'+
    '<div class="pzbtn"><button type="button" id="pz94G">Guardar esta decisión</button><button type="button" class="sec" id="pz94S">Registrar la parte S70 ('+E(a.T===0?a.importe:a.s70)+')</button></div><p class="small" id="pz94M" role="status"></p>';
-  box.append(f);f.scrollIntoView({behavior:'smooth',block:'start'});
+  box.append(f);(document.querySelector('#nom105[data-ready]')||f).scrollIntoView({behavior:'smooth',block:'start'});
   $('pz94S').onclick=()=>{if(!vigente())return;const pA=$('pA');pA.value=String(a.T===0?a.importe:a.s70);pA.dispatchEvent(new Event('input',{bubbles:true}));const t=$('pT');if(t){let p=t.parentElement;while(p){if(p.tagName==='DETAILS')p.open=true;p=p.parentElement}(t.closest('.card')||t).scrollIntoView({block:'start'})}};
   $('pz94G').onclick=async()=>{if(!vigente())return;try{const {db}=window.mp91(),ref=db.doc('s70/decisiones94');let prev=[];await new Promise(r=>{const u=ref.onSnapshot(s=>{prev=s.exists&&Array.isArray(s.data().lista)?s.data().lista:[];setTimeout(()=>u&&u(),0);r()})});
     if(!vigente())return;const reg={fecha:a.fecha,importe:a.importe,dec:a.dec,dest:a.dest,tact:a.tact,s70:a.s70,modo:a.T,motivo:a.motivo,datos:a.datos,reglas:a.reglas,informe:(window.mp101&&window.mp101.id())||null,ts:Date.now()};
@@ -8273,7 +8268,7 @@ card.innerHTML='<span class="k94">Análisis · solo aconseja</span><h2>¿Merece 
  '<details class="pzd"><summary>Reglas del análisis (PIENSA v1.0)</summary><ol class="small"><li>Si World está por debajo de su media de 10 meses y cae en 3 meses → señal de <b>prudencia</b>: la parte S70 se invierte igual y solo la parte táctica (hoy 0 %) espera, máx. 2 meses.</li><li>Si el colchón sobre el suelo es menor del 10 % → <b>seguir</b> con S70.</li><li>Si Europa es la región más fuerte (media de 6 y 12 meses), al menos 3 puntos por delante de World y en tendencia → <b>introducir Europa</b>.</li><li>Si Emergentes o Small-Cap cumplen lo mismo → <b>sobreponderar</b> ese fondo.</li><li>Si no → <b>seguir como estaba</b>.</li></ol><p class="small">Las reglas son fijas: la app no inventa. Cada decisión queda guardada con su fecha y su motivo para poder compararla después con S70.</p></details>'+
  '<details class="pzd"><summary>Decisiones guardadas</summary><div id="pz94H"></div></details>';
 const head=sec.querySelector('.mpSectionHead');(head||sec.firstElementChild).after(card);
-if(head){head.querySelector('h2').textContent='Invertir';const p=head.querySelector('p');if(p)p.textContent='Lo que vas a invertir con la nómina este mes y dónde. S70 decide el reparto.'}
+if(head){head.querySelector('h2').textContent='Tu nómina del 28';const p=head.querySelector('p');if(p)p.textContent='Lo que vas a invertir con la nómina este mes y dónde. S70 decide el reparto.'}
 setTimeout(()=>{const n=document.querySelector('nav a[href="#inversion"] .mpNavText');if(n)n.textContent='INVERTIR';
  const pc=$('pT')&&$('pT').closest('.card');if(pc&&!pc.closest('details.pzs70')){const d=document.createElement('details');d.className='card pzs70';d.innerHTML='<summary><b>Detalle del cálculo S70</b> <small>(IPCA, comprobación y registro)</small></summary>';pc.before(d);d.append(pc)}},400);
 $('pz94Modo').textContent=modoTxt(tactica());
@@ -8547,9 +8542,9 @@ setTimeout(()=>{const s=document.getElementById('shadow'),t=document.getElementB
 <script data-r99-inv>
 (()=>{const $=x=>document.getElementById(x);
 setTimeout(()=>{const c=$('pz94'),sec=$('inversion');if(!c||!sec)return;
- const h=c.querySelector('h2');if(h)h.textContent='¿Cuánto vas a invertir?';
- const lab=c.querySelector('label.amt91 span');if(lab)lab.textContent='Importe';
- const b=$('pz94B');if(b)b.textContent='Analizar';
+ const h=c.querySelector('h2');if(h)h.textContent='¿Cuánto inviertes?';
+ const lab=c.querySelector('label.amt91 span');if(lab)lab.textContent='Aportación de este mes';
+ const b=$('pz94B');if(b)b.textContent='Ver mi plan  →';
  const R=$('pz94R');
  new MutationObserver(()=>{const f=R.querySelector('.pzf');if(!f||f.dataset.r99)return;f.dataset.r99='1';
   const k=f.querySelector('.k94');if(k)k.textContent='Recomendación';
@@ -9284,7 +9279,7 @@ function paint(){
  const p=mount();if(!p)return;const R=rows(),t=nowMadrid();applyLink(p,R.plans);const saved=load();
  try{renderL(p,t.fecha,saved)}catch(e){console.warn("XP liquidaciones:",e)}
  const ctx=host.mp91?.(),latest=ctx?.SM?.at(-1),latestResult=ctx?.RR?.at(-1),hasPlan=!!latestResult?.lines?.some(l=>l.tipo==='aportacion'&&!l.rechazado&&ctx.ST(latest.hechos?.[l.id])<2);
- const banner=id('x11Ord');if(banner)banner.hidden=hasPlan;
+ window.XpNomina?.refresh();
 }
 function start(){paint();const obs=new MutationObserver(()=>{clearTimeout(start.timer);start.timer=setTimeout(paint,50)});for(const n of [id('sSteps'),id('mes91Ord'),id('pT')])if(n)obs.observe(n,{childList:true,subtree:true,characterData:true});host.addEventListener('hashchange',()=>{if(deep())linkDone=false;lastSig='';paint()});setInterval(paint,1500)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(start,800));else setTimeout(start,800);
@@ -9298,7 +9293,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 #fondo:has(#xp177) #fSel button[aria-pressed=true]{order:-2}
 body.priv #xp177{pointer-events:none}
 #cS70:has(#xp177) #cTr{font-size:13px;margin:6px 0 0!important}
-body .legacy177{display:none!important}body #xp177{padding:16px!important;background:white!important;order:-5;min-width:0;margin:0 0 12px}body #inicio>#xp177{margin:0}body.priv #xp177{visibility:hidden!important}body #xp177.zoom177{position:fixed!important;z-index:99998!important;inset:0!important;transform:none!important;padding:0!important;margin:0}body:has(.zoom177) nav{display:none!important}#cS70:has(#xp177) #tabNota:empty{display:none}#inicio:has(#xp177) .mpIntro{display:none!important}</style><script src="./canal-candidato.js?v=1"></script><script src="./xp-channel-visual.js?v=2"></script><script src="./xp-core-index.js?v=1"></script><script src="./xp-entry-bank.js?v=1"></script><script src="./xp-channel-cache.js?v=1"></script><script src="./xp-entry.js?v=3"></script><script src="./xp-entry-geometry.js?v=1"></script><script src="./xp-entry-c12.js?v=1"></script><script src="./xp-entry-c18.js?v=2"></script><script src="./xp-entry-c18-view.js?v=2"></script><script src="./xp-entry-ui.js?v=4"></script><script>(()=>{
+body .legacy177{display:none!important}body #xp177{padding:16px!important;background:white!important;order:-5;min-width:0;margin:0 0 12px}body #inicio>#xp177{margin:0}body.priv #xp177{visibility:hidden!important}body #xp177.zoom177{position:fixed!important;z-index:99998!important;inset:0!important;transform:none!important;padding:0!important;margin:0}body:has(.zoom177) nav{display:none!important}#cS70:has(#xp177) #tabNota:empty{display:none}#inicio:has(#xp177) .mpIntro{display:none!important}</style><script src="./canal-candidato.js?v=1"></script><script src="./xp-channel-visual.js?v=2"></script><script src="./xp-core-index.js?v=1"></script><script src="./xp-entry-bank.js?v=1"></script><script src="./xp-channel-cache.js?v=1"></script><script src="./xp-entry.js?v=3"></script><script src="./xp-entry-geometry.js?v=1"></script><script src="./xp-entry-c12.js?v=1"></script><script src="./xp-entry-c18.js?v=2"></script><script src="./xp-entry-c18-view.js?v=2"></script><script src="./xp-nomina.js?v=1"></script><script src="./xp-entry-ui.js?v=5"></script><script>(()=>{
 'use strict'
 function giros177(input){
  const [sets,vix,coef]=input, names=['World','EM','Small','Bond'],day=d=>Date.parse(d)/86400000,iso=t=>new Date(t*86400000).toISOString().slice(0,10)
@@ -9452,12 +9447,13 @@ const slot=document.createElement('div')
 slot.id='xp177';slot.className='card'
 const sh=slot.attachShadow({mode:'open'})
 // Same frozen GIROS implementation as the fund chart, strictly causal.
-window.XPEntrySource101=(hist,vx,day,holdings=[])=>{
- const series=engine.sets.map(([p],i)=>{
+window.XPCierres105=(hist,day)=>engine.sets.map(([p],i)=>{
   let w=new Map(p.filter(x=>x[0]<day));
   for(let pair of hist[i]||[])if(pair[0]<day)w.set(pair[0],pair[1]);
   return [...w].sort((a,b)=>a[0].localeCompare(b[0]));
  });
+window.XPEntrySource101=(hist,vx,day,holdings=[])=>{
+ const series=window.XPCierres105(hist,day);
  const signals=series.map((p,i)=>{
   let q=engine.run(i,p,vx.filter(x=>x[0]<day)).filter(x=>x.em<day&&x.vl<day).at(-1)||null;
   if(q?.local)try{const y=JSON.parse(localStorage.getItem('xp180.giros10.'+i+'.'+q.em)||'null');if(y&&y.em===q.em&&y.vl===q.vl&&Number.isFinite(y.P))q=y}catch{}
@@ -9585,6 +9581,12 @@ sh.innerHTML=`<style>
 #home114.night #projectionView,#home114.night #projectionChoices194 :is(button,select){background:#39362e!important;color:#dbba65!important;border-color:#51483a}
 #home114.night #projectionChoices194 button[aria-pressed=true]{background:#51483a!important;color:#fafafa!important}
 #home114.night #projectionNote194{color:#dbba65}
+
+#home114.night,#home114.night.full,#home114.night #plot{background:#122438!important;color:#f6f9fc!important;outline-color:#2a4259}
+#home114.night #ranges{border-color:#2a4259}
+#home114.night #ranges button.on,#home114.night #layers button[aria-pressed=true]{background:#1c3b4e!important;color:#5de2bd!important;box-shadow:inset 0 0 0 1px #345d6c}
+#home114.night #layers button[aria-pressed=false]{background:#0b1c2c!important;color:#a8bed3!important}
+#home114.night #projectionView,#home114.night #projectionChoices194 :is(button,select){background:#192f45!important;border-color:#2a4259;color:#ffcf72!important}
 </style><div id="home114" class="card">
 
 <div class=r><strong id=nh>Evolución</strong><div><button type="button" id=unit>€ / %</button><button type="button" id=restore aria-label="Restablecer">↺</button><button type="button" id=full aria-label="Ampliar gráfica"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></div></div>
@@ -9597,13 +9599,9 @@ sh.innerHTML=`<style>
 const $=id=>sh.getElementById(id),plot=$('plot'),clamp=(v,l,h)=>Math.max(l,Math.min(v,h)),f=(v,n=2)=>v.toLocaleString('es-ES',{useGrouping:'always',minimumFractionDigits:n,maximumFractionDigits:n}),eur=(v,n=2)=>f(v,n)+' €',sg=v=>v>0?'+':'',day=d=>Number(d.slice(8))+' '+['ene','feb','mar','abr','may','jun','jul','ago','sept','oct','nov','dic'][+d.slice(5,7)-1]
 let idx=0,rows=[],end,num,cur=-1,span,X,left,right,percent=false,home=false,a=null,origin,prev='',obs,activeQ100=null,entryMode101=false
 const toggles={pm:true,rec:true,buys:true,cost:true,levels:true,channels:true}
-const temaSistema189=matchMedia('(prefers-color-scheme: dark)')
-let night=temaSistema189.matches
-function theme(){slot.classList.toggle('night180',night);$('home114').classList.toggle('night',night)}
-theme()
-const temaCambia189=()=>{night=temaSistema189.matches;theme();render()}
-if(temaSistema189.addEventListener)temaSistema189.addEventListener('change',temaCambia189)
-else temaSistema189.addListener?.(temaCambia189)
+const night=true
+slot.classList.add('night180')
+$('home114').classList.add('night')
 $('logbook').onclick=()=>{$('book').hidden=!$('book').hidden;$('book').open=!$('book').hidden}
 function reset(){range(idx&&idx!==5?1:2)}
 function range(i){span=i;end=rows.length;num=i===0?Math.min(5,end):i===1?Math.max(2,rows.filter(d=>Date.parse(rows.at(-1))-Date.parse(d)<31*86400000).length):end;cur=-1;render()}
@@ -10209,6 +10207,6 @@ body #xp177.zoom177.night180{background:#181a1d!important}
 #home114.xp-pro-only193 :is(#homeRecovery142,#homeStats147,#homeRecVisualSummary,#home28Tabs,#home28Info){display:none!important}
 #home114.xp-pro-only193 #xpBack193{background:var(--band);border:1px solid var(--line);border-radius:8px;color:var(--acc);padding:7px 12px;font-weight:650;min-height:36px}
 #inicio>#home114:not(.xp-pro-only193) #home114Modes :is(#homeSatelliteToggle,#homeVixToggle,#homeRecVisualToggle){display:none!important}
-</style></body>
+</style><link rel="stylesheet" href="./xp-nomina.css?v=1"></body>
 </html>
 
