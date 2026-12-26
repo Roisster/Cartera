@@ -74,8 +74,12 @@ function evaluate(){
  }catch(e){cacheKey='';last={reason:'No se pudo calcular una previsión válida.'};renderCard();host.dispatchEvent(new Event('xpentry101updated'))}
 }
 function refresh(){if(scheduled)return;scheduled=true;setTimeout(evaluate,0)}
+const editors=new WeakMap();
 function renderCore(node){
  if(!node)return;
+ const mounted=editors.get(node);
+ if(mounted && mounted.result===last && mounted.editor.parentNode===node && mounted.editor.isEditing())return;
+ editors.delete(node);
  node.replaceChildren();
  const head=document.createElement('div');head.style.cssText='display:flex;align-items:center;justify-content:space-between;font-size:12px;gap:8px;margin:6px 0';
  const t=document.createElement('strong');t.textContent='XP-ENTRY · 15 sesiones';const badge=document.createElement('span');badge.textContent='Experimental';badge.style.color='#af8a34';head.append(t,badge);node.append(head);
@@ -83,19 +87,41 @@ function renderCore(node){
  const g=last.displayGeometry||last.geometry,dark=matchMedia('(prefers-color-scheme: dark)').matches,box=document.createElement('div');
  const geom=host.XpEntryGeometry102;
  if(geom&&g.history?.length){
-  if(!visual)visual=geom.find(g);
-  box.innerHTML=geom.graphic(g,visual,last,dark,visualRange);node.append(box);
-  const controls=document.createElement('div');controls.style.cssText='display:flex;justify-content:center;gap:6px;margin:5px 0';
-  for(const [label,n] of [['1M',22],['3M',66],['6M',126]]){let b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-pressed',String(visualRange===n));b.style.cssText='padding:4px 10px;border:1px solid currentColor;border-radius:6px;font-size:11px';b.onclick=()=>{visualRange=n;renderCore(node)};controls.append(b)}
-  node.append(controls);const legend=document.createElement('div');legend.style.cssText='display:flex;flex-direction:column;gap:5px;font-size:12px;margin:5px 0';
-  const main=visual.principal,c=visual.selected;
-  if(main){const b=document.createElement('span');b.style.color='#aa99e9';b.textContent='Lila · '+(main.lostCeiling?'techo sin alcanzar · ':'')+(main.breach?(main.recovered?'suelo perforado · reentrada':'ruptura en observación'):'canal histórico');legend.append(b)}
-  if(c){const b=document.createElement('span');b.style.color=c.direction===-1?(dark?'#ff9b83':'#b44838'):c.direction===1?'#168574':'#a38729';
-   b.textContent='Posible canal '+['bajista','lateral','alcista'][c.direction+1]+' · '+c.lowTouches.length+' apoyos / '+c.highTouches.length+' rechazos · '+fmt(c.heat.inside*100,0)+'% masa media dentro';legend.append(b);
-   const p=document.createElement('span');p.style.cssText='font-size:10px;opacity:.8';p.textContent='Continuo: ajuste a VL observados · punteado: proyección · círculos: contactos reales. En formación, no confirmado.';legend.append(p);
-   if(c.transition){const alt=visual.candidates.filter(x=>x.direction!==c.direction).sort((a,b)=>b.score-a.score)[0];if(alt){const a=document.createElement('span');a.style.cssText='font-size:10px;opacity:.8';a.textContent='Escenario alternativo '+['bajista','lateral','alcista'][alt.direction+1]+' ('+fmt(alt.heat.inside*100,0)+'% masa media dentro).';legend.append(a)}}
-  }else{const b=document.createElement('span');b.textContent='Sin nuevo canal respaldado por contactos históricos y heatmap.';legend.append(b)}
-  node.append(legend);
+  let editor=null
+  if(g===last.displayGeometry && host.XpC18View){
+   try{editor=host.XpC18View.mount(node,g,last.day)}catch(e){console.warn('C18 no disponible. Se conserva la gráfica original.',e)}
+  }
+  const classic=editor?document.createElement('details'):node;
+  if(editor){
+   editors.set(node,{result:last,editor});
+   const label=document.createElement('summary');label.textContent='Ver gráfica original de XP-ENTRY';
+   const issued=last
+   classic.addEventListener('toggle',()=>{
+    if(!classic.open||issued!==last||box.parentNode)return
+    editor.disclose()
+    drawClassic()
+   })
+   classic.append(label);classic.style.cssText='margin-top:12px;font-size:13px';node.append(classic)
+  }
+  function drawClassic(){
+   if(!visual)visual=geom.find(g);
+   box.innerHTML=geom.graphic(g,visual,last,dark,visualRange);classic.append(box);
+   const controls=document.createElement('div');controls.style.cssText='display:flex;justify-content:center;gap:6px;margin:5px 0';
+   for(const [label,n] of [['1M',22],['3M',66],['6M',126]]){let b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-pressed',String(visualRange===n));b.style.cssText='padding:4px 10px;border:1px solid currentColor;border-radius:6px;font-size:11px';b.onclick=()=>{
+     visualRange=n;box.innerHTML=geom.graphic(g,visual,last,dark,n)
+     for(const btn of controls.children)btn.setAttribute('aria-pressed',String(btn===b))
+    };controls.append(b)}
+   classic.append(controls);const legend=document.createElement('div');legend.style.cssText='display:flex;flex-direction:column;gap:5px;font-size:12px;margin:5px 0';
+   const main=visual.principal,c=visual.selected;
+   if(main){const b=document.createElement('span');b.style.color='#aa99e9';b.textContent='Lila · '+(main.lostCeiling?'techo sin alcanzar · ':'')+(main.breach?(main.recovered?'suelo perforado · reentrada':'ruptura en observación'):'canal histórico');legend.append(b)}
+   if(c){const b=document.createElement('span');b.style.color=c.direction===-1?(dark?'#ff9b83':'#b44838'):c.direction===1?'#168574':'#a38729';
+    b.textContent='Posible canal '+['bajista','lateral','alcista'][c.direction+1]+' · '+c.lowTouches.length+' apoyos / '+c.highTouches.length+' rechazos · '+fmt(c.heat.inside*100,0)+'% masa media dentro';legend.append(b);
+    const p=document.createElement('span');p.style.cssText='font-size:10px;opacity:.8';p.textContent='Continuo: ajuste a VL observados · punteado: proyección · círculos: contactos reales. En formación, no confirmado.';legend.append(p);
+    if(c.transition){const alt=visual.candidates.filter(x=>x.direction!==c.direction).sort((a,b)=>b.score-a.score)[0];if(alt){const a=document.createElement('span');a.style.cssText='font-size:10px;opacity:.8';a.textContent='Escenario alternativo '+['bajista','lateral','alcista'][alt.direction+1]+' ('+fmt(alt.heat.inside*100,0)+'% masa media dentro).';legend.append(a)}}
+   }else{const b=document.createElement('span');b.textContent='Sin nuevo canal respaldado por contactos históricos y heatmap.';legend.append(b)}
+   classic.append(legend);
+  }
+  if(!editor)drawClassic()
  }else{box.innerHTML=api().svg(last,dark);node.append(box)}
 
  const p=document.createElement('p');p.style.cssText='font-size:12px;margin:8px 0';p.textContent=name(last,ctx)+' · '+summary(last,ctx);node.append(p);

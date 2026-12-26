@@ -22,10 +22,11 @@ async function cargar({datos={},hoy='2026-12-22T09:00:00Z',XpIpca}={}){
  const T0=Date.parse(hoy),R0=Date.now();class Fecha extends Date{constructor(...a){if(a.length)super(...a);else super(Fecha.now())}static now(){return T0+Date.now()-R0}}
  const LSK='motorPatrimonial.personal.R89';if(Object.keys(datos).length)guardado[LSK]=JSON.stringify(datos);
  let vivos=0; // esperas de la app sin cumplir
+ const eventos=new EventTarget();
  const g={console:{...console,error(){}},setTimeout:(f,ms)=>{if(ms>300)return 0;vivos++;return setTimeout(()=>{vivos--;f()},ms)},clearTimeout,queueMicrotask,setInterval:()=>0,structuredClone,URL,URLSearchParams,AbortController,Blob:class{},File:class{},Intl,Date:Fecha,performance:{now:()=>0},
   localStorage:{getItem:k=>guardado[k]??null,setItem:(k,v)=>{guardado[k]=String(v)},removeItem:k=>{delete guardado[k]},key:i=>Object.keys(guardado)[i]??null,get length(){return Object.keys(guardado).length}},
-  navigator:{},location:{hash:'',search:'',origin:'',href:''},history:{replaceState(){}},matchMedia:()=>({matches:false,addEventListener(){}}),requestAnimationFrame:()=>0,fetch:async()=>{throw Error('sin red')},addEventListener(){},removeEventListener(){},confirm:()=>true,scrollTo(){},innerWidth:390,
-  CustomEvent:class{},Event:class{},MutationObserver:class{observe(){}},ResizeObserver:class{observe(){}},getComputedStyle:()=>({getPropertyValue:()=>''})};
+  navigator:{},location:{hash:'',search:'',origin:'',href:''},history:{replaceState(){}},matchMedia:()=>({matches:false,addEventListener(){}}),requestAnimationFrame:()=>0,fetch:async()=>{throw Error('sin red')},addEventListener:eventos.addEventListener.bind(eventos),removeEventListener:eventos.removeEventListener.bind(eventos),dispatchEvent:eventos.dispatchEvent.bind(eventos),confirm:()=>true,scrollTo(){},innerWidth:390,
+  CustomEvent,Event,MutationObserver:class{observe(){}},ResizeObserver:class{observe(){}},getComputedStyle:()=>({getPropertyValue:()=>''})};
  g.document={getElementById:$,createElement:t=>elemento(t),createTextNode:t=>({textContent:t}),createElementNS:(n,t)=>elemento(t),querySelector:()=>elemento(),querySelectorAll:()=>[],addEventListener(){},removeEventListener(){},body:elemento('body'),documentElement:elemento('html'),head:elemento('head')};
  g.window=g;g.self=g;g.top=g;g.globalThis=g;vm.createContext(g);
  // Módulos que index.html carga antes del código principal, en su orden.

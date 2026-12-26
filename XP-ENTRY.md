@@ -54,3 +54,36 @@ exploratorios previos se seleccionan 21 candidatos; en los 19 evaluables con
 >=10 cierres futuros, la contención estricta media agrupada fue 44,5%.
 La evidencia no permite elevarlo a señal de compra. Sin modificación de
 S70, EV15, órdenes, participaciones o predicciones archivadas.
+
+## v103 · C18 en el Núcleo
+
+En Carteras → Núcleo → XP-ENTRY, pulsa **Corregir canal**. A y B definen
+la pendiente de una banda y C la paralela. Arrastra, toca un cierre o usa
+las flechas y los botones de nivel. **Usar mi canal** confirma la proyección.
+El canal manual se mantiene mientras sus anclajes sigan vigentes. Pulsa
+**Automático** para volver a la sugerencia sin perder el aprendizaje.
+
+- C18 propone canales con hasta 126 cierres comunes, sin consultar el mapa.
+  Busca pivotes confirmados, contactos, contención y proximidad al cierre.
+  Si faltan candidatos, usa una regresión de hasta 60 cierres.
+- Solo aprende de correcciones confirmadas con la casilla de aprendizaje
+  marcada antes de consultar el mapa o la vista clásica en C18. Se conserva
+  un ejemplo efectivo por último cierre. Repetir el ajuste antes del contraste
+  sustituye ese ejemplo. Los borradores y los cambios tras la consulta quedan
+  fuera. Para influir en otra propuesta deben avanzar tanto la fecha de cálculo
+  como el último cierre observado.
+- Se ponderan las diferencias de geometría frente a la propuesta según el
+  parecido de las tendencias a 10, 30 y 60 cierres. El ajuste a la puntuación
+  se limita a ±0,14. Una corrección puede no cambiar el candidato ganador.
+- **Contrastar con el mapa** muestra el mapa original y el máximo y mínimo
+  estimados a partir de sus trayectorias. Cada extremo usa la mediana ponderada
+  de la fecha y la mediana del precio condicionada a ella. Corregir el canal
+  cambia sus bandas y su solapamiento con el mapa. Ambos comparten datos de
+  precios. La coincidencia no demuestra independencia estadística ni acierto.
+- La primera proyección diaria se conserva para comparar los ejes con los
+  cierres posteriores al vencer el horizonte de 15 sesiones (mínimo 10
+  observaciones). La distancia al dibujo del usuario se mide por separado.
+- Las correcciones y ejemplos se guardan en localStorage, clave
+  `xp.c18.v1.nucleo`. Son locales a esa instalación o navegador. No se
+  sincronizan ni entran en la copia general. Borrar esos datos borra el
+  aprendizaje. C18 no interviene en EV, S70/VIX, órdenes ni reservas.

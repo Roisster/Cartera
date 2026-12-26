@@ -116,7 +116,7 @@ function projectDisplay(st,px,geom0,display,day){
  min=Math.min(min,...alternatives.flatMap(c=>X.map(x=>c.lo+c.slope*x)));max=Math.max(max,...alternatives.flatMap(c=>X.map(x=>c.hi+c.slope*x)));
  min-=.0015*last.value;max+=.0015*last.value;const bin=(max-min)/42;
  const heat=X.map((h,j)=>{let b=Array(42).fill(0);yy.forEach((a,i)=>{let k=Math.floor((a[j]-min)/bin);if(k>=0&&k<42)b[k]+=w[i]});return b});
- return {history:history.slice(-126),fullHistory:history,alternatives,min,max,bin,heat,x:X,forecastDays:X.map(h=>next(day,h)),basis:'Índice técnico del Núcleo',last: last.value,weights:w0,lastDate:last.day};
+ return {extrema:host.XpC12?.extremes(yy,w,X.map(h=>next(day,h))),history:history.slice(-126),fullHistory:history,alternatives,min,max,bin,heat,x:X,forecastDays:X.map(h=>next(day,h)),basis:'Índice técnico del Núcleo',last: last.value,weights:w0,lastDate:last.day};
 }
 function evaluate({series,signals,day,amounts,limit=15,allowStale=false,display=null}={}){
  if(!B||!bank||!cal||!N)return {model,reason:'Modelo no disponible.'};
