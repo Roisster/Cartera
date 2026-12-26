@@ -29,9 +29,6 @@ function setup(){
  ctx.window=ctx;vm.createContext(ctx)
  for(const m of html.matchAll(/<script src="\.\/((?:calendario-orden|xp-core-index|xp-channel-visual|xp-entry[\w-]*)\.js)\?v=\d+"/g))
   vm.runInContext(read(m[1]),ctx)
- // Run the CPU-intensive legacy fit outside the vm in its standard Node module.
- assert(ctx.XpEntryGeometry102)
- ctx.XpEntryGeometry102=require('../xp-entry-geometry.js')
  const code=html.slice(html.indexOf('function giros177('),html.indexOf('const slot=document.createElement'))
  vm.runInContext(code+';this.engine=engine',ctx)
  ctx.XPEntrySource101=(hist,vix,day)=>{
@@ -87,10 +84,9 @@ test('C18 · un ejemplo por cierre, sin anticipación, sin aprender después del
  assert.equal(C.examples(log(),'2027-01-05',first.latest).length,0)
  assert.equal(C.examples(log(),'2027-01-05','2027-01-04').length,1)
  a.hit('edit','up');a.r.learn.checked=false;a.hit('apply')
- const classic=a.node.children.find(n=>n.tag==='details')
- assert.equal(classic.children.length,1)
- classic.open=true;classic.toggle()
- assert(classic.children.length>1)
+ assert(!a.node.children.some(n=>n.tag==='details'))
+ assert.equal(a.node.children.filter(n=>n.className==='xp-c18').length,1)
+ a.hit('toggle')
  a.hit('edit','up','apply')
  assert.equal(log().at(-1).example,null)
  assert.equal(C.examples(log(),'2027-01-05','2027-01-04').length,0)
@@ -104,4 +100,48 @@ test('C18 · una segunda pestaña y los fallos de almacenamiento no generan ejem
  const c=mount();c.hit('edit','up','apply')
  assert.match(c.r.msg.textContent,/temporal/)
  assert.equal(log().length,2)
+})
+test('v104 · una gráfica por fondo, VL y avisos propios, compras y aprendizaje aislado',()=>{
+ const {ctx,memory}=setup(),nodes={},$=id=>nodes[id]??=new Element('div')
+ Object.assign(ctx,{$,plot:$('plot'),rows:[],idx:0,activeQ100:null,a:null,entryMode101:false,home:false,percent:false})
+ ctx.plot.toggleAttribute=()=>{}
+ const slice=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)))
+ vm.runInContext(slice('function setup(q){','function canalesVigentes180(')+slice('function emisionVisible189(','// Lote revisado')+
+  slice('function fundDisplay104(){','function entryDisplay101(){'),ctx)
+ const isin=['IE000ZYRH0Q7','IE000QAZP7L2','IE00B42W4L06','IE00B18GC888']
+ const open=(i,d='2026-12-23',today='2026-12-26')=>{
+  const price=i===0?12.641:ctx.engine.sets[i][0].at(-1)[1]*1.001
+  const series=[['2026-12-23',price],['2027-02-04',99999]]
+  if(d>'2026-12-23')series.splice(1,0,[d,price*1.001])
+  assert(ctx.setup({key:'fGraf',i,series,steps:[['2026-12-23',price-.01,20]],vx:[],today,es:[['2026-12-23',price]]}))
+  const node=$('entryCanvas101')
+  assert.equal(node.hidden,false);assert.equal(node.children.length,1)
+  assert.equal(ctx.plot.style.display,'none');assert.equal($('layers').hidden,true)
+  const editor=node.children[0],r=editor.shadowRoot.refs
+  assert(r.close.textContent.includes(d.slice(8)+'/'+d.slice(5,7)))
+  assert(!r.quote.innerHTML.includes('99999'))
+  assert.match(r.basis.textContent,/PM/)
+  return {editor,r,hit:(...keys)=>keys.forEach(k=>{assert(!r[k].disabled,k);r[k].onclick()})}
+ }
+ for(let i=0;i<4;i++){
+  const a=open(i),base=a.editor.getProjection()
+  assert.equal(base.used,0);assert.equal(base.mode,'auto');assert.equal(base.map,null)
+  a.hit('week','month','pct','purchases','average','levels','all','edit','up','apply')
+  const manual=a.editor.getProjection()
+  assert.notDeepEqual(base.forecast.c,manual.forecast.c)
+  const b=open(i);assert.deepEqual(b.editor.getProjection(),manual)
+  b.hit('toggle');assert(b.r.learn.disabled)
+  const m=b.editor.getProjection().map
+  assert(m.points.length>0&&m.points.every(t=>t.day>='2026-12-26'))
+  assert.doesNotMatch(b.r.plot.innerHTML,/NaN|undefined|Infinity/)
+  if(!i){assert.equal(m.target.day,'2026-12-28');assert.equal(m.target.value.toFixed(3),'12.861');assert.equal(m.target.kind,'max')}
+  if(i===1)assert.equal(m.target,null)
+  const next=open(i,'2026-12-24','2026-12-28')
+  assert.equal(next.editor.getProjection().used,1)
+  assert.equal(next.editor.getProjection().mode,'manual')
+  const old=open(i,'2026-12-23','2027-01-20');assert(old.r.toggle.hidden)
+  assert(memory['xp.c18.v1.fund.'+isin[i]])
+ }
+ assert.equal(Object.keys(memory).filter(x=>x.startsWith('xp.c18')).length,4)
+ assert(!read('xp-entry-ui.js').includes('Ver gráfica original'))
 })

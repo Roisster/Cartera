@@ -148,7 +148,7 @@ function specimen(h,base,p){
 function snapshot(day,g,base,map){
  const run=p=>channel(g.history,p,g.x,g.forecastDays).bounds
  return {type:'issue',day,latest:g.history.at(-1).day,at:new Date().toISOString(),
-  auto:run(base.p),plain:run(base.plain),used:base.used,map:map.means,changed:base.changed}
+  auto:run(base.p),plain:run(base.plain),used:base.used,map:map.means,changed:base.changed,asOf:g.fund?.asOf}
 }
 function correction(day,h,base,p,manual,teach,seen){
  // The user's confirmed drawing is the label for this separate imitation metric.
@@ -172,10 +172,10 @@ function evaluate(log,history){
  for(const a of log){
   if(a.type!=='issue'||a.auto.at(-1).day>end||used.has(a.day))continue
   used.add(a.day)
-  const ix=a.auto.map((r,i)=>close.has(r.day)&&r.day>a.latest?i:-1).filter(i=>i>=0)
+  const ix=a.auto.map((r,i)=>close.has(r.day)&&r.day>(a.asOf||a.latest)?i:-1).filter(i=>i>=0)
   if(ix.length<10)continue
   const errors={};let change=a.changed
-  for(const k of ['plain','auto','map']){
+  for(const k of (a.map?['plain','auto','map']:['plain','auto'])){
    errors[k]=100*avg(ix.map(i=>{
     const v=a[k][i],actual=close.get(v.day)
     return Math.abs(actual-(k==='map'?v.value:(v.lo+v.hi)/2))/actual
@@ -193,6 +193,38 @@ function evaluate(log,history){
  }
  return samples
 }
-const api={level,lineOf,describe,examples,propose,channel,heatmap,compare,restore,specimen,snapshot,correction,evaluate}
+// One forecast per fund close. The map contains sparse turning points, not
+// a distribution of closing prices for each date as in the basket.
+function fundGeometry(rows,a,isin,next,session,issue,cells){
+ const last=rows.at(-1)
+ if(!last||last>a.today||rows.length<3||rows.length!==a.v.length)return null
+ const history=[]
+ let x=-1
+ for(let i=rows.length-1;i>=0;i--){
+  const day=rows[i]
+  if(!Number.isFinite(a.v[i])||a.v[i]<=0||day>last||day>=rows[i+1])return null
+  history.push({day,x,value:a.v[i]})
+  x--
+  if(i)for(let t=Date.parse(day)-86400000;t>Date.parse(rows[i-1]);t-=86400000)
+   if(session(new Date(t).toISOString().slice(0,10)))x--
+ }
+ history.reverse()
+ const forecastDays=[]
+ for(let i=0;i<15;i++)forecastDays.push(next(forecastDays.at(-1)||last))
+ const fresh=issue&&issue.vl===last&&issue.em<=a.today
+ const valid=d=>d>=a.today&&d>=issue.em&&forecastDays.includes(d)
+ const points=fresh?cells.filter(([d,p,w])=>valid(d)&&Number.isFinite(p)&&p>0&&Number.isFinite(w)&&w>0)
+  .map(([day,value,weight])=>({day,value,weight,x:forecastDays.indexOf(day)})):[]
+ const target=fresh&&issue.on&&valid(issue.T)&&[1,-1].includes(issue.z)&&Number.isFinite(issue.P)&&issue.P>0?
+  {day:issue.T,value:issue.P,x:forecastDays.indexOf(issue.T),kind:issue.z===1?'max':'min'}:null
+ const map={points,target,issued:fresh?issue.em:null,means:null}
+ const buys=a.buys.filter(([k,v])=>history[k]&&v>0&&Number.isFinite(v)).map(([k,value])=>({...history[k],value}))
+ const pm=a.ref.at(-1)
+ const archive=a.signs.filter(q=>q.on&&q.vl<last&&q.em<=a.today&&Number.isFinite(q.P)).reverse()
+  .map(q=>q.em+' · '+(q.z>0?'Máx.':'Mín.')+' '+q.T+' · '+q.P.toFixed(3).replace('.',',')+' €')
+ return {fund:{isin,map,buys,archive,pm:pm>0&&Number.isFinite(pm)?pm:null,asOf:a.today},history:history.slice(-126),
+  fullHistory:history,forecastDays,x:forecastDays.map((_,i)=>i)}
+}
+const api={fundGeometry,level,lineOf,describe,examples,propose,channel,heatmap,compare,restore,specimen,snapshot,correction,evaluate}
 host.XpC18=api;if(typeof module==='object')module.exports=api
 })(typeof window==='undefined'?globalThis:window)

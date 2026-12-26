@@ -28,7 +28,7 @@ test('browser UI simulation: local journal immutable, no mutations to ledger, ch
  assert.equal(nodes.xpEntryStatus101.textContent,'Esperar');assert.match(nodes.xpEntryDetail101.textContent,/Ventana/)
  let journal=ls.get('xp.entry101.journal.v1');assert.equal(JSON.parse(journal).length,1)
  g.XpEntryUI101.refresh();assert.equal(ls.get('xp.entry101.journal.v1'),journal)
- const n=node();g.XpEntryUI101.renderCore(n);assert.ok(n.children.some(x=>x.innerHTML?.includes('XP-ENTRY heatmap')))
+ const n=node();g.XpEntryUI101.renderCore(n);assert.ok(n.children.some(x=>x.textContent?.includes('C18 necesita cierres comunes')));assert(!n.children.some(x=>x.innerHTML?.includes('XP-ENTRY heatmap')))
  context.kind='observe';delete context.amounts;g.XpEntryUI101.refresh();assert.notEqual(nodes.xpEntryStatus101.textContent,'Esperar');assert.equal(ls.get('xp.entry101.journal.v1'),journal);
  assert.match(src,/id=entryMode101 role="switch"/);assert.match(src,/entryDisplay101\(\)/);assert.equal([...ls.keys()].join(),'xp.entry101.journal.v1')
 })

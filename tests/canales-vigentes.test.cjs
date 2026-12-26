@@ -25,7 +25,10 @@ assert.deepEqual(pick(groups,'2026-12-11'),[]);
 assert.deepEqual(pick(groups,'sin fecha'),[]);
 assert.equal(groups.length,6);
 assert.match(src,/a\.visualTimeline\?\.\[channelCut\]/); // v91 visual: archived filter remains reproducible; new timeline selected at the exact cut
-assert.match(src,/first:l\.first,confirm:l\.start,last:l\.last/);
+// The historic trace remains covered below. In the live fund view only C18 may mount.
+const setup=src.slice(src.indexOf('function setup(q){'),src.indexOf('function canalesVigentes180('))
+assert.match(setup,/fundDisplay104\(\);return true/)
+assert.doesNotMatch(setup,/engine\.weekly|prepararCanales191/)
 console.log('PASS: solo canales vigentes; cierre diario y semanal, sin anticipación, historial intacto.');
 // The same archived exact-fund series used by R180. For every session, compare the
 // display filter on the complete trace to the independent prefix-only engine.

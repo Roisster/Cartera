@@ -87,3 +87,23 @@ El canal manual se mantiene mientras sus anclajes sigan vigentes. Pulsa
   `xp.c18.v1.nucleo`. Son locales a esa instalación o navegador. No se
   sincronizan ni entran en la copia general. Borrar esos datos borra el
   aprendizaje. C18 no interviene en EV, S70/VIX, órdenes ni reservas.
+
+## v104 · Una sola vista de canales
+
+C18 es el único trazado de XP-ENTRY y de las fichas de World, Emergentes,
+Small Cap y Bonos. Se retiran el desplegable C11, el selector del canal
+antiguo y la superposición del canal automático al manual. **Patrimonio**
+muestra la evolución de la cartera. **XP-ENTRY · C18** abre el editor del
+índice técnico del Núcleo. La falta de datos no activa un canal anterior.
+
+En cada ficha se usan sus VL, sus compras, su precio medio y su historial de
+GIROS-10. Las celdas únicamente proceden de la emisión disponible del último
+cierre. Un aviso de máximo o mínimo se muestra si está vigente. C18 admite
+correcciones aunque falten celdas. La proyección abarca 15 sesiones TARGET
+desde el último VL, con evaluación de cierres posteriores a la consulta.
+El mapa de un giro y el mapa de precios del índice tienen distinta cobertura.
+
+Cada ISIN mantiene su propia clave local xp.c18.v1.fund.ISIN y el índice
+conserva xp.c18.v1.nucleo. Las correcciones de un fondo no entrenan los
+otros. El modo automático conserva los ejemplos. Solo se muestra una
+geometría a la vez. Sin cambios en la regla de inversión ni en las órdenes.
