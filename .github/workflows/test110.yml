@@ -1,0 +1,16 @@
+name: Auditar botón
+on:
+  push:
+    branches: [xp-cierres-110]
+permissions:
+  contents: read
+jobs:
+  prueba:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: pip install playwright -q
+      - run: python -u prueba110.py
