@@ -519,6 +519,7 @@ body.priv #oAlt :is(.upMetrics strong,.upChart,.upDates td:not(:first-child),tab
 </script>
 <script src="./movimientos.js?v=12"></script>
 <script src="./nucleo-datos.js?v=6"></script>
+<script src="./xp-precios.js?v=1"></script>
 <script src="./proyeccion.js?v=13"></script>
 <script src="./escenarios.js?v=6"></script>
 <script src="./aporte-satelite.js?v=2"></script>
@@ -1033,7 +1034,8 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <button id="run87" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5v6h-6M4 19v-6h6M5 8a8 8 0 0 1 14.8 1.8M19 16a8 8 0 0 1-14.8-1.8"/></svg><span>Actualizar</span></button>
  </div>
  <div class="status87"><span role="status" id="state87" aria-live="polite">Revisión bajo demanda</span><button type="button" class="lnk" hidden id="stop87">Cancelar</button></div>
- <div id="prompt87" class="card">Pulsa Actualizar para revisar tu cartera y buscar oportunidades. Tus saldos se mantienen en el dispositivo.</div>
+ <div id="precios110" role="status" aria-live="polite" class="small" style="line-height:1.55;overflow-wrap:anywhere"></div>
+ <div id="prompt87" class="card">Pulsa Actualizar para completar los cuatro VL y el VIX antes de revisar tu cartera. Tus saldos se mantienen en el dispositivo.</div>
  <div id="result87" hidden>
   <div class="card focus87"><h3><span class="dot87"></span>Tu cartera</h3><p id="portfolio87"></p></div>
   <div class="card"><h3><span class="dot87 amber87"></span>Oportunidades</h3><p id="candidate87"></p><p id="missing87" hidden></p></div>
@@ -1165,7 +1167,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <h2>Estado del proyecto</h2>
   <dl>
    <dt>Maestro de referencia</dt><dd>R132 · Anexo XP-UI-01 · 23/12/2026</dd>
-   <dt>App</dt><dd>v109 · 27/12/2026 · XP-ENTRY con desaceleración</dd>
+   <dt>App</dt><dd>v110 · 27/12/2026 · Descarga de VL y VIX · XP-ENTRY v109</dd>
    <dt>Motor sellado</dt><dd>motor_r34.py 8bf75a92…</dd>
    <dt>Capital real</dt><dd>S70 desde dic. 2026</dd>
    <dt>Equilibrado inicial</dt><dd>Solo aportaciones hasta ene. 2027</dd>
@@ -1179,7 +1181,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
 
 <section id="precios" aria-label="Precios del día">
  <div class="chips" id="rFromPrices" hidden></div>
- <div class="mpSectionHead"><span class="mpKicker">Cada día</span><h2>Precios</h2><p>Apunta el VL de tus fondos al cierre.</p></div>
+ <div class="mpSectionHead"><span class="mpKicker">Cada día</span><h2>Precios</h2><p>En Invertir, pulsa Actualizar para completar el Núcleo y el VIX. Aquí puedes verificar o corregir los precios.</p></div>
 </section>
 
 <section id="mas" aria-label="Más">
@@ -3959,7 +3961,15 @@ function localDb(semilla){
    if(!/^m[a-f0-9]{32}$/.test(id)||JSON.stringify(datos.movimientos)!==prev)throw Error('El registro cambió. Vuelve a abrir el movimiento.');
    if(!doc.deleted)window.XpFlows.validate(doc,hoyM());
    datos.movimientos[id]=cp(doc);
-  }),guardarPrecio:(f,original,nuevo)=>actualizar(datos=>{
+  }),completar110:(report,signal)=>actualizar(datos=>{
+   signal.throwIfAborted();
+   if(!persistente)throw Error('Sesión temporal');
+   const cambios=XpPrecios110.merge(datos,report,(d,f,i,v)=>i===4?cambiarVIX103(d,f,v,null):cambiarDato({c:'s70',f:String(i)},f,v,null,d));
+   const subset={};
+   for(const f of cambios)subset[f]=datos.vl[f];
+   XpNucleo.validarCopia({vl:subset,s70meses:{}},hoyM());
+  },undefined,false,{motivo:'antes de actualizar VL y VIX',verificar:()=>signal.throwIfAborted()}),
+  guardarPrecio:(f,original,nuevo)=>actualizar(datos=>{
    if(JSON.stringify(datos.vl[f])!==JSON.stringify(original))throw new Error('El registro cambió. Revisa el dato actualizado y vuelve a guardar.');
    datos.vl[f]=nuevo;
   }),doc:p=>{const[c,id]=sp(p);/* cada cambio lleva su hora (_mod) y cada borrado deja constancia, para que importar una copia vieja no los pise */return{set:v=>actualizar(datos=>{datos[c][id]=XpNucleo.sellar(cp(v),datos[c][id],Date.now());XpNucleo.marcaBorrado(datos,c+'/'+id,null)}),delete:()=>actualizar(datos=>{if(id in datos[c]){delete datos[c][id];XpNucleo.marcaBorrado(datos,c+'/'+id,Date.now())}}),
@@ -4134,7 +4144,7 @@ function unirSeguimiento(local,archivo,elegidos){
 }
 function exportar(){const col=MODO==='local'&&LDB?LDB.todo():{s70:Object.assign({config:CFG},MUD?{participaciones:MUD}:{}),s70meses:Object.fromEntries(SM.map(m=>[m.mes,m])),vl:JSON.parse(JSON.stringify(RAW)),carteras:Object.fromEntries(CARTS.map(c=>[c.id,c])),proyecciones:Object.fromEntries(PYS.map(p=>[p.fecha,p]))};
  return{formato:'motor-patrimonial-datos',version_formato:1,exportado:new Date().toISOString(),origen:MODO==='local'?'app en modo local (almacenamiento del navegador)':'base de datos del artefacto Motor Patrimonial (claude.ai)',
-  app_version:'R150',version_web:109,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
+  app_version:'R150',version_web:110,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
   calculado:{nota:'Calculado por la app al exportar (S70.calcular, sin cambios). Informativo: no se importa.',meses:RR.map(r=>({mes:r.mes,fecha:r.fecha,W:r.W,B:r.B,def:r.def,peor:r.peor,wt:r.wt,rv:r.rv,alerta:r.alerta,sombra:r.sombra.map(s=>({n:s.n,W:s.W,def:s.def,peor:s.peor,c30:s.c30,c35:s.c35}))})),
    ahora:NOW?{fecha:hoyM(),fecha_posiciones:hoyM(),fecha_ultimo_vl:VL.at(-1)?.fecha||null,fechas_vl:OWN.map(x=>x.at(-1)?.fecha||null),fecha_valoracion_comun:VL.at(-1)?.fecha||null,aviso_valoracion:avisoCierreActual(),coste_inicial_pendiente:faltaCosteInicial(),sin_cierre_posterior:OWN.map((x,i)=>SM.some(m=>Object.values(m.mov||{}).flat().some(r=>r.i===i&&r.f>(VL.at(-1)?.fecha||'')))||MU.some(m=>m.fecha>(VL.at(-1)?.fecha||'')&&m.d.some(([k])=>k===i))),valores:NOW.v,participaciones:NOW.un,invertido_fondo:NOW.co,invertido:NOW.inv,pnl:NOW.pnl,pendiente:NOW.pend,transito:NOW.tran,sin_ejecutar:NOW.sinEj,W:NOW.W,B:NOW.B,def:NOW.def,wt:NOW.wt}:null,
    otras_carteras:CARTS.map(c=>{const x=valCart(c);return{id:c.id,nombre:c.nombre,valor:x.V,invertido:x.I,pnl:x.pnl}}),
@@ -4239,7 +4249,7 @@ const CK94='motorPatrimonial.copia94';
 let VQF=null,VQSEL='h',VQOTRA=false,VQCONF='',VQMAL='';// VQMAL: por qué no vale lo escrito en «Otra»; mientras no esté vacío no se guarda
 (()=>{const c=document.createElement('div');c.className='card';c.id='vq94';
  c.innerHTML='<span class="k94">Cada día</span><h2>Precios del día</h2>'+
- '<p class="small" style="margin:2px 0 8px">Copia el VL de la ficha de cada fondo en MyInvestor. Deja vacío lo que no quieras cambiar.</p>'+
+ '<p class="small" style="margin:2px 0 8px">Para añadir o corregir un precio a mano, usa la fecha del VL de MyInvestor. Deja vacío lo que no quieras cambiar.</p>'+
  '<div class="vqfecha"><span>Fecha del dato:</span> <b id="vq94F"></b></div>'+
  '<div class="chips" id="vq94C" role="group" aria-label="Fecha del dato"><button type="button" data-q="h">Último día hábil</button><button type="button" data-q="0">Hoy</button><button type="button" data-q="1">Ayer</button><button type="button" data-q="o">Otra</button></div>'+
  '<div id="dias105" role="group" aria-label="Elige el día" hidden></div><label id="vq94OL" hidden class="small">Otra fecha <input id="vq94O" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" autocomplete="off"></label>'+
@@ -5500,7 +5510,7 @@ window.XPHomeProjection194=async function(model,years){
 window.XPEntryInput101=function(){
  const today=hoyM();if(!NOW||!Array.isArray(OWN)||OWN.length!==4)return null;
  const history=OWN.map((h,i)=>cierresRec(h).filter(v=>v.f<=today&&!duplicateVL.has(v.f)&&!origenDato({c:'s70',f:String(i)},RAW[v.f]).startsWith('VL aplicado')).map(v=>[v.f,v.value]));
- const vix=VLD.filter(v=>v.vix>=8&&v.vix<=90&&XpOrdenX11.sesionVix(v.fecha)&&v.fecha<=today).map(v=>[v.fecha,+v.vix]).sort();
+ const vix=Object.values(RAW).filter(v=>v.vix>=8&&v.vix<=90&&XpOrdenX11.sesionVix(v.fecha)&&v.fecha<=today).map(v=>[v.fecha,+v.vix]).sort();
  const m=SM.at(-1),lines=(NOW.u?.lines||[]).filter(l=>!l.rechazado&&l.tipo==='aportacion'&&l.a>=0&&l.a<4&&l.importe>0),unsent=lines.filter(l=>ST(m?.hechos?.[l.id])===0);
  let context={kind:'observe'};
  if(NOW.falta||NOW.tran||unsent.length&&unsent.length!==lines.length)context.blocked='Hay órdenes en tránsito, parcialmente enviadas o pendientes de conciliar.';
@@ -5537,10 +5547,22 @@ window.XP177bridge=function(){
   }
   return [d,un>0&&Number.isFinite(co)?co/un:null,un||0]
  })
- return {key:'fGraf',i,today:hoyM(),vx:VLD.filter(v=>v.vix>=8&&v.vix<=90&&XpOrdenX11.sesionVix(v.fecha)&&v.fecha<=hoyM()).map(v=>[v.fecha,+v.vix]).sort(),series:hist.map(q=>[q.f,q.value]),steps,es:es.map(e=>[e.f,e.vl,+e.u])}
+ return {key:'fGraf',i,today:hoyM(),vx:Object.values(RAW).filter(v=>v.vix>=8&&v.vix<=90&&XpOrdenX11.sesionVix(v.fecha)&&v.fecha<=hoyM()).map(v=>[v.fecha,+v.vix]).sort(),series:hist.map(q=>[q.f,q.value]),steps,es:es.map(e=>[e.f,e.vl,+e.u])}
  }
  return null
 }; window.open177=(i)=>{if(i<0){SEL='s70';renderCartera();location.hash='#cartera'}else abrirFondo('s70',String(i))};
+window.completar110=async(signal,root)=>{
+ if(!db?.completar110||!db.estado().persistente)throw Error('Almacenamiento no disponible');
+ if(S70.ISIN.join()!==XpPrecios110.keys.slice(0,4).join())throw Error('Clases distintas');
+ const payload=await XpPrecios110.download(signal);
+ signal.throwIfAborted();
+ const report=XpPrecios110.parse(payload,hoyM(),f=>XpOrdenX11.sesionVix(f));
+ if(!report.some(a=>a.rows.length))throw Error('Sin cierres válidos');
+ await db.completar110(report,signal);
+ XpPrecios110.show(root,report,payload.generated);
+ // Los observadores de la base local refrescan RAW, OWN y el cálculo de cartera en el próximo turno.
+ await new Promise(resolve=>setTimeout(resolve,15));
+};
 window.mp91=()=>({OWN,db,numVL90,importe94,masDeCentimos,conMovs,calcularS70,SM,RR,NOW,CFG,ST,fm,fd,e2,pc,NL,S70,datos75,candidato75,exactitud80,S70calc:(a,b,c)=>S70.calcular(a,b,c)});/*R91: lectura para la tarjeta «Este mes»; no escribe nada*/
 window.draw85=renderShadow;/*R81-fin-lectura*/
 }
@@ -7537,7 +7559,7 @@ function setup87(){
   state.textContent=txt;report.append(make('p','Pulsa Actualizar para obtener un nuevo análisis.','small'));
  }
  function changed(){
-  if(!last&&!job)return;
+  if(job?.syncing||(!last&&!job))return;
   try{if(!hidden()&&take87().signature===(job||last).signature)return}catch{}
   reset('Los datos han cambiado. Pulsa Actualizar para revisar esta copia.');
  }
@@ -7589,10 +7611,16 @@ function setup87(){
  btn.addEventListener('click',async()=>{
    if(job||hidden())return;
    reset('Preparando la revisión…');$('prompt87').hidden=true;$('plan87').open=false;abrir81(-1);$('expert87').open=false;
+   const controller=new AbortController(),run={controller,syncing:true};job=run;
+   const box=$('precios110');
+   setBusy(true);state.textContent='Comprobando VL y VIX…';box.textContent='';
+   try{await window.completar110(controller.signal,box)}
+   catch(e){if(job===run)box.textContent='No se han podido completar los precios. Se conservan tus registros. Revisa la conexión y el espacio disponible y vuelve a pulsar Actualizar.'}
+   if(job!==run||controller.signal.aborted)return;
    let ctx;
-   try{ctx=take87()}catch{state.textContent='No se pudo conciliar la cartera. Verifica los datos en Inicio.';return}
-   const controller=new AbortController(),run={controller,signature:ctx.signature};job=run;
-   setBusy(true);state.textContent='Revisando seis áreas…';
+   try{ctx=take87()}catch{job=null;setBusy(false);state.textContent='No se pudo conciliar la cartera. Verifica los datos en Inicio.';return}
+   run.syncing=false;run.signature=ctx.signature;
+   state.textContent='Revisando seis áreas…';
    try{
     const rows=await collect87({...ctx,...net87(controller.signal)},n=>{if(job===run)state.textContent=n+' de 6 revisiones terminadas'});
     if(job!==run)return;

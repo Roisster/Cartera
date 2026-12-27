@@ -1,0 +1,44 @@
+name: Cierres europeos
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/cierres110.yml','tools/cierres110.py']
+  schedule:
+    - cron: '21 2,7,10,13,16,19,22 * * *'
+  workflow_dispatch:
+concurrency:
+  group: precios-xperity-110
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  fuentes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools
+      - name: Recuperar archivo de mercado
+        run: |
+          set -eu
+          if git ls-remote --exit-code origin refs/heads/xp-series-110 >/dev/null; then
+            git fetch --depth=1 origin refs/heads/xp-series-110
+            git show FETCH_HEAD:precios.json > anterior.json
+            git rev-parse FETCH_HEAD > padre
+          else
+            test "$?" = 2
+          fi
+      - name: Comprobar los cinco históricos
+        run: python tools/cierres110.py
+      - name: Publicar solo precios públicos en rama de datos
+        run: |
+          set -eu
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          blob=$(git hash-object -w precios.json)
+          tree=$(printf '100644 blob %s\tprecios.json\n' "$blob" | git mktree)
+          args=()
+          if test -f padre; then args=(-p "$(cat padre)"); fi
+          rev=$(git commit-tree "$tree" "${args[@]}" -m "Actualizar cierres de mercado")
+          git push origin "$rev:refs/heads/xp-series-110"
