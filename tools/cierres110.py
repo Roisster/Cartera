@@ -12,10 +12,15 @@ def probe(i):
  else:
   fund=['9159','9197'][n-2]
   urls=['https://www.vanguardinvestor.co.uk/api/fund-data/'+fund+'/S/price-history?startDate=2026-12-01&endDate=2026-12-25','https://www.ch.vanguard/en/private-investor/product/fund/'+['equity/9159/global-small-cap-index-fund','bond/9197/global-bond-index-fund'][n-2],'https://www.vanguard.co.uk/professional/product/fund/'+['equity/9159/global-small-cap-index-fund','bond/9197/global-bond-index-fund'][n-2]]
- for j,url in enumerate(urls):
-  try:
-   with u.urlopen(u.Request(url,headers={'User-Agent':'Mozilla/5.0'}),timeout=10) as r:
-    s=r.read().decode(errors='replace')
-    print(i,j,len(s),i in s,repr(s.strip()[:55]),re.findall(r'.{0,26}(?:fileType=xls|12\.5118|12\.8967|437\.710|98\.783|price-history|dailyPrices|Historical NAV|historicalNav).{0,53}',s,re.I)[:3])
-  except Exception as e: print(i,j,e)
+ url=urls[0 if n<2 else 1]
+ s=get(url)
+ if n<2:
+  r=re.findall(r'Date.UTC\((\d+),(\d+),(\d+)\),y:Number\(\(([.0-9]+)\)',s)
+  print(i,len(r),r[:1],r[-2:])
+ else:
+  rows=[re.sub('<[^>]*>',' ',x) for x in re.findall(r'<tr.*?</tr>',s,re.S)]
+  rows=[' '.join(x.split()) for x in rows if '€' in x]
+  print(i,len(rows),rows[:5],rows[-2:])
+  print(i,'json',re.findall(r'.{0,85}(?:437\.710|98\.783|nav-prices|price-history|/prices|PriceHistory|historical-prices|historicalPrices).{0,79}',s,re.I)[-5:])
+  print(i,'xls',re.findall(r'.{0,61}(?:csv|xlsx|\.xls|product-snapshot|fund-data).{0,61}',s,re.I)[-5:])
 with cf.ThreadPoolExecutor(4) as e:list(e.map(probe,funds))
