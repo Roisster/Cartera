@@ -303,6 +303,14 @@ body.priv :is(#gNota,#gTr,#cTr,#mNota,#mpEvol .fig,#evoNotaI,#gEvo,#gSha,#fChart
 #vq94 h2{margin:2px 0 0}
 #vq94 .vqfecha{font-size:15px;margin:4px 0 2px}
 #vq94 .vqfecha b{font-weight:700}
+#vq94 #dias105[hidden],#vq94 #vq94OL[hidden]{display:none}
+#dias105{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;align-items:center;background:#091b2b;border-radius:14px;padding:8px;margin:10px 0;color:#a8bed3;font-size:13px}
+#dias105 div{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;color:#fff}
+#dias105 span{padding:7px 0}
+#vq94 #dias105 button{background:transparent;color:#f6f9fc;padding:0;min-height:42px;font-size:16px}
+#vq94 #dias105 div button{width:44px;font-size:24px;color:#5de2bd}
+#vq94 #dias105 button[aria-pressed=true]{background:#5de2bd;color:#091522}
+#vq94 #dias105 button:disabled{opacity:.32}
 #vq94 #vq94OL{display:block;margin:6px 0}
 #vq94 #vq94O{width:9.5em;font-size:16px}
 #vq94L{margin:10px 0 4px}
@@ -4234,7 +4242,7 @@ let VQF=null,VQSEL='h',VQOTRA=false,VQCONF='',VQMAL='';// VQMAL: por qué no val
  '<p class="small" style="margin:2px 0 8px">Copia el VL de la ficha de cada fondo en MyInvestor. Deja vacío lo que no quieras cambiar.</p>'+
  '<div class="vqfecha"><span>Fecha del dato:</span> <b id="vq94F"></b></div>'+
  '<div class="chips" id="vq94C" role="group" aria-label="Fecha del dato"><button type="button" data-q="h">Último día hábil</button><button type="button" data-q="0">Hoy</button><button type="button" data-q="1">Ayer</button><button type="button" data-q="o">Otra</button></div>'+
- '<label id="vq94OL" hidden class="small">Otra fecha <input id="vq94O" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" autocomplete="off"></label>'+
+ '<div id="dias105" role="group" aria-label="Elige el día" hidden></div><label id="vq94OL" hidden class="small">Otra fecha <input id="vq94O" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" autocomplete="off"></label>'+
  '<div id="vq94L"></div>'+
  '<button type="button" id="vq94B" class="vqgo">Guardar precios</button>'+
  '<div id="vq94M" role="status" aria-live="polite"></div>';
@@ -4292,9 +4300,31 @@ function cuenta94(){const n=[...$('vq94L').querySelectorAll('input[data-k]')].fi
 function vqMsg94(html,t){const m=$('vq94M');m.innerHTML=html;m.className=t?'vqmsg '+t:''}
 $('vq94L').addEventListener('input',e=>{if(e.target.dataset.k){VQCONF='';const r=e.target.closest('.vqr');r.classList.remove('mal');r.querySelector('.vqerr').hidden=true;cuenta94()}});
 $('vq94L').addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.dataset.k)return;e.preventDefault();const I=[...$('vq94L').querySelectorAll('input')],i=I.indexOf(e.target);if(I[i+1])I[i+1].focus();else e.target.blur()});
+let vistaMes105='';
+function calendario105(m){
+ const panel=$('dias105'),hoy=hoyM(),[y,n]=m.split('-').map(Number);
+ const inicio=new Date(Date.UTC(y,n-1,1)),fin=new Date(Date.UTC(y,n,0)).getUTCDate();
+ vistaMes105=m;
+ let html='<div><button type="button" data-paso="-1" aria-label="Mes anterior">‹</button><strong aria-live="polite">'+inicio.toLocaleDateString('es-ES',{month:'long',year:'numeric',timeZone:'UTC'})+'</strong><button type="button" data-paso="1" aria-label="Mes siguiente" '+(m>=hoy.slice(0,7)?'disabled':'')+'>›</button></div>';
+ for(const d of 'LMXJVSD')html+='<span>'+d+'</span>';
+ for(let k=0;k<(inicio.getUTCDay()+6)%7;k++)html+='<i></i>';
+ for(let j=1;j<=fin;j++){
+ const f=m+'-'+String(j).padStart(2,'0');
+ html+='<button type="button" data-dia="'+f+'" aria-label="'+f.split('-').reverse().join('/')+'" aria-pressed="'+(VQF===f)+'" '+(f>hoy?'disabled':'')+'>'+j+'</button>';
+ }
+ panel.innerHTML=html;panel.hidden=false;
+}
+$('dias105').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||b.disabled)return;
+ if(b.dataset.paso){const [y,n]=vistaMes105.split('-').map(Number);calendario105(new Date(Date.UTC(y,n-1+Number(b.dataset.paso),1)).toISOString().slice(0,7));return}
+ if(b.dataset.dia&&b.dataset.dia<=hoyM()){
+ $('vq94O').value=b.dataset.dia.split('-').reverse().join('/');
+ otraFecha94(true);if(!VQMAL)$('dias105').hidden=true
+ }
+});
 $('vq94C').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const q=b.dataset.q;VQCONF='';
- if(q==='o'){VQOTRA=true;$('vq94OL').hidden=false;$('vq94O').focus();otraFecha94();return}
- VQOTRA=false;VQMAL='';$('vq94OL').hidden=true;VQSEL=q;VQF=fechaBoton94(q);vqMsg94('');renderVQ94()});
+ if(q==='o'){VQOTRA=true;$('vq94OL').hidden=false;const f=VQF||hoyM();$('vq94O').value=f.split('-').reverse().join('/');otraFecha94();calendario105(f.slice(0,7));return}
+ $('dias105').hidden=true;VQOTRA=false;VQMAL='';$('vq94OL').hidden=true;VQSEL=q;VQF=fechaBoton94(q);vqMsg94('');renderVQ94()});
 // «Otra» fecha: solo vale un día completo que exista. Con una fecha a medias o imposible no se usa la que hubiera antes.
 function otraFecha94(avisa=false){const x=XpNucleo.leerFecha($('vq94O').value,hoyM());if(x.error||VQF!==x.fecha)VQCONF='';VQMAL=x.error;if(x.fecha)VQF=x.fecha;vqMsg94(VQMAL&&(x.completa||avisa)?esc(VQMAL):'',VQMAL&&(x.completa||avisa)?'mal':'');renderVQ94()}
 $('vq94O').addEventListener('input',e=>{const el=e.target;if(!(e.inputType||'').startsWith('delete')){const t=XpNucleo.formatoFecha(el.value);if(t!==el.value)el.value=t}otraFecha94()});
