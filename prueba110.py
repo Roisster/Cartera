@@ -22,7 +22,14 @@ with sync_playwright() as p:
   page.wait_for_function('!document.querySelector("#actualizar110-inversion").disabled',timeout=30000)
   print('TEST fin',errs[:4],page.locator('#inversion .live110 [role=status]').text_content()[:390],page.locator('#state87').text_content())
   return page.evaluate("mp91().db.todo()")
+ page.evaluate("""() => {const db=mp91().db, d=db.todo();d.vl['2026-12-10']={fecha:'2026-12-10',vl:[12.123,null,null,null],propios:[0],repetido:[1,2,3],vix:18.19,otros:{demo:12}};return db.reemplazar(d,JSON.stringify(db.todo()))}""")
+ page.wait_for_timeout(300)
  a=click()
+ assert a['vl']['2026-12-10']['vl']==[12.123,12.9855,430.6499,99.1668]
+ assert a['vl']['2026-12-10']['vix']==18.19
+ assert a['vl']['2026-12-10']['otros']=={'demo':12}
+ assert page.evaluate('!!localStorage.getItem("motorPatrimonial.copias.R89")')
+ print('TEST huecos y copia OK')
  print('TEST días',len(a['vl']))
  assert len(a['vl'])>=39
  assert a['vl']['2026-12-22']['vl']==[12.511875,12.896771,437.7108,98.7836]
@@ -37,4 +44,10 @@ with sync_playwright() as p:
  page.evaluate("location.hash='#precios'")
  page.wait_for_timeout(400)
  assert page.locator('#actualizar110-precios').is_visible()
+ page.route('**/precios.json*',lambda route:route.abort())
+ page.locator('#actualizar110-precios').click()
+ page.wait_for_timeout(900)
+ assert 'No se han podido' in page.locator('#precios .live110 [role=status]').text_content()
+ assert page.evaluate('mp91().db.todo()')==a
+ print('TEST offline OK')
  assert not errs,errs

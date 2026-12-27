@@ -11,7 +11,7 @@ function parse(payload,today,session){
  const ms=Date.parse(payload?.generated);
  if(payload?.schema!==110||!Number.isFinite(ms)||ms>Date.now()+600000||!payload.series)throw Error('Archivo de mercado no válido');
  return keys.map((id,i)=>{
-  const src=payload.series[id],info={id,i,name:names[i],provider:provider[i],rows:[],added:0,skipped:0,conflict:0,ok:false};
+  const src=payload.series[id],info={id,i,name:names[i],provider:provider[i],rows:[],added:0,skipped:0,conflict:0,dates:[],ok:false};
   try{
    const url=new URL(src.source);
    if(url.protocol!=='https:'||url.host!==['www.blackrock.com','www.blackrock.com','www.ch.vanguard','www.ch.vanguard','cdn-api.cboe.com'][i]||!url.pathname.split('/').includes(ids[i])||src.currency!==(i===4?'INDEX':'EUR'))throw Error();
@@ -41,7 +41,7 @@ function merge(data,report,adapter){
    const old=i===4?doc?.vix:doc?.vl?.[i];
    const repeated=i<4&&doc?.repetido?.includes(i)&&!doc?.propios?.includes(i);
    if(old!=null&&!repeated){
-    if(Math.abs(old-v)>(i===4?.005:.00005)+1e-10)a.conflict++;
+    if(Math.abs(old-v)>(i===4 ? .005 : .00005)+1e-10){a.conflict++;a.dates.push(f)}
     continue;
    }
    if((i<4&&(doc?.eur?.[i]!=null||doc?.desdeEuros?.includes(i)))||
@@ -73,10 +73,11 @@ function show(root,report,stamp){
  for(const a of report){
   const row=document.createElement('p'),last=a.rows.at(-1)?.[0];
   row.textContent=a.name+' · '+a.provider+' · '+(last?'hasta '+last.split('-').reverse().join('/'):'sin serie válida')+' · +'+a.added+(!a.ok?' · fuente pendiente':'')+(a.conflict?' · diferencias conservadas: '+a.conflict:'')+(a.skipped?' · omitidos: '+a.skipped:'');
+  if(a.dates.length)row.textContent+=' ('+a.dates.map(f=>f.split('-').reverse().join('/')).join(', ')+')';
   box.append(row);
  }
  const p=document.createElement('p');
- p.textContent='Archivo consultado por el servidor el '+new Date(stamp).toLocaleString('es-ES',{timeZone:'Europe/Madrid'})+'. Solo cierres publicados. Se mantienen los datos propios. Los calendarios pueden diferir.';
+ p.textContent='Archivo consultado por el servidor el '+new Date(stamp).toLocaleString('es-ES',{timeZone:'Europe/Madrid'})+'. VL desde el 01/12/2026 y VIX desde el 01/11/2026. Solo cierres publicados. Se mantienen los datos propios. Los calendarios pueden diferir.';
  box.append(p);root.replaceChildren(box);
 }
 const api={parse,merge,download,show,keys};
