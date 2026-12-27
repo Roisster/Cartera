@@ -3,6 +3,20 @@
 const api=host.XpC18,fmt=(n,d=2)=>n.toFixed(d).replace('.',','),date=s=>s.slice(8)+'/'+s.slice(5,7)
 const green='#53dfbc',gold='#ffc572',ink='#f2f6fa',dim='#99acbd',red='#ff998c',grey='#2b3c4b'
 const css=`
+#cycles107{font-size:12px;color:#afc2d2}
+#cycles107 summary{min-height:44px;display:list-item;padding:12px 0;overflow-wrap:anywhere}
+#cycles107 summary span,#cycles107 b{color:#a7d6ff}
+#cycles107 details{padding-top:0;margin-top:8px}
+#cycles107 .cyLine{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:5px 0}
+#cycles107 .cyHeadline{font-size:14px;color:#e5eff9;margin-top:13px}
+#cycles107 b{font-size:19px}
+#cycles107 .cySpark{display:flex;align-items:end;gap:3px;height:45px;border-bottom:1px solid #35495c;background:linear-gradient(to top,transparent 29%,#577089 29%,#577089 31%,transparent 31%)}
+#cycles107 .cySpark i{flex:1;border-radius:2px 2px 0 0}
+#cycles107 table{width:100%;border-collapse:collapse;font-size:11px}
+#cycles107 :is(th,td){text-align:right;padding:6px 1px;border-bottom:1px solid #304150}
+#cycles107 :is(th,td):first-child{text-align:left}
+#cycles107 p{line-height:1.5}
+
 :host{display:block;color-scheme:dark;min-width:0}*{box-sizing:border-box}
 section{font:14px/1.36 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;color:#f2f6fa;background:#101b27;border:1px solid #263746;padding:15px 13px;border-radius:20px;letter-spacing:0;text-align:left;overflow:hidden}
 header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:6px}
@@ -133,6 +147,7 @@ function mount(node,g,day,scope='nucleo'){
  <p>A y B fijan una banda. C fija su paralela. La propuesta se calcula con cierres anteriores y ejemplos que hayas autorizado antes de ver el mapa. Un solo ejemplo por último cierre, sin contar los borradores.</p>
  <p id="method">El mapa mantiene sus pesos de origen. Cada fecha es la mediana ponderada y cada nivel es la mediana para esa fecha. Los dos extremos pueden coincidir en la misma fecha. El solapamiento mide la masa visible media dentro del canal. Un canal más ancho puede aumentarlo. No mide la probabilidad de acierto.</p>
  <p>Las correcciones y el historial de resultados son locales. La regla de entrada y S70/VIX se mantienen.</p></details>
+ <div id="cycles107" hidden></div>
  <details id="records" hidden><summary>Compras y avisos anteriores</summary><div id="archive"></div></details>
  </section>`
  const plot=id('plot')
@@ -429,7 +444,9 @@ function mount(node,g,day,scope='nucleo'){
  plot.onpointerup=e=>finish(e,false);plot.onpointercancel=plot.onlostpointercapture=e=>finish(e,true)
  root.isEditing=()=>edit
  root.getProjection=()=>copy({day,mode:saved?'manual':'auto',forecast:saved?calc(saved):automatic,baseline:calc(base.plain),used:base.used,map:visible?map:null})
- redraw();node.append(root);return root
+ redraw()
+ if(fund)try{host.XpCiclos107?.render(el,g)}catch(err){console.warn('XP-CICLOS no disponible',err)}
+ node.append(root);return root
 }
 host.XpC18View={mount}
 })(window)
