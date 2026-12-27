@@ -82,3 +82,35 @@ function show(root,report,stamp){
 const api={parse,merge,download,show,keys};
 if(typeof module!=='undefined')module.exports=api;else host.XpPrecios110=api;
 })(globalThis);
+
+if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()=>{
+ const css=document.createElement('style');
+ css.textContent='.live110{order:-8;min-width:0;margin:0 0 12px;padding:10px 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--ink)}.live110 .head110{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}.live110 button{width:auto;flex:none;color:white;background:#235c95;min-height:42px;padding:8px 17px;border:none;border-radius:22px;font:inherit;font-weight:650}.live110 button:disabled{opacity:.68}.live110 summary,.live110 [role=status]{font-size:13px;overflow-wrap:anywhere;line-height:1.55}.live110 [role=status]:not(:empty){padding-top:7px}.live110 summary{cursor:pointer;color:var(--ink);font-weight:600}.live110 details p{font-size:13px;margin:6px 0}.live110 button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}';
+ document.head.append(css);
+ let busy=false;
+ const panels=['inicio','inversion','precios'].map(id=>{
+  const card=document.createElement('div');card.className='live110';
+  card.innerHTML='<div class="head110"><b>VL del Núcleo y VIX</b><button type="button">Actualizar</button></div><div role="status" aria-live="polite"></div>';
+  document.getElementById(id).prepend(card);
+  const btn=card.querySelector('button'),out=card.lastElementChild;
+  btn.id='actualizar110-'+id;
+  btn.onclick=async()=>{
+   if(busy)return;
+   busy=true;
+   for(const p of panels){p.btn.disabled=true;p.btn.textContent='Actualizando…';p.out.textContent='Buscando cierres pendientes…'}
+   const result=document.createElement('div');
+   try{
+    await window.completar110(new AbortController().signal,result);
+   }catch(e){
+    result.textContent='No se han podido completar los precios. Se conservan tus registros. Revisa la conexión y el espacio disponible y vuelve a intentarlo.';
+   }finally{
+    for(const p of panels){
+     p.btn.disabled=false;p.btn.textContent='Actualizar';
+     p.out.replaceChildren(...Array.from(result.childNodes,n=>n.cloneNode(true)));
+    }
+    busy=false;
+   }
+  };
+  return {btn,out};
+ });
+});

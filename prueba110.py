@@ -16,11 +16,11 @@ with sync_playwright() as p:
  page.route('**/*',mock)
  page.goto('https://localhost/index.html#inversion')
  page.wait_for_timeout(800)
- print('TEST inicio',errs[:6],page.evaluate("typeof completar110"),page.evaluate('window.mp91?.().db?.estado()'),page.locator('#run87').is_visible())
+ print('TEST inicio',errs[:6],page.evaluate("typeof completar110"),page.evaluate('window.mp91?.().db?.estado()'),page.locator('#actualizar110-inversion').is_visible())
  def click():
-  page.locator('#run87').click(timeout=5000)
-  page.wait_for_function('!document.querySelector("#run87").disabled',timeout=30000)
-  print('TEST fin',errs[:4],page.locator('#precios110').text_content()[:390],page.locator('#state87').text_content())
+  page.locator('#actualizar110-inversion').click(timeout=5000)
+  page.wait_for_function('!document.querySelector("#actualizar110-inversion").disabled',timeout=30000)
+  print('TEST fin',errs[:4],page.locator('#inversion .live110 [role=status]').text_content()[:390],page.locator('#state87').text_content())
   return page.evaluate("mp91().db.todo()")
  a=click()
  print('TEST días',len(a['vl']))
@@ -31,4 +31,10 @@ with sync_playwright() as p:
  page.reload()
  page.wait_for_timeout(500)
  assert page.evaluate('mp91().db.todo()')==a
+ page.evaluate("location.hash='#inicio'")
+ page.wait_for_timeout(500)
+ assert page.locator('#actualizar110-inicio').is_visible()
+ page.evaluate("location.hash='#precios'")
+ page.wait_for_timeout(400)
+ assert page.locator('#actualizar110-precios').is_visible()
  assert not errs,errs
