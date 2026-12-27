@@ -519,7 +519,7 @@ body.priv #oAlt :is(.upMetrics strong,.upChart,.upDates td:not(:first-child),tab
 </script>
 <script src="./movimientos.js?v=12"></script>
 <script src="./nucleo-datos.js?v=6"></script>
-<script src="./xp-precios.js?v=1"></script>
+<script src="./xp-precios.js?v=2"></script>
 <script src="./proyeccion.js?v=13"></script>
 <script src="./escenarios.js?v=6"></script>
 <script src="./aporte-satelite.js?v=2"></script>
@@ -1167,7 +1167,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <h2>Estado del proyecto</h2>
   <dl>
    <dt>Maestro de referencia</dt><dd>R132 · Anexo XP-UI-01 · 23/12/2026</dd>
-   <dt>App</dt><dd>v110 · 27/12/2026 · Descarga de VL y VIX · XP-ENTRY v109</dd>
+   <dt>App</dt><dd>v111 · 27/12/2026 · VL y VIX al abrir · XP-ENTRY v109</dd>
    <dt>Motor sellado</dt><dd>motor_r34.py 8bf75a92…</dd>
    <dt>Capital real</dt><dd>S70 desde dic. 2026</dd>
    <dt>Equilibrado inicial</dt><dd>Solo aportaciones hasta ene. 2027</dd>
@@ -1181,7 +1181,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
 
 <section id="precios" aria-label="Precios del día">
  <div class="chips" id="rFromPrices" hidden></div>
- <div class="mpSectionHead"><span class="mpKicker">Cada día</span><h2>Precios</h2><p>En Invertir, pulsa Actualizar para completar el Núcleo y el VIX. Aquí puedes verificar o corregir los precios.</p></div>
+ <div class="mpSectionHead"><span class="mpKicker">Cada día</span><h2>Precios</h2><p>Al abrir la app se completan los VL y el VIX. Pulsa Actualizar para repetir la consulta. Aquí puedes verificar o corregir los precios.</p></div>
 </section>
 
 <section id="mas" aria-label="Más">
@@ -3902,7 +3902,8 @@ function localDb(semilla){
   const aplicar=estado=>{
    if(esperado!==undefined&&JSON.stringify(estado.datos)!==esperado)throw new Error('La copia local ha cambiado. Revisa los datos y vuelve a importarla.');
    const datos=cp(estado.datos);
-   cambio(datos);
+   const result=cambio(datos);
+   if(opciones?.soloPrecios111&&result===false)return;
    if(persistente)persistir89(localStorage.getItem(LSK)??estado.texto,JSON.stringify(datos),opciones);
    else if(opciones)throw Error('No hay almacenamiento persistente. Exporta la sesión antes de recuperar o importar.');
    D=datos;origen=persistente?'navegador':'temporal';avisar();
@@ -3968,7 +3969,8 @@ function localDb(semilla){
    const subset={};
    for(const f of cambios)subset[f]=datos.vl[f];
    XpNucleo.validarCopia({vl:subset,s70meses:{}},hoyM());
-  },undefined,false,{motivo:'antes de actualizar VL y VIX',verificar:()=>signal.throwIfAborted()}),
+   return cambios.size>0;
+  },undefined,false,{soloPrecios111:true,motivo:'antes de actualizar VL y VIX',verificar:()=>signal.throwIfAborted()}),
   guardarPrecio:(f,original,nuevo)=>actualizar(datos=>{
    if(JSON.stringify(datos.vl[f])!==JSON.stringify(original))throw new Error('El registro cambió. Revisa el dato actualizado y vuelve a guardar.');
    datos.vl[f]=nuevo;
@@ -4144,7 +4146,7 @@ function unirSeguimiento(local,archivo,elegidos){
 }
 function exportar(){const col=MODO==='local'&&LDB?LDB.todo():{s70:Object.assign({config:CFG},MUD?{participaciones:MUD}:{}),s70meses:Object.fromEntries(SM.map(m=>[m.mes,m])),vl:JSON.parse(JSON.stringify(RAW)),carteras:Object.fromEntries(CARTS.map(c=>[c.id,c])),proyecciones:Object.fromEntries(PYS.map(p=>[p.fecha,p]))};
  return{formato:'motor-patrimonial-datos',version_formato:1,exportado:new Date().toISOString(),origen:MODO==='local'?'app en modo local (almacenamiento del navegador)':'base de datos del artefacto Motor Patrimonial (claude.ai)',
-  app_version:'R150',version_web:110,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
+  app_version:'R150',version_web:111,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
   calculado:{nota:'Calculado por la app al exportar (S70.calcular, sin cambios). Informativo: no se importa.',meses:RR.map(r=>({mes:r.mes,fecha:r.fecha,W:r.W,B:r.B,def:r.def,peor:r.peor,wt:r.wt,rv:r.rv,alerta:r.alerta,sombra:r.sombra.map(s=>({n:s.n,W:s.W,def:s.def,peor:s.peor,c30:s.c30,c35:s.c35}))})),
    ahora:NOW?{fecha:hoyM(),fecha_posiciones:hoyM(),fecha_ultimo_vl:VL.at(-1)?.fecha||null,fechas_vl:OWN.map(x=>x.at(-1)?.fecha||null),fecha_valoracion_comun:VL.at(-1)?.fecha||null,aviso_valoracion:avisoCierreActual(),coste_inicial_pendiente:faltaCosteInicial(),sin_cierre_posterior:OWN.map((x,i)=>SM.some(m=>Object.values(m.mov||{}).flat().some(r=>r.i===i&&r.f>(VL.at(-1)?.fecha||'')))||MU.some(m=>m.fecha>(VL.at(-1)?.fecha||'')&&m.d.some(([k])=>k===i))),valores:NOW.v,participaciones:NOW.un,invertido_fondo:NOW.co,invertido:NOW.inv,pnl:NOW.pnl,pendiente:NOW.pend,transito:NOW.tran,sin_ejecutar:NOW.sinEj,W:NOW.W,B:NOW.B,def:NOW.def,wt:NOW.wt}:null,
    otras_carteras:CARTS.map(c=>{const x=valCart(c);return{id:c.id,nombre:c.nombre,valor:x.V,invertido:x.I,pnl:x.pnl}}),
@@ -5551,7 +5553,13 @@ window.XP177bridge=function(){
  }
  return null
 }; window.open177=(i)=>{if(i<0){SEL='s70';renderCartera();location.hash='#cartera'}else abrirFondo('s70',String(i))};
+let pendiente111;
 window.completar110=async(signal,root)=>{
+ if(!pendiente111)pendiente111=cargar111(signal).finally(()=>{pendiente111=null});
+ const {report,stamp}=await pendiente111;
+ if(!signal.aborted)XpPrecios110.show(root,report,stamp);
+};
+async function cargar111(signal){
  if(!db?.completar110||!db.estado().persistente)throw Error('Almacenamiento no disponible');
  if(S70.ISIN.join()!==XpPrecios110.keys.slice(0,4).join())throw Error('Clases distintas');
  const payload=await XpPrecios110.download(signal);
@@ -5559,10 +5567,11 @@ window.completar110=async(signal,root)=>{
  const report=XpPrecios110.parse(payload,hoyM(),f=>XpOrdenX11.sesionVix(f));
  if(!report.some(a=>a.rows.length))throw Error('Sin cierres válidos');
  await db.completar110(report,signal);
- XpPrecios110.show(root,report,payload.generated);
+
  // Los observadores de la base local refrescan RAW, OWN y el cálculo de cartera en el próximo turno.
  await new Promise(resolve=>setTimeout(resolve,15));
-};
+ return {report,stamp:payload.generated};
+}
 window.mp91=()=>({OWN,db,numVL90,importe94,masDeCentimos,conMovs,calcularS70,SM,RR,NOW,CFG,ST,fm,fd,e2,pc,NL,S70,datos75,candidato75,exactitud80,S70calc:(a,b,c)=>S70.calcular(a,b,c)});/*R91: lectura para la tarjeta «Este mes»; no escribe nada*/
 window.draw85=renderShadow;/*R81-fin-lectura*/
 }
