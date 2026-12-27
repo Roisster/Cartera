@@ -1,4 +1,4 @@
-/* xPerity v105 · Fechas orientativas. No escribe en el diario ni envía órdenes. */
+/* xPerity v109 · Fechas orientativas. No escribe en el diario ni envía órdenes. */
 (function(host){
 'use strict';
 const iso=d=>d.toISOString().slice(0,10);
@@ -37,7 +37,35 @@ function decide(days,t,h,cash,fear){
  });
  return {lines,s,n};
 }
-const api={payday,calendar,score,decide,nav};
+function ritmo(h){
+ const s=score(h)
+ if(s===null)return {s,ok:false}
+ const r=k=>100*[.8,.1,.1].reduce((a,w,i)=>a+w*Math.log(h[i].at(-1)/h[i].at(-1-k)),0)
+ const cinco=r(5),dos=r(2),antes=(cinco-dos)/3,ahora=dos/2
+ return {s,antes,ahora,ok:cinco>0&&ahora<antes}
+}
+function agenda(cal,t,cash,fear,today,read,open){
+ const base=read(cal.first),r=ritmo(base.h),lines=[]
+ let missing=false
+ cash.forEach((c,i)=>{
+  if(!c)return
+  let k=0,waiting=false
+  if(!fear&&!cash[3]&&i<3&&c>=200&&r.ok){
+   while(k<5&&cal.days[k+1]){
+    const day=cal.days[k],a=read(day)
+    if(a.s===null||a.x[i]===null){missing=true;break}
+    if(a.s<=3&&!a.x[i])break
+    const next=cal.days[k+1],v=nav(i,next,t,open)
+    if(!v||v>=cal.limit)break
+    k++
+    if(next>today){waiting=true;break}
+   }
+  }
+  lines.push({i,c,k,waiting,send:cal.days[k]})
+ })
+ return {lines,r,missing,base}
+}
+const api={agenda,ritmo,payday,calendar,score,decide,nav};
 if(typeof module!=='undefined')module.exports=api;
 if(!host.document)return;
 const $=id=>document.getElementById(id);
@@ -81,34 +109,43 @@ function detail(cal,c,raw,clock){
  if(clock.fecha>=cal.limit)return safety('El plazo terminó. Revisa las órdenes del plan antes de abrir otro.');
  if(!current&&before)return safety('El cálculo de fechas se activa en el mes de cobro. Vuelve a analizar el plan entonces.');
  if(!c.x9||typeof c.x9.miedo!=='boolean'||!Number.isFinite(c.x9.vix)||c.x9.mesVix!==month(cal.m,-1))return safety('Falta el VIX del mes anterior al cobro. Actualiza el plan para calcular las fechas.');
- const source=host.XPCierres105(raw.history,cal.first);
- const cuts=[];
- // Igual que en el ensayo, penúltimo cierre anterior al envío. No rellenar huecos con cotizaciones futuras.
- const histories=source.map((a,i)=>{
-  let seen=0,end=null;
-  for(let n=1;n<20;n++){
-   const d=add(cal.first,-n),open=host.XpCortesVL.open(i,d);
-   if(open==null)break;
-   if(open&&++seen===2){end=d;break}
-  }
-  let x=end?a.filter(r=>r[0]<=end):a.slice(0,-1);
-  const last=x.at(-1)?.[0];
-  if(!last||last>=cal.first||host.XpOrdenX11.sesionesEntre(last,cal.first)>5||(!before&&end&&last!==end))return [];
-  cuts.push(last);return x.map(q=>q[1]);
- });
- const {s,lines}=decide(cal.days,t,histories,cash,c.x9.miedo);
- if(!cash[3]&&!c.x9.miedo&&s===null)view+='<p class="xpAlert">Sin 61 cierres recientes por fondo, C22 conserva la compra al cobrar. Revisa tus datos.</p>';
- const keep=lines.filter(x=>!c.sent?.includes(x.i)).sort((a,b)=>a.send.localeCompare(b.send));
- if(!keep.length)return safety('Todas las órdenes de este plan ya están registradas.');
- const later=keep.some(x=>x.k),mixed=later&&keep.some(x=>!x.k);
- const label=mixed?'En varias fechas':later?'Esperar':'Al cobrar';
- const why=c.x9.miedo?'La regla de miedo del VIX evita la espera.':cash[3]?'El reparto incluye bonos. Se mantiene la fecha de cobro.':s===null?'No hay señal de espera verificable.':s<=3?'La bolsa no supera a los bonos por más de 3 puntos.':later?'La bolsa supera a los bonos por más de 3 puntos. Se aplaza el importe íntegro de cada línea con margen.':'No queda margen para aplazar hasta fin de mes.';
- view+='<div class="xpKick">02 &nbsp; / &nbsp; XP-ENTRY · C22</div><h3>¿Comprar o esperar?</h3><div class="xpBetween"><span>Bolsa menos bonos · 20 cierres</span><b>'+(s===null?'—':(s>0?'+':'')+fmt(s))+'</b></div>';
- if(s!==null)view+='<div class="xpScale"><i style="width:'+Math.min(100,Math.max(0,(s+6)*100/12))+'%"></i></div><div class="xpBetween xpTiny"><span>Corte más antiguo · '+short(cuts.sort()[0])+'</span><span>Umbral +3</span></div>';
+ const memo=new Map()
+ function read(day){
+  if(memo.has(day))return memo.get(day)
+  const cuts=[],x=[]
+  const h=host.XPCierres105(raw.history,day).map((a,i)=>{
+   let seen=0,end=null
+   for(let n=1;n<20;n++){
+    const d=add(day,-n),open=host.XpCortesVL.open(i,d)
+    if(open==null)break
+    if(open&&++seen===2){end=d;break}
+   }
+   const rows=end?a.filter(r=>r[0]<=end):a.slice(0,-1)
+   const last=rows.at(-1)?.[0]
+   if(!last||last>=day||host.XpOrdenX11.sesionesEntre(last,day)>5||(!before&&end&&last!==end)){x[i]=null;return []}
+   cuts.push(last)
+   x[i]=i===3?false:host.XpCiclos107?.entrada?.(i,rows)??null
+   return rows.map(q=>q[1])
+  })
+  const a={h,x,cuts,s:score(h)};memo.set(day,a);return a
+ }
+ const {lines,r,missing,base}=agenda(cal,t,cash,c.x9.miedo,clock.fecha,read,host.XpCortesVL.open)
+ const s=r.s,cuts=base.cuts
+ const keep=lines.filter(x=>!c.sent?.includes(x.i)).sort((a,b)=>a.send.localeCompare(b.send))
+ if(!keep.length)return safety('Todas las órdenes de este plan ya están registradas.')
+ const later=keep.some(x=>x.waiting)
+ const label=later?(keep.every(x=>x.waiting)?'Esperar y revisar':'Revisar por fondo'):keep.some(x=>x.k)?'Revisar envío':'Al cobrar'
+ const why=c.x9.miedo?'Prioridad del VIX.':cash[3]?'El reparto incluye bonos.':s===null?'Faltan cierres recientes. Sin aplazamiento calculado.':!r.ok?'No coinciden subida y desaceleración al cobro.':later?'Hay un aviso activo. Actualiza los cierres antes de cada revisión.':'Sin espera adicional. Revisa las fechas de cada fondo.'
+ view+='<div class="xpKick">02 &nbsp; / &nbsp; C22 + XP-CICLOS</div><h3>¿Comprar o esperar?</h3>'
+ if(s!==null)view+='<div class="xpBetween"><span>Bolsa menos bonos · 20 cierres</span><b>'+fmt(s)+'</b></div><div class="xpBetween"><span>Ritmo diario · 3 → 2 cierres</span><b>'+fmt(r.antes)+' % → '+fmt(r.ahora)+' %</b></div><p>Corte inicial · '+short(cuts.sort()[0])+' · XP-CICLOS activo al inicio en '+(names.filter((_,i)=>base.x[i]).join(', ')||'ningún fondo con datos')+'.</p>'
+ if(missing)view+='<p class="xpAlert">Faltan datos de seguimiento. Actualiza y verifica el plan antes de enviar.</p>'
  view+='<div class="xpNote"><strong>'+label+'</strong>'+why+'</div>';
  const preview=before||c.kind==='preview';
  let table='',prev='',late=false;
  for(const x of keep){
+  if(x.waiting){
+   table+='<div class="xpDate">Revisar · '+caption(x.send)+'</div><div class="xpBetween"><span>'+names[x.i]+'<small>Espera provisional · sesión '+x.k+' de 5</small></span><b>'+eur(x.c)+'</b></div>';prev='';continue
+  }
   const v=nav(x.i,x.send,t,host.XpCortesVL.open);
   if(!v||v>=cal.limit)return safety('No hay calendario confirmado con margen hasta el próximo cobro. Comprueba las fechas con la gestora.');
   const expired=x.send<clock.fecha||(x.send===clock.fecha&&clock.min>600);
@@ -119,7 +156,7 @@ function detail(cal,c,raw,clock){
   table+='<div class="xpBetween"><span>'+names[x.i]+'<small>VL estimado · '+short(v)+'</small></span><b>'+eur(x.c)+'</b></div>';
  }
  view+='<div class="xpKick">03 &nbsp; / &nbsp; '+(preview?'Simulación':'Plan registrado')+'</div><h3>'+(c.sent?'Órdenes sin enviar':'Cuándo enviar')+'</h3>'+table;
- if(late&&keep.every(x=>x.send<clock.fecha||(x.send===clock.fecha&&clock.min>600)))view=view.replace('<strong>'+label+'</strong>','<strong>Horario pasado</strong>');
+ if(!later&&late&&keep.every(x=>x.send<clock.fecha||(x.send===clock.fecha&&clock.min>600)))view=view.replace('<strong>'+label+'</strong>','<strong>Horario pasado</strong>');
  if(late)view+='<p class="xpAlert">La hora simulada de al menos una orden ya pasó. Comprueba lo enviado y la hora de corte en MyInvestor. No repitas órdenes.</p>';
  if(before)view+='<p>Vista previa con los cierres disponibles. Revisa la señal al cobrar.</p>';
  view+='<div class="xpBetween xpLimit"><span>Siguiente nómina</span><b>'+short(cal.limit)+'</b></div><p>Envío manual a las 10:00 de Madrid. Confirma los plazos en MyInvestor. La app no cursa órdenes.</p>';
@@ -133,7 +170,7 @@ function render(){
  if(!node){
   node=document.createElement('div');node.id='nom105';R.before(node);
   top.closest('.mpSectionHead').querySelector('.mpKicker').textContent='xPerity    /    XP-ENTRY';
-  const conf=document.createElement('div');conf.id='config105';conf.innerHTML='<div class="xpBetween"><label for="delay105">Plazo iShares</label><select id="delay105"><option value="1">T+1</option><option value="2">T+2</option><option value="3">T+3</option></select></div><details><summary>Cómo se calculan las fechas</summary><p>Cobro el 28 o el viernes anterior si cae en fin de semana. Si el mercado cierra, se toma la primera sesión posterior.</p><p>C22 al 100 % espera hasta cinco sesiones. Resta el plazo del fondo a las sesiones que quedan hasta fin de mes. La señal compara World, Emergentes y Small Cap (80/10/10) con bonos en puntos logarítmicos. Se necesitan 61 cierres por fondo. Solo se aplazan líneas de al menos 2 € y sin compras de bonos ni señal de miedo.</p><p>T+2 es un supuesto para ambos iShares. Small Cap usa una sesión desde la primera apertura y bonos esa misma apertura. El VL estimado puede variar por festivos y cortes. El plazo solo ajusta la estimación de fechas.</p></details>';
+  const conf=document.createElement('div');conf.id='config105';conf.innerHTML='<div class="xpBetween"><label for="delay105">Plazo iShares</label><select id="delay105"><option value="1">T+1</option><option value="2">T+2</option><option value="3">T+3</option></select></div><details><summary>Cómo se calculan las fechas</summary><p>Cobro el 28 o el viernes anterior si cae en fin de semana. Si el mercado cierra, se toma la primera sesión posterior.</p><p>v109 · Regla experimental. Si la bolsa (80/10/10) subió en cinco intervalos y su ritmo bajó, se espera mientras C22 supere tres puntos frente a bonos en 20 cierres o XP-CICLOS avise de caída en ese fondo. Actualiza cada sesión. Máximo cinco sesiones incluso al cambiar de mes. Se mantiene la compra inmediata con bonos, prioridad VIX o líneas inferiores a 2 €. El ensayo histórico favoreció esta regla, pero no fue la mejor en 2026.</p><p>T+2 es un supuesto para ambos iShares. Small Cap usa una sesión desde la primera apertura y bonos esa misma apertura. El VL estimado puede variar por festivos y cortes. El plazo solo ajusta la estimación de fechas.</p></details>';
   $('pz94B').before(conf);$('delay105').value=String(t);
   $('delay105').addEventListener('change',e=>{t=Number(e.target.value);try{localStorage.setItem(key,String(t))}catch{}refresh()});
  }

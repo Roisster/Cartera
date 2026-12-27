@@ -80,8 +80,16 @@ function render(el,g){
  <p>Este fondo · Falsos avisos diarios antes y después del filtro. Las caídas detectadas mantuvieron su primera fecha de aviso. La última columna cuenta casos con tres o más cierres de margen.</p>
  <p>Se probaron series históricas sustitutivas y, de febrero a noviembre de 2026, las clases actuales. En conjunto se redujeron las repeticiones sin eliminar primeras falsas alarmas. El filtro adicional de volatilidad no eliminó falsas alarmas iniciales en 2026 y quedó fuera.</p>
  <p>La recuperación parcial es menos fiable. Se anticipó 1 de 7 en 2026 entre los cuatro fondos. El margen no descuenta la publicación del VL ni el plazo de compra.</p></details>
- <p>Solo informativo. C22 y el reparto S70/VIX siguen independientes.</p></details>`
+ <p>XP-ENTRY consulta los avisos de caída para orientar fechas. S70/VIX conserva el reparto.</p></details>`
  target.hidden=false
 }
-host.XpCiclos107=Object.freeze({render})
+function entrada(i,rows){
+ const m=funds[['IE000ZYRH0Q7','IE000QAZP7L2','IE00B42W4L06'][i]]
+ if(!m)return null
+ const h=rows.filter(q=>q[0]>=m.start).map(([day,value])=>({day,value}))
+ if(h[0]?.day!==m.start)return null
+ const a=run(h,m,'2026-02-01').at(-1)
+ return a?(!a.s&&!!a.active):null
+}
+host.XpCiclos107=Object.freeze({render,entrada})
 })(window)
