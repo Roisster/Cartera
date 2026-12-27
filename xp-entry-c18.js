@@ -195,6 +195,84 @@ function evaluate(log,history){
 }
 // One forecast per fund close. The map contains sparse turning points, not
 // a distribution of closing prices for each date as in the basket.
+// Costes y adquisiciones son una capa de lectura. Ningún VL de una orden
+// se incorpora a la serie de cierres, a los anclajes ni al mapa.
+function purchasesAt(a,history,session){
+ const ok=n=>Number.isFinite(n)&&n>0
+ const valid=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&d<=a.today&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d
+ const index=new Map(history.map(t=>[t.day,t.x]))
+ // Localizar sesiones sin cierre sin insertar cotizaciones en el gráfico.
+ const at=day=>{
+  if(index.has(day))return index.get(day)
+  if(day<history[0].day)return history[0].x-1
+  if(day>history.at(-1).day)return null
+  const i=history.findIndex(t=>t.day>day)
+  const l=history[i-1],r=history[i]
+  let x=l.x
+  if(session&&session(day)){
+   for(let ms=Date.parse(l.day)+864e5;ms<=Date.parse(day);ms+=864e5)
+    if(session(new Date(ms).toISOString().slice(0,10)))x++
+  }else x+=(r.x-l.x)*(Date.parse(day)-Date.parse(l.day))/(Date.parse(r.day)-Date.parse(l.day))
+  return x
+ }
+ const rows=a.executions||a.buys.map(([k,v,u])=>[history[k]?.day,v,u])
+ const lots=[]
+ for(const [day,value,units] of rows){
+  if(!valid(day)||units!==undefined&&!ok(units))continue
+  lots.push({day,value:ok(value)?value:null,units:ok(units)?units:null})
+ }
+ lots.sort((a,b)=>a.day.localeCompare(b.day))
+ const total=lots.every(t=>t.units)?lots.reduce((s,t)=>s+t.units,0):0
+ // Una fecha, un VL. Si hay varias ejecuciones, sumar participaciones
+ // sin deducir precios del cierre ni imputarlos si falta el justificante.
+ const byDay=new Map()
+ for(const t of lots){
+  const prev=byDay.get(t.day)
+  if(!prev)byDay.set(t.day,{...t,n:1})
+  else{
+   if(prev.value!==t.value)prev.value=null
+   prev.units=prev.units&&t.units?prev.units+t.units:null
+   prev.n++
+  }
+ }
+ const raw=a.costHistory||history.map((t,i)=>[t.day,a.ref[i],a.units?.[i]])
+ const steps=[]
+ for(const [day,v,u] of raw){
+  if(!valid(day))continue
+  const value=ok(v)&&u!==0?v:null,units=ok(u)?u:null
+  const prev=steps.at(-1)
+  if(prev&&prev.value===value&&prev.units===units)continue
+  steps.push({day,value,units})
+ }
+ const peak=Math.max(0,...steps.map(t=>t.units||0))
+ const basis=[]
+ for(const t of steps){
+  t.weight=peak&&t.units?t.units/peak:null
+  const x=at(t.day)
+  if(x===null)continue
+  if(basis.at(-1)?.x===x)basis.pop()
+  basis.push({...t,x})
+ }
+ const entries=[...byDay.values()]
+ let j=0,step
+ for(const t of entries){
+  while(j<steps.length&&steps[j].day<=t.day)step=steps[j++]
+  t.pm=step?.value??null
+  t.pmWeight=step?.weight??null
+  t.weight=total?t.units/total:null
+  t.x=at(t.day)
+  t.before=t.day<history[0].day
+ }
+ const buys=entries.filter(t=>t.value!==null)
+ const pair=entries.slice(-2)
+ const info={buys,basis,pm:steps.at(-1)?.value??null,count:lots.length,pair}
+ if(pair.length===2&&pair.every(t=>t.value&&t.units)){
+  const [prev,last]=pair
+  info.change=(last.value/prev.value-1)*100
+  info.saving=(prev.value-last.value)*prev.units
+ }
+ return info
+}
 function fundGeometry(rows,a,isin,next,session,issue,cells){
  const last=rows.at(-1)
  if(!last||last>a.today||rows.length<3||rows.length!==a.v.length)return null
@@ -218,13 +296,16 @@ function fundGeometry(rows,a,isin,next,session,issue,cells){
  const target=fresh&&issue.on&&valid(issue.T)&&[1,-1].includes(issue.z)&&Number.isFinite(issue.P)&&issue.P>0?
   {day:issue.T,value:issue.P,x:forecastDays.indexOf(issue.T),kind:issue.z===1?'max':'min'}:null
  const map={points,target,issued:fresh?issue.em:null,means:null}
- const buys=a.buys.filter(([k,v])=>history[k]&&v>0&&Number.isFinite(v)).map(([k,value])=>({...history[k],value}))
- const pm=a.ref.at(-1)
+ const ledger=purchasesAt(a,history,session)
+ if(ledger.change!==undefined){
+  try{ledger.outlook=host.XpRecFondos?.entreCompras?.(host.localStorage,isin,...ledger.pair)}
+  catch{ledger.outlook={reason:'No se pudo consultar la previsión guardada.'}}
+ }
  const archive=a.signs.filter(q=>q.on&&q.vl<last&&q.em<=a.today&&Number.isFinite(q.P)).reverse()
   .map(q=>q.em+' · '+(q.z>0?'Máx.':'Mín.')+' '+q.T+' · '+q.P.toFixed(3).replace('.',',')+' €')
- return {fund:{isin,map,buys,archive,pm:pm>0&&Number.isFinite(pm)?pm:null,asOf:a.today},history:history.slice(-126),
+ return {fund:{isin,map,...ledger,archive,asOf:a.today},history:history.slice(-126),
   fullHistory:history,forecastDays,x:forecastDays.map((_,i)=>i)}
 }
-const api={fundGeometry,level,lineOf,describe,examples,propose,channel,heatmap,compare,restore,specimen,snapshot,correction,evaluate}
+const api={purchasesAt,fundGeometry,level,lineOf,describe,examples,propose,channel,heatmap,compare,restore,specimen,snapshot,correction,evaluate}
 host.XpC18=api;if(typeof module==='object')module.exports=api
 })(typeof window==='undefined'?globalThis:window)

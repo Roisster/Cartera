@@ -75,6 +75,7 @@ function registrar(storage,estimaciones,ahora){
   if(!e?.horizontes.length||L.some(r=>r.isin===e.isin&&r.f>=e.f))continue;
   const r={n:L.length+1,emitida:ahora,modelo:VERSION,isin:e.isin,f:e.f,vl:e.vl,pm:red(e.pm,8),sigma:red(e.sigma),variaciones:e.variaciones,min:e.detectada?e.min:null,
    h:e.horizontes.map(x=>[x.h,red(x.p10),red(x.p50),red(x.p90),red(x.bajo50),red(x.bajo10),red(x.sube),red(x.bajaPm),red(x.sinMinimoNuevo)]),previa:L.length?L.at(-1).huella:CERO};
+  if(tablas.has(r.isin)&&Number.isFinite(e.sigma)&&e.sigma>0)r.entre=curva(r.isin,e.sigma);
   r.huella=huella(r);L.push(r);nuevas++;
  }
  if(nuevas)try{storage.setItem(KEY,JSON.stringify(L))}catch{return null}
@@ -94,6 +95,62 @@ function evaluar(L,isin,cierres,h=21){
  if(o.rango.n)o.rango.dentro=den/o.rango.n;if(o.pm.n){o.pm.previsto=ps/o.pm.n;o.pm.real=ys/o.pm.n}
  return o;
 }
-const api=Object.freeze({VERSION,KEY,estimar,registrar,leer,integro,evaluar,sha256});
+// La distribución es la del VL FINAL, nunca la del mínimo de la ventana.
+// Entre dos nudos, el modelo IC1 interpola cada cuantil en log-VL.
+// Se sellan antes del resultado las tres escalas y la versión de la tabla
+// por ISIN. Esta representación fija las 59 distribuciones sin guardar
+// 5959 números por fondo y cierre. Los registros antiguos no se amplían.
+const PLAZOS=[5,21,63],original={
+ IE000ZYRH0Q7:'5fb1bb7c5985abd4f333bc3701d10593c7b4b1e8097305ed0d0e17b03e050f63',
+ IE000QAZP7L2:'4beebe4a97495e7543ffce890efcb71704faf4d3a73d895991631c042c1fd8e7',
+ IE00B42W4L06:'9d3173ac309b2a93b2561275f5fe5e33310310ed3a179dc3959b29b50d97125b',
+ IE00B18GC888:'68f92cd81e288304c883b7c50a498bbf925d556f90f3fbb47518f31a8510370d'
+};
+const tablas=new Map(Object.keys(D).map(i=>[i,sha256(JSON.stringify(PLAZOS.map(h=>D[i].h[h].r)))]));
+function curva(isin,sigma){
+ return {v:'IC1',tabla:tablas.get(isin),escala:PLAZOS.map(h=>red(sigma*Math.sqrt(h),10))};
+}
+const fechaValida=f=>typeof f==='string'&&/^\d{4}-\d\d-\d\d$/.test(f)&&Number.isFinite(Date.parse(f))&&new Date(f).toISOString().slice(0,10)===f;
+const positiva=v=>Number.isFinite(v)&&v>0;
+function entreCompras(storage,isin,a,b){
+ if(!tablas.has(isin)||!fechaValida(a?.day)||!fechaValida(b?.day)||a.day>=b.day||![a.value,b.value].every(positiva))return null;
+ const log=leer(storage);
+ if(!log)return {reason:'No se pudo verificar el registro de XP-REC.'};
+ // Corte al final del día de la ejecución anterior en Madrid. No elegir
+ // entre varias emisiones según la fecha o el resultado de la segunda.
+ let r,issued;
+ for(let j=log.length-1;j>=0;j--){
+  const q=log[j];
+  if(q.isin!==isin||!fechaValida(q.f)||q.f>a.day||!/^\d{4}-\d\d-\d\dT.*Z$/.test(q.emitida)||!Number.isFinite(Date.parse(q.emitida)))continue;
+  const d=new Date(q.emitida).toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'});
+  if(d<q.f||d>a.day||C.indice(a.day)-C.indice(q.f)>RETRASO)continue;
+  r=q;issued=d;break;
+ }
+ if(!r)return {reason:'Sin previsión previa reciente para este fondo.'};
+ const k=C.indice(b.day)-C.indice(r.f),h=k-RETRASO;
+ const fail={reason:'Sin previsión para ese plazo.',issued,origin:r.f};
+ if(h<5||h>63||!Number.isInteger(h)||r.modelo!==VERSION||!positiva(r.vl)||!positiva(r.sigma)||!Array.isArray(r.h))return fail;
+ const exact=PLAZOS.includes(h),c=r.entre;
+ if(!exact&&!c)return fail;
+ if(c?(c.v!=='IC1'||c.tabla!==tablas.get(isin)||!Array.isArray(c.escala)||!c.escala.every(positiva)):tablas.get(isin)!==original[isin])return fail;
+ const lo=exact?h:h<21?5:21,hi=exact?h:h<21?21:63;
+ function knot(t){
+  const archive=r.h.find(x=>Array.isArray(x)&&x[0]===t);
+  if(!archive)return null;
+  const scale=c?c.escala[PLAZOS.indexOf(t)]:r.sigma*Math.sqrt(t);
+  const pts=D[isin].h[t].r.map(z=>z*scale/1000);
+  // Solo recuperar la distribución si reproduce los percentiles originales.
+  if(![10,50,90].every((p,i)=>positiva(archive[1+i])&&Math.abs(r.vl*Math.exp(pts[p])/archive[i+1]-1)<.00002))return null;
+  return pts;
+ }
+ const x=knot(lo),y=exact?x:knot(hi);
+ if(!x||!y)return fail;
+ const q=exact?x:x.map((z,i)=>z+(y[i]-z)*(h-lo)/(hi-lo));
+ const cdf=v=>acumulada(q,Math.log(v/r.vl)/1000);
+ const move=v=>b.value<a.value?cdf(v):1-cdf(v);
+ return {issued,origin:r.f,days:k,interpolated:!exact,median:r.vl*Math.exp(q[50]),
+   direction:b.value===a.value?null:move(a.value),tail:b.value===a.value?null:move(b.value)};
+}
+const api=Object.freeze({VERSION,KEY,entreCompras,estimar,registrar,leer,integro,evaluar,sha256});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRecFondos=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

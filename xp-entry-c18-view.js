@@ -36,6 +36,17 @@ nav{margin:8px 0 0}nav button{flex:1;padding:5px 7px}.tiny button{min-height:44p
 #steppers button{font-size:16px;flex:1;padding:5px}label{min-height:44px;font-size:12px;color:#c7d7e3;display:flex;align-items:center;gap:5px}
 input{accent-color:#5bdbb7;width:17px;height:17px}
 .split{border-top:1px solid #304150;margin:13px 0 11px}
+#review{border-top:1px solid #304150;margin:9px 0 12px;padding:12px 0;border-bottom:1px solid #304150}
+#review svg{width:100%;display:block;margin:10px 0}
+#review .row{flex-wrap:wrap}
+#review .readout{border-radius:12px;background:#192a3a;padding:11px 12px}
+#review .readout b{font-size:16px;line-height:1.55;letter-spacing:-.3px}
+#review .readout .row:first-child b{font-size:20px}
+#review .note{margin:4px 0 0}
+#review .split{margin:9px 0}
+#review details{border:none;margin-top:0}
+#review summary{color:#afc2d2}
+#purchases[aria-pressed=true]{background:#193953;border-color:#68bafa;color:#96d6ff}
 #summary{font-size:12px;color:#adbfce}
 #values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0}
 .stat{background:#192838;border-radius:12px;padding:10px 11px}
@@ -50,6 +61,73 @@ details p{margin:9px 0}#detail{padding-top:7px}.fade{color:#9eb5c7}
 table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:5px 0;text-align:right;border-bottom:1px solid #263746}td:first-child,th:first-child{text-align:left}
 [hidden]{display:none!important}@media(max-width:350px){section{padding:11px 8px}button{padding:7px 8px}.stat{padding:7px}.stat b{font-size:18px}}
 `
+const blue='#77c8ff'
+function levelLine(kind,x,y,end,weight,scale=1){
+ const w=weight==null ? .32 : Math.min(1,Math.max(0,weight))
+ const opacity=.13+.87*Math.min(1,2*w)**1.55,blur=.78*Math.max(0,1-2*w)
+ const width=(1.65+Math.max(0,w-.5)*5.5)*scale
+ return '<line data-level="'+kind+'" x1="'+x+'" y1="'+y+'" x2="'+end+'" y2="'+y+'" stroke="'+(kind==='buy'?blue:green)+'" stroke-width="'+width+'" opacity="'+opacity+'"'+(blur?' style="filter:blur('+blur+'px)"':'')+'/>'
+}
+const joint=(x,y,v)=>'<line x1="'+x+'" y1="'+y+'" x2="'+x+'" y2="'+v+'" stroke="'+green+'" stroke-width="1.9" opacity=".9"/>'
+const marker=(x,y)=>'<path d="M'+x+' '+(y-5)+'l-5 9h10Z" fill="'+blue+'" stroke="#111e2a"/>'
+const stamp=d=>date(d)+'/'+d.slice(2,4)
+function detailChart(f,avg){
+ const [a,b]=f.pair,pm=avg&&b.pm
+ const points=[a.value,b.value,...(pm?[pm]:[]),...(avg&&a.pm?[a.pm]:[])]
+ const lo=Math.min(...points),hi=Math.max(...points)
+ const y=v=>lo===hi?54:87-62*(v-lo)/(hi-lo)
+ const text=(x,Y,label,color=dim,size=12,align='middle')=>'<text x="'+x+'" y="'+Y+'" fill="'+color+'" font-size="'+size+'" text-anchor="'+align+'" font-weight="550">'+label+'</text>'
+ let s='<svg viewBox="0 0 360 121" role="img" aria-label="Precios y peso de las dos últimas compras">'
+ for(const [x,t] of [[49,a],[193,b]]){
+  s+=text(x,12,stamp(t.day))+'<path d="M'+x+' 19V97" stroke="#394959" stroke-dasharray="2 4"/>'
+  if(t.weight!=null)s+=text(x,114,fmt(t.weight*100,1)+' %',blue,13)
+  s+=levelLine('buy',x,y(t.value),268,t.weight)
+ }
+ if(avg&&a.pm)s+=levelLine('mean',49,y(a.pm),193,a.pmWeight,1.15)
+ if(pm){
+  if(a.pm)s+=joint(193,y(a.pm),y(pm))
+  s+=levelLine('mean',193,y(pm),268,b.pmWeight,1.15)
+  s+='<circle cx="193" cy="'+y(pm)+'" r="3.3" stroke="'+green+'" stroke-width="1.5" fill="#101b27"/>'
+ }
+ s+=marker(49,y(a.value))+marker(193,y(b.value))
+ const tags=[a.value,b.value].filter((v,i,z)=>z.indexOf(v)===i).map(v=>({v,c:blue}))
+ if(pm)tags.push({v:pm,c:green})
+ tags.sort((u,v)=>v.v-u.v)
+ let prior=2
+ for(const [i,t] of tags.entries()){
+  const pos=Math.max(prior+18,Math.min(94-(tags.length-i-1)*18,y(t.v)))
+  prior=pos
+  s+='<path d="M268 '+y(t.v)+' L278 '+pos+'" stroke="'+t.c+'" opacity=".65"/>'+text(282,pos+4,fmt(t.v,4),t.c,12.5,'start')
+ }
+ return s+'</svg>'
+}
+const chance=p=>p<.01?'&lt;1 %':p>.99?'&gt;99 %':fmt(100*p,1)+' %'
+const signed=v=>(v>0?'+':'')+fmt(v,Math.abs(v)>0&&Math.abs(v)<.01?4:2)+' %'
+function review(f,avg){
+ if(f.pair.length<2)return ''
+ if(f.change===undefined)return '<p class="note">Para comparar las dos últimas compras, confirma el VL aplicado y las participaciones de ambas.</p>'
+ const [a,b]=f.pair,q=f.outlook,has=q&&Number.isFinite(q.median)
+ const move=f.change<0?'caída':'subida',flat=f.change===0
+ const euros=Math.abs(f.saving).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €'
+ const units=a.units.toLocaleString('es-ES',{maximumFractionDigits:8})
+ let s='<div class="row"><b>Últimas dos compras</b>'+(avg&&b.pm?'<small style="color:'+green+'">PM '+fmt(b.pm,3)+' €</small>':'')+'</div>'
+ s+=detailChart(f,avg)
+ s+='<div class="readout"><div class="row"><small>'+(flat?'Mismo coste':f.saving>0?'Ahorro si hubieras esperado':'Ahorro por comprar antes')+'</small><b style="color:'+(f.saving>0?red:green)+'">'+euros+'</b></div>'
+ s+='<div class="note">'+units+(a.units===1?' participación del ':' participaciones del ')+date(a.day)+' al VL del '+date(b.day)+'.</div>'
+ s+='<div class="split"></div><div class="row"><small>Variación real del VL</small><b>'+signed(f.change)+'</b></div>'
+ if(has){
+  if(!flat)s+='<div class="row"><small>Prob. de una '+move+' así o mayor</small><b style="color:'+blue+'">'+chance(q.tail)+'</b></div>'
+  s+='<div class="note">XP-REC · '+stamp(q.issued)+(q.interpolated?' · Plazo interpolado':'')+'<br>Mediana prevista '+signed((q.median/a.value-1)*100)+(flat?'':' · Prob. de '+(f.change<0?'bajar':'subir')+' '+chance(q.direction))+'</div>'
+ }else{
+  s+='<div class="note">XP-REC · '+(q?.reason||'Sin previsión previa comparable.')+'</div>'
+ }
+ s+='</div><details><summary>Cómo se compara</summary>'
+ s+='<p>Los porcentajes azules son el peso de cada compra en el total de participaciones compradas. Las compras del mismo día se agrupan. El trazo gana opacidad hasta el 50 % y luego gana grosor. El verde muestra el coste medio de la posición en cada fecha.</p>'
+ s+='<p>Comparamos '+units+(a.units===1?' participación a ':' participaciones a ')+fmt(a.value,4)+' € y '+fmt(b.value,4)+' €. Diferencia teórica de coste, sin comisiones. No modifica la rentabilidad registrada.</p>'
+ if(has)s+='<p>Previsión del '+stamp(q.issued)+' con cierre del '+stamp(q.origin)+', para el '+stamp(b.day)+' ('+q.days+' días laborables desde ese cierre). '+(q.interpolated?'El plazo usa la interpolación de cuantiles de XP-REC guardada al emitir. ':'')+'La mediana se compara con el VL de la primera compra.</p>'
+ s+='<p>Se usa la última distribución de XP-REC disponible al finalizar el día de la primera ejecución en Madrid. El umbral es el movimiento observado hasta la segunda ejecución. Se mide la probabilidad de terminar al menos tan abajo o tan arriba, sin contar mínimos o máximos intermedios. Es una estimación experimental, no una tasa de aciertos.</p></details>'
+ return s
+}
 function mount(node,g,day,scope='nucleo'){
  const fund=g?.fund
  if(!g?.history||g.history.length<3||(!fund&&(!g.extrema||!g.heat?.length)))return false
@@ -120,6 +198,7 @@ function mount(node,g,day,scope='nucleo'){
  <svg id="plot" viewBox="0 0 360 275" xmlns="http://www.w3.org/2000/svg" aria-label="Canal del índice técnico y extremos previstos"></svg>
  <div id="filters" class="row" hidden><button id="purchases">Compras</button><button id="average">P. medio</button><button id="levels">Máx. / mín.</button></div>
  <div id="basis" class="info" hidden></div>
+ <div id="review" hidden></div>
  <div id="summary" class="row"></div>
  <div class="info" id="learned"></div>
  <div id="actions">
@@ -151,6 +230,7 @@ function mount(node,g,day,scope='nucleo'){
  <details id="records" hidden><summary>Compras y avisos anteriores</summary><div id="archive"></div></details>
  </section>`
  const plot=id('plot')
+ const steps=fund?.basis||[]
  if(fund){
   id('quote').hidden=false
   id('all').hidden=false
@@ -194,9 +274,11 @@ function mount(node,g,day,scope='nucleo'){
   const show=visible&&!edit
   const all=hh.map(t=>t.value).concat(show?[]:[p.A,p.C,p.B].filter(t=>t.x>=L).map(t=>t.value))
   if(fund){
-   const bought=fund.buys.filter(t=>t.x>=L)
+   const bought=fund.buys.filter(t=>!t.before&&t.x!=null&&t.x>=L)
    if(purchases&&!edit)for(const t of bought)all.push(t.value)
-   if(average&&!edit&&fund.pm)all.push(fund.pm)
+   if(average&&!edit)for(let j=0;j<steps.length;j++){
+    if(steps[j].value&&(steps[j+1]?.x??R)>L)all.push(steps[j].value)
+   }
    if(show){
     for(const t of map.points)all.push(t.value)
     if(map.target)all.push(map.target.value)
@@ -250,7 +332,16 @@ function mount(node,g,day,scope='nucleo'){
   }
   s+=rail(c,'mid',Math.min(p.A.x,p.C.x),R,manual?'#489c90':'#a48452',1,'3 4')
   if(fund&&!edit){
-   if(average&&fund.pm)s+=ln(6,Y(fund.pm),303,Y(fund.pm),gold,1.3,'4 4')
+   if(purchases)for(const t of fund.buys){
+    if(t.x!=null&&t.value>=lo&&t.value<=hi)s+=levelLine('buy',Math.max(6,X(t.x)),Y(t.value),303,t.weight,.8)
+   }
+   if(average)for(let j=0;j<steps.length;j++){
+    const t=steps[j],next=steps[j+1]
+    if(!t.value||next&&next.x<=L)continue
+    const end=next?X(next.x):303
+    s+=levelLine('mean',Math.max(6,X(t.x)),Y(t.value),end,t.weight)
+    if(next?.value&&next.value!==t.value)s+=joint(end,Y(t.value),Y(next.value))
+   }
    if(levels)for(const k of [Math.min,Math.max]){
     const v=k(...hh.map(t=>t.value));s+=ln(6,Y(v),303,Y(v),dim,1,'2 4')
    }
@@ -259,8 +350,7 @@ function mount(node,g,day,scope='nucleo'){
   s+=`<polyline points="${coords}" stroke="#0f1822" stroke-width="4.3" fill="none"/><polyline points="${coords}" stroke="${ink}" stroke-width="2.35" fill="none" stroke-linejoin="round"/>`
   s+=`<circle cx="${X(last.x)}" cy="${Y(last.value)}" r="4" fill="${ink}" stroke="#0e1621"/>`
   if(fund&&!edit&&purchases)for(const t of fund.buys){
-   const x=X(t.x),y=Y(t.value)
-   if(t.x>=L)s+='<path d="M'+x+' '+(y-5)+'l-5 9h10Z" fill="#77c8ff" stroke="#111e2a"/>'
+   if(!t.before&&t.x!=null&&t.x>=L)s+=marker(X(t.x),Y(t.value))
   }
   if(show&&fund&&map.target){
    const t=map.target
@@ -293,9 +383,15 @@ function mount(node,g,day,scope='nucleo'){
    id('all').hidden=edit;id('all').setAttribute('aria-pressed',String(range===Infinity))
    id('filters').hidden=edit;id('basis').hidden=edit
    for(const [k,on] of [['average',average],['levels',levels],['purchases',purchases]])id(k).setAttribute('aria-pressed',String(on))
-   id('average').disabled=!fund.pm;id('purchases').disabled=!fund.buys.length
+   id('average').disabled=!steps.some(t=>t.value);id('purchases').disabled=!fund.buys.length
+   id('review').hidden=edit||!purchases||fund.pair.length<2
+   id('basis').hidden=edit||(!id('review').hidden&&fund.count===2&&!levels&&fund.change!==undefined&&fund.pm===fund.pair[1].pm)
+   if(!id('review').hidden&&id('review').dataset.average!==String(average)){
+    id('review').innerHTML=review(fund,average)
+    id('review').dataset.average=String(average)
+   }
    const vals=hh.map(t=>t.value)
-   id('basis').textContent=[average&&fund.pm?'PM '+price(fund.pm):'',purchases&&fund.buys.length?'▲ '+fund.buys.length+' compras':'',levels?'Mín. '+price(Math.min(...vals))+' · Máx. '+price(Math.max(...vals)):''].filter(Boolean).join(' · ')
+   id('basis').textContent=[average&&fund.pm?'PM '+price(fund.pm):'',purchases&&fund.count?'▲ '+fund.count+(fund.count===1?' compra':' compras'):'',levels?'Mín. '+price(Math.min(...vals))+' · Máx. '+price(Math.max(...vals)):''].filter(Boolean).join(' · ')
   }
   id('state').textContent={above:'Sobre el techo',below:'Bajo el suelo',inside:'Dentro del canal'}[r.status]
   id('state').style.color=r.status==='inside'?green:red
