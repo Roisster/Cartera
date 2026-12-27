@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="xPerity">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#091522">
+<meta name="theme-color" content="#f6f3ec">
 <style>
 :root{--bg:#F5F6F8;--card:#FFFFFF;--ink:#0B1220;--ink2:#6B7482;--line:#ECEEF2;--amber:#B7791F;--amberBg:#FFF6E0;--ok:#16794C;--okBg:#E6F5EC;--bad:#C2362B;--badBg:#FDECEA;--band:#EAF0FF;--navy:#27408B;
  --f:"Inter","Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--r:18px;--sh:0 1px 2px rgba(16,24,40,.04),0 8px 24px -12px rgba(16,24,40,.10)}
@@ -304,12 +304,12 @@ body.priv :is(#gNota,#gTr,#cTr,#mNota,#mpEvol .fig,#evoNotaI,#gEvo,#gSha,#fChart
 #vq94 .vqfecha{font-size:15px;margin:4px 0 2px}
 #vq94 .vqfecha b{font-weight:700}
 #vq94 #dias105[hidden],#vq94 #vq94OL[hidden]{display:none}
-#dias105{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;align-items:center;background:#091b2b;border-radius:14px;padding:8px;margin:10px 0;color:#a8bed3;font-size:13px}
-#dias105 div{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;color:#fff}
+#dias105{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;align-items:center;background:var(--band);border-radius:14px;padding:8px;margin:10px 0;color:var(--ink2);font-size:13px}
+#dias105 div{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;color:var(--ink)}
 #dias105 span{padding:7px 0}
-#vq94 #dias105 button{background:transparent;color:#f6f9fc;padding:0;min-height:42px;font-size:16px}
-#vq94 #dias105 div button{width:44px;font-size:24px;color:#5de2bd}
-#vq94 #dias105 button[aria-pressed=true]{background:#5de2bd;color:#091522}
+#vq94 #dias105 button{background:transparent;color:var(--ink);padding:0;min-height:42px;font-size:16px}
+#vq94 #dias105 div button{width:44px;font-size:24px;color:var(--acc)}
+#vq94 #dias105 button[aria-pressed=true]{background:var(--acc);color:var(--accInk)}
 #vq94 #dias105 button:disabled{opacity:.32}
 #vq94 #vq94OL{display:block;margin:6px 0}
 #vq94 #vq94O{width:9.5em;font-size:16px}
@@ -1165,7 +1165,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <h2>Estado del proyecto</h2>
   <dl>
    <dt>Maestro de referencia</dt><dd>R132 · Anexo XP-UI-01 · 23/12/2026</dd>
-   <dt>App</dt><dd>v105 · 26/12/2026 · Nómina y calendario C22 · C18 en el Núcleo</dd>
+   <dt>App</dt><dd>v106 · 27/12/2026 · C18 con dos mínimos o dos máximos</dd>
    <dt>Motor sellado</dt><dd>motor_r34.py 8bf75a92…</dd>
    <dt>Capital real</dt><dd>S70 desde dic. 2026</dd>
    <dt>Equilibrado inicial</dt><dd>Solo aportaciones hasta ene. 2027</dd>
@@ -4134,7 +4134,7 @@ function unirSeguimiento(local,archivo,elegidos){
 }
 function exportar(){const col=MODO==='local'&&LDB?LDB.todo():{s70:Object.assign({config:CFG},MUD?{participaciones:MUD}:{}),s70meses:Object.fromEntries(SM.map(m=>[m.mes,m])),vl:JSON.parse(JSON.stringify(RAW)),carteras:Object.fromEntries(CARTS.map(c=>[c.id,c])),proyecciones:Object.fromEntries(PYS.map(p=>[p.fecha,p]))};
  return{formato:'motor-patrimonial-datos',version_formato:1,exportado:new Date().toISOString(),origen:MODO==='local'?'app en modo local (almacenamiento del navegador)':'base de datos del artefacto Motor Patrimonial (claude.ai)',
-  app_version:'R150',version_web:105,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
+  app_version:'R150',version_web:106,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,
   calculado:{nota:'Calculado por la app al exportar (S70.calcular, sin cambios). Informativo: no se importa.',meses:RR.map(r=>({mes:r.mes,fecha:r.fecha,W:r.W,B:r.B,def:r.def,peor:r.peor,wt:r.wt,rv:r.rv,alerta:r.alerta,sombra:r.sombra.map(s=>({n:s.n,W:s.W,def:s.def,peor:s.peor,c30:s.c30,c35:s.c35}))})),
    ahora:NOW?{fecha:hoyM(),fecha_posiciones:hoyM(),fecha_ultimo_vl:VL.at(-1)?.fecha||null,fechas_vl:OWN.map(x=>x.at(-1)?.fecha||null),fecha_valoracion_comun:VL.at(-1)?.fecha||null,aviso_valoracion:avisoCierreActual(),coste_inicial_pendiente:faltaCosteInicial(),sin_cierre_posterior:OWN.map((x,i)=>SM.some(m=>Object.values(m.mov||{}).flat().some(r=>r.i===i&&r.f>(VL.at(-1)?.fecha||'')))||MU.some(m=>m.fecha>(VL.at(-1)?.fecha||'')&&m.d.some(([k])=>k===i))),valores:NOW.v,participaciones:NOW.un,invertido_fondo:NOW.co,invertido:NOW.inv,pnl:NOW.pnl,pendiente:NOW.pend,transito:NOW.tran,sin_ejecutar:NOW.sinEj,W:NOW.W,B:NOW.B,def:NOW.def,wt:NOW.wt}:null,
    otras_carteras:CARTS.map(c=>{const x=valCart(c);return{id:c.id,nombre:c.nombre,valor:x.V,invertido:x.I,pnl:x.pnl}}),
@@ -9323,7 +9323,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 #fondo:has(#xp177) #fSel button[aria-pressed=true]{order:-2}
 body.priv #xp177{pointer-events:none}
 #cS70:has(#xp177) #cTr{font-size:13px;margin:6px 0 0!important}
-body .legacy177{display:none!important}body #xp177{padding:16px!important;background:white!important;order:-5;min-width:0;margin:0 0 12px}body #inicio>#xp177{margin:0}body.priv #xp177{visibility:hidden!important}body #xp177.zoom177{position:fixed!important;z-index:99998!important;inset:0!important;transform:none!important;padding:0!important;margin:0}body:has(.zoom177) nav{display:none!important}#cS70:has(#xp177) #tabNota:empty{display:none}#inicio:has(#xp177) .mpIntro{display:none!important}</style><script src="./canal-candidato.js?v=1"></script><script src="./xp-channel-visual.js?v=2"></script><script src="./xp-core-index.js?v=1"></script><script src="./xp-entry-bank.js?v=1"></script><script src="./xp-channel-cache.js?v=1"></script><script src="./xp-entry.js?v=3"></script><script src="./xp-entry-geometry.js?v=1"></script><script src="./xp-entry-c12.js?v=1"></script><script src="./xp-entry-c18.js?v=2"></script><script src="./xp-entry-c18-view.js?v=2"></script><script src="./xp-nomina.js?v=1"></script><script src="./xp-entry-ui.js?v=5"></script><script>(()=>{
+body .legacy177{display:none!important}body #xp177{padding:16px!important;background:white!important;order:-5;min-width:0;margin:0 0 12px}body #inicio>#xp177{margin:0}body.priv #xp177{visibility:hidden!important}body #xp177.zoom177{position:fixed!important;z-index:99998!important;inset:0!important;transform:none!important;padding:0!important;margin:0}body:has(.zoom177) nav{display:none!important}#cS70:has(#xp177) #tabNota:empty{display:none}#inicio:has(#xp177) .mpIntro{display:none!important}</style><script src="./canal-candidato.js?v=1"></script><script src="./xp-channel-visual.js?v=2"></script><script src="./xp-core-index.js?v=1"></script><script src="./xp-entry-bank.js?v=1"></script><script src="./xp-channel-cache.js?v=1"></script><script src="./xp-entry.js?v=3"></script><script src="./xp-entry-geometry.js?v=1"></script><script src="./xp-entry-c12.js?v=1"></script><script src="./xp-entry-c18.js?v=2"></script><script src="./xp-entry-c18-view.js?v=3"></script><script src="./xp-nomina.js?v=1"></script><script src="./xp-entry-ui.js?v=5"></script><script>(()=>{
 'use strict'
 function giros177(input){
  const [sets,vix,coef]=input, names=['World','EM','Small','Bond'],day=d=>Date.parse(d)/86400000,iso=t=>new Date(t*86400000).toISOString().slice(0,10)
@@ -9611,12 +9611,6 @@ sh.innerHTML=`<style>
 #home114.night #projectionView,#home114.night #projectionChoices194 :is(button,select){background:#39362e!important;color:#dbba65!important;border-color:#51483a}
 #home114.night #projectionChoices194 button[aria-pressed=true]{background:#51483a!important;color:#fafafa!important}
 #home114.night #projectionNote194{color:#dbba65}
-
-#home114.night,#home114.night.full,#home114.night #plot{background:#122438!important;color:#f6f9fc!important;outline-color:#2a4259}
-#home114.night #ranges{border-color:#2a4259}
-#home114.night #ranges button.on,#home114.night #layers button[aria-pressed=true]{background:#1c3b4e!important;color:#5de2bd!important;box-shadow:inset 0 0 0 1px #345d6c}
-#home114.night #layers button[aria-pressed=false]{background:#0b1c2c!important;color:#a8bed3!important}
-#home114.night #projectionView,#home114.night #projectionChoices194 :is(button,select){background:#192f45!important;border-color:#2a4259;color:#ffcf72!important}
 </style><div id="home114" class="card">
 
 <div class=r><strong id=nh>Evolución</strong><div><button type="button" id=unit>€ / %</button><button type="button" id=restore aria-label="Restablecer">↺</button><button type="button" id=full aria-label="Ampliar gráfica"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></div></div>
@@ -9629,9 +9623,13 @@ sh.innerHTML=`<style>
 const $=id=>sh.getElementById(id),plot=$('plot'),clamp=(v,l,h)=>Math.max(l,Math.min(v,h)),f=(v,n=2)=>v.toLocaleString('es-ES',{useGrouping:'always',minimumFractionDigits:n,maximumFractionDigits:n}),eur=(v,n=2)=>f(v,n)+' €',sg=v=>v>0?'+':'',day=d=>Number(d.slice(8))+' '+['ene','feb','mar','abr','may','jun','jul','ago','sept','oct','nov','dic'][+d.slice(5,7)-1]
 let idx=0,rows=[],end,num,cur=-1,span,X,left,right,percent=false,home=false,a=null,origin,prev='',obs,activeQ100=null,entryMode101=false
 const toggles={pm:true,rec:true,buys:true,cost:true,levels:true,channels:true}
-const night=true
-slot.classList.add('night180')
-$('home114').classList.add('night')
+const temaSistema189=matchMedia('(prefers-color-scheme: dark)')
+let night=temaSistema189.matches
+function theme(){slot.classList.toggle('night180',night);$('home114').classList.toggle('night',night)}
+theme()
+const temaCambia189=()=>{night=temaSistema189.matches;theme();render()}
+if(temaSistema189.addEventListener)temaSistema189.addEventListener('change',temaCambia189)
+else temaSistema189.addListener?.(temaCambia189)
 $('logbook').onclick=()=>{$('book').hidden=!$('book').hidden;$('book').open=!$('book').hidden}
 function reset(){range(idx&&idx!==5?1:2)}
 function range(i){span=i;end=rows.length;num=i===0?Math.min(5,end):i===1?Math.max(2,rows.filter(d=>Date.parse(rows.at(-1))-Date.parse(d)<31*86400000).length):end;cur=-1;render()}
@@ -10237,6 +10235,6 @@ body #xp177.zoom177.night180{background:#181a1d!important}
 #home114.xp-pro-only193 :is(#homeRecovery142,#homeStats147,#homeRecVisualSummary,#home28Tabs,#home28Info){display:none!important}
 #home114.xp-pro-only193 #xpBack193{background:var(--band);border:1px solid var(--line);border-radius:8px;color:var(--acc);padding:7px 12px;font-weight:650;min-height:36px}
 #inicio>#home114:not(.xp-pro-only193) #home114Modes :is(#homeSatelliteToggle,#homeVixToggle,#homeRecVisualToggle){display:none!important}
-</style><link rel="stylesheet" href="./xp-nomina.css?v=1"></body>
+</style><link rel="stylesheet" href="./xp-nomina.css?v=2"></body>
 </html>
 

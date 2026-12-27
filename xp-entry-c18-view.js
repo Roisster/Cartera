@@ -111,6 +111,7 @@ function mount(node,g,day,scope='nucleo'){
  <div id="actions">
  <div class="row" id="normal"><button type="button" class="primary" id="edit">Corregir canal</button><button type="button" id="reset">Automático</button></div>
  <div id="editor" hidden>
+ <div class="row" style="margin-bottom:8px"><button id="pair" style="flex:1">Unir dos mínimos</button><button id="peaks" style="flex:1">Unir dos máximos</button></div>
  <div class="row" id="choose"><button id="A">A · Inicio</button><button id="B">B · Pendiente</button><button id="C">C · Paralela</button></div>
  <div class="row"><span id="coord"></span><label><input id="snap" type="checkbox" checked>Ajustar al cierre</label></div>
  <div class="info" id="how">Arrastra un punto o elige A, B o C y toca un cierre. La línea gris conserva la propuesta.</div>
@@ -148,6 +149,25 @@ function mount(node,g,day,scope='nucleo'){
   id('archive').style.cssText='white-space:pre-line;line-height:2;max-height:200px;overflow:auto'
  }
  const click=(k,fn)=>{id(k).type='button';id(k).onclick=fn}
+ let picking=false,first=null
+ function stopPair(){picking=false;first=null}
+ for(const [key,edge] of [['pair','lo'],['peaks','hi']])click(key,()=>{picking=picking===edge?false:edge;first=null;msg='';redraw()})
+ function pickPair(q){
+  const dist=t=>Math.hypot(frame.X(t.x)-q.x,frame.Y(t.value)-q.y)
+  const t=frame.hh.reduce((a,b)=>dist(a)<=dist(b)?a:b)
+  if(dist(t)>26){msg='Toca la línea de cierres.';redraw();return}
+  if(!first){first=t;msg='';redraw();return}
+  if(t.x===first.x){msg='Selecciona otro cierre.';redraw();return}
+  const [A,B]=[first,t].sort((a,b)=>a.x-b.x)
+  const slope=(B.value-A.value)/(B.x-A.x)
+  const gap=u=>(picking==='hi'?-1:1)*(u.value-A.value-slope*(u.x-A.x))
+  const C=h.filter(u=>u.x>=A.x).reduce((a,b)=>gap(a)>=gap(b)?a:b)
+  if(gap(C)<=1e-8){msg='Sin margen para la paralela. Elige otro cierre.';redraw();return}
+  undo.push(copy(p));p=copy({edge:picking,A,B,C});active='C';stopPair()
+  dirty=JSON.stringify(p)!==JSON.stringify(saved||base.p)
+  msg=(p.edge==='hi'?'Techo ':'Suelo ')+date(A.day)+' y '+date(B.day)+'. Ajusta la paralela con C.'
+  redraw()
+ }
  function redraw(){
   let manual=edit?dirty||!!saved:!!saved
   model=manual?calc(p):automatic
@@ -236,7 +256,7 @@ function mount(node,g,day,scope='nucleo'){
    }
   }
   s+='</g>'
-  for(const k of (edit?['A','B','C'].filter(q=>q!==active).concat(active):['A','C'])){
+  for(const k of (edit?['A','B','C'].filter(q=>q!==active).concat(active):['A','B','C'])){
    const q=p[k],x=X(q.x),y=Y(q.value),sel=edit&&active===k
    if(!edit&&q.x<L)continue
    if(!edit){s+=`<circle cx="${x}" cy="${y}" r="4.4" fill="#101b27" stroke="${clr}" stroke-width="2"/>`;continue}
@@ -245,6 +265,7 @@ function mount(node,g,day,scope='nucleo'){
    s+=ln(x,y,x,by,clr,1.6)+`<circle cx="${x}" cy="${y}" r="${sel?6:4.5}" stroke="${clr}" stroke-width="2.2" fill="#10212a"/><circle cx="${x}" cy="${by}" r="10.6" fill="${sel?green:'#213549'}" stroke="${green}" stroke-width="1.5"/>`+tx(x,by+4,k,sel?'#0c1820':ink,12,'middle')
    frame[k]={x,y,by}
   }
+  if(first)s+='<circle cx="'+X(first.x)+'" cy="'+Y(first.value)+'" r="8" fill="#101b27" stroke="'+green+'" stroke-width="3"/>'
   plot.innerHTML=s
   plot.style.touchAction=edit?'none':'pan-y'
   id('title').textContent=edit?'Editar canal':saved?'Mi canal':'Canal sugerido'
@@ -270,6 +291,16 @@ function mount(node,g,day,scope='nucleo'){
   id('coord').textContent=active+'  ·  '+date(p[active].day)+'  ·  '+price(p[active].value)
   id('undo').disabled=!undo.length;id('apply').disabled=!dirty
   id('how').textContent=(p.edge==='hi'?'A y B fijan el techo. C fija el suelo.':'A y B fijan el suelo. C fija el techo.')+' Arrastra o elige un punto y toca un cierre.'
+  id('pair').textContent=picking==='lo'?'Cancelar selección':'Unir dos mínimos'
+  id('peaks').textContent=picking==='hi'?'Cancelar selección':'Unir dos máximos'
+  id('pair').setAttribute('aria-pressed',String(picking==='lo'))
+  id('peaks').setAttribute('aria-pressed',String(picking==='hi'))
+  id('choose').hidden=id('steppers').hidden=!!picking
+  id('apply').disabled=!!picking||!dirty
+  if(picking){
+   id('coord').textContent=first?'1 · '+date(first.day)+' · '+price(first.value):(picking==='lo'?'Elige el primer mínimo':'Elige el primer máximo')
+   id('how').textContent=picking==='hi'?(first?'Toca el segundo máximo. El suelo se ajustará en paralelo.':'Toca dos máximos de la línea blanca en cualquier orden.'):first?'Toca el segundo mínimo. El techo se ajustará en paralelo.':'Toca dos mínimos de la línea blanca en cualquier orden.'
+  }
   id('msg').textContent=conflict?'El historial cambió en otra ventana. Vuelve a abrir la gráfica antes de guardar.':storage?msg:'No se pudo guardar en este dispositivo. El ajuste es temporal y no se usará para aprender.'
   const pending=log.filter(a=>a.type==='manual'&&!a.seen&&a.latest===last.day&&a.day<=day).at(-1)?.example
   id('learned').textContent='C18 · '+base.used+' ejemplos previos en este dispositivo. '+(pending?'Corrección lista para el próximo cierre. ':'' )+(base.changed?'Propuesta personalizada.':'')
@@ -324,6 +355,7 @@ function mount(node,g,day,scope='nucleo'){
   root.dispatchEvent(new CustomEvent('xpchannelchange',{bubbles:true,detail:copy(item)}))
  }
  function open(flag){
+  stopPair()
   if(flag&&(range===Infinity||range<=22))range=126
   edit=flag;dirty=false;drag=locked=null;p=copy(saved||base.p);undo=[];active='B';msg='';redraw()
  }
@@ -378,6 +410,7 @@ function mount(node,g,day,scope='nucleo'){
  plot.onpointerdown=e=>{
   if(!edit||drag||e.button!==0)return
   e.preventDefault();const q=pos(e)
+  if(picking){pickPair(q);return}
   const nearest=['A','B','C'].flatMap(k=>[frame[k].y,frame[k].by].map(y=>({k,y,x:frame[k].x,d:Math.hypot(frame[k].x-q.x,y-q.y)}))).sort((a,b)=>a.d-b.d)[0]
   const grabbed=nearest.d<Math.max(19,22*360/(plot.clientWidth||360))
   if(grabbed)active=nearest.k
