@@ -1,4 +1,4 @@
-/* xPerity v109 · Fechas orientativas. No escribe en el diario ni envía órdenes. */
+/* xPerity · v112 · Mapa 15 económico · Fechas orientativas. No escribe en el diario ni envía órdenes. */
 (function(host){
 'use strict';
 const iso=d=>d.toISOString().slice(0,10);
@@ -44,7 +44,22 @@ function ritmo(h){
  const cinco=r(5),dos=r(2),antes=(cinco-dos)/3,ahora=dos/2
  return {s,antes,ahora,ok:cinco>0&&ahora<antes}
 }
-function agenda(cal,t,cash,fear,today,read,open){
+function agenda(cal,t,cash,fear,today,read,open,advise){
+ if(advise||host.document){
+  const lines=[]
+  for(const [i,c] of cash.entries()){
+   if(!c)continue
+   let analysis=null
+   try{analysis=advise?.(i)}catch(e){console.warn('Análisis de entrada no disponible',i,e)}
+   const veto=fear!==false||cash[3]>0||c<200||i===3
+   const dest=analysis?.effective
+   const k=dest&&!veto?cal.days.indexOf(dest.send):0
+   const valid=dest&&k>=0&&dest.send===cal.days[k]&&nav(i,dest.send,t,open)===dest.vl&&dest.vl<cal.limit
+   lines.push({i,c,k:valid?k:0,waiting:!!valid&&k>0,send:cal.days[valid?k:0],analysis:valid?analysis:null})
+  }
+  return {lines,missing:lines.some(l=>!l.analysis)}
+ }
+ // Conservada para reproducir la referencia v109 sin depender de la interfaz.
  const base=read(cal.first),r=ritmo(base.h),lines=[]
  let missing=false
  cash.forEach((c,i)=>{
@@ -98,6 +113,108 @@ function plot(cash){
  const pct=Math.round((total-cash[3])*100/total);
  return '<div class="xpKick">01 &nbsp; / &nbsp; S70 · VIX</div><h3>Tu reparto del mes</h3><div class="xpBreak"><div class="xpRing" style="background:conic-gradient('+stops+')"><b>'+fmt(total/100,total%100?2:0)+' €</b></div><div><strong>'+pct+' % bolsa</strong><br>'+(100-pct)+' % bonos</div></div>'+rows;
 }
+function nextDays(cal,clock,available){
+ return cal.days.filter(d=>(!available||d>=available)&&(d>clock.fecha||d===clock.fecha&&clock.min<600))
+}
+function inspect15(g){
+ // Lectura técnica de la ficha sin suponer una aportación ni trasladarla al plan.
+ const clock=host.XpCortesVL.nowMadrid(),i=host.XpCoord15.ids.indexOf(g.fund.isin)
+ const rows=g.fullHistory.map(x=>[x.day,x.value])
+ let first=clock.fecha
+ for(let k=0;k<15&&(first<=rows.at(-1)[0]||first===clock.fecha&&clock.min>=600||!host.XpOrdenX11.sesion(first));k++)first=add(first,1)
+ const days=[]
+ for(let k=0;k<40&&days.length<16;k++)if(host.XpOrdenX11.sesion(add(first,k)))days.push(add(first,k))
+ const a=host.XpCoord15.analyze({i,rows,days,limit:days.at(-1),t,nav,open:host.XpCortesVL.open,asOf:Date.now()})
+ return a?host.XpMapa15View.render(a):''
+}
+function disclose15(node){
+ if(!node.open)return
+ const i=Number(node.dataset.fund),latest=node.dataset.cut,lib=host.XpCoord15
+ if(!lib.ids[i]||!latest)return
+ try{
+  const k=lib.key(i),raw=localStorage.getItem(k),list=JSON.parse(raw||'[]')
+  if(!Array.isArray(list))throw Error()
+  if(!list.some(a=>a.type==='seen'&&a.latest===latest)){
+   if(localStorage.getItem(k)!==raw)throw Error()
+   list.push({type:'seen',day:latest,latest,at:new Date().toISOString()})
+   localStorage.setItem(k,JSON.stringify(list))
+  }
+  host.dispatchEvent(new CustomEvent('xp15seen',{detail:{isin:lib.ids[i],latest}}))
+ }catch{node.querySelector('.xpHint15').textContent='No se ha podido registrar la consulta del mapa en este dispositivo.'}
+}
+let offers=new Map()
+function renderTrials(raw,today){
+ const el=$('trials15')
+ if(!el)return
+ let rows
+ try{rows=host.XpCoord15.trials(localStorage,raw?.history,today)}catch{el.hidden=true;return}
+ el.hidden=!rows.length
+ const price=x=>x?fmt(x,4)+' €':'pendiente'
+ const amount=x=>x===null?'Pendiente':(x>0?'+':'')+fmt(x)+' €'
+ let str=''
+ for(const kind of ['plan','preview']){
+  const list=rows.filter(a=>a.kind===kind)
+  if(!list.length)continue
+  const t=host.XpCoord15.totals(list,kind)
+  str+='<div class="xpBetween"><b>'+(kind==='plan'?'Planes registrados':'Simulaciones')+'</b><b>'+amount(t.euros)+'</b></div>'+
+   '<p>Mi canal · '+t.wins+' mejores · '+t.losses+' peores · '+t.ties+' empates · '+t.pending+' pendientes</p>'
+  for(const a of list)str+='<div class="xpBetween"><b>'+names[a.i]+' · '+short(a.paid)+' '+a.paid.slice(0,4)+'</b></div>'+
+   '<div class="xpBetween"><span>Mi VL · '+short(a.manualDay)+'</span><b>'+price(a.mine)+'</b></div>'+
+   '<div class="xpBetween"><span>VL Mapa 15 · '+short(a.mapDay)+'</span><b>'+price(a.map)+'</b></div>'+
+   '<div class="xpBetween"><span>Sobre '+eur(a.cents)+'</span><b>'+amount(a.euros)+'</b></div>'+
+   '<div class="xpBetween"><span>Por 100 €</span><b>'+amount(a.delta)+'</b></div>'+
+   '<p>Guardado el '+short(a.day)+' · Cierre del '+short(a.cut)+(a.seen?' · Corregido tras ver el mapa':'')+'</p>'
+ }
+ const body=el.querySelector('div')
+ if(body.innerHTML!==str)body.innerHTML=str
+}
+function trialButton(a,cal,clock,kind){
+ const problem='<p>No se pudo guardar la comparación local. El plan sigue disponible.</p>'
+ if(!a.manual||!a.shadow||a.expired)return ''
+ try{
+  const lib=host.XpCoord15,k=kind==='pending'?'plan':'preview'
+  const saved=localStorage.getItem(lib.trialKey(a.m.i,cal.paid,k))
+  if(saved!==null)return '<p>Primera comparación guardada para esta nómina. Las ediciones posteriores no la sustituyen.</p>'
+  const r=lib.snapshotTrial(a,cal.paid,cal.limit,clock,Date.now(),k)
+  if(!r)return ''
+  if(k==='plan')return lib.saveTrial(localStorage,r)?'<p>Comparación guardada en este dispositivo.</p>':problem
+  offers.set(r.i,r)
+  return '<button class="xpSave15" type="button" data-trial="'+r.i+'">Guardar simulación</button><p>Una simulación por fondo y nómina. Se registra aparte del plan.</p>'
+ }catch{return problem}
+}
+// Mantener la primera decisión válida del plan hasta el envío. El registro del
+// canal no participa en esta clave ni en la elección del cierre de referencia.
+function planned15({cal,c,clock,cash,days,series,i,open,asOf}){
+ const lib=host.XpCoord15,live=days[0],registered=c.kind==='pending'&&clock.fecha>=cal.paid
+ const key='xp.mapa15.e1.'+cal.paid+'.'+lib.ids[i]
+ const profile=JSON.stringify([cash,c.x9.miedo,i<2?t:0])
+ let record=null,offline=false
+ if(registered)try{
+  const r=JSON.parse(localStorage.getItem(key)||'null')
+  if(r&&r.profile===profile&&cal.days.includes(r.first)&&r.first<=live&&(!c.available||r.first>=c.available)&&
+   r.cut<r.first&&r.cut<=clock.fecha&&r.send>=r.first&&r.vl>=r.send&&r.vl<cal.limit)record=r
+ }catch{offline=true}
+ function compute(first,cut,single=false){
+  const limit=cal.days[15]&&first<cal.days[15]?cal.days[15]:cal.limit
+  const horizon=single||cal.days.indexOf(first)>=15?[first]:cal.days.slice(cal.days.indexOf(first))
+  const rows=series[i].filter(r=>r[0]<=cut&&r[0]<first)
+  return lib.analyze({i,rows,days:horizon,limit,t,nav,open,cash,fear:c.x9.miedo,asOf})
+ }
+ if(record){
+  const prior=record.send>=live&&compute(record.first,record.cut)
+  if(prior&&prior.m.cut===record.cut&&prior.effective.send===record.send&&prior.effective.vl===record.vl)return {...prior,fixed:true}
+  // Si el envío ya pasó o el calendario se corrigió, no encadenar nuevas esperas.
+  const a=compute(live,clock.fecha,true)
+  return a&&{...a,expired:true}
+ }
+ const a=compute(live,clock.fecha)
+ if(!a||!registered)return a
+ try{
+  localStorage.setItem(key,JSON.stringify({profile,first:live,cut:a.m.cut,send:a.effective.send,vl:a.effective.vl}))
+  return {...a,fixed:true}
+ }catch{offline=true}
+ return {...a,offline}
+}
 function detail(cal,c,raw,clock){
  const cash=c.amounts.map(a=>Math.round(a*100));
  if(!cash.some(Boolean)||!cash.every(a=>Number.isSafeInteger(a)&&a>=0))return '';
@@ -109,43 +226,38 @@ function detail(cal,c,raw,clock){
  if(clock.fecha>=cal.limit)return safety('El plazo terminó. Revisa las órdenes del plan antes de abrir otro.');
  if(!current&&before)return safety('El cálculo de fechas se activa en el mes de cobro. Vuelve a analizar el plan entonces.');
  if(!c.x9||typeof c.x9.miedo!=='boolean'||!Number.isFinite(c.x9.vix)||c.x9.mesVix!==month(cal.m,-1))return safety('Falta el VIX del mes anterior al cobro. Actualiza el plan para calcular las fechas.');
- const memo=new Map()
- function read(day){
-  if(memo.has(day))return memo.get(day)
-  const cuts=[],x=[]
-  const h=host.XPCierres105(raw.history,day).map((a,i)=>{
-   let seen=0,end=null
-   for(let n=1;n<20;n++){
-    const d=add(day,-n),open=host.XpCortesVL.open(i,d)
-    if(open==null)break
-    if(open&&++seen===2){end=d;break}
-   }
-   const rows=end?a.filter(r=>r[0]<=end):a.slice(0,-1)
-   const last=rows.at(-1)?.[0]
-   if(!last||last>=day||host.XpOrdenX11.sesionesEntre(last,day)>5||(!before&&end&&last!==end)){x[i]=null;return []}
-   cuts.push(last)
-   x[i]=i===3?false:host.XpCiclos107?.entrada?.(i,rows)??null
-   return rows.map(q=>q[1])
-  })
-  const a={h,x,cuts,s:score(h)};memo.set(day,a);return a
- }
- const {lines,r,missing,base}=agenda(cal,t,cash,c.x9.miedo,clock.fecha,read,host.XpCortesVL.open)
- const s=r.s,cuts=base.cuts
+ const days=nextDays(cal,clock,c.available)
+ if(!days.length)return safety('No queda un envío con margen antes de la próxima nómina. Revisa el plan.')
+ const first=days[0],open=host.XpCortesVL.open
+ // En vivo ya conocemos las publicaciones recibidas. Nunca adelantar un cierre ni rehacer una orden.
+ const series=host.XPCierres105(raw.history,first),asOf=Date.now()
+ const advise=i=>c.sent?.includes(i)?null:planned15({cal,c,clock,cash,days,series,i,open,asOf})
+ const {lines}=agenda({...cal,first,days},t,cash,c.x9.miedo,clock.fecha,null,open,advise)
  const keep=lines.filter(x=>!c.sent?.includes(x.i)).sort((a,b)=>a.send.localeCompare(b.send))
  if(!keep.length)return safety('Todas las órdenes de este plan ya están registradas.')
- const later=keep.some(x=>x.waiting)
- const label=later?(keep.every(x=>x.waiting)?'Esperar y revisar':'Revisar por fondo'):keep.some(x=>x.k)?'Revisar envío':'Al cobrar'
- const why=c.x9.miedo?'Prioridad del VIX.':cash[3]?'El reparto incluye bonos.':s===null?'Faltan cierres recientes. Sin aplazamiento calculado.':!r.ok?'No coinciden subida y desaceleración al cobro.':later?'Hay un aviso activo. Actualiza los cierres antes de cada revisión.':'Sin espera adicional. Revisa las fechas de cada fondo.'
- view+='<div class="xpKick">02 &nbsp; / &nbsp; C22 + XP-CICLOS</div><h3>¿Comprar o esperar?</h3>'
- if(s!==null)view+='<div class="xpBetween"><span>Bolsa menos bonos · 20 cierres</span><b>'+fmt(s)+'</b></div><div class="xpBetween"><span>Ritmo diario · 3 → 2 cierres</span><b>'+fmt(r.antes)+' % → '+fmt(r.ahora)+' %</b></div><p>Corte inicial · '+short(cuts.sort()[0])+' · XP-CICLOS activo al inicio en '+(names.filter((_,i)=>base.x[i]).join(', ')||'ningún fondo con datos')+'.</p>'
- if(missing)view+='<p class="xpAlert">Faltan datos de seguimiento. Actualiza y verifica el plan antes de enviar.</p>'
- view+='<div class="xpNote"><strong>'+label+'</strong>'+why+'</div>';
+ const later=keep.some(x=>x.waiting),missing=keep.some(x=>!x.analysis)
+ const label=missing?'Revisar datos':later?'Esperar en '+keep.filter(x=>x.waiting).length+' de '+keep.length:'Sin aplazamiento'
+ const why=c.x9.miedo?'Prioridad del VIX.':cash[3]?'El reparto incluye bonos. Se mantiene el primer envío disponible.':
+  missing?'Faltan cierres o fechas verificables. Las líneas sin cálculo solo indican el calendario.':
+  later?'La simulación estima un ahorro suficiente. Esperar también puede encarecer la compra.':'La simulación no justifica retrasar las compras.'
+ view+='<div class="xpKick">02 &nbsp; / &nbsp; Mapa 15 · Filtro económico</div><h3>¿Comprar o esperar?</h3>'
+ view+='<div class="xpNote"><strong>'+label+'</strong>'+why+'</div>'
+ view+='<p>Abre el fondo para ver el mapa. Tu canal se compara por separado y nunca modifica el plan. Corrígelo antes de ver el mapa para que C18 aprenda.</p>'
+ if(keep.some(x=>x.analysis?.expired))view+='<p class="xpAlert">La fecha inicial pasó o cambió el calendario. Revisa lo ya enviado. No se propone una nueva espera.</p>'
+ if(keep.some(x=>x.analysis?.offline))view+='<p class="xpAlert">No se ha podido fijar la fecha en este dispositivo. Puede recalcularse al abrir la app.</p>'
+ if(keep.some(x=>x.analysis?.fixed))view+='<p>Se conserva la primera fecha calculada con este reparto y plazo en este dispositivo.</p>'
+ const kind=c.kind
+ for(const {i,c,analysis:a} of keep){
+  if(!a){view+='<p class="xpAlert">'+names[i]+' · Sin cálculo. Revisa el historial y el calendario.</p>';continue}
+  const alt=a.shadow?(a.changes?'Mi canal propone el '+short(a.shadow.choice.send):'Mi canal coincide'):
+   a.block?'Sin comparación por el reparto':!a.storage?'Historial local no disponible':a.stale?'Anclajes caducados':'Cierre '+short(a.m.cut)
+  const msg='VL estimado · '+short(a.effective.vl)+' · '+alt
+  view+='<details class="xpSignal15" data-fund="'+i+'" data-cut="'+a.m.cut+'"><summary><div class="xpBetween"><b>'+names[i]+'</b><span class="xpOrigin15">Enviar '+short(a.effective.send)+'</span></div><div class="xpHint15">'+msg+'</div></summary>'+host.XpMapa15View.render(a,c)+trialButton(a,cal,clock,kind)+'</details>'
+ }
+ if(cal.first<first)view+='<p>Revisión desde el '+short(first)+'. Comprueba los envíos anteriores y evita duplicarlos.</p>'
  const preview=before||c.kind==='preview';
  let table='',prev='',late=false;
  for(const x of keep){
-  if(x.waiting){
-   table+='<div class="xpDate">Revisar · '+caption(x.send)+'</div><div class="xpBetween"><span>'+names[x.i]+'<small>Espera provisional · sesión '+x.k+' de 5</small></span><b>'+eur(x.c)+'</b></div>';prev='';continue
-  }
   const v=nav(x.i,x.send,t,host.XpCortesVL.open);
   if(!v||v>=cal.limit)return safety('No hay calendario confirmado con margen hasta el próximo cobro. Comprueba las fechas con la gestora.');
   const expired=x.send<clock.fecha||(x.send===clock.fecha&&clock.min>600);
@@ -153,7 +265,7 @@ function detail(cal,c,raw,clock){
   if(prev!==x.send){
    table+='<div class="xpDate">'+(expired?'Hora prevista pasada · ':'Envío · ')+caption(x.send)+'</div>';prev=x.send;
   }
-  table+='<div class="xpBetween"><span>'+names[x.i]+'<small>VL estimado · '+short(v)+'</small></span><b>'+eur(x.c)+'</b></div>';
+  table+='<div class="xpBetween"><span>'+names[x.i]+'<small>'+(!x.analysis?'Solo calendario · ':'')+'VL estimado · '+short(v)+'</small></span><b>'+eur(x.c)+'</b></div>';
  }
  view+='<div class="xpKick">03 &nbsp; / &nbsp; '+(preview?'Simulación':'Plan registrado')+'</div><h3>'+(c.sent?'Órdenes sin enviar':'Cuándo enviar')+'</h3>'+table;
  if(!later&&late&&keep.every(x=>x.send<clock.fecha||(x.send===clock.fecha&&clock.min>600)))view=view.replace('<strong>'+label+'</strong>','<strong>Horario pasado</strong>');
@@ -170,13 +282,31 @@ function render(){
  if(!node){
   node=document.createElement('div');node.id='nom105';R.before(node);
   top.closest('.mpSectionHead').querySelector('.mpKicker').textContent='xPerity    /    XP-ENTRY';
-  const conf=document.createElement('div');conf.id='config105';conf.innerHTML='<div class="xpBetween"><label for="delay105">Plazo iShares</label><select id="delay105"><option value="1">T+1</option><option value="2">T+2</option><option value="3">T+3</option></select></div><details><summary>Cómo se calculan las fechas</summary><p>Cobro el 28 o el viernes anterior si cae en fin de semana. Si el mercado cierra, se toma la primera sesión posterior.</p><p>v109 · Regla experimental. Si la bolsa (80/10/10) subió en cinco intervalos y su ritmo bajó, se espera mientras C22 supere tres puntos frente a bonos en 20 cierres o XP-CICLOS avise de caída en ese fondo. Actualiza cada sesión. Máximo cinco sesiones incluso al cambiar de mes. Se mantiene la compra inmediata con bonos, prioridad VIX o líneas inferiores a 2 €. El ensayo histórico favoreció esta regla, pero no fue la mejor en 2026.</p><p>T+2 es un supuesto para ambos iShares. Small Cap usa una sesión desde la primera apertura y bonos esa misma apertura. El VL estimado puede variar por festivos y cortes. El plazo solo ajusta la estimación de fechas.</p></details>';
+  const conf=document.createElement('div');conf.id='config105';conf.innerHTML='<div class="xpBetween"><label for="delay105">Plazo iShares</label><select id="delay105"><option value="1">T+1</option><option value="2">T+2</option><option value="3">T+3</option></select></div><details><summary>Cómo se calculan las fechas</summary><p>Cobro el 28 o el viernes anterior si cae en fin de semana. Si el mercado cierra, se toma la primera sesión posterior.</p><p>Mapa 15 compara cada fecha de VL con la del primer envío. Solo aplaza con un 55 % de escenarios más baratos y un ahorro medio de al menos el 0,10 % y 0,20 € por fondo. Elige el mayor ahorro estimado. La ventaja no es estable en todas las épocas.</p><p>Al registrar el plan desde la nómina se fija la fecha en este dispositivo. Tu canal corregido se evalúa aparte con los mismos precios. Si discrepa, solo en la prueba se duplica el ahorro mínimo. Se guarda la primera comparación disponible antes del envío.</p><p>El reparto no cambia. Con bonos, prioridad VIX o menos de 2 € se mantiene el envío inicial. T+2 es un supuesto para ambos iShares. Small Cap usa la segunda apertura contando la del envío y bonos la primera. Una revisión no amplía las 15 sesiones de la nómina. Comprueba los cortes en MyInvestor.</p></details>';
+  conf.insertAdjacentHTML('beforeend','<details hidden id="trials15"><summary>Mi canal frente al Mapa 15</summary><p>Un signo positivo favorece a tu canal. Comparamos las participaciones que compraría el mismo importe al último de los dos VL. Si falta un cierre exacto, queda pendiente. Solo en este dispositivo. Las simulaciones se contabilizan aparte.</p><div></div></details>')
+  node.addEventListener('click',e=>{
+   const btn=e.target.closest('button[data-trial]')
+   if(!btn)return
+   const i=Number(btn.dataset.trial),old=offers.get(i)
+   const stamp=o=>JSON.stringify(o&&{...o,at:null})
+   render()
+   const fresh=offers.get(i)
+   if(!old||!fresh||stamp(old)!==stamp(fresh)){
+    if(btn.isConnected)btn.textContent='Datos cambiados. Revisa las fechas.'
+    return
+   }
+   try{
+    if(host.XpCoord15.saveTrial(localStorage,fresh)){render();return}
+   }catch{}
+   btn.textContent='No se pudo guardar la comparación.'
+  })
   $('pz94B').before(conf);$('delay105').value=String(t);
   $('delay105').addEventListener('change',e=>{t=Number(e.target.value);try{localStorage.setItem(key,String(t))}catch{}refresh()});
  }
 
  try{
   const clock=host.XpCortesVL.nowMadrid(),raw=host.XPEntryInput101?.();
+  offers=new Map()
   let c=raw?.context||{};
   const app=host.mp91?.(),m=app?.SM?.at(-1);
   if(c.blocked&&m&&!m.fechaOrden&&m.guardado){
@@ -196,12 +326,22 @@ function render(){
   if(top.dataset.month!==mon){top.innerHTML=str;top.dataset.month=mon}
   const out=dismissed&&c.kind!=='pending'?'':c.blocked?'<p class="xpNote">Revisa las órdenes pendientes antes de calcular otro envío.</p>':
    c.amounts&&raw?detail(cal,c,raw,clock):$('pz94A').value.trim()?'<p class="xpNote">Para ver el reparto, comprueba los datos del Núcleo y el IPCA en el plan de S70.</p>':'';
-  if(out!==cache){node.innerHTML=out;cache=out}
+  renderTrials(raw,clock.fecha)
+  if(out!==cache){
+   const keep=new Set([...node.querySelectorAll('.xpSignal15[open]')].map(n=>n.dataset.fund+'|'+n.dataset.cut))
+   node.innerHTML=out;cache=out
+   for(const n of node.querySelectorAll('.xpSignal15')){
+    n.ontoggle=()=>disclose15(n)
+    if(keep.has(n.dataset.fund+'|'+n.dataset.cut))n.open=true
+   }
+  }
   node.toggleAttribute('data-ready',!!c.amounts&&!!out);
  }catch(e){cache='';node.removeAttribute('data-ready');node.textContent='Calendario no disponible. Revisa los datos del plan.'}
 }
 function refresh(){clearTimeout(timer);timer=setTimeout(render,35)}
-host.XpNomina={...api,refresh};
+host.XpNomina={calendar,payday,nav,refresh,inspect15};
+host.addEventListener('xpchannelchange',refresh)
+host.addEventListener('storage',e=>{if(!e.key||e.key.startsWith('xp.mapa15.e1.')||e.key.startsWith('xp.c18.v1.fund.')||e.key.startsWith('xp.c18.vs-mapa15.v2.'))refresh()})
 for(const name of ['DOMContentLoaded','xp177refresh','xpentry101updated','hashchange','pageshow','focus'])host.addEventListener(name,refresh);
 document.addEventListener('visibilitychange',refresh);
 document.addEventListener('click',e=>{

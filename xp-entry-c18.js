@@ -136,10 +136,23 @@ function restore(h,a,day){
  const p={edge:a.p.edge}
  for(const k of ['A','B','C']){
   const old=a.p[k],t=h.find(t=>t.day===old.day)
-  if(!t||Math.abs(t.value-a.prices[k])>1e-6)return null
+  if(!t||!Number.isFinite(a.prices?.[k])||Math.abs(t.value-a.prices[k])>1e-6)return null
   p[k]={...old,x:t.x}
  }
  return lineOf(p)?p:null
+}
+// La ficha y el plan resuelven la misma secuencia de cambios. Automático
+// cancela la edición directa sin borrar ejemplos anteriores autorizados.
+function resolve(h,log,day,carry=true){
+ const close=h.at(-1).day
+ const valid=log.filter(a=>a&&a.day<=day&&a.latest<=close)
+ const labels=examples(valid,day,close).filter(a=>Array.isArray(a?.trend)&&a.trend.length===3&&
+  Array.isArray(a.delta)&&a.delta.length===12&&a.trend.concat(a.delta).every(Number.isFinite))
+ const base=propose(h,labels)
+ const prior=valid.filter(a=>['manual','auto'].includes(a.type)&&(carry||a.day===day)).at(-1)
+ let saved=null
+ if(prior?.p)try{saved=restore(h,prior,day)}catch{}
+ return {prior,saved,base}
 }
 function specimen(h,base,p){
  const next=describe(h,p),prev=describe(h,base.p)
@@ -306,6 +319,6 @@ function fundGeometry(rows,a,isin,next,session,issue,cells){
  return {fund:{isin,map,...ledger,archive,asOf:a.today},history:history.slice(-126),
   fullHistory:history,forecastDays,x:forecastDays.map((_,i)=>i)}
 }
-const api={purchasesAt,fundGeometry,level,lineOf,describe,examples,propose,channel,heatmap,compare,restore,specimen,snapshot,correction,evaluate}
+const api={purchasesAt,fundGeometry,level,lineOf,describe,examples,propose,channel,heatmap,compare,restore,resolve,specimen,snapshot,correction,evaluate}
 host.XpC18=api;if(typeof module==='object')module.exports=api
 })(typeof window==='undefined'?globalThis:window)

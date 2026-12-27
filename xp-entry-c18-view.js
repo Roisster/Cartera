@@ -144,13 +144,12 @@ function mount(node,g,day,scope='nucleo'){
   if(!Array.isArray(log))throw Error()
  }catch{storage=false;log=[]}
  const copy=p=>JSON.parse(JSON.stringify(p))
- const labels=api.examples(log,day,last.day)
- const base=api.propose(h,labels)
+ const drawings=fund&&host.XpCoord15?host.XpCoord15.logAt(log,last.day,Date.now()):log
+ const resolved=api.resolve(h,drawings,day,!!fund||scope==='nucleo')
+ const {base,prior}=resolved
  const calc=p=>api.channel(h,p,g.x,g.forecastDays)
  const automatic=calc(base.p),map=fund?fund.map:api.heatmap(g)
- const relevant=log.filter(a=>a.day<=day&&a.latest<=last.day)
- const prior=relevant.filter(a=>['manual','auto'].includes(a.type)&&(fund||scope==='nucleo'||a.day===day)).at(-1)
- let saved=api.restore(h,prior,day)
+ let saved=resolved.saved
  let seen=log.some(a=>a.latest===last.day&&a.type==='seen'),visible=false
  let p=copy(saved||base.p),edit=false,active='B',locked=null,drag=null,range=45,undo=[],frame,model,dirty=false
  let msg=saved?(prior.day===day?'Tu corrección está aplicada.':'Se mantiene tu canal del '+date(prior.day)+'. Puedes ver la nueva propuesta con Automático.'):
@@ -218,6 +217,7 @@ function mount(node,g,day,scope='nucleo'){
  <div id="live"></div>
  <div class="row"><button id="toggle" type="button" style="flex:1">Contrastar con el mapa</button></div>
  <p class="note" id="blind"></p>
+ <div id="planMap" hidden></div>
  <div id="comparison" hidden>
  <div class="row"><span class="tag" id="mapname">Mapa original</span><small id="horizon">+3 a +15 sesiones</small></div>
  <div id="values"></div><div id="pivot"></div></div>
@@ -225,7 +225,7 @@ function mount(node,g,day,scope='nucleo'){
  <div id="detail"></div>
  <p>A y B fijan una banda. C fija su paralela. La propuesta se calcula con cierres anteriores y ejemplos que hayas autorizado antes de ver el mapa. Un solo ejemplo por último cierre, sin contar los borradores.</p>
  <p id="method">El mapa mantiene sus pesos de origen. Cada fecha es la mediana ponderada y cada nivel es la mediana para esa fecha. Los dos extremos pueden coincidir en la misma fecha. El solapamiento mide la masa visible media dentro del canal. Un canal más ancho puede aumentarlo. No mide la probabilidad de acierto.</p>
- <p>Las correcciones y el historial de resultados son locales. La regla de entrada y S70/VIX se mantienen.</p></details>
+ <p>Las correcciones son locales. Compara tu canal con el Mapa 15 en Invertir. Tu corrección no cambia la fecha del plan ni el reparto de S70/VIX.</p></details>
  <div id="cycles107" hidden></div>
  <details id="records" hidden><summary>Compras y avisos anteriores</summary><div id="archive"></div></details>
  </section>`
@@ -412,9 +412,9 @@ function mount(node,g,day,scope='nucleo'){
    id('coord').textContent=first?'1 · '+date(first.day)+' · '+price(first.value):(picking==='lo'?'Elige el primer mínimo':'Elige el primer máximo')
    id('how').textContent=picking==='hi'?(first?'Toca el segundo máximo. El suelo se ajustará en paralelo.':'Toca dos máximos de la línea blanca en cualquier orden.'):first?'Toca el segundo mínimo. El techo se ajustará en paralelo.':'Toca dos mínimos de la línea blanca en cualquier orden.'
   }
-  id('msg').textContent=conflict?'El historial cambió en otra ventana. Vuelve a abrir la gráfica antes de guardar.':storage?msg:'No se pudo guardar en este dispositivo. El ajuste es temporal y no se usará para aprender.'
+  id('msg').textContent=conflict?'El historial cambió en otra ventana. Vuelve a abrir la gráfica antes de guardar.':storage?msg:'No se pudo guardar en este dispositivo. El ajuste es temporal y queda fuera de la comparación.'
   const pending=log.filter(a=>a.type==='manual'&&!a.seen&&a.latest===last.day&&a.day<=day).at(-1)?.example
-  id('learned').textContent='C18 · '+base.used+' ejemplos previos en este dispositivo. '+(pending?'Corrección lista para el próximo cierre. ':'' )+(base.changed?'Propuesta personalizada.':'')
+  id('learned').textContent=(fund&&saved&&storage?'Tu canal se evalúa en paralelo. ':'')+'C18 · '+base.used+' ejemplos previos en este dispositivo. '+(pending?'Corrección lista para el próximo cierre. ':'' )+(base.changed?'Propuesta personalizada.':'')
   id('learn').disabled=seen||!storage
   if(seen||!storage)id('learn').checked=false
   id('training').textContent=seen?'Ya viste el mapa de este cierre. Puedes guardar el canal, pero este ajuste queda fuera del aprendizaje.':'Cada nueva corrección sustituye al ejemplo anterior del mismo cierre.'
@@ -426,9 +426,17 @@ function mount(node,g,day,scope='nucleo'){
   id('pivot').innerHTML=''
   if(fund){
    const t=map.target
-   id('toggle').hidden=edit||!(map.points.length||t)
-   if(!map.points.length&&!t)id('blind').textContent='Sin mapa ni aviso de giro vigentes para este cierre.'
-   else if(!map.points.length)id('toggle').textContent=show?'Ocultar aviso':'Contrastar con el aviso'
+   const ready=!!host.XpNomina?.inspect15&&g.fullHistory?.length>=61&&g.forecastDays[4]>=fund.asOf
+   id('toggle').hidden=edit||!(ready||map.points.length||t)
+   if(!ready&&!map.points.length&&!t)id('blind').textContent='Sin mapa ni aviso de giro vigentes para este cierre.'
+   const extra=id('planMap')
+   extra.hidden=!show||!ready
+   if(show&&ready){
+    let out=''
+    try{out=host.XpNomina?.inspect15(g)||''}catch{}
+    extra.innerHTML=out||'<p>Sin mapa de 15 sesiones. Revisa los cierres y el calendario del fondo.</p>'
+   }
+   id('comparison').hidden=!show||(!map.points.length&&!t)
    if(show){
     let inside=0,total=0
     for(const z of map.points){
@@ -461,9 +469,10 @@ function mount(node,g,day,scope='nucleo'){
  function save(mode){
   const item=api.correction(day,h,base,p,mode==='manual',id('learn').checked&&storage&&!seen,seen)
   item.bounds=copy(model.bounds)
-  if(!append(item))return
+  if(!append(item))return false
   msg=mode==='manual'?(item.example?'Canal guardado. Pulsa Automático para volver a ver las sugerencias.':'Canal guardado sin entrenar.'):'Automático activo. El aprendizaje anterior se conserva.'
-  root.dispatchEvent(new CustomEvent('xpchannelchange',{bubbles:true,detail:copy(item)}))
+  root.dispatchEvent(new CustomEvent('xpchannelchange',{bubbles:true,composed:true,detail:{...copy(item),isin:fund?.isin}}))
+  return true
  }
  function open(flag){
   stopPair()
@@ -479,8 +488,13 @@ function mount(node,g,day,scope='nucleo'){
   visible=!visible;root.disclose()
  })
  click('edit',()=>open(true));click('cancel',()=>open(false))
- click('apply',()=>{if(!dirty)return;saved=copy(p);save('manual');edit=false;dirty=false;redraw()})
- click('reset',()=>{saved=null;open(false);save('auto');redraw()})
+ click('apply',()=>{if(!dirty)return;if(save('manual')){saved=copy(p);edit=false;dirty=false}redraw()})
+ click('reset',()=>{
+  const old=saved
+  saved=null;open(false)
+  if(!save('auto')){saved=old;p=copy(saved||base.p)}
+  redraw()
+ })
  for(const k of ['A','B','C'])click(k,()=>{active=k;msg='';redraw()})
  if(fund){
   click('week',()=>{range=5;redraw()})
@@ -538,6 +552,19 @@ function mount(node,g,day,scope='nucleo'){
   drag=locked=null;dirty=JSON.stringify(p)!==JSON.stringify(saved||base.p);redraw()
  }
  plot.onpointerup=e=>finish(e,false);plot.onpointercancel=plot.onlostpointercapture=e=>finish(e,true)
+ if(fund){
+  const onSeen=e=>{
+   if(!root.isConnected){host.removeEventListener('xp15seen',onSeen);return}
+   if(e.detail?.isin===fund.isin&&e.detail.latest===last.day&&!seen){
+    const value=localStorage.getItem(key)
+    const updated=JSON.parse(value||'[]')
+    if(updated.length===log.length+1&&JSON.stringify(updated.slice(0,-1))===JSON.stringify(log)&&
+      updated.at(-1)?.type==='seen'&&updated.at(-1).latest===last.day){log=updated;raw=value}
+    seen=true;redraw()
+   }
+  }
+  host.addEventListener('xp15seen',onSeen)
+ }
  root.isEditing=()=>edit
  root.getProjection=()=>copy({day,mode:saved?'manual':'auto',forecast:saved?calc(saved):automatic,baseline:calc(base.plain),used:base.used,map:visible?map:null})
  redraw()
