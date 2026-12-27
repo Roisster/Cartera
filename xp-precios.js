@@ -95,13 +95,18 @@ if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()
   document.getElementById(id).prepend(card);
   const btn=card.querySelector('button'),out=card.lastElementChild;
   btn.id='actualizar110-'+id;
-  btn.onclick=async()=>{
+  btn.onclick=()=>refresh(false);
+  return {btn,out};
+ });
+ async function refresh(auto){
    if(busy)return;
    busy=true;
    for(const p of panels){p.btn.disabled=true;p.btn.textContent='Actualizando…';p.out.textContent='Buscando cierres pendientes…'}
    const result=document.createElement('div');
    try{
     await window.completar110(new AbortController().signal,result);
+    const title=result.querySelector('summary');
+    if(title)title.prepend((auto?'Automático':'Manual')+' · '+new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})+' · ');
    }catch(e){
     result.textContent='No se han podido completar los precios. Se conservan tus registros. Revisa la conexión y el espacio disponible y vuelve a intentarlo.';
    }finally{
@@ -111,7 +116,21 @@ if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()
     }
     busy=false;
    }
-  };
-  return {btn,out};
+
+ }
+ // Un solo intento al abrir o recuperar la página, aunque se disparen varios eventos.
+ let pending=true;
+ function resume(){
+  if(document.hidden||!pending)return;
+  pending=false;
+  refresh(true);
+ }
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)pending=true;
+  else resume();
  });
+ window.addEventListener('pagehide',()=>{pending=true});
+ window.addEventListener('pageshow',resume);
+ window.addEventListener('online',()=>{pending=true;resume()});
+ resume();
 });
