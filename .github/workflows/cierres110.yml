@@ -1,0 +1,19 @@
+name: Cierres europeos
+on:
+  push:
+    branches: [xp-cierres-110, main]
+    paths: ['.github/workflows/cierres110.yml','tools/cierres110.py']
+  schedule:
+    - cron: '17 6,12,17,22 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fuentes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python tools/cierres110.py
