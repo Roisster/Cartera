@@ -5,19 +5,17 @@ def get(url,data=None):
 import datetime as dt,concurrent.futures as cf
 funds={'IE000ZYRH0Q7':('0P0001XF40.F','1009295466'),'IE000QAZP7L2':('0P0001XF3Z.F','1009291676'),'IE00B42W4L06':('0P0000XR9M.F','53050769'),'IE00B18GC888':('0P00012I69.F','72731967')}
 def probe(i):
- sym,sid=funds[i]
- try:
-  r=json.loads(get('https://query1.finance.yahoo.com/v8/finance/chart/'+sym+'?range=1y&interval=1d'))['chart']['result'][0]
-  pairs=[(str(dt.datetime.fromtimestamp(x,dt.timezone.utc).date()),y) for x,y in zip(r['timestamp'],r['indicators']['quote'][0]['close'])]
-  print(i,r['meta']['currency'],r['meta']['symbol'],len(pairs),pairs[-7:])
- except Exception as e: print(i,'Yahoo',e)
- try:
-  req=dict(days=60,dataNormalized=False,dataPeriod='Day',dataInterval=1,realtime=False,yFormat='0.######',timeFrame='3M',openingHour=8,closingHour=16,timeFormat='HH:mm',charts=[dict(parameters=[],indicators=[dict(symbol=sid,name='Close',parameters=[])],overlays=[],chartType='Line')])
-  s=get('https://markets.ft.com/data/equities/ajax/getChartData',json.dumps(req).encode())
-  print(i,'chart',s[:105],s[-160:])
- except Exception as e: print(i,'FT',e)
- try:
-  s=get('https://markets.ft.com/data/equities/ajax/get-historical-prices?startDate=2026%2F12%2F01&endDate=2026%2F12%2F26&symbol='+sid)
-  print(i,'hist',json.loads(s)['html'][:240])
- except Exception as e: print(i,'hist',e)
+ sym,sid=funds[i];n=list(funds).index(i)
+ if n<2:
+  url='https://www.blackrock.com/es/particulares/productos/'+['345277/ishares-developed-world-index-fund-ie','345276/ishares-emerging-markets-index-fund-ie-class-s-eur-acc'][n]
+  urls=[url,url+'/1478358465952.ajax?fileType=xls&fileName=history&dataType=fund',url.replace('/es/particulares/productos/','/uk/individual/products/')+'/1478358465952.ajax?fileType=xls&fileName=history&dataType=fund']
+ else:
+  fund=['9159','9197'][n-2]
+  urls=['https://www.vanguardinvestor.co.uk/api/fund-data/'+fund+'/S/price-history?startDate=2026-12-01&endDate=2026-12-25','https://www.ch.vanguard/en/private-investor/product/fund/'+['equity/9159/global-small-cap-index-fund','bond/9197/global-bond-index-fund'][n-2],'https://www.vanguard.co.uk/professional/product/fund/'+['equity/9159/global-small-cap-index-fund','bond/9197/global-bond-index-fund'][n-2]]
+ for j,url in enumerate(urls):
+  try:
+   with u.urlopen(u.Request(url,headers={'User-Agent':'Mozilla/5.0'}),timeout=10) as r:
+    s=r.read().decode(errors='replace')
+    print(i,j,len(s),i in s,repr(s.strip()[:55]),re.findall(r'.{0,26}(?:fileType=xls|12\.5118|12\.8967|437\.710|98\.783|price-history|dailyPrices|Historical NAV|historicalNav).{0,53}',s,re.I)[:3])
+  except Exception as e: print(i,j,e)
 with cf.ThreadPoolExecutor(4) as e:list(e.map(probe,funds))
