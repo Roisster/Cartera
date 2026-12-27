@@ -8,14 +8,14 @@ funds={
  'IE000QAZP7L2':'https://www.blackrock.com/es/particulares/productos/345276/ishares-emerging-markets-index-fund-ie-class-s-eur-acc',
  'IE00B42W4L06':'https://www.ch.vanguard/en/private-investor/product/fund/equity/9159/global-small-cap-index-fund',
  'IE00B18GC888':'https://www.ch.vanguard/en/private-investor/product/fund/bond/9197/global-bond-index-fund',
- 'VIX':'https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv'}
+ 'VIX':'https://cdn-api.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv'}
 # Primeros cierres públicos, serie EUR de referencia de xPerity anterior a la ventana móvil.
 seed={'IE00B42W4L06':[437.045,439.6635,443.2917,441.1568,435.8783,435.1743,437.0976,430.6499],
       'IE00B18GC888':[98.3633,98.348,98.3574,98.6903,98.7776,98.838,99.0113,99.1668]}
 def download(key):
  url=funds[key]
  with http.urlopen(http.Request(url,headers={'User-Agent':'Mozilla/5.0 (compatible; xPerity/1.1)'}),timeout=24) as r:
-  if not r.url.startswith('https://'+url.split('/')[2]+'/'):raise ValueError('host')
+  if not r.url.startswith('https://'+url.split('/')[2]+'/') and not (key=='VIX' and r.url.startswith('https://cdn.cboe.com/')):raise ValueError('host '+r.url.split('/')[2])
   s=r.read(8000000).decode('utf-8-sig')
  if key=='VIX':
   a=csv.DictReader(s.splitlines())
