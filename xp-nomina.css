@@ -69,7 +69,7 @@ body #pz94 .pzn{color:#091522}
 body .state.wa{color:#ffcf72}
 body .chips button:not([aria-pressed=true]),body .chips.sw button{background-color:#192f45;color:#a8bed3}
 body .chips:not(.sw) button[aria-pressed=true],body #vq94 button[aria-pressed=true],body .hbar button.ic[aria-pressed=true]{color:#091522;background:#ffcf72}
-body :is(.card,details) :where(button:not(.sec,.ic),label.btnF){background-color:#ffcf72;color:#091522}
+body :is(.card,details) :where(button:not(.sec,.ic,.crow),label.btnF){background-color:#ffcf72;color:#091522}
 body #vq94 .chips button:not([aria-pressed=true]){background:#192f45;color:#a8bed3}
 body #vq94 :is(#vq94B,.vqgo){background:#ffcf72;color:#091522}
 body #inversion .pzbtn99 #rec99{background:#192f45;color:#f6f9fc}
@@ -77,3 +77,9 @@ body #inversion .pzbtn99 #rec99{background:#192f45;color:#f6f9fc}
 body #inversion .mpSectionHead>.mpKicker{font-size:clamp(10px,2.95vw,12px)}
 #pay105 .xpMonth .xpBetween>b:first-letter,#pay105 .xpMonth .xpBetween>strong:first-letter{text-transform:uppercase}
 body #xp177.night180,body #xp177.zoom177.night180{background:#122438!important;border-color:#2a4259}
+
+body .card button.crow{background:transparent;color:var(--ink);border-color:var(--line)}
+body .card button.crow .s:not(.pos,.neg){color:var(--ink2)}
+body .card button.crow:active{background:#192f45}
+body .card button.crow:focus-visible{outline:2px solid #5de2bd;outline-offset:2px}
+@media(hover:hover){body .card button.crow:hover{background:#192f45}}
