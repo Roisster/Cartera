@@ -457,6 +457,7 @@ function mount(node,g,day,scope='nucleo'){
    }).join('')
    id('pivot').innerHTML='<b>'+fmt(a.overlap*100,1)+' % del mapa dentro del canal</b><br><small>Coincidencia orientativa. Los cierres posteriores dirán si acertó cada modelo.</small>'
   }
+  if(show&&(!fund||map.target?.kind==='min'))host.XPEnvios?.enGrafica(id('values'),fund?.isin,fund?map.target.day:map.min.day)
   const eligible=scores.filter(a=>a.trained)
   const f=(t,k)=>fmt(t.reduce((sum,z)=>sum+z[k],0)/t.length,2)+' %'
   const fits=imitation()

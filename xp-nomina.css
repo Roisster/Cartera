@@ -1,6 +1,6 @@
 body #inversion .mpSectionHead{display:block;padding:0;margin:0 0 16px}
 body #inversion .mpSectionHead>.mpKicker{display:flex!important;align-items:center;justify-content:space-between;font-size:12px;letter-spacing:1px;text-transform:uppercase;font-weight:700;color:var(--ok);margin:0 0 14px;padding-block:6px 13px;border-bottom:1px solid var(--line)}
-#inversion .mpSectionHead>.mpKicker:after{content:"MAPA 15";font-size:10px;font-weight:700;color:var(--acc);letter-spacing:.5px;background:var(--amberBg);padding:6px 9px;border-radius:20px}
+#inversion .mpSectionHead>.mpKicker:after{content:"E5 + KALMAN";font-size:10px;font-weight:700;color:var(--acc);letter-spacing:.5px;background:var(--amberBg);padding:6px 9px;border-radius:20px}
 body #inversion .mpSectionHead h2,body #pz94>h2,#nom105 h3{margin:0 0 12px;color:var(--ink);line-height:1.16;font-size:clamp(23px,6.6vw,32px);font-weight:690;letter-spacing:-.04em}
 #inversion :is(#pay105,#nom105,#config105){font-variant-numeric:tabular-nums;font-size:14px;letter-spacing:0;font-weight:400;text-transform:none;text-align:left;line-height:1.45;color:var(--ink2)}
 #pay105 .xpMonth{background:var(--card);border-radius:18px;border:1px solid var(--line);padding:16px}

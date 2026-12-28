@@ -777,7 +777,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
 <div class="wrap">
 <header><h1 class="h109 x109" aria-label="xPerity"><button type="button" class="xpHomeLink" aria-label="Ir a Inicio"><span class="xw109"><i>x</i>Per<span class="id109">ı</span>ty</span></button></h1><div class="hbar"><button type="button" class="ic" id="bPct" aria-pressed="false" title="Mostrar el PnL en euros o en porcentaje">€ / %</button><button type="button" class="ic" id="bPriv" aria-pressed="false" title="Ocultar los importes">Ocultar</button><span id="upd" aria-live="polite">Cargando…</span></div></header>
 
-<section id="inicio" aria-label="Resumen patrimonial">
+<section id="inicio" aria-label="Resumen patrimonial"><div id="aviso114inicio" class="avisos114" role="status" aria-live="polite"></div>
  <div class="mpIntro"><div><span class="mpKicker">Motor Patrimonial · Copia local</span><h2>Vista patrimonial</h2><p>Tu cartera, tus aportaciones y el margen sobre el suelo.</p><p id="dLocalEstado" class="small" role="status"></p></div><div class="mpActions"><a class="mpLink" href="#shadow" data-mp-open-data>Importar copia</a><a class="mpLink main" href="#fondo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Apuntar dato</a></div></div>
  <div class="card" id="balance">
   <h2>Patrimonio registrado</h2>
@@ -1037,7 +1037,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
  </div>
 </section>
 
-<section id="inversion" aria-label="Recomendación de inversión">
+<section id="inversion" aria-label="Recomendación de inversión"><div id="aviso114plan" class="avisos114" role="status" aria-live="polite"></div>
 <div id="review87">
  <div class="top87">
   <h2>Recomendaciones</h2>
@@ -1177,7 +1177,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <h2>Estado del proyecto</h2>
   <dl>
    <dt>Maestro de referencia</dt><dd>R132 · Anexo XP-UI-01 · 23/12/2026</dd>
-   <dt>App</dt><dd>v112 · 27/12/2026 · Mapa 15 económico · Canales en paralelo</dd>
+   <dt>App</dt><dd>v115 · 28/12/2026 · E5 Unanimidad + Kalman · Plazos por fondo</dd>
    <dt>Motor sellado</dt><dd>motor_r34.py 8bf75a92…</dd>
    <dt>Capital real</dt><dd>S70 desde dic. 2026</dd>
    <dt>Equilibrado inicial</dt><dd>Solo aportaciones hasta ene. 2027</dd>
@@ -5575,6 +5575,7 @@ async function cargar111(signal){
  const payload=await XpPrecios110.download(signal);
  signal.throwIfAborted();
  const report=XpPrecios110.parse(payload,hoyM(),f=>XpOrdenX11.sesionVix(f));
+ window.XPPlan115?.recibir(payload,report);
  if(!report.some(a=>a.rows.length))throw Error('Sin cierres válidos');
  await db.completar110(report,signal);
 
@@ -9105,12 +9106,12 @@ body.priv .xp28-info{filter:blur(7px);user-select:none;pointer-events:none}
 (function(host){
 'use strict';
 const funds=[
- {name:'iShares World',isin:'IE000ZYRH0Q7',corte:540,lag:1,tipo:'world'},
- {name:'iShares Emergentes',isin:'IE000QAZP7L2',corte:540,lag:1,tipo:'em'},
- {name:'Vanguard Small-Cap',isin:'IE00B42W4L06',corte:960,lag:1,tipo:'small'},
- {name:'Vanguard Global Bond',isin:'IE00B18GC888',corte:720,lag:0,tipo:'bond'}
+ {name:'iShares World',isin:'IE000ZYRH0Q7',corte:540,lag:1,ejecucion:3,provisional:true,tipo:'world'},
+ {name:'iShares Emergentes',isin:'IE000QAZP7L2',corte:540,lag:1,ejecucion:3,provisional:true,tipo:'em'},
+ {name:'Vanguard Small-Cap',isin:'IE00B42W4L06',corte:960,lag:1,ejecucion:2,tipo:'small'},
+ {name:'Vanguard Global Bond',isin:'IE00B18GC888',corte:720,lag:0,ejecucion:1,tipo:'bond'}
 ];
-// Fuente: Inversis, matriz comunicada y contrastada el 6/12/2026. Horas Madrid.
+// MyInvestor por ISIN, 28/12/2026. lag = nav_lag_days. ejecucion = plazo operativo indicado por el titular. No inferir el precio de la ejecución. Horas de Madrid.
 // Vanguard Investment Series PLC: PDF oficial, actualización 02/11/26 y 17/12/26 (2027).
 const small=new Set('2026-01-01 2026-01-19 2026-02-16 2026-04-03 2026-04-06 2026-05-25 2026-06-19 2026-07-03 2026-09-07 2026-11-26 2026-12-25 2027-01-01 2027-01-18 2027-02-15 2027-03-26 2027-03-29 2027-05-31 2027-06-18 2027-07-05 2027-09-06 2027-11-25 2027-12-24 2027-12-27 2028-01-01'.split(' '));
 const bond=new Set('2026-01-01 2026-01-19 2026-02-16 2026-04-03 2026-04-06 2026-05-01 2026-05-25 2026-06-19 2026-07-03 2026-09-07 2026-10-12 2026-11-11 2026-11-26 2026-12-24 2026-12-25 2026-12-31 2027-01-01 2027-01-18 2027-02-15 2027-03-26 2027-03-29 2027-05-28 2027-05-31 2027-06-18 2027-07-02 2027-07-05 2027-09-06 2027-10-11 2027-11-11 2027-11-25 2027-12-23 2027-12-24 2027-12-27 2027-12-31 2028-01-01'.split(' '));
@@ -9132,12 +9133,37 @@ function next(i,f,inclusive){
  let d=inclusive?f:day(f);
  for(let n=0;n<40;n++,d=day(d)){const v=open(i,d);if(v===null)return null;if(v)return d}return null;
 }
-function estimate(i,date,phase){
- if(!funds[i]||!valid(date)||!['antes','despues'].includes(phase))return null;
+// El catálogo y el historial de liquidaciones se mantienen independientes del día de operación.
+function desplazar(i,date,phase,lag){
+ if(!funds[i]||!valid(date)||!['antes','despues'].includes(phase)||!Number.isInteger(lag)||lag<0)return null;
  const ini=next(i,date,phase==='antes'||open(i,date)===false);if(!ini)return null;
- let vl=ini;for(let n=0;n<funds[i].lag;n++){vl=next(i,vl,false);if(!vl)return null}
- const reduced=(funds[i].tipo==='world'||funds[i].tipo==='em')&&half.has(vl);
- return {vigencia:ini,vl,reducida:reduced,alternativo:reduced?next(i,vl,false):null};
+ let fin=ini;for(let n=0;n<lag;n++){fin=next(i,fin,false);if(!fin)return null}
+ return {vigencia:ini,fin};
+}
+function estimate(i,date,phase){
+ const z=desplazar(i,date,phase,funds[i]?.lag);if(!z)return null;
+ const reducida=i<2&&half.has(z.fin);
+ return {vigencia:z.vigencia,vl:z.fin,reducida,alternativo:reducida?next(i,z.fin,false):null};
+}
+function estimarEjecucion(i,date,phase){
+ const z=desplazar(i,date,phase,funds[i]?.ejecucion);if(!z)return null;
+ return {vigencia:z.vigencia,ejecucion:z.fin,reducida:i<2&&(half.has(z.vigencia)||half.has(z.fin)),provisional:!!funds[i].provisional};
+}
+// El mínimo se toma como objetivo de ejecución. Una sesión equivale a una apertura del ISIN.
+function paraObjetivo(i,objetivo){
+ const f=funds[i],ok=open(i,objetivo);
+ if(ok!==true)return {error:ok===false?'cerrado':'calendario'};
+ let fecha=objetivo;
+ for(let n=0,guard=0;n<f.ejecucion;){
+  if(++guard>45)return {error:'calendario'};
+  fecha=new Date(Date.parse(fecha)-86400000).toISOString().slice(0,10);
+  const x=open(i,fecha);
+  if(x===null)return {error:'calendario'};
+  if(x)n++;
+ }
+ const check=estimarEjecucion(i,fecha,'antes');
+ if(check?.vigencia!==fecha||check.ejecucion!==objetivo)return {error:'calendario'};
+ return {fecha,corte:f.corte,plazo:f.ejecucion,ejecucion:check.ejecucion,reducida:check.reducida,provisional:check.provisional};
 }
 function nowMadrid(d=new Date()){
  const p=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d),a=Object.fromEntries(p.map(x=>[x.type,x.value]));
@@ -9190,7 +9216,7 @@ function calendarText(records,stamp){
 }
 
 function stampMadrid(ts){if(typeof ts!=='number'||!Number.isFinite(ts)||ts<=0)return null;try{const t=nowMadrid(new Date(ts));return valid(t.fecha)&&Number.isInteger(t.min)?t:null}catch(_){return null}}
-const api={funds,open,estimate,nowMadrid,phaseAt,stampMadrid,shiftBank,diffBank,calibration,deliveryForecast,orderState,observedPrice,dateOK,calendarText};host.XpCortesVL=api;
+const api={funds,open,estimate,estimarEjecucion,paraObjetivo,nowMadrid,phaseAt,stampMadrid,shiftBank,diffBank,calibration,deliveryForecast,orderState,observedPrice,dateOK,calendarText};host.XpCortesVL=api;
 if(typeof module!=='undefined')module.exports=api;
 if(!host.document)return;
 const id=x=>document.getElementById(x),KEY='motorPatrimonial.infoCorteVL.v1';
@@ -9302,10 +9328,14 @@ function deliveryLine(parent,r,today){
  const u=r.forecast,st=orderState(r,today),box=el('div');box.style.cssText='padding:10px 0;border-top:1px solid var(--line);font-size:.92em';
  box.append(el('b',funds[r.i].name));
  const meta=el('p','Enviada '+textDate(r.date));meta.className='small';meta.style.margin='4px 0';box.append(meta);
- if(u){box.append(el('div','VL previsto: '+textDate(u.vl)+(u.reducida?' · posible '+textDate(u.alternativo):'')));
+ if(!r.execution&&!r.observed){
+  const z=estimarEjecucion(r.i,r.date,r.phase);
+  if(z)box.append(el('div','Ejecución estimada · '+textDate(z.ejecucion)+(z.provisional?' · plazo provisional':'')+(z.reducida?' · revisar corte':'')));
+ }
+ if(u){box.append(el('div',r.i<2?'Fecha del VL aplicado pendiente de justificante':'Fecha orientativa del VL · '+textDate(u.vl)));
   box.append(el('div','Participaciones previstas: '+textDate(u.expected)+(u.correction?' · ajustado con tu historial':'')));
   const quote=currentQuote(r.i,u.vl,today);
-  if(!r.observed&&quote){const q=el('p',(quote.exact?'VL anotado para la fecha prevista: ':'Último VL anotado, solo referencia: ')+money(quote.vl)+' € · '+textDate(quote.fecha));q.className='small';q.style.margin='4px 0';box.append(q)}
+  if(r.i>=2&&!r.observed&&quote){const q=el('p',(quote.exact?'VL anotado para la fecha prevista: ':'Último VL anotado, solo referencia: ')+money(quote.vl)+' € · '+textDate(quote.fecha));q.className='small';q.style.margin='4px 0';box.append(q)}
  }else{
   box.append(el('div','Previsión N/D: falta la hora de envío. Escríbela tal como sale en MyInvestor y se calculará.'));
   if(!r.execution&&!r.observed&&host.xpGuardaEnvio){const w=el('div'),x=el('input'),b=el('button','Guardar hora'),say=el('span');w.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0';
@@ -9379,7 +9409,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 #fondo:has(#xp177) #fSel button[aria-pressed=true]{order:-2}
 body.priv #xp177{pointer-events:none}
 #cS70:has(#xp177) #cTr{font-size:13px;margin:6px 0 0!important}
-body .legacy177{display:none!important}body #xp177{padding:16px!important;background:white!important;order:-5;min-width:0;margin:0 0 12px}body #inicio>#xp177{margin:0}body.priv #xp177{visibility:hidden!important}body #xp177.zoom177{position:fixed!important;z-index:99998!important;inset:0!important;transform:none!important;padding:0!important;margin:0}body:has(.zoom177) nav{display:none!important}#cS70:has(#xp177) #tabNota:empty{display:none}#inicio:has(#xp177) .mpIntro{display:none!important}</style><script src="./canal-candidato.js?v=1"></script><script src="./xp-channel-visual.js?v=2"></script><script src="./xp-core-index.js?v=1"></script><script src="./xp-entry-bank.js?v=1"></script><script src="./xp-channel-cache.js?v=1"></script><script src="./xp-entry.js?v=3"></script><script src="./xp-entry-geometry.js?v=1"></script><script src="./xp-entry-c12.js?v=1"></script><script src="./xp-entry-c18.js?v=112"></script><script src="./xp-ciclos.js?v=2"></script><script src="./xp-entry-c18-view.js?v=112"></script><script src="./xp-coordinador15.js?v=112"></script><script src="./xp-mapa15-view.js?v=112"></script><script src="./xp-nomina.js?v=112"></script><script src="./xp-entry-ui.js?v=5"></script><script>(()=>{
+body .legacy177{display:none!important}body #xp177{padding:16px!important;background:white!important;order:-5;min-width:0;margin:0 0 12px}body #inicio>#xp177{margin:0}body.priv #xp177{visibility:hidden!important}body #xp177.zoom177{position:fixed!important;z-index:99998!important;inset:0!important;transform:none!important;padding:0!important;margin:0}body:has(.zoom177) nav{display:none!important}#cS70:has(#xp177) #tabNota:empty{display:none}#inicio:has(#xp177) .mpIntro{display:none!important}</style><script src="./canal-candidato.js?v=1"></script><script src="./xp-channel-visual.js?v=2"></script><script src="./xp-core-index.js?v=1"></script><script src="./xp-entry-bank.js?v=1"></script><script src="./xp-channel-cache.js?v=1"></script><script src="./xp-entry.js?v=3"></script><script src="./xp-entry-geometry.js?v=1"></script><script src="./xp-entry-c12.js?v=1"></script><script src="./xp-entry-c18.js?v=112"></script><script src="./xp-ciclos.js?v=2"></script><script src="./xp-entry-c18-view.js?v=115"></script><script src="./xp-coordinador15.js?v=112"></script><script src="./xp-mapa15-view.js?v=112"></script><script src="./xp-nomina.js?v=115"></script><script src="./xp-entry-ui.js?v=5"></script><script>(()=>{
 'use strict'
 function giros177(input){
  const [sets,vix,coef]=input, names=['World','EM','Small','Bond'],day=d=>Date.parse(d)/86400000,iso=t=>new Date(t*86400000).toISOString().slice(0,10)
@@ -10292,6 +10322,6 @@ body #xp177.zoom177.night180{background:#181a1d!important}
 #home114.xp-pro-only193 :is(#homeRecovery142,#homeStats147,#homeRecVisualSummary,#home28Tabs,#home28Info){display:none!important}
 #home114.xp-pro-only193 #xpBack193{background:var(--band);border:1px solid var(--line);border-radius:8px;color:var(--acc);padding:7px 12px;font-weight:650;min-height:36px}
 #inicio>#home114:not(.xp-pro-only193) #home114Modes :is(#homeSatelliteToggle,#homeVixToggle,#homeRecVisualToggle){display:none!important}
-</style><link rel="stylesheet" href="./xp-nomina.css?v=112"><script src="./xp-graham.js?v=1"></script></body>
+</style><link rel="stylesheet" href="./xp-nomina.css?v=115"><script src="./xp-graham.js?v=1"></script><script src="./xp-kalman115.js?v=115"></script><script src="./xp-filtro115.js?v=115"></script><script src="./xp-plan115.js?v=115"></script><script src="./xp-envios.js?v=115"></script></body>
 </html>
 

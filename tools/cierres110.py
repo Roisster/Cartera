@@ -75,7 +75,9 @@ def parse_sp(raw,chart=False):
  return result
 def ratios(prev,vix):
  out=dict(prev)
- dates=sorted(d for d in vix if SP_ORIGIN<=d<today)
+ # La bolsa de Nueva York cierra algunas sesiones en las que sí hay VIX.
+ holidays=set('2026-12-25 2027-01-01 2027-01-18 2027-02-15 2027-03-26 2027-05-31 2027-06-18 2027-07-05 2027-09-06 2027-11-25 2027-12-24'.split())
+ dates=sorted(d for d in vix if SP_ORIGIN<=d<today and d not in holidays)
  if not dates or dates[0]!=SP_ORIGIN:return out
  for host,path,chart in [('cdn.cboe.com','us_indices/daily_prices/SPX_History.csv',False),('cdn.cboe.com','delayed_quotes/charts/historical/_SPX.json',True),('cdn-api.cboe.com','us_indices/daily_prices/SPX_History.csv',False)]:
   try:
