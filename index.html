@@ -465,6 +465,12 @@ body.priv #oAlt :is(.upMetrics strong,.upChart,.upDates td:not(:first-child),tab
 .upPanel{margin:14px 0;padding-top:12px;border-top:1px solid var(--line);min-width:0}.upPanel h3{margin:4px 0 10px;font-size:17px;letter-spacing:-.02em}.upSwitch{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0}.upSwitch .sec{font-size:11px;padding:5px 9px;min-height:32px;border-radius:8px}.upSwitch .sec[aria-pressed=true]{background:var(--band);color:var(--ink);border-color:var(--navy);font-weight:680}.upMetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}.upMetrics span{display:block;color:var(--ink2);font-size:10px}.upMetrics strong{font-size:clamp(15px,3vw,20px);line-height:1.2;letter-spacing:-.035em}.upChart{width:100%;height:auto;max-height:230px;display:block}.upLegend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--ink2);margin:2px 0 6px}.upLegend i{display:inline-block;width:12px;height:3px;vertical-align:middle;border-radius:2px}.upDates,.upManual{margin:10px 0;padding:8px 0;border-top:1px solid var(--line)}.upDates{overflow:auto}.upDates summary,.upManual summary{cursor:pointer;font-size:13px;font-weight:650}.upDates table{margin-top:8px}.upEmpty{padding:18px;border:1px dashed var(--line);border-radius:8px;text-align:center}
 </style>
 <style>
+#rentFields,.rentSheet{min-width:0;border:1px solid #b091543d;border-radius:15px;padding:12px;margin:12px 0}
+#rentFields[hidden]{display:none!important}
+#rentFields legend,.rentSheet h3{font-weight:700;color:#957333}
+.rentSheet dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;font-size:14px}
+.rentSheet dd{margin:0;text-align:right;font-weight:600;max-width:36vw;overflow-wrap:anywhere}
+body.priv :is(.rentSheet dd,#rentFields input,#rentFields textarea){filter:blur(7px)}
 #oUrbanSummary,#oAlt{background:transparent;border:0;box-shadow:none;padding:0;min-width:0}
 #oUrbanName{font-size:clamp(28px,8vw,40px);letter-spacing:-.05em;margin:0;text-transform:none}
 .ubHero{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(115deg,#081526,#142944);border-radius:19px;padding:20px;margin-top:16px;color:#fff}
@@ -991,7 +997,15 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
      <label>Rentabilidad objetivo (% anual, de la ficha) <input id="aO" type="number" inputmode="decimal" step="0.01" min="0" max="100"></label>
      <label>Estado <select id="aE"><option value="curso">En curso</option><option value="retraso">Con retraso</option><option value="cerrado">Cerrado</option></select></label>
     </div>
-    <label>Comunicaciones del promotor<textarea id="ubNotes" maxlength="8000" placeholder="Fecha y novedades, una por línea"></textarea></label><p><button type="submit">Guardar proyecto</button> <button type="button" class="sec" id="aPX" hidden>Cancelar</button></p>
+    <fieldset id="rentFields" hidden disabled><legend>Explotación y venta · alquiler</legend>
+<p class="small">Indica solo la parte que te corresponde. Deja en blanco lo que desconozcas. Usa 0 si no hay gastos.</p>
+<div class="row4" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+<label>Renta bruta mensual a plena ocupación (€)<input data-rent="month" inputmode="decimal"></label>
+<label>Ocupación prevista (%)<input data-rent="occupancy" inputmode="decimal"></label>
+<label>Gastos anuales de explotación (€)<input data-rent="expenses" inputmode="decimal"></label>
+<label>Venta neta estimada, incluido capital (€)<input data-rent="sale" inputmode="decimal"></label></div>
+<label>Periodos sin alquilar · inicio y fin, uno por línea<textarea data-rent="vacancies" placeholder="2026-03-01 2026-03-15" maxlength="4000"></textarea></label>
+<p class="small">La ocupación es la estimación anual de la ficha. Las fechas sin alquilar se guardan como historial.</p></fieldset><label>Comunicaciones del promotor<textarea id="ubNotes" maxlength="8000" placeholder="Fecha y novedades, una por línea"></textarea></label><p><button type="submit">Guardar proyecto</button> <button type="button" class="sec" id="aPX" hidden>Cancelar</button></p>
     <p class="small" id="aPMsg" role="status"></p>
    </form></details>
    <div id="aLst"></div>
@@ -2232,6 +2246,60 @@ function ubSummary(c){
  }
  $('ubReturned').textContent=e2(returned);$('ubIncome').textContent=e2(income);
 }
+function rentForm(data){
+ const active=$('aM').value==='alquiler';
+ $('rentFields').hidden=!active;$('rentFields').disabled=!active;
+ if(data)for(const el of $('rentFields').querySelectorAll('[data-rent]'))el.value=data[el.dataset.rent]??'';
+}
+$('aM').addEventListener('change',()=>rentForm());
+function rentInputs(){
+ const data={};
+ for(const el of $('rentFields').querySelectorAll('[data-rent]')){
+ const key=el.dataset.rent,raw=el.value.trim();
+ if(!raw)continue;
+ if(key==='vacancies'){
+ const dates=raw.split(/\n/).filter(x=>x.trim()).map(x=>x.trim().split(/\s+/)).sort((a,b)=>a[0].localeCompare(b[0]));
+ if(dates.some((row,i)=>row.length!==2||!row.every(d=>window.XpUrbanPayments?.valid(d))||row[0]>row[1]||(i&&dates[i-1][1]>=row[0])))throw Error('Revisa los periodos sin alquilar. Usa dos fechas por línea, sin solapamientos.');
+ data[key]=dates.map(row=>row.join(' ')).join('\n');continue;
+ }
+ const n=numES(raw);
+ if(!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$|^\d+\.\d{1,2}$/.test(raw)||!Number.isFinite(n)||n<0||masDeCentimos(raw)||(key==='occupancy'&&n>100))throw Error('Revisa los importes del alquiler y la ocupación (0 a 100 %).');
+ data[key]=n;
+ }
+ return data;
+}
+function rentSheet(f,a){
+ const A=f.alt,r=A.alquiler||{},cost=+f.coste,today=hoyM();
+ const rent=a.cb.filter(x=>x.tipo==='renta'&&x.fecha<=today);
+ const sum=rows=>rows.reduce((s,x)=>s+Number(x.importe),0);
+ const total=sum(rent),year=sum(rent.filter(x=>Date.parse(today)-Date.parse(x.fecha)<365*86400000));
+ const plan=(A.previstos||[]).filter(x=>x.tipo==='renta'),due=sum(plan.filter(x=>x.fecha<=today));
+ const future=sum(plan.filter(x=>x.fecha>today&&(!A.fin||x.fecha<=A.fin)));
+ const net=r.month!=null&&r.occupancy!=null&&r.expenses!=null?r.month*12*r.occupancy/100-r.expenses:null;
+ const euro=x=>x==null?'—':esc(e2(x)),pct=x=>x==null||!(cost>0)?'—':esc(fp(x*100/cost));
+ const row=(k,v)=>'<dt>'+k+'</dt><dd>'+v+'</dd>';
+ let h='<section class="rentSheet"><h3>Rentas del alquiler</h3><div class="ubGrid"><div>Cobrado neto<b>'+euro(total)+'</b></div><div>Previsto hasta hoy<b>'+(plan.length?euro(due):'Sin calendario')+'</b></div></div><dl>'+
+ row('Rentas netas · últimos 365 días',euro(year))+row('Rendimiento sobre inversión · 365 días',pct(year))+
+ row('Diferencia frente al calendario',plan.length?euro(total-due):'—')+'</dl><h3>Explotación prevista</h3><dl>'+
+ row('Renta bruta mensual a plena ocupación',euro(r.month))+row('Ocupación prevista',r.occupancy==null?'—':esc(String(r.occupancy).replace('.',','))+' %')+
+ row('Gastos anuales',euro(r.expenses))+row('Renta anual tras gastos',euro(net))+row('Rendimiento anual tras gastos',pct(net))+'</dl><p class="small">Estimación antes de impuestos. Los gastos previstos no se descuentan de los cobros netos.</p>';
+ if(r.vacancies)h+='<h3>Periodos sin alquilar</h3>'+r.vacancies.split('\n').map(l=>'<p class="small">'+l.split(' ').map(d=>esc(fd(d))).join(' — ')+'</p>').join('');
+ h+='<h3>Venta y retorno acumulado</h3><dl>'+row('Salida prevista',A.fin?esc(fd(A.fin)):'Por confirmar');
+ if(a.cerrado)h+=row('Liquidación final neta',euro(a.fin))+row('Resultado final con rentas',euro(a.cobrado-cost))+row('Rentabilidad total realizada',pct(a.cobrado-cost));
+ else{
+ h+=row('Venta neta estimada',euro(r.sale))+row('Variación estimada del capital a la venta',r.sale==null?'—':pct(r.sale+a.capDev-cost));
+ if(r.sale!=null&&A.fin&&A.fin>=today&&plan.some(x=>x.fecha>today&&x.fecha<=A.fin)){
+ const result=a.cobrado+future+r.sale-cost;
+ h+=row('Rentas futuras del calendario',euro(future))+row('Resultado proyectado con venta',euro(result))+row('Retorno proyectado acumulado',pct(result));
+ }else h+='</dl><p class="small">Para proyectar el total, añade la venta neta, la fecha de salida y las rentas futuras al calendario.</p><dl>';
+ }
+ return h+'</dl><p class="small">Solo cuentan los importes registrados como cobros reales. La proyección usa las rentas programadas hasta la salida.</p></section>';
+}
+function rentDefault(){
+ const f=CARTS.find(c=>c.id===SEL)?.fondos?.find(x=>x.id===$('cP').value);
+ $('cT').value=f?.alt?.modalidad==='alquiler'?'renta':f?.alt?.modalidad==='plusvalia'?'salida':'interes';
+}
+$('cP').addEventListener('change',rentDefault);
 function ubUpcoming(P){
  const rows=[];
  for(const f of P){
@@ -2258,6 +2326,7 @@ function ubExtra(f,a){
  h+='<dl><dt>Retorno neto realizado sobre lo invertido</dt><dd class="ubMoney">'+(f.coste>0?esc(fp(net*100/f.coste)):'—')+'</dd></dl>';
  if(A.modalidad==='plusvalia')h+='<p class="small">La plusvalía depende de la venta. El resultado final se registra al liquidar.</p>';
  for(const x of a.cb)if(x.retencion!=null)h+='<p class="small ubMoney">'+esc(fd(x.fecha))+' · Bruto '+esc(e2(+x.importe + +x.retencion))+' · Retención '+esc(e2(+x.retencion))+' · Neto '+esc(e2(+x.importe))+'</p>';
+ if(A.modalidad==='alquiler')h+=rentSheet(f,a);
  if(A.notas)h+='<h3>Comunicaciones del promotor</h3><div style="white-space:pre-wrap">'+esc(A.notas)+'</div>';
  return h;
 }
@@ -2265,8 +2334,8 @@ let AED=null;
 const pagosVista=new Map();
 function altCmpHtml(f,a){
  const api=window.XpUrbanPayments;if(!api)return '';
- const sel=pagosVista.get(f.id)||{mode:'capital',kind:f.alt.modalidad==='prestamo'?'interest':'total'},today=hoyM(),r=api.ledger(f,today,sel.mode,sel.kind),has=r.rows.length>0;
- const todayFuture=r.forecast.filter(x=>x.date>=today),nextDate=todayFuture[0]?.date;
+ const sel=pagosVista.get(f.id)||{mode:'capital',kind:f.alt.modalidad==='plusvalia'?'total':'interest'},today=hoyM(),r=api.ledger(f,today,sel.mode,sel.kind),has=r.rows.length>0;
+ const todayFuture=a.cerrado?[]:r.forecast.filter(x=>x.date>=today),nextDate=todayFuture[0]?.date;
  const nextAmount=nextDate?todayFuture.filter(x=>x.date===nextDate).reduce((s,x)=>s+x.net,0):null;
  const fmt=d=>d?fd(d):'—',amount=v=>v==null?'—':e2(v);
  const btn=(k,v,t)=>'<button type="button" class="sec" data-up-id="'+esc(f.id)+'" data-up-key="'+k+'" data-up-val="'+v+'" aria-pressed="'+(sel[k]===v)+'">'+t+'</button>';
@@ -2283,11 +2352,11 @@ function altCmpHtml(f,a){
   return '<svg class="upChart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Cobros acumulados previstos frente a reales">'+grid+now+(has?'<path d="'+path('expected')+'" fill="none" stroke="#b48b44" stroke-width="2.2" stroke-dasharray="5 3"/>'+circles('expected',r.forecast,'#b48b44'):'')+'<path d="'+path('actual')+'" fill="none" stroke="#168667" stroke-width="2.6"/>'+circles('actual',r.real,'#168667')+xlabels+'</svg>';
  }
  const rows=[...new Set([...r.forecast.map(q=>q.date),...r.real.map(q=>q.date)])].sort().map(d=>{const p=r.forecast.filter(q=>q.date===d),rr=r.real.filter(q=>q.date===d),sum=l=>l.reduce((s,x)=>s+x.net,0);return '<tr><td>'+esc(fmt(d))+'</td><td>'+esc(p.length?amount(sum(p)):'—')+'</td><td>'+esc(rr.length?amount(sum(rr)):d<=today?'0 €':'—')+'</td></tr>'}).join('');
- return '<div class="upPanel"><h3>Calendario de cobros</h3><div class="upSwitch">'+btn('kind','interest','Intereses')+btn('kind','total','Total con capital')+'</div>'+
+ return '<div class="upPanel"><h3>Calendario de cobros</h3><div class="upSwitch">'+btn('kind','interest',f.alt.modalidad==='alquiler'?'Rentas':'Intereses')+btn('kind','total','Total con capital')+'</div>'+
  (api.isTenerife(f)&&(!(f.alt.previstos||[]).length||api.legacyPlan(f))?'<div class="upSwitch upScenario">'+btn('mode','capital','4 % capitalizado')+btn('mode','cash','4 % en efectivo')+'</div>':'')+
  '<div class="upMetrics"><div><span>Previsto total</span><strong>'+esc(has?amount(r.expected):'—')+'</strong></div><div><span>Cobrado real</span><strong>'+esc(amount(r.received))+'</strong></div><div><span>Previsto hasta hoy</span><strong>'+esc(has?amount(r.due):'—')+'</strong></div></div>'+
  chart()+'<div class="upLegend"><span><i style="background:#b48b44"></i> Previsto neto</span><span><i style="background:#168667"></i> Cobrado real</span></div>'+
- '<p class="small">'+esc(nextDate?'Próximo cobro previsto · '+fmt(nextDate)+' · '+amount(nextAmount):has?'Sin fechas futuras en el calendario.':'')+'</p>'+
+ '<p class="small">'+esc(nextDate?'Próximo cobro previsto · '+fmt(nextDate)+' · '+amount(nextAmount):a.cerrado?'Proyecto liquidado.':has?'Sin fechas futuras en el calendario.':'')+'</p>'+
  '<p class="small">'+esc(r.source)+(r.scenario?' · '+esc(r.scenario):'')+(r.provisional?' · Fecha de disposición pendiente: calendario orientativo.':'')+'</p>'+
  (r.unclassified&&sel.kind==='interest'?'<p class="small">Los cobros finales sin desglose aparecen solo en Total con capital.</p>':'')+
  (rows?'<details class="upDates"><summary>Fechas e importes</summary><table class="small"><thead><tr><th>Fecha</th><th>Previsto neto</th><th>Cobrado real</th></tr></thead><tbody>'+rows+'</tbody></table></details>':'')+
@@ -2310,11 +2379,11 @@ function renderAlt(c){const box=$('oAlt'),on=!!c&&(urbanOnly124(c)||(c.fondos||[
   
   ${ubExtra(f,a)}${altCmpHtml(f,a)}
   ${a.cb.length?`<table class="small"><tbody>${a.cb.map(x=>`<tr><td>${esc(fd(x.fecha))}</td><td>${esc(ALT_TIPOS[x.tipo]||x.tipo)}</td><td>${esc(e2(+x.importe))}</td><td><button type="button" class="sec" data-ac="${esc(f.id)}" data-cid="${esc(x.id)}">Borrar</button></td></tr>`).join('')}</tbody></table>`:'<p class="small">Sin cobros todavía.</p>'}
-  <p><button type="button" class="sec" data-ae="${esc(f.id)}">Editar proyecto</button> <button type="button" class="sec" data-urban-cash="${esc(f.id)}">Apuntar cobro</button></p></div></details>`}).join('')||'<p class="small">Añade tu primer proyecto.</p>';
+  <p><button type="button" class="sec" data-ae="${esc(f.id)}">Editar proyecto</button> <button type="button" class="sec" data-urban-cash="${esc(f.id)}">Apuntar cobro</button> ${A.modalidad==='alquiler'&&!a.cerrado?'<button type="button" class="sec" data-rent-plan="'+esc(f.id)+'">Programar renta</button>':''}</p></div></details>`}).join('')||'<p class="small">Añade tu primer proyecto.</p>';
  const s=$('cP').value;$('cP').innerHTML=P.map(f=>`<option value="${esc(f.id)}">${esc(f.nombre)}</option>`).join('');if(P.some(f=>f.id===s))$('cP').value=s;const u=$('upProject'),old=u.value;u.innerHTML=$('cP').innerHTML;if(P.some(f=>f.id===old))u.value=old}
 async function guardaFondos(c,fo,msg,ok){try{const doc=Object.assign({},c,{fondos:fo});await db.doc('carteras/'+c.id).set(doc);CARTS=CARTS.map(x=>x.id===c.id?doc:x);render();msg.textContent=ok;return true}catch(_){msg.textContent='No se ha podido guardar. Inténtalo de nuevo.'}}
 function resetUrban124(){resetAP();$('urbanSaved').textContent=$('aPMsg').textContent='';$('urbanProjectEdit').open=false;$('urbanCashEdit').open=false;delete $('oUrbanDel').dataset.c;$('oUrbanDel').textContent='Borrar esta cartera';$('oUrbanDelMsg').textContent=''}
-function resetAP(){AED=null;['aN','aC','aI','aD','aF','aO','ubNotes','ubCode','ubPlace'].forEach(k=>$(k).value='');$('aM').value='prestamo';$('aE').value='curso';$('aPT').textContent='Añadir proyecto';$('aPX').hidden=true}
+function resetAP(){AED=null;['aN','aC','aI','aD','aF','aO','ubNotes','ubCode','ubPlace'].forEach(k=>$(k).value='');$('aM').value='prestamo';rentForm({});$('aE').value='curso';$('aPT').textContent='Añadir proyecto';$('aPX').hidden=true}
 $('ubBilbao').addEventListener('click',e=>{
  const code=e.target.dataset.bil;if(!code)return;
  resetAP();$('urbanAdd').click();$('aN').value='Hotel Bilbao Ría'+(code==='P000550'?' II':'');
@@ -2332,12 +2401,14 @@ $('fAP').addEventListener('submit',async e=>{e.preventDefault();const c=CARTS.fi
  $('urbanSaved').textContent='';
  if(!db||!c){msg.textContent='No hay conexión con la cartera. Vuelve a intentarlo.';return}
  const n=$('aN').value.trim(),co=numES($('aC').value);if(!n){msg.textContent='Escribe el nombre del proyecto.';return}if(!Number.isFinite(co)||co<0.01||masDeCentimos($('aC').value)){msg.textContent='Escribe lo invertido en euros.';return}
+ let rentData;
+ if($('aM').value==='alquiler'){try{rentData=rentInputs()}catch(err){msg.textContent=err.message;return}}
  const code=$('ubCode').value.trim().toUpperCase();
  if(['P000544','P000550'].includes(code)&&!$('aI').value){msg.textContent='Indica la fecha de inversión del justificante.';return}
  if(code&&c.fondos.some(f=>f.id!==AED&&(f.alt?.proyecto||'').toUpperCase()===code)){msg.textContent='Ese código ya existe. Edita el proyecto registrado.';return}
  if($('aI').value>hoyM()||($('aF').value&&$('aF').value<$('aI').value)){msg.textContent='Revisa las fechas de inversión y fin.';return}
  const fo=(c.fondos||[]).slice(),old=fo.find(y=>y.id===AED)||{},oa=old.alt||{};
- const x=Object.assign({},old,{id:AED||'f'+nid(),nombre:n,isin:'',part:1,coste:Math.round(co*100)/100,alt:Object.assign({},oa,{proyecto:code,ubicacion:$('ubPlace').value.trim(),notas:$('ubNotes').value.trim(),plataforma:oa.plataforma||'Urbanitae',modalidad:$('aM').value,inicio:$('aI').value||null,disposicion:$('aD').value||null,fin:$('aF').value||null,objetivo:$('aO').value===''?null:+$('aO').value,estado:$('aE').value,cobros:oa.cobros||[]})});
+ const x=Object.assign({},old,{id:AED||'f'+nid(),nombre:n,isin:'',part:1,coste:Math.round(co*100)/100,alt:Object.assign({},oa,{...(rentData?{alquiler:rentData}:{}),proyecto:code,ubicacion:$('ubPlace').value.trim(),notas:$('ubNotes').value.trim(),plataforma:oa.plataforma||'Urbanitae',modalidad:$('aM').value,inicio:$('aI').value||null,disposicion:$('aD').value||null,fin:$('aF').value||null,objetivo:$('aO').value===''?null:+$('aO').value,estado:$('aE').value,cobros:oa.cobros||[]})});
  const i=fo.findIndex(y=>y.id===x.id);if(i>=0)fo[i]=x;else fo.push(x);const r=altRes(x);
  btn.disabled=true;$('urbanAdd').disabled=$('aPX').disabled=true;
  try{if(await guardaFondos(c,fo,msg,'Proyecto guardado.'+(r.porCobrar?' '+txtPorCobrar(r):'')) && SEL===c.id && AED===(i>=0?x.id:null)){
@@ -2346,8 +2417,10 @@ $('fAP').addEventListener('submit',async e=>{e.preventDefault();const c=CARTS.fi
  }}finally{btn.disabled=$('urbanAdd').disabled=$('aPX').disabled=false}
 });
 $('aLst').addEventListener('click',async e=>{const c=CARTS.find(x=>x.id===SEL);if(!c)return;
- const cash=e.target.closest('button[data-urban-cash]');if(cash){$('urbanCashEdit').open=true;$('cP').value=cash.dataset.urbanCash;$('cF').focus();return}
- const be=e.target.closest('button[data-ae]');if(be){const f=c.fondos.find(x=>x.id===be.dataset.ae);if(!f)return;AED=f.id;const A=f.alt||{};$('ubPlace').value=A.ubicacion||'';$('ubCode').value=A.proyecto||'';$('ubNotes').value=A.notas||'';$('aN').value=f.nombre;$('aC').value=f.coste;$('aM').value=A.modalidad||'prestamo';$('aI').value=A.inicio||'';$('aD').value=A.disposicion||'';$('aF').value=A.fin||'';$('aO').value=A.objetivo??'';$('aE').value=A.estado||'curso';$('aPT').textContent='Editar '+f.nombre;$('aPX').hidden=false;$('urbanProjectEdit').open=true;$('aN').focus();return}
+ const rental=e.target.closest('[data-rent-plan]');
+ if(rental){$('upProject').value=rental.dataset.rentPlan;$('upType').value='renta';$('fUP').closest('details').open=true;$('upDate').focus();return}
+ const cash=e.target.closest('button[data-urban-cash]');if(cash){$('urbanCashEdit').open=true;$('cP').value=cash.dataset.urbanCash;rentDefault();$('cF').focus();return}
+ const be=e.target.closest('button[data-ae]');if(be){const f=c.fondos.find(x=>x.id===be.dataset.ae);if(!f)return;AED=f.id;const A=f.alt||{};$('ubPlace').value=A.ubicacion||'';$('ubCode').value=A.proyecto||'';$('ubNotes').value=A.notas||'';$('aN').value=f.nombre;$('aC').value=f.coste;$('aM').value=A.modalidad||'prestamo';rentForm(A.alquiler||{});$('aI').value=A.inicio||'';$('aD').value=A.disposicion||'';$('aF').value=A.fin||'';$('aO').value=A.objetivo??'';$('aE').value=A.estado||'curso';$('aPT').textContent='Editar '+f.nombre;$('aPX').hidden=false;$('urbanProjectEdit').open=true;$('aN').focus();return}
  const bd=e.target.closest('button[data-ac]');if(!bd||!db)return;if(bd.dataset.k!=='1'){bd.dataset.k='1';bd.textContent='Pulsa otra vez';return}
  const fo=c.fondos.map(f=>f.id!==bd.dataset.ac?f:Object.assign({},f,{alt:Object.assign({},f.alt,{cobros:(f.alt.cobros||[]).filter(x=>x.id!==bd.dataset.cid)})}));await guardaFondos(c,fo,$('aCMsg'),'Cobro borrado.')});
 $('fUP').addEventListener('submit',async e=>{e.preventDefault();const c=CARTS.find(x=>x.id===SEL),msg=$('upMsg'),id=$('upProject').value,fecha=$('upDate').value,tipo=$('upType').value,importe=Number($('upAmount').value);if(!db||!c||!id||!window.XpUrbanPayments.valid(fecha)||!Number.isFinite(importe)||importe<=0){msg.textContent='Completa fecha, proyecto e importe.';return}
@@ -3845,7 +3918,7 @@ function proy99(x){const card=$('fVal').closest('.card'),kpi=card.querySelector(
  $('fNota').innerHTML=esc(ALT_COMO99[mod]||'')+' '+(a.cerrado?'Proyecto cerrado.':(a.porCobrar?esc(txtPorCobrar(a))+' ':'')+'La cifra grande es lo que sigue invertido'+(A.inicio?' desde el '+esc(fd(A.inicio)):'')+(a.dias!=null?(a.dias>=0?'; faltan '+a.dias+' días para el fin previsto':'; el plazo previsto venció hace '+(-a.dias)+' días'):'')+'.')+(+A.objetivo>0?' Objetivo de la ficha: '+esc(fp(+A.objetivo).replace('+',''))+' anual.':'')+' PnL = lo que sigue invertido + lo cobrado − lo invertido.';
  let box=ex;if(!box){box=document.createElement('div');box.className='card';box.id='fAlt99';card.after(box)}
  box.innerHTML=`${ubExtra(F,a)}<h2>Cobros</h2>${altCmpHtml(F,a)}${a.cb.length?`<table class="small"><tbody>${a.cb.map(c=>`<tr><td>${esc(fd(c.fecha))}</td><td>${esc(ALT_TIPOS[c.tipo]||c.tipo)}</td><td>${esc(e2(+c.importe))}</td></tr>`).join('')}</tbody></table>`:'<p class="small">Sin cobros todavía.</p>'}<p><button type="button" id="fAltC99">Apuntar un cobro</button></p>`;
- $('fAltC99').onclick=()=>{SEL=x.c;renderCartera();renderExtra();location.hash='#cartera';setTimeout(()=>{const s=$('cP');if(s)s.value=F.id;$('urbanCashEdit').open=true;$('fAC')?.scrollIntoView({block:'start'})},300)};
+ $('fAltC99').onclick=()=>{SEL=x.c;renderCartera();renderExtra();location.hash='#cartera';setTimeout(()=>{const s=$('cP');if(s)s.value=F.id;rentDefault();$('urbanCashEdit').open=true;$('fAC')?.scrollIntoView({block:'start'})},300)};
  return true}
 function fondoExtra(){
  if(FSEL&&alt99(FSEL)){$('fSt').hidden=true;$('fGraf').hidden=true;$('fRec').hidden=true;FRecState=null;recFondoUI(null);FX=null;return}
