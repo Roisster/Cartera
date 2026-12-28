@@ -19,7 +19,7 @@ async function setup(){
  const realm=vm.createContext({window:api,localStorage:api.localStorage,AbortController,setTimeout,clearTimeout,TextEncoder,
   fetch:async()=>new Response(zlib.gzipSync(Buffer.alloc(8))),Response,DecompressionStream})
  vm.runInContext(read('index.html').split('<script data-calendario-vl-fondos>')[1].split('</script>')[0],realm)
- for(const name of ['xp-filtro115','xp-revision118','xp-plan115','xp-envios'])vm.runInContext(read(name+'.js'),realm)
+ for(const name of ['xp-filtro115','xp-precio119p','xp-revision118','xp-plan115','xp-envios'])vm.runInContext(read(name+'.js'),realm)
  const plan=api.XPPlan115
  await plan.load()
  assert(plan.status().ready)
@@ -87,4 +87,55 @@ test('El preaviso ignora precios posteriores, respeta E5 y vuelve a Kalman si fa
  assert.equal(fallback.rows[0].via,'K')
  assert(fallback.rows.slice(1).every(r=>r.via==='A'))
  assert.match(fallback.message,/Kalman/)
+})
+test('v119-P compara el VL estimado y mantiene la ejecución de cada fondo',async()=>{
+ const {api,plan,F}=await setup()
+ const B=api.XPRevision118,D=api.XPPrecio119P
+ assert.equal(B.version,'119-P')
+ for(let i=0;i<4;i++){
+  const q=B.projection(i,cal,series[i],plan.agenda(cal).cuts[i],[],clock.fecha)
+  const pick=j=>({send:q.g.op[j],vl:q.g.op[j+A.E[i]]})
+  const line={amount:20000,i,N:pick(0),U:pick(0),K:pick(5),H:'K'}
+  // Una previsión adversa al ejecutar, con mejora suficiente del precio de ficha.
+  q.final.atExec.gains[5]=-.02
+  q.final.atExec.probs[5]=0
+  assert.equal(A.decide(q,line).via,'K')
+  assert.equal(D.decide(q,line).via,'A')
+  const x=B.revise(q,line,cal)
+  assert.equal(x.via,'A')
+  assert.equal(x.send,q.g.op[0])
+  assert.equal(x.exec,F.estimarEjecucion(i,x.send,'antes').ejecucion)
+  assert.equal(D.decide(q,line).price,F.estimate(i,x.send,'antes').vl)
+  assert.equal(x.detail.basis,'VL')
+  assert.equal(x.detail.peak,q.final.price.minimum.day)
+  assert.equal(x.detail.candidate,q.final.price.send)
+  assert.equal(D.decide(q,{...line,H:'U',U:pick(10)}).via,'U')
+  assert.equal(D.decide(q,{...line,blocked:true}).change,false)
+  const probs=q.final.atNavOnly.probs,prior=probs[5]
+  probs[5]=.54
+  assert.equal(D.decide(q,line).reason,'probabilidad')
+  probs[5]=prior
+  const p=q.final.price.minimum.dist
+  p.fill(0);p[5]=1
+  assert.equal(D.decide(q,line).reason,'ventana')
+  assert.equal(D.decide(q,line).send,line.K.send)
+ }
+})
+test('El aviso distingue VL y ejecución, y una fecha ya fijada por v118 no se recalcula',async()=>{
+ const {api,plan,saved}=await setup()
+ const first=plan.plan(cal,ctx,raw,clock)
+ const events=api.XPEnvios.calendario(first.rows,clock,'20270128T073000Z').replace(/\r\n /g,'')
+ for(const r of first.rows)assert(events.includes('VL estimado '+r.price+'. Ejecución estimada '+r.target))
+ const [[k,v]]=saved,r=JSON.parse(v)
+ assert.equal(r.version,'119-P')
+ r.version=118
+ for(const x of r.lines)if(x.detail)delete x.detail.basis
+ saved.set(k,JSON.stringify(r))
+ api.XPKalman115.predict=()=>{throw Error('No recalcular')}
+ const locked=plan.plan(cal,ctx,raw,clock)
+ assert(locked.stored&&locked.oldPlan&&locked.rows.every(x=>!x.review))
+ assert.match(locked.message,/v118/)
+ const dates=z=>z.rows.map(x=>[x.fecha,x.price,x.target])
+ assert.deepEqual(dates(locked),dates(first))
+ assert.equal(saved.get(k),JSON.stringify(r))
 })

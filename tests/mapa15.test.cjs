@@ -119,10 +119,24 @@ test('Coeficientes idénticos a GIROS, 4096 trayectorias causales y 15 sesiones 
 })
 test('La precarga offline coincide con todas las rutas de la nueva versión',()=>{
  const src=read('index.html'),sw=read('sw.js')
- for(const f of ['xp-coordinador15.js','xp-mapa15-view.js','xp-nomina.js','xp-nomina.css','xp-entry-c18.js','xp-entry-c18-view.js','xp-brain118.js','xp-revision118.js','xp-plan115.js','xp-envios.js']){
+ for(const f of ['xp-coordinador15.js','xp-mapa15-view.js','xp-nomina.js','xp-nomina.css','xp-entry-c18.js','xp-entry-c18-view.js','xp-brain118.js','xp-precio119p.js','xp-revision118.js','xp-plan115.js','xp-envios.js']){
   const ruta='./'+f+'?v='
   const url=ruta+src.split(ruta)[1]?.split('"')[0]
-  if(['xp-brain118.js','xp-revision118.js','xp-plan115.js','xp-envios.js','xp-nomina.js'].includes(f))a.equal(url,ruta+'118')
+  if(['xp-brain118.js','xp-precio119p.js','xp-revision118.js','xp-plan115.js','xp-envios.js','xp-nomina.js'].includes(f))a.equal(url,ruta+(f==='xp-brain118.js'?'118':'119p'))
   a.ok(src.includes(url)&&sw.includes(url),url)
  }
+})
+test('La actualización vuelve a descargar las dos entradas HTML junto con el modelo',async()=>{
+ const handlers={},scope='https://example.test/Cartera/'
+ const self={registration:{scope},addEventListener:(k,fn)=>handlers[k]=fn,skipWaiting(){}}
+ let assets,ready
+ const caches={open:async()=>({addAll:async requests=>{assets=requests}})}
+ require('node:vm').runInNewContext(read('sw.js'),{self,caches,URL,Request})
+ handlers.install({waitUntil:p=>{ready=p}})
+ await ready
+ for(const file of ['./','./index.html']){
+  const entry=assets.find(r=>r.url===new URL(file,scope).href)
+  a.equal(entry?.cache,'reload')
+ }
+ a.ok(assets.includes('./xp-precio119p.js?v=119p'))
 })

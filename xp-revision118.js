@@ -1,4 +1,4 @@
-/* XP-BRAIN v118 · Lectura de cierres por ISIN y conversión a fechas operativas.
+/* XP-BRAIN v119-P · Lectura de cierres por ISIN y conversión a fechas operativas.
    Sin importes nuevos, red ni almacenamiento. Solo corrige una espera exclusiva de Kalman. */
 (function(host){
 'use strict'
@@ -42,13 +42,15 @@ function projection(i,cal,series,cut,vix,asof){
  return a.early&&(pre||a.final)?a:null
 }
 function summary(a){
- const f=a.final||a.early,m=f.operational.minimum
+ const f=a.final||a.early,m=f.price.minimum
  return {issue:f.issue,cut:f.used,start:m.start,end:m.end,peak:m.day,prob:m.confidence,
-  initial:a.early.issue,candidate:f.operational.send}
+  initial:a.early.issue,candidate:f.price.send,basis:'VL'}
 }
 function revise(a,line,cal){
  if(!a?.final||!a.early||a.g.pay!==cal.first||a.g.limit!==cal.limit)return null
- const z=A.decide(a,line),detail=summary(a)
+ // El modelo de precio se carga por separado. Sin él se conserva el plan de referencia.
+ if(!host.XPPrecio119P||!a.final.price?.minimum||!a.early.price?.minimum)return null
+ const z=host.XPPrecio119P.decide(a,line),detail=summary(a)
  const extra={detail:{...detail,reason:z.reason}}
  if(line.H==='K')extra.detail.original=line.K.send
  if(!z.change)return extra
@@ -72,7 +74,7 @@ function apply(lines,{cal,series,cuts,decision,vix}){
 }
 let savedKey='',saved=null
 function prealert(cal,context,raw,clock){
- if(!cal||!raw?.history||context.blocked||context.sent?.length||context.x9?.miedo||
+ if(!host.XPPrecio119P||!cal||!raw?.history||context.blocked||context.sent?.length||context.x9?.miedo||
   context.x9?.col<.1||clock.fecha>=cal.first||clock.fecha<K.add(cal.first,-18))return []
  const key=JSON.stringify([cal.first,cal.limit,clock.fecha,raw.history])
  if(key!==savedKey){
@@ -88,5 +90,5 @@ function prealert(cal,context,raw,clock){
  }
  return saved.filter(r=>!context.amounts||context.amounts[r.i]>0)
 }
-host.XPRevision118={projection,apply,revise,prealert}
+host.XPRevision118={projection,apply,revise,prealert,version:'119-P'}
 })(typeof window==='undefined'?globalThis:window)

@@ -81,7 +81,7 @@ function model({series,cal,cash,x9,opens,pending,cuts,us,enabled=true,maps,vixSe
  const lines=decision.lines.map(r=>({i:r.i,via:r.H,send:r[r.H].send,exec:r[r.H].vl}))
  // La referencia queda disponible si un ISIN no tiene historia suficiente.
  let selected=lines
- if(enabled&&!errors.length&&!fear&&col>=.10&&host.XPRevision118&&Array.isArray(vixSeries)){
+ if(enabled&&!errors.length&&!fear&&col>=.10&&host.XPRevision118?.version==='119-P'&&Array.isArray(vixSeries)){
   selected=host.XPRevision118.apply(lines,{cal,series,cuts,decision,vix:vixSeries})
  }else if(enabled&&!errors.length&&!fear&&col>=.10&&vixSeries!==undefined){
   selected=lines.map(r=>({...r,without118:true}))
@@ -134,15 +134,15 @@ function plan(cal,c,raw,clock){
    if(calc.errors.length){
     message=loading==='cargando'?'Preparando Kalman. Espera a que termine el cálculo.':!ready?'No se ha podido cargar Kalman. Solo se aplica E5.':'Kalman incompleto. Actualiza los cierres de EE. UU. En los fondos sin datos se aplica solo E5.'
    }else if(!preview){
-    const rec={stamp,lines:calc.lines,missed:affected,version:118}
+    const rec={stamp,lines:calc.lines,missed:affected,version:'119-P'}
     locks.set(key,rec);stored=true
     try{localStorage.setItem(key,JSON.stringify(rec))}catch{warning='La fecha solo se conserva en esta pestaña.'}
    }
   }catch{calc=null;message='Faltan cierres o calendario. Actualiza los datos. Se muestra la primera fecha disponible, sin señal de espera.'}
  }
  const rows=[]
- const oldPlan=!!(fixed&&fixed.version!==118)
- if(oldPlan)message='Se conservan las fechas fijadas antes de v118.'
+ const oldPlan=!!(fixed&&fixed.version!=='119-P')
+ if(oldPlan)message=fixed.version===118?'Fechas fijadas con v118. Se conserva el plan original.':'Se conservan las fechas fijadas antes de v119-P.'
  else if(calc?.lines.some(v=>v.without118&&v.via==='K'))message='Sin previsión completa en algún fondo. Se mantiene la fecha original de Kalman en ese fondo.' 
  for(let i=0;i<4;i++){
   if(!cash[i]||c.sent?.includes(i))continue
