@@ -495,10 +495,10 @@ body.priv :is(.rentSheet dd,#rentFields input,#rentFields textarea){filter:blur(
 .ubBody{padding:0 15px 15px;overflow-wrap:anywhere}
 .ubBody progress{width:100%;accent-color:#987432;height:8px}
 .ubBody table{display:block;overflow:auto}
-#ubNext>div{padding:12px 0;border-top:1px solid #8997aa40}
-#oAlt details{scroll-margin-top:90px}
+.ubNext>div{padding:12px 0;border-top:1px solid #8997aa40}
+#oAlt [hidden]{display:none!important} #oAlt details{scroll-margin-top:90px}
 #oAlt textarea{width:100%;min-height:90px;font:inherit}
-body.priv :is(#oUrbanSummary dd,.ubGrid b,#ubNext b,#oUrbanCapital,.ubBody dd,.ubBody textarea,#ubNotes,.ubMoney){filter:blur(7px)}
+body.priv :is(#oUrbanSummary dd,.ubGrid b,.ubNext b,#oUrbanCapital,.ubBody dd,.ubBody textarea,#ubNotes,.ubMoney){filter:blur(7px)}
 </style></head>
 <body>
 <p id="mpAbrirNavegador" class="card" role="status">Abre el archivo HTML descargado en un navegador que ejecute JavaScript para cargar la copia local. Si ves este mensaje en una vista previa, descarga el archivo y ábrelo en el navegador.</p>
@@ -984,7 +984,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
    <div class="ubHead"><h2>Mis proyectos</h2>
    <button type="button" id="urbanAdd" aria-controls="urbanProjectEdit">+ Añadir proyecto</button></div>
    <p class="small" role="status" id="urbanSaved"></p>
-   <details id="urbanProjectEdit"><summary>Datos del proyecto</summary><form id="fAP" class="frm" autocomplete="off">
+   <div id="ubNew"></div><div id="ubPark" hidden></div><details id="urbanProjectEdit" hidden><summary>Datos del proyecto</summary><form id="fAP" class="frm" autocomplete="off">
     <h3 id="aPT">Añadir proyecto</h3>
     <div class="row4" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
      <label>Nombre <input id="aN" maxlength="50" placeholder="Ej.: nombre del proyecto"></label>
@@ -1012,11 +1012,11 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
 <details id="ubBilbao" class="card ubTile"><summary><span class="ubTag">Plusvalía</span><strong>Hotel Bilbao Ría II</strong><span class="small">Valle de Trápaga · P000550 · Pendiente de registro</span></summary>
 <div class="ubBody"><p>Hotel de 133 habitaciones. Completa el importe y la fecha de inversión. Esta ficha aún no suma al patrimonio.</p>
 <button type="button" data-bil="P000550">Completar inversión</button></div></details>
-<h2>Próximos cobros</h2><div id="ubNext"></div><p class="small">Previsiones netas según el calendario. No se contabilizan hasta registrar el cobro.</p>
-   <details class="upManual"><summary>Calendario de la ficha (opcional)</summary><p class="small">Anota aquí fechas e importes netos previstos si constan en la ficha. Si hay un calendario manual, sustituye al cálculo indicativo. Los cobros reales se apuntan debajo.</p><form id="fUP" class="frm" autocomplete="off"><div class="row4" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"><label>Proyecto<select id="upProject"></select></label><label>Fecha prevista<input id="upDate" type="date" required></label><label>Tipo<select id="upType"><option value="interes">Intereses</option><option value="renta">Rentas</option><option value="capital">Capital</option><option value="salida">Liquidación final</option></select></label><label>Importe neto previsto (€)<input id="upAmount" type="number" step="0.01" min="0.01" required></label></div><p><button type="submit">Guardar fecha prevista</button> <button type="button" class="sec" id="upReset">Usar cálculo de ficha</button></p><p id="upMsg" class="small" role="status"></p></form></details>
-   <details id="urbanCashEdit"><summary>Apuntar un cobro real</summary><form id="fAC" class="frm" autocomplete="off">
+
+   <details class="upManual" id="ubManual" hidden><summary>Calendario de la ficha (opcional)</summary><p class="small">Anota aquí fechas e importes netos previstos si constan en la ficha. Si hay un calendario manual, sustituye al cálculo indicativo. Los cobros reales se apuntan debajo.</p><form id="fUP" class="frm" autocomplete="off"><div class="row4" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"><label hidden>Proyecto<select disabled id="upProject"></select></label><label>Fecha prevista<input id="upDate" type="date" required></label><label>Tipo<select id="upType"><option value="interes">Intereses</option><option value="renta">Rentas</option><option value="capital">Capital</option><option value="salida">Liquidación final</option></select></label><label>Importe neto previsto (€)<input id="upAmount" type="number" step="0.01" min="0.01" required></label></div><p><button type="submit">Guardar fecha prevista</button> <button type="button" class="sec" id="upReset">Usar cálculo de ficha</button></p><p id="upMsg" class="small" role="status"></p></form></details>
+   <details id="urbanCashEdit" hidden><summary>Apuntar un cobro real</summary><form id="fAC" class="frm" autocomplete="off">
     <div class="row4" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
-     <label>Proyecto <select id="cP"></select></label>
+     <label hidden>Proyecto <select disabled id="cP"></select></label>
      <label>Fecha <input id="cF" type="date"></label>
      <label>Tipo <select id="cT"><option value="interes">Intereses</option><option value="renta">Rentas (alquiler)</option><option value="capital">Devolución de capital</option><option value="salida">Liquidación final (capital + ganancia)</option></select></label>
      <label>Retención (€), si consta <input id="ubTax" inputmode="decimal"></label><label>Importe neto (€) <input id="cI" type="text" inputmode="decimal"></label>
@@ -2300,6 +2300,20 @@ function rentDefault(){
  $('cT').value=f?.alt?.modalidad==='alquiler'?'renta':f?.alt?.modalidad==='plusvalia'?'salida':'interes';
 }
 $('cP').addEventListener('change',rentDefault);
+const ubForms=['urbanProjectEdit','ubManual','urbanCashEdit'];
+function ubTile(id){return Array.from($('aLst').querySelectorAll('[data-ub]')).find(el=>el.dataset.ub===id)}
+function ubMount(id,tile){
+ const el=$(id),host=tile?tile.querySelector('.ubBody'):$('ubNew');
+ if(tile)tile.open=true;
+ if(el.parentElement!==host){
+ if(id==='ubManual'){$('fUP').reset();$('upMsg').textContent=''}
+ if(id==='urbanCashEdit'){$('fAC').reset();$('aCMsg').textContent=''}
+ if(id==='urbanProjectEdit')$('aPMsg').textContent='';
+ host.append(el);
+ }
+ el.hidden=false;el.open=true;
+}
+function ubHide(){const el=$('urbanProjectEdit');el.open=false;el.hidden=true;$('ubPark').append(el)}
 function ubUpcoming(P){
  const rows=[];
  for(const f of P){
@@ -2307,7 +2321,7 @@ function ubUpcoming(P){
  const r=XpUrbanPayments.plan(f,pagosVista.get(f.id)?.mode||'capital');
  for(const p of r.rows)if(p.date>=hoyM())rows.push({p,f,approx:r.provisional});
  }
- $('ubNext').innerHTML=rows.sort((x,y)=>x.p.date.localeCompare(y.p.date)).slice(0,4).map(({p,f,approx})=>'<div><div class="ubLine"><span>'+esc(fd(p.date))+' · '+esc(ALT_TIPOS[p.kind]||'Cobro')+'</span><b>'+esc(e2(p.net))+'</b></div><div class="small">'+esc(f.nombre)+(approx?' · Fecha orientativa':'')+'</div></div>').join('')||'<p class="small">Sin cobros futuros programados.</p>';
+ return rows.sort((x,y)=>x.p.date.localeCompare(y.p.date)).slice(0,4).map(({p,f,approx})=>'<div><div class="ubLine"><span>'+esc(fd(p.date))+' · '+esc(ALT_TIPOS[p.kind]||'Cobro')+'</span><b>'+esc(e2(p.net))+'</b></div><div class="small">'+(approx?'Fecha orientativa':'')+'</div></div>').join('')||'<p class="small">Sin cobros futuros programados.</p>';
 }
 function ubLabel(f,a){
  const A=f.alt,loan=A.modalidad==='prestamo';
@@ -2368,34 +2382,45 @@ function urbanSummary124(c){return (c.fondos||[]).filter(f=>f.alt).reduce((r,f)=
 function renderUrbanSummary124(c){ubSummary(c);const u=urbanSummary124(c);$('oUrbanName').textContent=c.nombre;$('oUrbanCapital').textContent=e2(u.capital);$('oUrbanInvested').textContent=e2(u.invested);$('oUrbanReceived').textContent=e2(u.received);$('oUrbanResult').textContent=dif(u.result);$('oUrbanResult').className=cl(u.result);const b=$('oUrbanDel');b.onclick=async()=>{await deleteCartera124(b,$('oUrbanDelMsg'))};if(b.dataset.c!==c.id)b.textContent='Borrar esta cartera'}
 function renderAlt(c){const box=$('oAlt'),on=!!c&&(urbanOnly124(c)||(c.fondos||[]).some(f=>f.alt));box.hidden=!on;$('fO').hidden=urbanOnly124(c);if(!on)return;
  const P=(c.fondos||[]).filter(f=>f.alt);
- ubUpcoming(P);
+ const mounted=ubForms.map(id=>{
+ const el=$(id),tile=el.closest('[data-ub]');
+ if(!tile)return null;
+ $('ubPark').append(el);
+ return [id,tile.dataset.ub,tile.dataset.cart];
+ });
  $('ubBilbao').hidden=!urbanOnly124(c)||P.some(f=>/bilbao\s+r[ií]a\s+(?:II|2)\b|P000550/i.test(f.nombre+' '+(f.alt.proyecto||'')));
+ if($('ubBilbao').hidden)$('ubBilbao').open=false;
  const opened=new Set(Array.from($('aLst').querySelectorAll('details[open][data-ub]'),d=>d.dataset.ub));
  $('aLst').innerHTML=P.map(f=>{const a=altRes(f),A=f.alt,co=+f.coste||0,pnl=(a.cerrado?0:a.vivo)+a.cobrado-co;
-  return `<details class="card ubTile" data-ub="${esc(f.id)}" ${opened.has(f.id)?"open":""}>${ubLabel(f,a)}<div class="ubBody">${a.porCobrar?'<p class="small warn">'+esc(txtPorCobrar(a))+'</p>':''}
+  return `<details class="card ubTile" data-cart="${esc(c.id)}" data-ub="${esc(f.id)}" ${opened.has(f.id)?"open":""}>${ubLabel(f,a)}<div class="ubBody">${a.porCobrar?'<p class="small warn">'+esc(txtPorCobrar(a))+'</p>':''}
   <dl>${!A?'':`<dt>Invertido</dt><dd>${esc(e2(co))}</dd><dt>Capital pendiente</dt><dd>${esc(e2(a.cerrado?0:a.vivo))}</dd><dt>Cobrado neto</dt><dd>${esc(e2(a.cobrado))}</dd><dt>Resultado neto realizado</dt><dd class="${cl(pnl)}">${esc(dif(pnl))}</dd>`}
   <dt>Fecha de inversión</dt><dd>${A.inicio?esc(fd(A.inicio)):'—'}</dd><dt>Disposición efectiva</dt><dd>${A.disposicion?esc(fd(A.disposicion)):'Pendiente de confirmar'}</dd>
   <dt>Fin previsto</dt><dd>${A.fin?esc(fd(A.fin))+(a.cerrado?'':a.dias>=0?' (faltan '+a.dias+' días)':' (vencido hace '+(-a.dias)+' días)'):'—'}</dd>${+A.objetivo>0?`<dt>Rentabilidad contractual / objetivo</dt><dd>${esc(fp(+A.objetivo).replace('+',''))} anual</dd>`:''}</dl>
   
-  ${ubExtra(f,a)}${altCmpHtml(f,a)}
+  ${ubExtra(f,a)}${a.cerrado?'':'<h3>Próximos cobros</h3><div class="ubNext">'+ubUpcoming([f])+'</div><p class="small">Previsiones netas. Solo se contabilizan los cobros registrados.</p>'}${altCmpHtml(f,a)}
   ${a.cb.length?`<table class="small"><tbody>${a.cb.map(x=>`<tr><td>${esc(fd(x.fecha))}</td><td>${esc(ALT_TIPOS[x.tipo]||x.tipo)}</td><td>${esc(e2(+x.importe))}</td><td><button type="button" class="sec" data-ac="${esc(f.id)}" data-cid="${esc(x.id)}">Borrar</button></td></tr>`).join('')}</tbody></table>`:'<p class="small">Sin cobros todavía.</p>'}
-  <p><button type="button" class="sec" data-ae="${esc(f.id)}">Editar proyecto</button> <button type="button" class="sec" data-urban-cash="${esc(f.id)}">Apuntar cobro</button> ${A.modalidad==='alquiler'&&!a.cerrado?'<button type="button" class="sec" data-rent-plan="'+esc(f.id)+'">Programar renta</button>':''}</p></div></details>`}).join('')||'<p class="small">Añade tu primer proyecto.</p>';
- const s=$('cP').value;$('cP').innerHTML=P.map(f=>`<option value="${esc(f.id)}">${esc(f.nombre)}</option>`).join('');if(P.some(f=>f.id===s))$('cP').value=s;const u=$('upProject'),old=u.value;u.innerHTML=$('cP').innerHTML;if(P.some(f=>f.id===old))u.value=old}
+  <p><button type="button" class="sec" data-ae="${esc(f.id)}">Editar proyecto</button> <button type="button" class="sec" data-urban-cash="${esc(f.id)}">Apuntar cobro</button> ${!a.cerrado?'<button type="button" class="sec" data-rent-plan="'+esc(f.id)+'">'+(A.modalidad==='alquiler'?'Programar renta':'Editar calendario')+'</button>':''}</p></div></details>`}).join('')||'<p class="small">Añade tu primer proyecto.</p>';
+ const s=$('cP').value;$('cP').innerHTML=P.map(f=>`<option value="${esc(f.id)}">${esc(f.nombre)}</option>`).join('');if(P.some(f=>f.id===s))$('cP').value=s;const u=$('upProject'),old=u.value;u.innerHTML=$('cP').innerHTML;if(P.some(f=>f.id===old))u.value=old;
+ for(const entry of mounted.filter(Boolean)){
+ const [id,key,cart]=entry,tile=cart===c.id&&ubTile(key);
+ if(tile)tile.querySelector('.ubBody').append($(id));else $(id).hidden=true;
+ }
+}
 async function guardaFondos(c,fo,msg,ok){try{const doc=Object.assign({},c,{fondos:fo});await db.doc('carteras/'+c.id).set(doc);CARTS=CARTS.map(x=>x.id===c.id?doc:x);render();msg.textContent=ok;return true}catch(_){msg.textContent='No se ha podido guardar. Inténtalo de nuevo.'}}
-function resetUrban124(){resetAP();$('urbanSaved').textContent=$('aPMsg').textContent='';$('urbanProjectEdit').open=false;$('urbanCashEdit').open=false;delete $('oUrbanDel').dataset.c;$('oUrbanDel').textContent='Borrar esta cartera';$('oUrbanDelMsg').textContent=''}
+function resetUrban124(){for(const id of ubForms){$(id).hidden=true;$('ubPark').append($(id))}resetAP();$('urbanSaved').textContent=$('aPMsg').textContent='';$('urbanProjectEdit').open=false;$('urbanCashEdit').open=false;delete $('oUrbanDel').dataset.c;$('oUrbanDel').textContent='Borrar esta cartera';$('oUrbanDelMsg').textContent=''}
 function resetAP(){AED=null;['aN','aC','aI','aD','aF','aO','ubNotes','ubCode','ubPlace'].forEach(k=>$(k).value='');$('aM').value='prestamo';rentForm({});$('aE').value='curso';$('aPT').textContent='Añadir proyecto';$('aPX').hidden=true}
 $('ubBilbao').addEventListener('click',e=>{
  const code=e.target.dataset.bil;if(!code)return;
- resetAP();$('urbanAdd').click();$('aN').value='Hotel Bilbao Ría'+(code==='P000550'?' II':'');
+ resetAP();ubMount('urbanProjectEdit',$('ubBilbao'));$('aPX').hidden=false;$('aN').value='Hotel Bilbao Ría'+(code==='P000550'?' II':'');
  $('ubPlace').value='Valle de Trápaga · Bilbao';$('ubCode').value=code;$('aM').value='plusvalia';$('aC').focus();
 });
 $('urbanAdd').addEventListener('click',()=>{
- if(AED || !$('urbanProjectEdit').open) resetAP();
+ if(AED || !$('urbanProjectEdit').open || $('urbanProjectEdit').parentElement!==$('ubNew')) resetAP();ubMount('urbanProjectEdit',null);
  $('urbanSaved').textContent=$('aPMsg').textContent='';
  $('urbanProjectEdit').open=true;$('aPX').hidden=false;
  $('aN').focus();$('urbanProjectEdit').scrollIntoView({block:'start'});
 });
-$('aPX').addEventListener('click',()=>{resetAP();$('aPMsg').textContent='';$('urbanProjectEdit').open=false;$('urbanAdd').focus()});
+$('aPX').addEventListener('click',()=>{resetAP();$('aPMsg').textContent='';ubHide();$('urbanAdd').focus()});
 $('fAP').addEventListener('submit',async e=>{e.preventDefault();const c=CARTS.find(x=>x.id===SEL),msg=$('aPMsg');const btn=$('fAP').querySelector('[type=submit]');
  if(btn.disabled)return;
  $('urbanSaved').textContent='';
@@ -2413,14 +2438,14 @@ $('fAP').addEventListener('submit',async e=>{e.preventDefault();const c=CARTS.fi
  btn.disabled=true;$('urbanAdd').disabled=$('aPX').disabled=true;
  try{if(await guardaFondos(c,fo,msg,'Proyecto guardado.'+(r.porCobrar?' '+txtPorCobrar(r):'')) && SEL===c.id && AED===(i>=0?x.id:null)){
  resetAP();$('urbanSaved').textContent=msg.textContent;msg.textContent='';
- $('urbanProjectEdit').open=false;$('urbanAdd').focus();
+ ubHide();$('urbanAdd').focus();
  }}finally{btn.disabled=$('urbanAdd').disabled=$('aPX').disabled=false}
 });
 $('aLst').addEventListener('click',async e=>{const c=CARTS.find(x=>x.id===SEL);if(!c)return;
  const rental=e.target.closest('[data-rent-plan]');
- if(rental){$('upProject').value=rental.dataset.rentPlan;$('upType').value='renta';$('fUP').closest('details').open=true;$('upDate').focus();return}
- const cash=e.target.closest('button[data-urban-cash]');if(cash){$('urbanCashEdit').open=true;$('cP').value=cash.dataset.urbanCash;rentDefault();$('cF').focus();return}
- const be=e.target.closest('button[data-ae]');if(be){const f=c.fondos.find(x=>x.id===be.dataset.ae);if(!f)return;AED=f.id;const A=f.alt||{};$('ubPlace').value=A.ubicacion||'';$('ubCode').value=A.proyecto||'';$('ubNotes').value=A.notas||'';$('aN').value=f.nombre;$('aC').value=f.coste;$('aM').value=A.modalidad||'prestamo';rentForm(A.alquiler||{});$('aI').value=A.inicio||'';$('aD').value=A.disposicion||'';$('aF').value=A.fin||'';$('aO').value=A.objetivo??'';$('aE').value=A.estado||'curso';$('aPT').textContent='Editar '+f.nombre;$('aPX').hidden=false;$('urbanProjectEdit').open=true;$('aN').focus();return}
+ if(rental){ubMount('ubManual',rental.closest('[data-ub]'));$('upProject').value=rental.dataset.rentPlan;const m=c.fondos.find(x=>x.id===rental.dataset.rentPlan)?.alt?.modalidad;$('upType').value=m==='alquiler'?'renta':m==='plusvalia'?'salida':'interes';$('fUP').closest('details').open=true;$('upDate').focus();return}
+ const cash=e.target.closest('button[data-urban-cash]');if(cash){ubMount('urbanCashEdit',cash.closest('[data-ub]'));$('cP').value=cash.dataset.urbanCash;rentDefault();$('cF').focus();return}
+ const be=e.target.closest('button[data-ae]');if(be){const f=c.fondos.find(x=>x.id===be.dataset.ae);if(!f)return;ubMount('urbanProjectEdit',be.closest('[data-ub]'));AED=f.id;const A=f.alt||{};$('ubPlace').value=A.ubicacion||'';$('ubCode').value=A.proyecto||'';$('ubNotes').value=A.notas||'';$('aN').value=f.nombre;$('aC').value=f.coste;$('aM').value=A.modalidad||'prestamo';rentForm(A.alquiler||{});$('aI').value=A.inicio||'';$('aD').value=A.disposicion||'';$('aF').value=A.fin||'';$('aO').value=A.objetivo??'';$('aE').value=A.estado||'curso';$('aPT').textContent='Editar '+f.nombre;$('aPX').hidden=false;$('urbanProjectEdit').open=true;$('aN').focus();return}
  const bd=e.target.closest('button[data-ac]');if(!bd||!db)return;if(bd.dataset.k!=='1'){bd.dataset.k='1';bd.textContent='Pulsa otra vez';return}
  const fo=c.fondos.map(f=>f.id!==bd.dataset.ac?f:Object.assign({},f,{alt:Object.assign({},f.alt,{cobros:(f.alt.cobros||[]).filter(x=>x.id!==bd.dataset.cid)})}));await guardaFondos(c,fo,$('aCMsg'),'Cobro borrado.')});
 $('fUP').addEventListener('submit',async e=>{e.preventDefault();const c=CARTS.find(x=>x.id===SEL),msg=$('upMsg'),id=$('upProject').value,fecha=$('upDate').value,tipo=$('upType').value,importe=Number($('upAmount').value);if(!db||!c||!id||!window.XpUrbanPayments.valid(fecha)||!Number.isFinite(importe)||importe<=0){msg.textContent='Completa fecha, proyecto e importe.';return}
@@ -3917,8 +3942,8 @@ function proy99(x){const card=$('fVal').closest('.card'),kpi=card.querySelector(
  lab[2].textContent='PnL';$('fInvK').textContent=dif(pnl)+(co>0?' · '+fp(pnl/co*100):'');$('fInvK').className=cl(pnl);lab[3].textContent=a.cerrado?'Estado':'Fin previsto';$('fPnl').textContent=a.cerrado?'Cerrado':A.fin?fd(A.fin):'—';$('fPnl').className='';
  $('fNota').innerHTML=esc(ALT_COMO99[mod]||'')+' '+(a.cerrado?'Proyecto cerrado.':(a.porCobrar?esc(txtPorCobrar(a))+' ':'')+'La cifra grande es lo que sigue invertido'+(A.inicio?' desde el '+esc(fd(A.inicio)):'')+(a.dias!=null?(a.dias>=0?'; faltan '+a.dias+' días para el fin previsto':'; el plazo previsto venció hace '+(-a.dias)+' días'):'')+'.')+(+A.objetivo>0?' Objetivo de la ficha: '+esc(fp(+A.objetivo).replace('+',''))+' anual.':'')+' PnL = lo que sigue invertido + lo cobrado − lo invertido.';
  let box=ex;if(!box){box=document.createElement('div');box.className='card';box.id='fAlt99';card.after(box)}
- box.innerHTML=`${ubExtra(F,a)}<h2>Cobros</h2>${altCmpHtml(F,a)}${a.cb.length?`<table class="small"><tbody>${a.cb.map(c=>`<tr><td>${esc(fd(c.fecha))}</td><td>${esc(ALT_TIPOS[c.tipo]||c.tipo)}</td><td>${esc(e2(+c.importe))}</td></tr>`).join('')}</tbody></table>`:'<p class="small">Sin cobros todavía.</p>'}<p><button type="button" id="fAltC99">Apuntar un cobro</button></p>`;
- $('fAltC99').onclick=()=>{SEL=x.c;renderCartera();renderExtra();location.hash='#cartera';setTimeout(()=>{const s=$('cP');if(s)s.value=F.id;rentDefault();$('urbanCashEdit').open=true;$('fAC')?.scrollIntoView({block:'start'})},300)};
+ box.innerHTML=`${ubExtra(F,a)}${a.cerrado?'':'<h3>Próximos cobros</h3><div class="ubNext">'+ubUpcoming([F])+'</div>'}<h2>Cobros</h2>${altCmpHtml(F,a)}${a.cb.length?`<table class="small"><tbody>${a.cb.map(c=>`<tr><td>${esc(fd(c.fecha))}</td><td>${esc(ALT_TIPOS[c.tipo]||c.tipo)}</td><td>${esc(e2(+c.importe))}</td></tr>`).join('')}</tbody></table>`:'<p class="small">Sin cobros todavía.</p>'}<p><button type="button" id="fAltC99">Apuntar un cobro</button></p>`;
+ $('fAltC99').onclick=()=>{SEL=x.c;renderCartera();renderExtra();location.hash='#cartera';setTimeout(()=>{const tile=ubTile(F.id);if(!tile)return;tile.querySelector('[data-urban-cash]').click();$('fAC')?.scrollIntoView({block:'start'})},300)};
  return true}
 function fondoExtra(){
  if(FSEL&&alt99(FSEL)){$('fSt').hidden=true;$('fGraf').hidden=true;$('fRec').hidden=true;FRecState=null;recFondoUI(null);FX=null;return}
