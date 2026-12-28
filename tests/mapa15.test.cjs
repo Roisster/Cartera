@@ -119,8 +119,10 @@ test('Coeficientes idénticos a GIROS, 4096 trayectorias causales y 15 sesiones 
 })
 test('La precarga offline coincide con todas las rutas de la nueva versión',()=>{
  const src=read('index.html'),sw=read('sw.js')
- for(const f of ['xp-coordinador15.js','xp-mapa15-view.js','xp-nomina.js','xp-nomina.css','xp-entry-c18.js','xp-entry-c18-view.js']){
-  const url='./'+f+'?v=112'
+ for(const f of ['xp-coordinador15.js','xp-mapa15-view.js','xp-nomina.js','xp-nomina.css','xp-entry-c18.js','xp-entry-c18-view.js','xp-brain118.js','xp-revision118.js','xp-plan115.js','xp-envios.js']){
+  const ruta='./'+f+'?v='
+  const url=ruta+src.split(ruta)[1]?.split('"')[0]
+  if(['xp-brain118.js','xp-revision118.js','xp-plan115.js','xp-envios.js','xp-nomina.js'].includes(f))a.equal(url,ruta+'118')
   a.ok(src.includes(url)&&sw.includes(url),url)
  }
 })

@@ -100,13 +100,13 @@ test('P1 detiene la compra virtual si aparece un VL de fin de semana entre plan 
  assert.match(a.t('p1Libros99().falta'),/fuera de sesión/);
  assert.equal(a.t('p1Libros99().PASIVA.coste'),3171.75);
 });
-test('Un precio aislado avisa de los cierres pendientes sin mezclar fechas en el valor o el desglose',async()=>{
+test('El último VL confirmado solo actualiza su fondo y conserva la fecha común del histórico',async()=>{
  const d=datos(),f='2026-12-22';
  d.vl[f]={fecha:f,vl:[12,null,null,null],propios:[0]};
  const a=await cargar({datos:d});
- assert.match(a.t('avisoCierreActual()'),/22.12.2026.*Emergentes/);
- assert.equal(a.t("fondoInfo('s70','0').ult.vl"),10);
- assert.equal(a.t('lectura81().positions[0].date'),'2026-12-21');
+ assert.deepEqual([...a.t('exportar().calculado.ahora.fechas_vl')],[f,'2026-12-21','2026-12-21','2026-12-21']);
+ assert.equal(a.t("fondoInfo('s70','0').ult.vl"),12);
+ assert.equal(a.t('lectura81().positions[0].date'),f);
  assert.equal(a.t('exportar().calculado.ahora.fecha_valoracion_comun'),'2026-12-21');
 });
 test('La confirmación de Precios indica si el nuevo día aún no tiene los cuatro VL',async()=>{
@@ -114,8 +114,9 @@ test('La confirmación de Precios indica si el nuevo día aún no tiene los cuat
  const fila={dataset:{k:'s70|0'},classList:{toggle(){},remove(){}},querySelector:s=>s==='input'?{value:'10,50'}:{hidden:true,textContent:''}};
  a.$('vq94L').querySelectorAll=s=>s==='.vqr'?[fila]:[];
  await a.$('vq94B').click();await a.espera();
- assert.match(a.$('vq94M').innerHTML,/pendiente de un cierre común.*Emergentes/);
- assert.equal(a.t('NOW.f'),'2026-12-21');
+ assert.match(a.$('vq94M').innerHTML,/Cierre parcial.*último VL confirmado de cada fondo.*Emergentes/);
+ assert.equal(a.t('NOW.f'),'2026-12-31');
+ assert.equal(a.t('exportar().calculado.ahora.fecha_valoracion_comun'),'2026-12-21');
  assert.equal(a.datos().vl['2026-12-31'].vl[0],10.5);
  assert.match(a.t("estadoCierreGuardado(RAW['2026-12-21'])"),/Cierre común guardado/);
 });

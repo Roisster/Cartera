@@ -58,7 +58,7 @@ function agenda(cal){
  return {opens,pending,cuts}
 }
 // La misma prioridad que en la simulación. Se convierte la predicción a APERTURAS de ese fondo.
-function model({series,cal,cash,x9,opens,pending,cuts,us,enabled=true,maps}){
+function model({series,cal,cash,x9,opens,pending,cuts,us,enabled=true,maps,vixSeries}){
  const {miedo:fear,col,vix}=x9
  const plate=H.prepare({series,cuts,cal,opens,t:3,maps})
  const errors=[],choices=[]
@@ -79,10 +79,17 @@ function model({series,cal,cash,x9,opens,pending,cuts,us,enabled=true,maps}){
  })
  const decision=H.decide(plate,{cash,vix,fear,col,k})
  const lines=decision.lines.map(r=>({i:r.i,via:r.H,send:r[r.H].send,exec:r[r.H].vl}))
- return {lines,errors,choices,asof:plate.asof,shock:plate.shock,votes:decision.n}
+ // La referencia queda disponible si un ISIN no tiene historia suficiente.
+ let selected=lines
+ if(enabled&&!errors.length&&!fear&&col>=.10&&host.XPRevision118&&Array.isArray(vixSeries)){
+  selected=host.XPRevision118.apply(lines,{cal,series,cuts,decision,vix:vixSeries})
+ }else if(enabled&&!errors.length&&!fear&&col>=.10&&vixSeries!==undefined){
+  selected=lines.map(r=>({...r,without118:true}))
+ }
+ return {lines:selected,errors,choices,asof:plate.asof,shock:plate.shock,votes:decision.n}
 }
-const label={N:'Primera fecha útil',U:'E5 Unanimidad',K:'Kalman'}
-const valid=(r,cal,cash)=>r?.lines?.length===4&&r.lines.every((v,i)=>v.i===i&&Object.hasOwn(label,v.via)&&cal.days.includes(v.send)&&v.exec<cal.limit&&v.send>=cal.first&&F.estimarEjecucion(i,v.send,'antes')?.ejecucion===v.exec&&(!cash[i]||v.via==='N'||v.send>cal.first))
+const label={N:'Primera fecha útil',U:'E5 Unanimidad',K:'Kalman',A:'XP-BRAIN · ajuste de Kalman'}
+const valid=(r,cal,cash)=>r?.lines?.length===4&&r.lines.every((v,i)=>v.i===i&&Object.hasOwn(label,v.via)&&cal.days.includes(v.send)&&v.exec<cal.limit&&v.send>=cal.first&&F.estimarEjecucion(i,v.send,'antes')?.ejecucion===v.exec&&(!cash[i]||v.via==='N'||v.via==='A'||v.send>cal.first))
 function plan(cal,c,raw,clock){
  const x=c.x9
  if(c.blocked)return {rows:[],message:'Hay órdenes por conciliar. Revisa su estado antes de enviar otra.'}
@@ -111,12 +118,12 @@ function plan(cal,c,raw,clock){
  else{
   if(!loading&&!ready)load()
   const series=host.XPCierres105(raw.history,cal.first)
-  const input=JSON.stringify([cal.m,cash,x.vix,x.col,series,ready,extra.at(-1)])
+  const input=JSON.stringify([cal.m,cal.first,cal.limit,cash,x.vix,x.col,series,raw.vix,ready,extra.at(-1)])
   try{
    if(input!==lastInput){
     const a=agenda(cal)
     ok(a.cuts.every((d,i)=>series[i].some(x=>x[0]===d)),'Faltan cierres de los fondos.')
-    result=model({series,cal,cash,x9:x,...a,us:K.us.concat(extra),enabled:ready});lastInput=input
+    result=model({series,cal,cash,x9:x,...a,us:K.us.concat(extra),enabled:ready,vixSeries:raw.vix});lastInput=input
    }
    calc=result
    if(affected){
@@ -127,13 +134,16 @@ function plan(cal,c,raw,clock){
    if(calc.errors.length){
     message=loading==='cargando'?'Preparando Kalman. Espera a que termine el cálculo.':!ready?'No se ha podido cargar Kalman. Solo se aplica E5.':'Kalman incompleto. Actualiza los cierres de EE. UU. En los fondos sin datos se aplica solo E5.'
    }else if(!preview){
-    const rec={stamp,lines:calc.lines,missed:affected}
+    const rec={stamp,lines:calc.lines,missed:affected,version:118}
     locks.set(key,rec);stored=true
     try{localStorage.setItem(key,JSON.stringify(rec))}catch{warning='La fecha solo se conserva en esta pestaña.'}
    }
   }catch{calc=null;message='Faltan cierres o calendario. Actualiza los datos. Se muestra la primera fecha disponible, sin señal de espera.'}
  }
  const rows=[]
+ const oldPlan=!!(fixed&&fixed.version!==118)
+ if(oldPlan)message='Se conservan las fechas fijadas antes de v118.'
+ else if(calc?.lines.some(v=>v.without118&&v.via==='K'))message='Sin previsión completa en algún fondo. Se mantiene la fecha original de Kalman en ese fondo.' 
  for(let i=0;i<4;i++){
   if(!cash[i]||c.sent?.includes(i))continue
   const proposed=calc?.lines[i],f=F.funds[i]
@@ -148,9 +158,11 @@ function plan(cal,c,raw,clock){
   const via=expired?'N':proposed?.via||'N'
   const state=reducida?'check':fecha===clock.fecha?'today':'future'
   rows.push({...base,fecha,target,via,origin:label[via],state,reducida,
+   price:F.estimate(i,fecha,'antes')?.vl,
+   review:!expired&&proposed?.send===send&&!oldPlan?proposed.detail:undefined,
    note:reducida?'Confirma el horario reducido.':expired?'El corte anterior pasó. Comprueba que aún no la hayas enviado.':''})
  }
- return {rows,preview,stored,incomplete:!veto&&!stored&&(!calc||!!calc.errors?.length),waiting:!!(!fixed&&!veto&&!before&&calc?.errors?.length&&loading==='cargando'),message:[message,warning].filter(Boolean).join(' ')}
+ return {rows,preview,stored,oldPlan,incomplete:!veto&&!stored&&(!calc||!!calc.errors?.length),waiting:!!(!fixed&&!veto&&!before&&calc?.errors?.length&&loading==='cargando'),message:[message,warning].filter(Boolean).join(' ')}
 }
 host.XPPlan115={plan,model,agenda,recibir,load,status:()=>({ready,loading,last:(extra.at(-1)||K.us.at(-1))[0]})}
 })(window)
