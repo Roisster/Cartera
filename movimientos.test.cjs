@@ -101,6 +101,20 @@ test('Gráfica externa · cierres, salto del capital y corrección sin doble liq
  assert.match(draw([],{}),/primer cierre/);
  assert.match(draw(quotes.slice(0,1),{}),/520/);
  const svg=draw(quotes,{a:{account:'a',date:'2026-01-01',money:50000,kind:'in'},b:{account:'a',date:'2026-01-03',money:20000,kind:'in'},c:{account:'a',date:'2026-01-04',money:69900,kind:'mark'}});
- assert.match(svg,/Aportado neto 700/);assert.match(svg,/699/);assert.match(svg,/H197.5V/);
- assert.equal(svg.match(/<circle/g).length,2);assert.doesNotMatch(svg,/NaN|Infinity|undefined/);
+ assert.match(svg,/700 aportados/);assert.match(svg,/699/);
+ // Conflicting quotations remain excluded, not silently counted as confirmed.
+ assert.equal(svg.match(/<circle/g).length,1);assert.doesNotMatch(svg,/NaN|Infinity|undefined/);
+ const confirmed=api.external(c,quotes.slice(0,1),{a:{account:'a',date:'2026-01-01',money:50000,kind:'in'},b:{account:'a',date:'2026-01-03',money:20000,kind:'in'},c:{account:'a',date:'2026-01-04',money:69900,kind:'mark'}},'2026-01-05');
+ assert.deepEqual(api.profitPoints(confirmed),[{date:'2026-01-02',value:20},{date:'2026-01-04',value:-1}]);
+ const graph=api.profitGraph(api.profitPoints(confirmed),String,String,String);
+ assert.match(graph,/fill="var\(--ok\)"/);assert.match(graph,/fill="var\(--bad\)"/);assert.match(graph,/stroke="var\(--ink\)"/);
+ assert.equal(graph.match(/<circle/g).length,2);assert.doesNotMatch(graph,/NaN|Infinity|undefined/);
+});
+test('Efectivo registrado conserva todos los demás datos y el cierre sin efectivo',()=>{
+ const c={id:'a',tipo:'Roboadvisor',fondos:[{id:'one',part:1,coste:490}],liquidez:{valorSinEfectivo:true,importe:10,fecha:'2026-12-07'}};
+ const original=JSON.stringify(c),docs={};
+ const n=api.cashUpdate(c,'2026-12-08',1137,'2026-12-09',docs);
+ assert.equal(JSON.stringify(c),original);assert.equal(n.liquidez.valorSinEfectivo,true);
+ assert.equal(api.cashAt(n,docs,'2026-12-07'),1000);assert.equal(api.cashAt(n,docs,'2026-12-08'),1137);
+ assert.deepEqual(n.fondos,c.fondos);assert.throws(()=>api.cashUpdate(c,'2026-12-10',200,'2026-12-09',docs));
 });

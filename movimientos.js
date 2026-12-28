@@ -331,51 +331,56 @@ function external(c,quotes,docs,today,fechada=false){
  const pending=payments.filter(r=>!end||r.date>end.date);
  return {payments,closes,net,end,pending,value:(end?.money||0)+pending.reduce((n,r)=>n+r.money,0)};
 }
-function accountGraph(c,{payments,closes,end},fd,e2,esc){
- if(!end)return '<div class="rGraph"><h3>Evolución</h3><p class="small">La gráfica aparecerá con el primer cierre.</p></div>';
- const legacy=cents(c.liquidez?.importe||0)+(c.fondos||[]).reduce((n,f)=>n+cents(f.coste||0),0);
- const points=closes.map(p=>({...p,base:payments.length?(p.date<payments[0].date?null:payments.reduce((n,r)=>n+(r.date<=p.date?r.money:0),0)):legacy||null}));
- const changes=[...new Set(payments.map(p=>p.date))].filter(d=>d>points[0].date&&d<=end.date).map(d=>({date:d,base:payments.reduce((n,r)=>n+(r.date<=d?r.money:0),0)}));
- const nums=points.flatMap(p=>[p.money,p.base]).concat(changes.map(r=>r.base)).filter(n=>n!=null);
- const min=Math.min(...nums),max=Math.max(...nums),pad=Math.max(100,(max-min)*.16),lo=min-pad,hi=max+pad;
- const start=Date.parse(points[0].date),span=Date.parse(end.date)-start;
- const X=d=>span?65+265*(Date.parse(d)-start)/span:197;
- const Y=n=>12+135*(hi-n)/(hi-lo);
- const color=p=>p.base==null?'#528ee0':p.money>=p.base?'#21966a':'#d24c40';
- let svg='';
- for(let i=0;i<5;i++){
-  const n=lo+(hi-lo)*i/4,y=Y(n);
-  svg+='<path d="M65 '+y+'H330" stroke="currentColor" opacity=".14"/><text x="58" y="'+(y+4)+'" text-anchor="end">'+esc((n/100).toLocaleString('es-ES',{maximumFractionDigits:hi-lo<1000?2:0}))+'</text>';
- }
- let path=points[0].base==null?'':'M65 '+Y(points[0].base);
- for(const p of changes)path+=(path?'H'+X(p.date)+'V':'M'+X(p.date)+' ')+Y(p.base);
- if(path)svg+='<path d="'+path+'H330" stroke="currentColor" opacity=".7" stroke-width="1.5" stroke-dasharray="5 4" fill="none"/>';
- for(let i=1;i<points.length;i++){
-  const p=points[i-1],q=points[i],x=X(p.date),y=Y(p.money),xx=X(q.date),yy=Y(q.money);
-  let line='M'+x+' '+y;
-  if(p.base!=null&&p.base===q.base&&color(p)!==color(q)){
-   const mid=(p.base-p.money)/(q.money-p.money),at=(x+mid*(xx-x))+' '+Y(p.base);
-   svg+='<path d="'+line+'L'+at+'" stroke="'+color(p)+'" stroke-width="2.6"/>';line='M'+at;
-  }
-  svg+='<path d="'+line+'L'+xx+' '+yy+'" stroke="'+color(q)+'" stroke-width="2.6"/>';
- }
- for(const p of points)svg+='<circle cx="'+X(p.date)+'" cy="'+Y(p.money)+'" r="3.2" fill="'+color(p)+'"><title>'+esc(fd(p.date)+' · '+e2(p.money/100))+'</title></circle>';
- svg+='<text x="65" y="169">'+esc(fd(points[0].date))+'</text>'+(span?'<text x="330" y="169" text-anchor="end">'+esc(fd(end.date))+'</text>':'');
- const base=points.at(-1).base;
- return '<div class="rGraph"><h3>Evolución</h3><strong>'+esc(e2(end.money/100))+'</strong> <span class="small">· '+esc(fd(end.date))+'</span><svg viewBox="0 0 342 178" style="display:block;width:100%;height:auto;margin:10px 0;font-size:11px;fill:currentColor" role="img" aria-label="Valor de mercado al cierre en euros y capital aportado">'+svg+'</svg><div class="small">● Cierres en €'+(path?' &nbsp; ┄ '+(payments.length?'Aportado neto':'Referencia anterior')+' '+esc(e2(base/100)):'')+'</div></div>';
+// UI only: a deposit is not a gain. Use dated capital and confirmed closes.
+function profitPoints({payments,closes}){
+ return closes.filter(p=>p.confirmed&&payments.some(r=>r.date<=p.date)).map(p=>({date:p.date,value:(p.money-payments.reduce((n,r)=>n+(r.date<=p.date?r.money:0),0))/100}));
 }
-function panel({box,c,quotes,read,save,accounts,today,fd,e2,esc,refresh}){
+function profitGraph(points,fd,e2,esc){
+ if(!points.length)return '<p class="small">Sin cierres confirmados con aportaciones.</p>';
+ const nums=points.map(p=>p.value),min=Math.min(0,...nums),max=Math.max(0,...nums),pad=Math.max(1,(max-min)*.12),lo=min-pad,hi=max+pad;
+ const start=Date.parse(points[0].date),span=Date.parse(points.at(-1).date)-start,X=d=>span?12+277*(Date.parse(d)-start)/span:150,Y=n=>12+128*(hi-n)/(hi-lo),zero=Y(0);
+ const sign=v=>v>0?'+'+e2(v):e2(v),col=v=>v>=0?'var(--ok)':'var(--bad)';let svg='';
+ for(const v of [...new Set([min,0,max])])svg+='<path d="M12 '+Y(v)+'H289" stroke="var(--line)" '+(v===0?'stroke-dasharray="4 3"':'')+'/><text x="338" y="'+(Y(v)+4)+'" text-anchor="end">'+esc(sign(v))+'</text>';
+ for(let i=1;i<points.length;i++){
+  const a=points[i-1],b=points[i],x=X(a.date),xx=X(b.date),y=Y(a.value),yy=Y(b.value);
+  const area=(x,y,xx,yy,n)=>'<path d="M'+x+' '+zero+'L'+x+' '+y+'L'+xx+' '+yy+'L'+xx+' '+zero+'Z" fill="'+col(n)+'" opacity=".20"/>';
+  if(a.value*b.value<0){const m=x+(xx-x)*(-a.value)/(b.value-a.value);svg+=area(x,y,m,zero,a.value)+area(m,zero,xx,yy,b.value)}else svg+=area(x,y,xx,yy,a.value||b.value);
+ }
+ svg+='<path d="'+points.map((p,i)=>(i?'L':'M')+X(p.date)+' '+Y(p.value)).join('')+'" stroke="var(--ink)" stroke-width="2.3" fill="none" stroke-linejoin="round"/>';
+ for(const p of points)svg+='<circle cx="'+X(p.date)+'" cy="'+Y(p.value)+'" r="'+(p===points.at(-1)?3.7:1.5)+'" fill="'+(p===points.at(-1)?col(p.value):'var(--ink)')+'"><title>'+esc(fd(p.date)+' · '+sign(p.value))+'</title></circle>';
+ svg+='<text x="12" y="163">'+esc(fd(points[0].date))+'</text>'+(span?'<text x="338" y="163" text-anchor="end">'+esc(fd(points.at(-1).date))+'</text>':'');
+ return '<svg viewBox="0 0 342 170" class="rProfitGraph" role="img" aria-label="Beneficio en euros frente al capital aportado">'+svg+'</svg>';
+}
+function accountGraph(c,data,fd,e2,esc){
+ const {end,net,payments,value}=data;
+ if(!end)return '<div class="rGraph"><h3>Beneficio</h3><p class="small">La gráfica aparecerá con el primer cierre.</p></div>';
+ const pnl=value-net,known=payments.length>0,sign=v=>(v>0?'+':'')+e2(v),cls=pnl>=0?'ok':'bad';
+ return '<div class="rGraph"><span class="small">Valor actual · '+esc(fd(end.date))+'</span><div class="big">'+esc(e2(value/100))+'</div>'+(known?'<div class="rKpi"><span>'+esc(e2(net/100))+' aportados</span><strong class="'+cls+'">'+esc(sign(pnl/100))+(net>0?' · '+esc((pnl/net*100).toLocaleString('es-ES',{maximumFractionDigits:2}))+' %':'')+'</strong></div>':'')+'<h3>Beneficio</h3>'+profitGraph(profitPoints(data),fd,e2,esc)+'</div>';
+}
+// Update the dated cash record, not deposits or units. Preserve the existing schema.
+function cashUpdate(c,date,money,today,docs){
+ check(valid(date)&&date<=today,'Revisa la fecha.');check(Number.isSafeInteger(money)&&money>=0&&money<=1e13,'Revisa el importe.');
+ const prev=c.liquidez||{},history=(prev.historial||[]).slice();
+ // A legacy account stores one cash snapshot; don't rewrite its past.
+ if(!rawMode(c,docs)){check(!prev.fecha||date>=prev.fecha,'Usa una fecha igual o posterior al saldo anterior.');return {...c,liquidez:{...prev,importe:money/100,fecha:date}}}
+ // Preserve the previous dated snapshot if it was the only source.
+ if(valid(prev.fecha)&&Number.isFinite(+prev.importe)&&!history.length&&!live(docs).some(r=>r.account===c.id&&(r.detalleInicial?.ajusteLiquidez||Number.isSafeInteger(r.detalleInicial?.liquidezIndicadaCentimos))))history.push({fecha:prev.fecha,centimos:cents(prev.importe)});
+ const list=history.filter(h=>h.fecha!==date).concat({fecha:date,centimos:money}).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+ const n={...c,liquidez:{...prev,historial:list}};
+ n.liquidez.importe=cashAt(n,docs,today)/100;n.liquidez.fecha=[prev.fecha,date,...list.map(h=>h.fecha)].filter(valid).sort().at(-1);return n;
+}
+function panel({box,c,quotes,read,save,accounts,today,fd,e2,esc,refresh,saveCash}){
  const docs=read(),raw=JSON.stringify(docs),data=external(c,quotes,docs,today());
  if(box.dataset.key===JSON.stringify([c.id,raw,data.closes,c.nombre,c.liquidez]))return;
  box.dataset.key=JSON.stringify([c.id,raw,data.closes,c.nombre,c.liquidez]);
  box.innerHTML='<h2>'+esc(c.nombre)+'</h2>'+accountGraph(c,data,fd,e2,esc);
- if(rawMode(c,docs)&&data.end&&data.payments.length){const cash=cashAt(c,docs,data.end.date);const pnl=data.value-data.net;box.insertAdjacentHTML('beforeend','<p class="small">Fondos '+esc(e2((data.end.money-cash)/100))+' · Efectivo gestionado '+esc(e2(cash/100))+' · Resultado patrimonial '+esc(e2(pnl/100))+' ('+(data.net?esc((pnl/data.net*100).toLocaleString("es-ES",{maximumFractionDigits:2}))+" %":"—")+')</p>');}
+ if(rawMode(c,docs)&&data.end){const cash=cashAt(c,docs,data.end.date);box.insertAdjacentHTML('beforeend','<div class="rKpi"><span>Fondos <b>'+esc(e2((data.end.money-cash)/100))+'</b></span><span>Efectivo <b>'+esc(e2(cash/100))+'</b></span></div>');}
  function section(kind,title,list){
   const closing=kind==='mark',rawInput=closing&&rawMode(c,docs),part=document.createElement('article');
-  box.append(part);
+  box.append(part);if(part.dataset)part.dataset.rKind=kind;
   part.innerHTML='<h3>'+title+'</h3><div class="big">'+(closing?(data.end?e2(data.end.money/100):'—'):data.payments.length?e2(data.net/100):'—')+'</div>'+
-   '<p class="small">'+(closing?(rawInput?'Introduce el valor de mercado SIN efectivo. Se suma automáticamente la liquidez de esa fecha. La lista muestra el patrimonio total.':'Saldo total de la cuenta al cierre, incluida la liquidez.'):'Anota cada ingreso con su fecha original, también los anteriores.')+'</p>'+
-   '<form class="frm"><div class="rFields"><label>Fecha<input type="date" required max="'+today()+'"></label><label>Importe (€)<input inputmode="decimal" required placeholder="0,00"></label></div><button type="submit">'+(closing?'Guardar cierre':'Guardar aportación')+'</button> <button type="button" class="sec" hidden>Cancelar</button></form><p role="status" class="small"></p><div class="rRows"></div>';
+
+   '<form class="frm"><div class="rFields"><label>Fecha<input type="date" required max="'+today()+'"></label><label>'+ (closing?(rawInput?'Valor de fondos (sin efectivo)':'Saldo total (con efectivo)'):'Importe (€)') +'<input inputmode="decimal" required placeholder="0,00"></label></div><button type="submit">'+(closing?'Guardar cierre':'Guardar aportación')+'</button> <button type="button" class="sec" hidden>Cancelar</button></form><p role="status" class="small"></p><div class="rRows"></div>';
   const [date,money,submit,cancel]=part.querySelector('form').elements,form=date.form,status=part.querySelector('[role=status]'),rows=part.lastElementChild;
   let editing=null,busy=false;
   const label=submit.textContent;
@@ -392,7 +397,7 @@ function panel({box,c,quotes,read,save,accounts,today,fd,e2,esc,refresh}){
   form.onsubmit=async ev=>{
    ev.preventDefault();if(busy)return;
    try{
-    check(box.isConnected&&part.parentNode===box,'Abre otra vez la cartera.');
+    check(box.isConnected&&(part.parentNode===box||box.contains(part)),'Abre otra vez la cartera.');
     const row={account:c.id,kind,date:date.value,money:amount(money.value),ts:Date.now()};
     if(rawInput)row.excludesCash=true;
     validate(row,today());
@@ -412,14 +417,27 @@ function panel({box,c,quotes,read,save,accounts,today,fd,e2,esc,refresh}){
     compute(accounts(),live({...docs,[id]:row}),today());
     busy=true;submit.disabled=true;
     await save(id,row,raw);refresh();
-    box.querySelectorAll('[role=status]')[closing?1:0].textContent='Guardado.';
+    const result=box.querySelector('.rSaved');if(result)result.textContent='Guardado.';else box.querySelectorAll('[role=status]')[closing?1:0].textContent='Guardado.';
    }catch(e){status.textContent=e.message}
    finally{busy=false;submit.disabled=false}
   };
  }
  section('in','Aportaciones',data.payments);
- section('mark','Valor de mercado al cierre',data.closes);
+ section('mark','Cierres',data.closes);
+ // Native sheet preserves the existing edit and submit handlers.
+ if(typeof box.querySelector!=='function')return;
+ const sections=[...box.querySelectorAll('article[data-r-kind]')];
+ const cash=document.createElement('article');cash.dataset.rKind='cash';cash.innerHTML='<h3>Efectivo</h3><div class="big">'+esc(e2(cashAt(c,docs,today())/100))+'</div><form class="frm"><div class="rFields"><label>Fecha<input type="date" required max="'+today()+'"></label><label>Saldo (€)<input inputmode="decimal" required placeholder="0,00"></label></div><button type="submit">Guardar efectivo</button></form><p class="small" role="status"></p>';
+ const cashForm=cash.querySelector('form');cashForm.elements[0].value=today();cashForm.elements[1].value=String(cashAt(c,docs,today())/100).replace('.',',');
+ cashForm.onsubmit=async ev=>{ev.preventDefault();const msg=cash.querySelector('[role=status]');try{check(typeof saveCash==='function','No disponible.');check(box.isConnected&&box.contains(cash),'Reabre la cartera.');const next=cashUpdate(c,cashForm.elements[0].value,amount(cashForm.elements[1].value),today(),docs);cashForm.elements[2].disabled=true;await saveCash(c,next,raw);refresh();const status=box.querySelector('.rSaved');if(status)status.textContent='Guardado.'; }catch(e){msg.textContent=e.message}finally{cashForm.elements[2].disabled=false}};
+ sections.push(cash);
+ const dlg=document.createElement('dialog');dlg.className='rSheet';dlg.innerHTML='<div class="rSheetHead"><h2>Registrar movimiento</h2><button class="sec" type="button" aria-label="Cerrar">×</button></div><div class="rTabs" role="group" aria-label="Tipo de registro"><button type="button" data-kind="in">Aportación</button><button type="button" data-kind="mark">Cierre</button><button type="button" data-kind="cash">Efectivo</button></div><div class="rSheetBody"></div>';
+ const body=dlg.querySelector('.rSheetBody');sections.forEach(p=>body.append(p));box.append(dlg);
+ function select(k){sections.forEach(p=>p.hidden=p.dataset.rKind!==k);dlg.querySelectorAll('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.kind===k)))}
+ dlg.querySelector('.rSheetHead button').onclick=()=>dlg.close();dlg.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>select(b.dataset.kind));
+ const controls=document.createElement('div');controls.className='rRegister';controls.innerHTML='<span>Aportaciones <b>'+esc(e2(data.net/100))+'</b></span><button type="button">+ Registrar</button><p class="small rSaved" role="status"></p>';box.append(controls);controls.querySelector('button').onclick=()=>{select('in');dlg.showModal()};
 }
-const api={COMMON_BASE,ownIndex,unidadesDe,costeEn,confirmedRecord,coreClose,assetClose,accountGraph,external,panel,amount,validate,live,compute,sources,markup,mount,cashAt,rawMode};
+
+const api={COMMON_BASE,ownIndex,unidadesDe,costeEn,confirmedRecord,coreClose,assetClose,accountGraph,profitGraph,profitPoints,cashUpdate,external,panel,amount,validate,live,compute,sources,markup,mount,cashAt,rawMode};
 host.XpFlows=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

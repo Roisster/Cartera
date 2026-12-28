@@ -609,7 +609,7 @@ body.priv :is(.riskCompare,.riskFroCompare,.riskFroFig){filter:blur(8px);pointer
   }
 }
 </script>
-<script src="./movimientos.js?v=12"></script>
+<script src="./movimientos.js?v=13"></script>
 <script src="./nucleo-datos.js?v=6"></script>
 <script src="./xp-precios.js?v=3"></script>
 <script src="./xp-exposicion.js?v=1"></script>
@@ -1003,10 +1003,10 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
     <p class="small" id="oLiqN"></p>
     <form id="fLiq" class="frm" autocomplete="off"><label>Liquidez (€) <input id="oLiqI" inputmode="decimal" placeholder="Ej.: 11,37"></label><label>Fecha del saldo <input id="oLiqF" type="date"></label><button type="submit" class="sec">Guardar liquidez</button></form>
    </div>
-   <h2 style="margin-top:16px">Evolución</h2>
+   <h2 style="margin-top:16px">Beneficio</h2>
    <div class="chartFrame"><div class="fig" style="height:180px"><svg id="gEvoO" role="img" aria-label="Evolución del valor de esta cartera frente a lo invertido"></svg></div>
    <div class="legend"><span><i class="lg lgv"></i>Valor (verde por encima de lo invertido, rojo por debajo)</span><span><i class="lg" style="background:var(--ink2)"></i>Invertido hoy</span></div></div>
-   <p class="small" id="evoNotaO" style="margin-top:6px"></p>
+   <div id="evoNotaO" style="margin-top:6px"></div><button type="button" class="satRegister" id="satRegister">+ Registrar</button>
   </div>
   <div class="card" id="oFundTable">
    <h2>Por fondo</h2>
@@ -1307,7 +1307,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
 
 <section id="precios" aria-label="Precios del día">
  <div class="chips" id="rFromPrices" hidden></div>
- <div class="mpSectionHead"><span class="mpKicker">Cada día</span><h2>Precios</h2><p>Al abrir la app se completan los VL y el VIX. Pulsa Actualizar para repetir la consulta. Aquí puedes verificar o corregir los precios.</p></div>
+ <div class="mpSectionHead"><span class="mpKicker">Cada día</span><h2>Precios</h2></div>
 </section>
 
 <section id="mas" aria-label="Más">
@@ -2174,7 +2174,7 @@ function renderCartera(){roboLinks();if(SEL&&SEL!=='s70'&&SEL!=='nueva'&&!CARTS.
  const box=$('rAccount');box.hidden=!ext;
  if(ext){
   $('cOtra').hidden=true;
-  window.XpFlows.panel({box,c:ext,quotes:VLD,read:flowDocs,save:flowSave,accounts:flowAccounts,today:hoyM,fd,e2,esc,refresh:render});
+  window.XpFlows.panel({box,c:ext,quotes:VLD,read:flowDocs,save:flowSave,accounts:flowAccounts,today:hoyM,fd,e2,esc,refresh:render,saveCash:async(old,next,raw)=>{if(!db||SEL!==old.id||JSON.stringify(CARTS.find(a=>a.id===old.id))!==JSON.stringify(old)||JSON.stringify(flowDocs())!==raw)throw Error('Datos modificados. Reabre la cartera.');await db.doc('carteras/'+old.id).set(next);CARTS=CARTS.map(a=>a.id===old.id?next:a)}});
    syncRoboQuarantineLink133(box,!!window.XpQuarantine?.getSpec(ext));
   return;
  }
@@ -2530,7 +2530,7 @@ $('fAC').addEventListener('submit',async e=>{e.preventDefault();const c=CARTS.fi
  const fo=c.fondos.map(x=>x.id!==id?x:Object.assign({},x,{alt:Object.assign({},x.alt,{cobros:(x.alt.cobros||[]).concat([{id:'k'+nid(),fecha:f,tipo:t,retencion:tax,importe:Math.round(v*100)/100,...(v===0?{perdidaConfirmada:true}:{})}]),estado:t==='salida'?'cerrado':x.alt.estado})}));
  if(await guardaFondos(c,fo,msg,'Cobro guardado.')){$('ubTax').value=$('cI').value=''}});
 $('oTab').addEventListener('click',e=>{const b=e.target.closest('button[data-ef]');if(!b)return;const c=CARTS.find(x=>x.id===SEL),f=c&&c.fondos.find(x=>x.id===b.dataset.ef);if(!f)return;
- OED=f.id;$('ofN').value=f.nombre;$('ofI').value=f.isin||'';$('ofP').value=f.part;$('ofC').value=XpFlows.costeEn(f,hoyM());bloqueaCoste(f);$('ofDH').textContent='Hasta ese día se conservan las participaciones de antes. Bórrala solo si corriges un error.';$('ofD').max=hoyM();$('ofD').value=fechaCambio(f);$('ofT').textContent='Editar '+f.nombre;$('ofX').hidden=false;$('ofN').focus()});
+ OED=f.id;$('ofN').value=f.nombre;$('ofI').value=f.isin||'';$('ofP').value=f.part;$('ofC').value=XpFlows.costeEn(f,hoyM());bloqueaCoste(f);$('ofDH').textContent='Hasta ese día se conservan las participaciones de antes. Bórrala solo si corriges un error.';$('ofD').max=hoyM();$('ofD').value=fechaCambio(f);$('ofT').textContent='Editar '+f.nombre;$('ofX').hidden=false;window.openSatelliteSheet?.('fondos');$('ofN').focus()});
 // Fecha que se propone al cambiar participaciones: la de la última compra apuntada que aún no está en ellas; si no hay, hoy.
 const fechaCambio=f=>{const a=(f.aportes||[]).map(x=>x.fecha).sort().at(-1),h=(f.partHist||[]).map(x=>x.fecha).sort().at(-1);return a&&f.aportes.length>1&&(!h||a>h)?a:hoyM()};
 $('ofX').addEventListener('click',()=>{OED=null;resetO()});
@@ -3694,7 +3694,7 @@ function serieOtra(c){
  for(const f of fs){let V=0,ok=true;for(const y of fo){const p=VLD.find(v=>v.fecha===f),u=un.get(y.id)(f);if(u==null||u>0&&!XpFlows.assetClose(p,y.id)){ok=false;break}if(u>0)V+=u*p.otros[y.id]}if(ok&&(V>0||!x.V))P.push({f,W:V,B:fo.reduce((n,y)=>n+XpFlows.costeEn(y,f),0)})}}
  return P}
 function drawEvoO(){if(!SEL||SEL==='s70'||SEL==='nueva')return;const c=CARTS.find(x=>x.id===SEL);if(!c||urbanOnly124(c))return;const al=(c.fondos||[]).some(f=>f.alt);$('gEvoO').parentNode.hidden=al;$('gEvoO').parentNode.nextElementSibling.hidden=al;
- if(al){$('evoNotaO').textContent='Sin precio de mercado: el valor vivo solo cambia con los cobros y devoluciones de capital que apuntas abajo, así que no hay línea diaria.';return}drawEvo('gEvoO','evoNotaO',null,serieOtra(c))}
+ if(al){$('satRegister').hidden=true;$('evoNotaO').textContent='Sin precio de mercado: el valor vivo solo cambia con los cobros y devoluciones de capital que apuntas abajo, así que no hay línea diaria.';return}$('satRegister').hidden=false;const P=serieOtra(c).filter(p=>Number.isFinite(p.W)&&Number.isFinite(p.B)&&p.B>0);$('gEvoO').innerHTML='';$('evoNotaO').innerHTML=XpFlows.profitGraph(P.map(p=>({date:p.f,value:p.W-p.B})),fd,e2,esc);$('gEvoO').parentNode.hidden=true;$('gEvoO').parentNode.nextElementSibling.hidden=true}
 function renderTotInv(){const L=resumenCarteras(),I=L.reduce((s,x)=>s+x.I,0);$('tiVal').textContent=L.length?e2(I):'—';
  if(faltaCosteInicial()){$('tiRep').innerHTML='';$('tiNota').textContent=avisoCosteInicial;return}
  $('tiRep').innerHTML=L.map(x=>{const r=I>0?x.I/I*100:0;return `<div class="rrow"><div class="rh"><span>${esc(x.nombre)}</span><span>${esc(e2(x.I))} · ${esc(pc(r))}</span></div><div class="rbar"><i style="width:${Math.min(100,r).toFixed(1)}%"></i></div></div>`}).join('');
@@ -8334,7 +8334,7 @@ if(s70){
  const risk=H('Indicadores de riesgo');
  if(risk)s70.append(risk);
 }
-const otra=id('cOtra');if(otra){const n=el('p','Solo informativo: el motor no usa esta cartera para repartir la aportación (solo usa los cuatro fondos del Núcleo S70).','note91');n.style.margin='0 0 10px';otra.prepend(n)}
+
 
 // 4 · Pestañas de análisis: rótulo y frase única.
 for(const [sec,txt] of [['shadow','Nada de esta pestaña cambia la recomendación del mes: son simulaciones para comparar.'],['laboratorio','Herramientas de investigación: no cambian la recomendación del mes.']]){
@@ -10633,6 +10633,37 @@ body #xp177.zoom177.night180{background:#181a1d!important}
 #home114.xp-pro-only193 :is(#homeRecovery142,#homeStats147,#homeRecVisualSummary,#home28Tabs,#home28Info){display:none!important}
 #home114.xp-pro-only193 #xpBack193{background:var(--band);border:1px solid var(--line);border-radius:8px;color:var(--acc);padding:7px 12px;font-weight:650;min-height:36px}
 #inicio>#home114:not(.xp-pro-only193) #home114Modes :is(#homeSatelliteToggle,#homeVixToggle,#homeRecVisualToggle){display:none!important}
-</style><link rel="stylesheet" href="./xp-nomina.css?v=115"><script src="./xp-graham.js?v=115.1"></script><script src="./xp-kalman115.js?v=120s10"></script><script src="./xp-filtro115.js?v=115"></script><script src="./xp-brain118.js?v=118"></script><script src="./xp-precio119p.js?v=119p"></script><script src="./xp-revision118.js?v=120s10"></script><script src="./xp-selector120.js?v=120s10"></script><script src="./xp-plan115.js?v=120s10"></script><script src="./xp-envios.js?v=120s10ui1"></script></body>
+</style><link rel="stylesheet" href="./xp-nomina.css?v=115"><script src="./xp-graham.js?v=115.1"></script><script src="./xp-kalman115.js?v=120s10"></script><script src="./xp-filtro115.js?v=115"></script><script src="./xp-brain118.js?v=118"></script><script src="./xp-precio119p.js?v=119p"></script><script src="./xp-revision118.js?v=120s10"></script><script src="./xp-selector120.js?v=120s10"></script><script src="./xp-plan115.js?v=120s10"></script><script src="./xp-envios.js?v=120s10ui1"></script><style id="xp-external-ui6">
+#rFromPrices,.tag91.info,#cOtra>.note91{display:none!important}
+.rProfitGraph{display:block;width:100%;height:auto;max-height:250px;font-size:10px;fill:var(--ink2);margin:10px 0}
+#rAccount .rGraph .big{font-size:clamp(28px,8vw,40px);margin:6px 0}
+#rAccount .rGraph h3{margin:18px 0 0}
+#rAccount .rKpi{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--ink2);margin:10px 0}
+#rAccount .rKpi strong{font-size:15px;letter-spacing:0}
+#rAccount .rKpi .ok{color:var(--ok)}#rAccount .rKpi .bad{color:var(--bad)}
+.rRegister{display:flex;align-items:center;flex-wrap:wrap;gap:12px;justify-content:space-between;border-top:1px solid var(--line);padding-top:12px;margin-top:8px}
+.rRegister span{font-size:13px;color:var(--ink2)}.rRegister b{display:block;color:var(--ink);font-size:18px}.rRegister button,.satRegister{background:#d9b85e;color:#17191c;font-weight:700;border:0}
+.rRegister .rSaved{width:100%;margin:0}.rRegister .rSaved:empty{display:none}
+.rSheet{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,560px);max-width:100%;max-height:85dvh;overflow:auto;box-sizing:border-box;padding:18px 18px calc(18px + env(safe-area-inset-bottom));background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:24px 24px 0 0;overscroll-behavior:contain}
+.rSheet::backdrop{background:rgba(0,0,0,.60)}
+.rSheetHead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 12px}.rSheetHead h2{margin:0;font-size:19px}
+.rTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--bg);margin-bottom:10px}.rTabs button{font-size:12px;padding:12px 4px;background:transparent;color:var(--ink2);min-width:0;border:0}.rTabs button[aria-pressed=true]{background:#d9b85e;color:#17191c;border-radius:9px}
+#rAccount .rSheet article{margin-top:0;padding-top:0;border:0}#rAccount .rSheet article[hidden],.rSheet [data-sat-panel][hidden]{display:none!important}
+#rAccount .rFields,.rSheet .row4{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+.rSheet label,.rSheet input,.rSheet select{display:block;min-width:0;width:100%;max-width:100%;box-sizing:border-box}.rSheet input[type=date]{-webkit-appearance:none;appearance:none;min-height:44px}
+.rSheet form>button[type=submit],.rSheet form p>button[type=submit]{width:100%;box-sizing:border-box}
+.rSheet .card{padding:0!important;margin:0!important;border:0!important;box-shadow:none;background:transparent}
+#satRegister{width:100%;margin-top:8px}#oFundSummary .chartFrame:has(#gEvoO){display:none}
+#oFundTable>p.small,#oInvC>p.small{display:none}
+body.priv .rSheet{visibility:hidden!important}body.priv #rAccount .rKpi,body.priv #rAccount .rRegister{filter:blur(9px);pointer-events:none}
+</style><script>
+(()=>{const reg=document.getElementById('satRegister'),inv=document.getElementById('oInvC'),edit=document.getElementById('oFundEditor');if(!reg||!inv||!edit||typeof HTMLDialogElement==='undefined')return;
+const d=document.createElement('dialog');d.className='rSheet';d.innerHTML='<div class="rSheetHead"><h2>Registrar movimiento</h2><button type="button" class="sec" aria-label="Cerrar">×</button></div><div class="rTabs" role="group" aria-label="Tipo de registro"><button type="button" data-tab="compras">Compras</button><button type="button" data-tab="fondos">Fondos</button><button type="button" data-tab="vl">VL</button></div><div class="rSheetBody"></div>';
+const body=d.querySelector('.rSheetBody');inv.dataset.satPanel='compras';edit.dataset.satPanel='fondos';document.getElementById('cOtra').append(d);body.append(inv,edit);
+const vl=document.createElement('div');vl.dataset.satPanel='vl';body.append(vl);
+const show=k=>{for(const panel of [inv,edit,vl]){panel.hidden=panel.dataset.satPanel!==k;panel.style.display=panel.hidden?'none':''}d.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===k)));if(k==='vl'){vl.innerHTML='';for(const a of document.querySelectorAll('#oTab a[data-fc]')){const b=document.createElement('button');b.type='button';b.className='sec';b.style.cssText='display:block;width:100%;margin:8px 0';b.textContent=a.textContent;b.onclick=()=>{d.close();a.click()};vl.append(b)}}};
+window.openSatelliteSheet=k=>{show(k);if(!d.open)d.showModal()};reg.onclick=()=>window.openSatelliteSheet('compras');d.querySelector('.rSheetHead button').onclick=()=>d.close();d.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>show(b.dataset.tab));d.addEventListener('close',()=>{for(const p of [inv,edit,vl])p.style.display='';inv.hidden=edit.hidden=false});window.addEventListener('hashchange',()=>{if(d.open)d.close()});
+})();
+</script></body>
 </html>
 
