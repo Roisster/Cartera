@@ -995,9 +995,9 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
     <p class="small" id="aPMsg" role="status"></p>
    </form></details>
    <div id="aLst"></div>
-<details id="ubBilbao" class="card ubTile"><summary><span class="ubTag">Plusvalía</span><strong>Hotel Bilbao Ría</strong><span class="small">Valle de Trápaga · Pendiente de registro</span></summary>
-<div class="ubBody"><p>Hotel de 133 habitaciones. Elige la fase de tu justificante y completa la inversión. Esta ficha aún no suma al patrimonio.</p>
-<button type="button" data-bil="P000544">Ría · P000544</button> <button type="button" data-bil="P000550">Ría II · P000550</button></div></details>
+<details id="ubBilbao" class="card ubTile"><summary><span class="ubTag">Plusvalía</span><strong>Hotel Bilbao Ría II</strong><span class="small">Valle de Trápaga · P000550 · Pendiente de registro</span></summary>
+<div class="ubBody"><p>Hotel de 133 habitaciones. Completa el importe y la fecha de inversión. Esta ficha aún no suma al patrimonio.</p>
+<button type="button" data-bil="P000550">Completar inversión</button></div></details>
 <h2>Próximos cobros</h2><div id="ubNext"></div><p class="small">Previsiones netas según el calendario. No se contabilizan hasta registrar el cobro.</p>
    <details class="upManual"><summary>Calendario de la ficha (opcional)</summary><p class="small">Anota aquí fechas e importes netos previstos si constan en la ficha. Si hay un calendario manual, sustituye al cálculo indicativo. Los cobros reales se apuntan debajo.</p><form id="fUP" class="frm" autocomplete="off"><div class="row4" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"><label>Proyecto<select id="upProject"></select></label><label>Fecha prevista<input id="upDate" type="date" required></label><label>Tipo<select id="upType"><option value="interes">Intereses</option><option value="renta">Rentas</option><option value="capital">Capital</option><option value="salida">Liquidación final</option></select></label><label>Importe neto previsto (€)<input id="upAmount" type="number" step="0.01" min="0.01" required></label></div><p><button type="submit">Guardar fecha prevista</button> <button type="button" class="sec" id="upReset">Usar cálculo de ficha</button></p><p id="upMsg" class="small" role="status"></p></form></details>
    <details id="urbanCashEdit"><summary>Apuntar un cobro real</summary><form id="fAC" class="frm" autocomplete="off">
@@ -2300,7 +2300,7 @@ function renderUrbanSummary124(c){ubSummary(c);const u=urbanSummary124(c);$('oUr
 function renderAlt(c){const box=$('oAlt'),on=!!c&&(urbanOnly124(c)||(c.fondos||[]).some(f=>f.alt));box.hidden=!on;$('fO').hidden=urbanOnly124(c);if(!on)return;
  const P=(c.fondos||[]).filter(f=>f.alt);
  ubUpcoming(P);
- $('ubBilbao').hidden=!urbanOnly124(c)||P.some(f=>/bilbao|P00054[4]|P000550/i.test(f.nombre+' '+(f.alt.proyecto||'')));
+ $('ubBilbao').hidden=!urbanOnly124(c)||P.some(f=>/bilbao\s+r[ií]a\s+(?:II|2)\b|P000550/i.test(f.nombre+' '+(f.alt.proyecto||'')));
  const opened=new Set(Array.from($('aLst').querySelectorAll('details[open][data-ub]'),d=>d.dataset.ub));
  $('aLst').innerHTML=P.map(f=>{const a=altRes(f),A=f.alt,co=+f.coste||0,pnl=(a.cerrado?0:a.vivo)+a.cobrado-co;
   return `<details class="card ubTile" data-ub="${esc(f.id)}" ${opened.has(f.id)?"open":""}>${ubLabel(f,a)}<div class="ubBody">${a.porCobrar?'<p class="small warn">'+esc(txtPorCobrar(a))+'</p>':''}
