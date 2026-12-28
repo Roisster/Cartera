@@ -64,21 +64,19 @@ async function download(signal){
   return JSON.parse(raw);
  }finally{clearTimeout(timer);signal.removeEventListener('abort',stop)}
 }
+function status(root,state,message){
+ const mark=document.createElement('span');
+ mark.className='state110 '+state;
+ mark.textContent=message;
+ root.replaceChildren(mark);
+}
 function show(root,report,stamp){
- const total=report.reduce((s,x)=>s+x.added,0),issues=report.some(x=>!x.ok||x.skipped||x.conflict);
+ const total=report.reduce((s,x)=>s+x.added,0);
  const age=(Date.now()-Date.parse(stamp))/36e5;
- const summary=document.createElement('summary');
- summary.textContent=(total?total+' precios añadidos':'Sin precios nuevos')+(age>24?' · archivo atrasado':issues?' · revisar detalle':' · ver fechas');
- const box=document.createElement('details');box.open=issues||age>24;box.append(summary);
- for(const a of report){
-  const row=document.createElement('p'),last=a.rows.at(-1)?.[0];
-  row.textContent=a.name+' · '+a.provider+' · '+(last?'hasta '+last.split('-').reverse().join('/'):'sin serie válida')+' · +'+a.added+(!a.ok?' · fuente pendiente':'')+(a.conflict?' · diferencias conservadas: '+a.conflict:'')+(a.skipped?' · omitidos: '+a.skipped:'');
-  if(a.dates.length)row.textContent+=' ('+a.dates.map(f=>f.split('-').reverse().join('/')).join(', ')+')';
-  box.append(row);
- }
- const p=document.createElement('p');
- p.textContent='Archivo consultado por el servidor el '+new Date(stamp).toLocaleString('es-ES',{timeZone:'Europe/Madrid'})+'. VL desde el 01/12/2026 y VIX desde el 01/11/2026. Solo cierres publicados. Se mantienen los datos propios. Los calendarios pueden diferir.';
- box.append(p);root.replaceChildren(box);
+ if(age>24){status(root,'warning','Datos del servidor atrasados');return}
+ if(report.some(x=>!x.ok)){status(root,'warning','Actualización incompleta');return}
+ if(report.some(x=>x.conflict||x.skipped)){status(root,'warning','Revisar datos · registros conservados');return}
+ status(root,'success',total?'Actualizado · '+total+' precios nuevos':'Sin precios nuevos');
 }
 const api={parse,merge,download,show,keys};
 if(typeof module!=='undefined')module.exports=api;else host.XpPrecios110=api;
@@ -86,29 +84,30 @@ if(typeof module!=='undefined')module.exports=api;else host.XpPrecios110=api;
 
 if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()=>{
  const css=document.createElement('style');
- css.textContent='.live110{order:-8;min-width:0;margin:0 0 12px;padding:10px 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--ink)}.live110 .head110{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}.live110 button{width:auto;flex:none;color:white;background:#235c95;min-height:42px;padding:8px 17px;border:none;border-radius:22px;font:inherit;font-weight:650}.live110 button:disabled{opacity:.68}.live110 summary,.live110 [role=status]{font-size:13px;overflow-wrap:anywhere;line-height:1.55}.live110 [role=status]:not(:empty){padding-top:7px}.live110 summary{cursor:pointer;color:var(--ink);font-weight:600}.live110 details p{font-size:13px;margin:6px 0}.live110 button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}';
+ css.textContent='.live110{order:-8;min-width:0;margin:0 0 12px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--ink)}.live110 .head110{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px}.live110 button{width:auto;flex:none;color:white;background:#235c95;min-height:42px;padding:8px 17px;border:none;border-radius:22px;font:inherit;font-weight:650}.live110 button:disabled{opacity:.68}.live110 [role=status]{min-width:0;font-size:13px;overflow-wrap:anywhere;line-height:1.45}.live110 .state110{font-weight:600}.live110 .state110::before{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;content:"";background:currentColor}.live110 .success::before{background:#39bd80}.live110 .warning::before{background:#d6a53c}.live110 .failure::before{background:#f36c68}.live110 button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}';
  document.head.append(css);
  let busy=false;
  const panels=['inicio','inversion','precios'].map(id=>{
   const card=document.createElement('div');card.className='live110';
-  card.innerHTML='<div class="head110"><b>VL del Núcleo y VIX</b><button type="button">Actualizar</button></div><div role="status" aria-live="polite"></div>';
+  card.innerHTML='<div class="head110"><div role="status" aria-live="polite"></div><button type="button" aria-label="Actualizar valores liquidativos y VIX">Actualizar</button></div>';
   document.getElementById(id).prepend(card);
-  const btn=card.querySelector('button'),out=card.lastElementChild;
+  const btn=card.querySelector('button'),out=card.querySelector('[role=status]');
   btn.id='actualizar110-'+id;
-  btn.onclick=()=>refresh(false);
+  btn.onclick=()=>refresh();
   return {btn,out};
  });
- async function refresh(auto){
+ async function refresh(){
    if(busy)return;
    busy=true;
-   for(const p of panels){p.btn.disabled=true;p.btn.textContent='Actualizando…';p.out.textContent='Buscando cierres pendientes…'}
+   for(const p of panels){p.btn.disabled=true;p.out.textContent='Actualizando…'}
    const result=document.createElement('div');
    try{
     await window.completar110(new AbortController().signal,result);
-    const title=result.querySelector('summary');
-    if(title)title.prepend((auto?'Automático':'Manual')+' · '+new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})+' · ');
    }catch(e){
-    result.textContent='No se han podido completar los precios. Se conservan tus registros. Revisa la conexión y el espacio disponible y vuelve a intentarlo.';
+    const mark=document.createElement('span');
+    mark.className='state110 failure';
+    mark.textContent='No se ha podido actualizar';
+    result.replaceChildren(mark);
    }finally{
     for(const p of panels){
      p.btn.disabled=false;p.btn.textContent='Actualizar';
@@ -123,7 +122,7 @@ if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()
  function resume(){
   if(document.hidden||!pending)return;
   pending=false;
-  refresh(true);
+  refresh();
  }
  document.addEventListener('visibilitychange',()=>{
   if(document.hidden)pending=true;

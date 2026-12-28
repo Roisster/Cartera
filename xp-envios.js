@@ -229,14 +229,15 @@ diag.id='av114dialog'
 diag.setAttribute('aria-labelledby','av114title')
 diag.innerHTML=`<div class="av114hdr"><div><small>xPerity &nbsp; / &nbsp; Avisos de envío</small><h2 id="av114title">Cuándo enviar</h2></div><button id="av114exit" type="button" aria-label="Cerrar" autofocus>×</button></div>
 <div class="av114pad"><div class="av114tabs" role="group" aria-label="Origen del objetivo"><button type="button" id="av114plan" hidden>Mi plan</button><button id="av114auto" type="button">Por fondo</button><button id="av114core" type="button">Núcleo</button><button id="av114demo" type="button">Simular fecha</button></div>
-<div id="av114picker" hidden><label for="av114date" id="av114fechaLabel">Fecha del mínimo que quieres probar</label><div class="av114pickline"><div class="av114field"><input id="av114date" type="date" min="2026-12-01" max="2027-12-31"><span aria-hidden="true" id="av114dateDisplay"></span></div><button type="button" id="av114example">Probar viernes</button></div>
+<div id="av114picker" hidden><label for="av114date" id="av114fechaLabel">Fecha del mínimo</label><div class="av114pickline"><div class="av114field"><input id="av114date" type="date" min="2026-12-01" max="2027-12-31"><span aria-hidden="true" id="av114dateDisplay"></span></div><button type="button" id="av114example">Probar viernes</button></div>
 <div id="av114tipo" role="group" aria-label="Tipo de cálculo"><button id="av114atras" type="button">Cuándo enviar</button><button id="av114ida" type="button">Si envío ese día</button></div>
 <label id="av114horaLabel" hidden>Hora de envío en Madrid<input type="time" value="08:30" id="av114hora"></label></div>
 <div id="av114list" role="status" aria-live="polite"></div>
-<div class="av114foot">Hora de Madrid. * El plazo de tres sesiones para iShares es provisional. La fecha de ejecución y la del precio aplicado pueden ser distintas.</div>
-<div id="av114download" hidden><button type="button" id="av114calendar">Descargar avisos para el calendario</button><div id="av114calendarText"><span id="av114excluidas" hidden>Los días de horario reducido requieren confirmación y quedan fuera del archivo. </span>Importa el archivo para recibir un recordatorio por envío 30 minutos antes del corte. Si falta menos tiempo, se avisa al minuto siguiente. Después de un cambio o envío, elimina los avisos antiguos del calendario.</div></div></div>`
+<div class="av114foot">Madrid · * Plazo provisional. VL y ejecución pueden diferir.</div>
+<div id="av114download" hidden><button type="button" id="av114calendar">Descargar avisos para el calendario</button><div id="av114calendarText"><span id="av114excluidas" hidden>Los días de horario reducido requieren confirmación y quedan fuera del archivo. </span>Avisos 30 min antes del corte. Elimina los antiguos al modificar el plan.</div></div></div>`
 document.body.append(diag)
 const panel=id('aviso114plan'),inicio=id('aviso114inicio')
+ inicio.style.setProperty('display','none','important')
 id('pz94')?.before(panel)
 let plan115=null,early118=[]
 let datos=blanco(),context={},calendarioPlan=null,modo='auto',clock=hoy(),lastKey='',desdeEnvio=false
@@ -262,19 +263,14 @@ function textoFecha(r){
 }
 const ddmm=s=>valida(s)?s.slice(-2)+'/'+s.slice(5,7):'—'
 function review118(r){
- if(!r.via||!r.fecha)return ''
- const z=r.review
- let text=valida(r.price)?'VL estimado del '+ddmm(r.price)+'. ':''
- if(z?.basis==='VL'&&[z.start,z.end,z.peak,z.cut,z.initial].every(valida)&&Number.isFinite(z.prob)&&z.prob>=0&&z.prob<=1){
-  text+='Mínimo previsto del VL entre el '+ddmm(z.start)+' y el '+ddmm(z.end)+' ('+Math.round(z.prob*100)+' %). Día más probable '+ddmm(z.peak)+'.'
-  if(r.via==='A'&&valida(z.original))text+=' Kalman proponía enviar el '+ddmm(z.original)+'. XP-BRAIN cambia la fecha para buscar un VL más bajo.'
-  if(z.reason==='selector120'&&valida(z.brain))text+=' El selector conserva Kalman tras comparar su fecha con el '+ddmm(z.brain)+' de v119-P mediante Channel y GIROS.'
-  else if(r.via==='K')text+=' Se mantiene la espera de Kalman.'
-  if(r.via==='U')text+=' E5 tiene prioridad.'
-  text+=' Preaviso calculado para el '+ddmm(z.initial)+' y revisión con cierre del '+ddmm(z.cut)+'.'
+  if(!r.via||!r.fecha)return ''
+  const z=r.review,parts=[]
+  if(valida(r.price))parts.push('VL estimado · '+ddmm(r.price))
+  if(z?.basis==='VL'&&[z.start,z.end,z.peak,z.cut,z.initial].every(valida)&&Number.isFinite(z.prob)&&z.prob>=0&&z.prob<=1){
+   parts.push('Mínimo previsto '+ddmm(z.start)+'–'+ddmm(z.end)+' · '+Math.round(z.prob*100)+' %')
+  }
+  return parts.length?'<small class="rev118">'+parts.join(' · ')+'</small>':''
  }
- return text?'<small class="rev118">'+text+'</small>':''
-}
 function componer(r,peque,unico=false){
  const extra=r.via?(peque?'<span>'+r.origin+'</span>'+(valida(r.price)?'<span>VL estimado '+ddmm(r.price)+'</span>':'')+'<span>Ejecución '+corta(r.target)+'</span>':r.origin+' · ejecución '+corta(r.target)):r.target&&r.origin!=='Ejemplo'&&(!unico||datos.comun&&datos.individual.some(Boolean)&&modo==='auto')?r.origin+' · mínimo '+corta(r.target):''
  const valido=r.fecha&&r.state!=='blocked'
@@ -289,13 +285,10 @@ function componer(r,peque,unico=false){
  return '<div class="av114item" data-state="'+r.state+'" data-i="'+r.i+'"><div class="av114fund"><b>'+nombres[r.i]+'</b><span>'+periodo+'</span></div>'+
   (extra?'<small>'+extra+'</small>':'')+(valido?envio+review118(r):'')+(msg&&r.state!=='check'?'<em>'+msg+'</em>':'')+'</div>'
 }
-function explicar(){
- return '<details><summary>¿Qué precio se aplicará?</summary><p>El valor liquidativo (VL) fija el precio de compra. En «Mi plan», v120-S10 busca un VL más bajo al revisar una espera de Kalman. La ejecución puede aparecer después. En «Simular fecha», el día objetivo sigue siendo el de ejecución.</p><p>La ficha y el historial de MyInvestor permiten comprobar el valor liquidativo aplicado. Los plazos de iShares son estimaciones.</p></details>'
-}
 function simularEnvio(d,hm){
  if(!valida(d)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(hm))return '<div class="av114summary">Elige una fecha y una hora de envío.</div>'
  const [h,m]=hm.split(':').map(Number)
- const cab='<div class="av114summary"><span class="av114tag sim">Envío simulado · '+hora(h*60+m)+'</span><h3>'+titulo(fecha(d,true))+'</h3><small>Cuándo se ejecutaría la compra según tus plazos.</small></div>'
+ const cab='<div class="av114summary"><span class="av114tag sim">Envío simulado · '+hora(h*60+m)+'</span><h3>'+titulo(fecha(d,true))+'</h3></div>'
  const partes=fondos.map((f,i)=>{
   const fase=F.phaseAt(i,h*60+m),q=F.estimarEjecucion(i,d,fase)
   const regla=q?(q.vigencia!==d?'Entrada '+corta(q.vigencia):'Antes del corte'):''
@@ -303,7 +296,7 @@ function simularEnvio(d,hm){
   return '<div class="av114item" data-i="'+i+'"><div class="av114fund"><b>'+nombres[i]+'</b><span>Corte '+hora(f.corte)+'</span></div>'+
     (q?'<div class="av114send"><b>'+titulo(corta(q.ejecucion))+'</b><span>'+f.ejecucion+' '+(f.ejecucion===1?'sesión':'sesiones')+(q.provisional?'*':'')+'</span></div>':'')+'<small>'+nota+'</small></div>'
  })
- return cab+partes.join('')+explicar()
+ return cab+partes.join('')
 }
 function resumen(rows){
  const live=eventos(rows),first=live[0],targets=[...new Set(rows.map(r=>r.target).filter(Boolean))]
@@ -338,21 +331,19 @@ function panelPlan(){
   const more=!completo&&first&&!plan115.waiting&&rows.some(r=>r.fecha===first.fecha&&r.corte!==first.corte)?'<span class="av114sub">Hay más cortes ese día. Consulta las horas por fondo.</span>':''
   const caption=(plan115.preview?'Vista previa':today?'Envío de hoy':'Nómina')+(plan115.oldPlan?' · Plan anterior':' · XP-BRAIN v120-S10')
   pintar(el,'<div class="av114card"'+(today?' data-hoy':'')+'><div class="av114head"><span>'+caption+'</span><button type="button" class="av114link" aria-haspopup="dialog">Ver fechas</button></div><strong>'+main+'</strong>'+(sub?'<span class="av114sub">'+sub+'</span>':'')+more+note+detalle+
-   (first?'<div class="av114warning">Hora de Madrid. '+aviso+'El precio puede ser de otro día.</div>':'')+'</div>'+(completo?pre118():''))
+   (first?'<div class="av114warning">Madrid · '+(aviso?'* Plazo provisional. ':'')+'VL y ejecución pueden diferir.</div>':'')+'</div>'+(completo?pre118():''))
  }
 }
 function detallePlan(){
- const {rows,preview,main,sub}=resumenPlan()
- const stamp=host.XPPlan115.status().last
- const table=plan115.waiting?'':rows.map(r=>componer(r,false)).join('')
- return '<div class="av114summary"><span class="av114tag">'+preview+'</span><h3>'+main+'</h3>'+(sub?'<small>'+sub+'</small>':'')+(plan115.message?'<small>'+plan115.message+'</small>':'')+'</div>'+table+
-  '<details><summary>Cómo decide XP-BRAIN v120-S10</summary><p>S70/VIX fija los importes. La fecha inicial es la primera apertura disponible tras cobrar. Con prioridad del VIX o un colchón inferior al 10 % se mantiene esa fecha.</p><p>Si las señales de E5 coinciden y superan sus filtros de mercado y ahorro, se aplaza el envío diez aperturas del fondo. Para los demás casos, Kalman puede proponer esperar 1, 2, 3, 5 o 10 aperturas. XP-BRAIN solo puede modificar la espera de Kalman. Respeta las órdenes inmediatas y las de E5.</p><p>Cinco aperturas antes de poder enviar se estima el mínimo por fondo. Al cobrar, el modelo revisa once posibles fechas de envío. El intervalo cubre tres fechas posibles de VL. El envío elegido busca un precio de compra más bajo y puede corresponder a un VL fuera de ese intervalo.</p><p>El cambio requiere avisos estables, margen de envío, una mejora prevista de al menos el 0,10 % y 0,20 € y al menos un 55 % de escenarios más baratos según el VL de ficha. La probabilidad de que el mínimo caiga en las tres fechas de VL alrededor de la propuesta debe igualar o superar la de Kalman. Son estimaciones.</p><p>Si v119-P modifica una espera de 1, 2, 3 o 5 aperturas, el selector compara ambas fechas con Kalman, Channel y GIROS. Puede recuperar la fecha de Kalman. Con 10 aperturas prevalece siempre v119-P. La ventaja del selector sigue sin confirmarse fuera de muestra.</p><p>Abre el plan antes de las 09:00 de Madrid el primer día para llegar a todos los cortes. Si ya pasó uno, se usa la siguiente apertura de ese fondo. Las fechas calculadas con datos completos quedan fijadas en este dispositivo. Las pestañas de mínimos muestran alternativas de XP-REC. xPerity nunca envía órdenes.</p><p>Referencia de EE. UU. hasta el '+corta(stamp)+'.</p></details>'+explicar()
-}
+  const {rows,preview,main,sub}=resumenPlan()
+  const table=plan115.waiting?'':rows.map(r=>componer(r,false)).join('')
+  return '<div class="av114summary"><span class="av114tag">'+preview+'</span><h3>'+main+'</h3>'+(sub?'<small>'+sub+'</small>':'')+(plan115.message?'<small>'+plan115.message+'</small>':'')+'</div>'+table
+ }
 
 function pre118(){
  if(!early118.length)return ''
  const list=early118.map(q=>'<div class="av114row"><div><b>'+nombres[q.i]+'</b><small>Posible mínimo del VL</small></div><div><b>'+ddmm(q.start)+' – '+ddmm(q.end)+'</b><small>'+Math.round(q.prob*100)+' % · aviso del '+ddmm(q.issue)+'</small></div></div>').join('')
- return '<div class="av114card" data-pre118><div class="av114head">XP-BRAIN · Preaviso de nómina</div>'+list+'<span class="av114sub">Tres posibles fechas de VL por fondo. Al cobrar se confirma si conviene cambiar la espera de Kalman. No envíes una orden con este preaviso.</span></div>'
+ return '<div class="av114card" data-pre118><div class="av114head">XP-BRAIN · Preaviso de nómina</div>'+list+'<span class="av114sub">Preaviso · no es una orden.</span></div>'
 }
 function principal(){
  id('av114plan').hidden=!plan115
@@ -367,7 +358,7 @@ function principal(){
   const tabla=completo&&tiene?'<div class="av114table">'+rows.map(r=>componer(r,true)).join('')+'</div>':''
   const resto=completo?'':z.otros.map(o=>'<span class="av114sub">'+o+'</span>').join('')
   const alerta=z.late.length&&z.first?'Ya venció el plazo de '+z.late.map(r=>nombres[r.i]).join(' y ')+'.':''
-  const extra=tiene?z.estado+(rows.some(r=>r.target&&r.provisional)?' Plazo provisional en iShares.':'')+' El precio puede ser de otro día.':completo?'XP-BRAIN v120-S10 se activa con tu plan de nómina. Abre el plan el primer día antes de las 09:00.':''
+  const extra=tiene?z.estado+(rows.some(r=>r.target&&r.provisional)?' * Plazo provisional.':'')+' VL y ejecución pueden diferir.':completo?'Plan de nómina · antes de las 09:00':''
   pintar(el,'<div class="av114card"'+(z.today?' data-hoy':'')+'><div class="av114head"><span>'+etiqueta+'</span><button type="button" class="av114link" aria-haspopup="dialog">'+(tiene?'Ver fechas':'Probar viernes')+'</button></div><strong>'+tituloAviso+'</strong><span class="av114sub">'+detalle+'</span>'+resto+tabla+
     (alerta?'<div class="av114warning">'+alerta+'</div>':'')+(extra?'<div class="av114warning">'+extra+'</div>':'')+'</div>'+(completo?pre118():''))
  }
@@ -390,7 +381,7 @@ function mostrar(){
  id('av114atras').setAttribute('aria-pressed',String(!ida))
  id('av114ida').setAttribute('aria-pressed',String(ida))
  id('av114horaLabel').hidden=!ida
- id('av114fechaLabel').textContent=ida?'Fecha de envío que quieres probar':'Fecha del mínimo que quieres probar'
+ id('av114fechaLabel').textContent=ida?'Fecha de envío':'Fecha del mínimo'
  id('av114example').textContent=ida?'Probar jueves':'Probar viernes'
  if(ida){
   id('av114download').hidden=true
@@ -400,10 +391,10 @@ function mostrar(){
  const solo=z.targets.length===1
  const tag=demo?'Mínimo simulado · sin avisos':modo==='core'||z.basket&&!z.own?'Objetivo de ejecución · Núcleo':'Objetivo de ejecución por fondo'
  const tituloVista=solo?titulo(fecha(z.targets[0],true)):z.targets.length?'Objetivos por fondo':demo?'Elige una fecha':'Sin mínimo vigente'
- const leyenda=demo?'Fechas para lanzar las órdenes si buscas que se ejecuten ese día.':z.targets.length?z.origen+' '+z.estado+' El precio puede ser de otro día.':''
- const encabezado=(plan115&&!demo?'<p class="av114pista">Simulación de XP-REC. Para tu nómina, consulta «Mi plan».</p>':'')+'<div class="av114summary"><span class="av114tag'+(demo?' sim':'')+'">'+tag+'</span><h3>'+tituloVista+'</h3>'+(leyenda?'<small>'+leyenda+'</small>':'')+'</div>'
- const empty=demo?'':('<div class="av114empty"><b>¿Y si el mínimo fuese el viernes?</b><span>Prueba el calendario de los cuatro fondos sin cambiar tu plan ni guardar una previsión.</span><button id="av114try" type="button">Ver ejemplo del viernes</button></div>')
- pintar(id('av114list'),encabezado+(z.targets.length?rows.map(r=>componer(r,false,solo)).join('')+explicar():empty))
+ const leyenda=demo?'':z.targets.length?z.estado:''
+ const encabezado=(plan115&&!demo?'<p class="av114pista">Simulación XP-REC · no modifica tu plan</p>':'')+'<div class="av114summary"><span class="av114tag'+(demo?' sim':'')+'">'+tag+'</span><h3>'+tituloVista+'</h3>'+(leyenda?'<small>'+leyenda+'</small>':'')+'</div>'
+ const empty=demo?'':('<div class="av114empty"><b>Sin mínimo vigente</b><button id="av114try" type="button">Simular fecha</button></div>')
+ pintar(id('av114list'),encabezado+(z.targets.length?rows.map(r=>componer(r,false,solo)).join(''):empty))
 }
 function refresh(cal,c,raw,t){
  try{
