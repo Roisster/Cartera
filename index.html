@@ -48,7 +48,17 @@ a{color:var(--navy);text-decoration:none}a:hover{text-decoration:underline}
 @media(prefers-color-scheme:dark){.min76{color:#ff997f}.max76{color:#86baff}}
 .gauge .cur.wa{background:var(--amber)}.gauge .cur.bad{background:var(--bad)}
 .scale{display:flex;justify-content:space-between;font-size:11px;color:var(--ink2)}
-.scale.s70scale{display:block;position:relative;height:34px}.s70scale span{position:absolute;transform:translateX(-50%);white-space:nowrap;top:0}.s70scale span:first-child{transform:none}.s70scale span:last-child{transform:translateX(-100%)}.s70scale span:nth-child(3){top:17px}.s70scale span::before{content:"";position:absolute;left:50%;top:-4px;height:4px;border-left:1px solid currentColor}.s70scale span:first-child::before{left:0}.s70scale span:last-child::before{left:100%}.s70scale span:nth-child(3)::before{top:-4px;height:4px}
+.scale.s70scale{display:block;position:relative;height:21px;line-height:16px;font-variant-numeric:tabular-nums}
+.s70scale span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.s70scale span::before{content:"";position:absolute;left:50%;top:-6px;width:1px;height:5px;background:currentColor;transform:translateX(-50%)}
+.s70scale span:first-child,.s70scale .review35,.s70scale .alert30{transform:none}
+.s70scale span:first-child::before,.s70scale .alert30::before{left:0}
+.s70scale span:last-child{transform:translateX(-100%)}
+.s70scale span:last-child::before,.s70scale .review35::before{left:100%}
+.s70scale .review35{right:65%}.s70scale .alert30{left:40%}
+.s70scale .review35,.s70scale .alert30{font-weight:650;color:var(--ink)}
+.s70scale .review35::before,.s70scale .alert30::before{top:-14px;height:13px;width:1.5px;border-radius:1px}
+@media(max-width:350px){.s70scale{font-size:10px}}
 .state{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;margin-top:8px}
 .state.wa{background:var(--amberBg);color:#7A4A00}.state.ok{background:var(--okBg);color:var(--ok)}.state.bad{background:var(--badBg);color:var(--bad)}
 ol.steps{list-style:none;margin:0;padding:0;counter-reset:s}
@@ -868,7 +878,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
     <div class="z" style="left:0;width:35%;background:var(--badBg)"></div><div class="z" style="left:35%;width:5%;background:var(--amberBg);border-radius:0"></div><div class="z" style="left:40%;right:0;background:var(--okBg)"></div>
     <i class="ext76 min76" id="low76" hidden></i><i class="ext76 max76" id="high76" hidden></i>
     <div class="cur" id="gCur"></div></div>
-   <div class="scale s70scale" aria-hidden="true"><span style="left:0">−70 %</span><span style="left:35%">−35 %</span><span style="left:40%">−30 %</span><span style="left:70%">0</span><span style="left:100%">+30 %</span></div>
+   <div class="scale s70scale" aria-hidden="true"><span style="left:0">−70 %</span><span class="review35">−35 %</span><span class="alert30">−30 %</span><span style="left:70%">0</span><span style="left:100%">+30 %</span></div>
    <div class="small" id="range76"></div>
    <span class="state" id="sEst"></span>
    <dl id="sRes" style="margin-top:12px"></dl>
@@ -10282,6 +10292,6 @@ body #xp177.zoom177.night180{background:#181a1d!important}
 #home114.xp-pro-only193 :is(#homeRecovery142,#homeStats147,#homeRecVisualSummary,#home28Tabs,#home28Info){display:none!important}
 #home114.xp-pro-only193 #xpBack193{background:var(--band);border:1px solid var(--line);border-radius:8px;color:var(--acc);padding:7px 12px;font-weight:650;min-height:36px}
 #inicio>#home114:not(.xp-pro-only193) #home114Modes :is(#homeSatelliteToggle,#homeVixToggle,#homeRecVisualToggle){display:none!important}
-</style><link rel="stylesheet" href="./xp-nomina.css?v=112"></body>
+</style><link rel="stylesheet" href="./xp-nomina.css?v=112"><script src="./xp-graham.js?v=1"></script></body>
 </html>
 
