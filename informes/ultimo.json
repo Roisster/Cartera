@@ -1,48 +1,48 @@
 {
  "tipo": "informe_motor",
  "version": 2,
- "id": "2026-12-21-mercado",
- "generado": "2026-12-21T08:15:00+01:00",
+ "id": "2026-12-28-mercado",
+ "generado": "2026-12-28T08:04:39+01:00",
  "autor": "Claude · tarea programada semanal",
- "valido_hasta": "2026-12-28",
+ "valido_hasta": "2027-01-04",
  "bolsa": [
   {
    "indice": "MSCI World",
    "simbolo": "EUNL.DEX",
    "via": "iShares Core MSCI World UCITS ETF (Xetra), cierre semanal, Alpha Vantage",
-   "fecha": "2026-12-18",
-   "cierre": 130.155,
-   "vs_media_200": 0.0483,
-   "desde_max_12m": -0.0113,
-   "cambio_1m": 0.0606,
+   "fecha": "2026-12-23",
+   "cierre": 131.24,
+   "vs_media_200": 0.0523,
+   "desde_max_12m": -0.003,
+   "cambio_1m": 0.0318,
    "confianza": "alta"
   },
   {
    "indice": "S&P 500",
    "simbolo": "SXR8.DEX",
    "via": "iShares Core S&P 500 UCITS ETF (Xetra), cierre semanal, Alpha Vantage",
-   "fecha": "2026-12-18",
-   "cierre": 738.6,
-   "vs_media_200": 0.0558,
-   "desde_max_12m": -0.0169,
-   "cambio_1m": 0.0642,
+   "fecha": "2026-12-23",
+   "cierre": 742.7,
+   "vs_media_200": 0.0566,
+   "desde_max_12m": -0.0115,
+   "cambio_1m": 0.0327,
    "confianza": "alta"
   },
   {
    "indice": "Euro Stoxx 50",
    "simbolo": "SXRT.DEX",
    "via": "iShares Core EURO STOXX 50 UCITS ETF (Xetra), cierre semanal, Alpha Vantage",
-   "fecha": "2026-12-18",
-   "cierre": 239.75,
-   "vs_media_200": 0.0042,
-   "desde_max_12m": -0.0602,
-   "cambio_1m": 0.0332,
+   "fecha": "2026-12-23",
+   "cierre": 244.3,
+   "vs_media_200": 0.0196,
+   "desde_max_12m": -0.0423,
+   "cambio_1m": 0.0252,
    "confianza": "alta"
   }
  ],
  "vix": {
-  "fecha": "2026-12-18",
-  "valor": 17.39,
+  "fecha": "2026-12-24",
+  "valor": 14.82,
   "media_12m": null,
   "fuentes": [
    {
@@ -50,8 +50,8 @@
     "url": "https://raw.githubusercontent.com/datasets/finance-vix/main/data/vix-daily.csv"
    },
    {
-    "nombre": "The Rio Times (VIX settled at 17.39 on Friday)",
-    "url": "https://riotimesonline.com/global-economy-briefing-december-21-2026"
+    "nombre": "24/7 Wall St. (VIX closed at 14.82 on Dec. 24, 2026)",
+    "url": "https://247wallst.com/investing/2026/12/25/the-vix-just-fell-59-in-five-weeks-the-biggest-five-week-drop-on-weekly-closes-since-1990/"
    }
   ],
   "coinciden": true,
@@ -375,7 +375,7 @@
   }
  ],
  "ipca": null,
- "notas": "Informe semanal. Bolsa: cierres semanales de ETF en Xetra (Alpha Vantage TIME_SERIES_WEEKLY) hasta el 18/12/2026; media de 40 semanas ≈ 200 sesiones. VIX: último cierre del CSV diario de Cboe (datasets/finance-vix), 18/12/2026 = 17,39; segunda fuente (Rio Times, 21/12) da el mismo cierre. vix_mensual sale del mismo CSV. Candidato: serie Curvo S&P 500 en EUR hasta 11/2026 (sin dato nuevo de diciembre). Sin incidencias de datos.",
+ "notas": "Informe semanal. Bolsa: cierres semanales de ETF en Xetra (Alpha Vantage TIME_SERIES_WEEKLY); el último es del 23/12/2026, semana corta por Navidad; media de 40 semanas ≈ 200 sesiones. VIX: último cierre del CSV diario de Cboe (datasets/finance-vix), 24/12/2026 = 14,82; segunda fuente (24/7 Wall St., 25/12) da el mismo cierre. vix_mensual sale del mismo CSV. Candidato: serie Curvo S&P 500 en EUR hasta 11/2026 (sin dato nuevo de diciembre). Sin incidencias de datos.",
  "vix_mensual": [
   {
    "mes": "2026-09",
@@ -396,5 +396,5 @@
    "fuente": "Cboe (datasets/finance-vix)"
   }
  ],
- "huella": "1ac05ec917ccb60b27f8524d54c0384f1a5c396dfa0e842a7cab5aa1b49178e4"
+ "huella": "055bd7acb002e9ba5f7c76435b94caff13476543f41258010f42ff3179f7cfb3"
 }
