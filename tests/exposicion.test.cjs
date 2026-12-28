@@ -1,0 +1,53 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
+const X=require('../xp-exposicion.js');
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8, a+' != '+b);
+const by=(a,name)=>a.find(x=>x.name===name);
+test('Composición publicada por cada ISIN: pesos de países y emisores exactos',()=>{
+ assert.equal(X.DATE,'2026-11-30');
+ assert.deepEqual(X.SOURCES.map(x=>x.isin),['IE000ZYRH0Q7','IE000QAZP7L2','IE00B42W4L06','IE00B18GC888']);
+ near(by(X.regions([1,0,0,0]).countries,'Estados Unidos').pct,72.76);
+ near(by(X.regions([0,1,0,0]).countries,'Taiwán').pct,27.23);
+ near(by(X.regions([0,0,1,0]).countries,'Estados Unidos').pct,62.98);
+ near(by(X.regions([0,0,0,1]).countries,'Estados Unidos').pct,48.28);
+ near(by(X.companies([1,0,0,0]).rows,'Alphabet').pct,3.60);
+ near(by(X.companies([0,1,0,0]).rows,'Samsung Electronics').pct,7.04);
+ near(by(X.companies([0,0,1,0]).rows,'US Foods').pct,.23045);
+ assert.equal(X.companies([0,0,0,100]).coverage,0);
+});
+test('Cambia los pesos cuando cambian VL o participaciones; se conserva el 100% en regiones',()=>{
+ const original=[100,100,100,100],moreWorld=[200,100,100,100];
+ const r=X.regions(original),s=X.regions(moreWorld);
+ near(r.regions.reduce((a,b)=>a+b.pct,0),100);
+ near(s.regions.reduce((a,b)=>a+b.pct,0),100);
+ near(by(r.countries,'Estados Unidos').pct,(72.76+62.98+48.28)/4);
+ near(by(s.countries,'Estados Unidos').pct,(72.76*2+62.98+48.28)/5);
+ near(by(X.companies(original).rows,'Apple').pct,5.98/4);
+ near(by(X.companies(moreWorld).rows,'Apple').pct,5.98*2/5);
+ near(by(X.companies(moreWorld).rows,'Apple').eur,200*.0598);
+ near(by(X.regions([100,100,100,500],true).countries,'Estados Unidos').pct,(72.76+62.98)/3);
+ near(by(X.companies([100,100,100,500],true).rows,'Apple').pct,5.98/3);
+ assert.equal(X.regions([0,0,0,0]),null);assert.equal(X.regions([0,0,0,1],true),null);assert.equal(X.companies([10,NaN,0,0]),null);
+});
+test('Carrusel solo una vez: tabla contable, regiones y empresas usan NOW.v; sin tarjetas repetidas',()=>{
+ const s=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8'),sw=fs.readFileSync(require('node:path').join(__dirname,'../sw.js'),'utf8');
+ for(const id of ['expoTrack','expoFondos','cMapa','cTop','sTab','coD'])assert.equal((s.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
+ assert.match(s,/scroll-snap-type:x mandatory/);
+ assert.match(s,/XpExposicion\?\.regions\(NOW\?\.v,solo\)/);assert.match(s,/XpExposicion\?\.companies\(NOW\?\.v\)/);
+ assert.match(s,/renderReparto\(\);renderMapa\(\);renderTop\(\)/);
+ assert.doesNotMatch(s,/H\('Dónde invierte tu dinero'\)|H\('Top 5 empresas'\)/);
+ assert.ok(s.includes('./xp-exposicion.js?v=1')&&sw.includes('./xp-exposicion.js?v=1'));
+});
+test('Los botones y el desplazamiento lateral cambian página y altura sin tocar el plan',()=>{
+ const s=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
+ const start=s.indexOf(';(()=>{\n const track=$(\'expoTrack\')'),end=s.indexOf('\n})();',start);
+ assert.ok(start>=0&&end>start);
+ const handlers={},attrs=[{},{},{}],slides=[{offsetHeight:320},{offsetHeight:470},{offsetHeight:380}],buttons=attrs.map((a,i)=>({dataset:{expo:String(i)},setAttribute:(k,v)=>a[k]=v}));
+ const track={clientWidth:320,scrollLeft:0,children:slides,style:{},addEventListener:(k,v)=>handlers[k]=v,scrollTo(o){this.scrollLeft=o.left;handlers.scroll?.()}};
+ const tabs={querySelectorAll:()=>buttons,addEventListener:(k,v)=>handlers[k]=v};
+ const raf=[];const vm=require('node:vm');
+ vm.runInNewContext(s.slice(start,end+6),{$:k=>k==='expoTrack'?track:tabs,requestAnimationFrame:f=>{raf.push(f);return raf.length},cancelAnimationFrame(){},matchMedia:()=>({matches:false})});
+ const paint=()=>{while(raf.length)raf.shift()()};paint();assert.equal(track.style.height,'320px');
+ handlers.click({target:{closest:()=>buttons[1]}});paint();assert.equal(attrs[1]['aria-pressed'],'true');assert.equal(track.style.height,'470px');
+ track.scrollLeft=640;handlers.scroll();paint();assert.equal(attrs[2]['aria-pressed'],'true');assert.equal(track.style.height,'380px');
+ handlers.keydown({target:track,key:'ArrowLeft',preventDefault(){}});paint();assert.equal(attrs[1]['aria-pressed'],'true');
+});

@@ -499,7 +499,29 @@ body.priv :is(.rentSheet dd,#rentFields input,#rentFields textarea){filter:blur(
 #oAlt [hidden]{display:none!important} #oAlt details{scroll-margin-top:90px}
 #oAlt textarea{width:100%;min-height:90px;font:inherit}
 body.priv :is(#oUrbanSummary dd,.ubGrid b,.ubNext b,#oUrbanCapital,.ubBody dd,.ubBody textarea,#ubNotes,.ubMoney){filter:blur(7px)}
-</style></head>
+</style><style id="expoCarouselStyle">
+.expoCard{min-width:0}
+.expoTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0 0 14px;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:11px}
+.expoTabs button{margin:0;width:100%;min-width:0;min-height:40px;padding:8px 3px;border:0;border-radius:8px;background:transparent;color:var(--ink2);font:650 13px var(--f,system-ui)}
+.expoTabs button[aria-pressed=true]{color:var(--acc);background:var(--amberBg)}
+.expoTrack{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;min-width:0}
+.expoTrack::-webkit-scrollbar{display:none}
+.expoSlide{flex:0 0 100%;min-width:0;max-width:100%;scroll-snap-align:start;scroll-snap-stop:always}
+.expoSlide h2{margin-top:0}
+.expoBars{display:grid;gap:11px;margin:12px 0}
+.expoRowHead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:13px}
+.expoRowHead span{min-width:0;overflow-wrap:anywhere}
+.expoRowHead b{flex:none;color:var(--ink)}
+.expoBar{height:6px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:5px}
+.expoBar i{height:100%;display:block;background:var(--acc);border-radius:999px}
+.expoAmount{text-align:right;margin-top:2px}
+.expoSub{font-size:14px;margin:17px 0 2px;color:var(--ink)}
+.expoCaption,.expoSource{font-size:12px;color:var(--ink2)}
+.expoLinks{display:flex;flex-wrap:wrap;gap:12px;font-size:11px;margin-top:7px}
+.expoLinks a{color:var(--acc)}
+body.priv .expoBars{filter:blur(7px);user-select:none;pointer-events:none}
+</style>
+</head>
 <body>
 <p id="mpAbrirNavegador" class="card" role="status">Abre el archivo HTML descargado en un navegador que ejecute JavaScript para cargar la copia local. Si ves este mensaje en una vista previa, descarga el archivo y ábrelo en el navegador.</p>
 <script type="application/json" id="xpDefault">{
@@ -565,6 +587,7 @@ body.priv :is(#oUrbanSummary dd,.ubGrid b,.ubNext b,#oUrbanCapital,.ubBody dd,.u
 <script src="./movimientos.js?v=12"></script>
 <script src="./nucleo-datos.js?v=6"></script>
 <script src="./xp-precios.js?v=3"></script>
+<script src="./xp-exposicion.js?v=1"></script>
 <script src="./proyeccion.js?v=13"></script>
 <script src="./escenarios.js?v=6"></script>
 <script src="./aporte-satelite.js?v=2"></script>
@@ -872,7 +895,14 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
    </div>
    <p class="small" id="cTr" style="margin-top:8px" hidden></p>
   </div>
-  <div class="card">
+  <div class="card expoCard" id="cExpo">
+   <div class="expoTabs" id="expoTabs" role="group" aria-label="Composición del Núcleo">
+    <button type="button" data-expo="0" aria-pressed="true" aria-controls="expoFondos">Fondos</button>
+    <button type="button" data-expo="1" aria-pressed="false" aria-controls="cMapa">Regiones</button>
+    <button type="button" data-expo="2" aria-pressed="false" aria-controls="cTop">Empresas</button>
+   </div>
+   <div class="expoTrack" id="expoTrack" tabindex="0" aria-label="Desliza para ver fondos, regiones y empresas">
+    <div class="expoSlide" id="expoFondos">
    <h2>Por fondo</h2>
    <div style="overflow-x:auto"><table id="sTab"><thead><tr><th>Fondo</th><th>Valor · peso</th><th>Coste ejecut.</th><th>PnL</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
    <p class="small" id="tabNota" role="status" hidden></p>
@@ -882,6 +912,23 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
      <p class="small" id="coChk"></p><button id="ajustaBase70" class="sec" type="button" hidden>Conciliar la base inicial con el coste confirmado</button>
      <p><button type="submit">Guardar importes</button></p><p class="small" id="coMsg" role="status"></p></form>
    </details>
+    </div>
+    <div class="expoSlide" id="cMapa">
+     <h2>Por regiones</h2>
+     <div class="chips" id="mapaSel" role="group" aria-label="Qué parte de la cartera"><button type="button" data-m="todo" aria-pressed="true">Fondos del Núcleo</button><button type="button" data-m="bolsa" aria-pressed="false">Solo bolsa</button></div>
+     <div id="mapa" role="group" aria-label="Peso por regiones"></div>
+     <h3 class="expoSub">Principales países</h3><div id="mapaL"></div>
+     <p class="small expoSource" id="mapaN"></p>
+     <div class="expoLinks"><a href="https://www.blackrock.com/es/particulares/productos/345277/" target="_blank" rel="noopener noreferrer">World</a><a href="https://www.blackrock.com/es/particulares/productos/345276/ishares-emerging-markets-index-fund-ie" target="_blank" rel="noopener noreferrer">EM</a><a href="https://www.vanguard.co.uk/professional/product/fund/equity/9159/global-small-cap-index-fund-eur-acc" target="_blank" rel="noopener noreferrer">Small</a><a href="https://www.vanguard.co.uk/professional/product/fund/bond/9197/global-bond-index-fund-eur-hedged-acc" target="_blank" rel="noopener noreferrer">Bond</a></div>
+    </div>
+    <div class="expoSlide" id="cTop">
+     <h2>Por empresas</h2>
+     <div class="expoCaption">Acciones · peso sobre fondos del Núcleo</div>
+     <div id="top5"></div>
+     <p class="small expoSource" id="topN"></p>
+     <div class="expoLinks"><a href="https://www.blackrock.com/es/particulares/productos/345277/" target="_blank" rel="noopener noreferrer">World</a><a href="https://www.blackrock.com/es/particulares/productos/345276/ishares-emerging-markets-index-fund-ie" target="_blank" rel="noopener noreferrer">EM</a><a href="https://www.vanguard.co.uk/professional/product/fund/equity/9159/global-small-cap-index-fund-eur-acc" target="_blank" rel="noopener noreferrer">Small</a></div>
+    </div>
+   </div>
   </div>
   <div class="card" id="cInd">
    <h2>Indicadores de riesgo</h2>
@@ -892,18 +939,6 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <div class="card">
    <h2>Reparto frente al objetivo</h2>
    <div id="repo"></div>
-  </div>
-  <div class="card" id="cMapa">
-   <h2>Dónde invierte tu dinero · regiones</h2>
-   <div class="chips" id="mapaSel" role="group" aria-label="Qué parte de la cartera"><button type="button" data-m="todo" aria-pressed="true">Toda la cartera</button><button type="button" data-m="bolsa" aria-pressed="false">Solo bolsa</button></div>
-   <div id="mapa" class="tmap" role="img" aria-label="Mapa esquemático de regiones"></div>
-   <div id="mapaL"></div>
-   <p class="small" id="mapaN" style="margin-top:8px"></p>
-  </div>
-  <div class="card" id="cTop">
-   <h2>Top 5 empresas con más peso</h2>
-   <div id="top5"></div>
-   <p class="small" id="topN" style="margin-top:8px"></p>
   </div>
   <div class="card">
    <h2>Protección CPPI 70: tu cartera frente a lo aportado con inflación</h2>
@@ -3625,17 +3660,7 @@ const roE=new ResizeObserver(draw);['gEvo','gEvoI','gEvoO','gFro','gSha'].forEac
 
 
 // ── Extra R60: avisos, reparto, margen, mapa de regiones, top 5, modos ──
-// Datos fijos (se actualizan con cada relevo). Regiones: fichas de MyInvestor del 08/12/2026 (las 6 mayores de cada fondo; el resto = «Otros»).
-// Empresas: pesos de los índices MSCI World y MSCI Emerging Markets a 30/11/2026 (factsheets de MSCI); orientativos, no son la cartera exacta de cada fondo.
-const EXPO={reg:[
- [['Estados Unidos',71.74],['Japón',5.84],['Reino Unido',3.29],['Canadá',3.26],['Suiza',2.42],['Alemania',2.04]],
- [['Taiwán',28.21],['Corea',21.08],['China',18.64],['India',10.50],['Brasil',3.96],['Sudáfrica',2.44]],
- [['Estados Unidos',60.86],['Japón',13.02],['Canadá',4.19],['Reino Unido',4.10],['Australia',3.64],['Suecia',1.74]],
- [['Estados Unidos',45.35],['Francia',5.80],['Japón',5.77],['Alemania',5.69],['Reino Unido',4.59],['Canadá',4.07]]],
- emp:[[['Apple',5.99],['NVIDIA',4.04],['Microsoft',3.96],['Amazon',2.89],['Alphabet',3.57],['Broadcom',1.69],['Meta',1.60],['Tesla',1.36],['Eli Lilly',1.29]],
-  [['TSMC',15.52],['Samsung',7.02],['SK Hynix',4.70],['Tencent',2.56],['Alibaba',1.74],['MediaTek',1.59],['China Construction Bank',1.00],['HDFC Bank',0.98],['ICICI Bank',0.88]]]};
-// Posición de cada país en la cuadrícula del mapa esquemático [columna, fila, etiqueta corta].
-const TILE={'Canadá':[1,0,'Canadá'],'Estados Unidos':[1,1,'EE. UU.'],'Brasil':[2,3,'Brasil'],'Reino Unido':[3,0,'R. Unido'],'Suecia':[4,0,'Suecia'],'Francia':[3,1,'Francia'],'Alemania':[4,1,'Alemania'],'Suiza':[3,2,'Suiza'],'Sudáfrica':[4,3,'S. África'],'India':[6,2,'India'],'China':[6,1,'China'],'Corea':[7,1,'Corea'],'Taiwán':[7,2,'Taiwán'],'Japón':[8,1,'Japón'],'Australia':[8,3,'Australia'],'Otros':[0,4,'Otros']};
+// Composición de fondos: XpExposicion, fuentes BlackRock y Vanguard.
 const pn=(x,I)=>PCT?(I>0?fp(x/I*100):'—'):dif(x)+(I>0?' · '+fp(x/I*100):'');
 const TIPOS=['','Gestión propia','Roboadvisor','Cuenta remunerada','Plan de pensiones · solo seguimiento','Crowdfunding inmobiliario'];
 const diasDesde=f=>Math.round((Date.parse(hoyM())-Date.parse(f))/864e5);
@@ -3688,19 +3713,22 @@ function avisos(){const A=[];
  return A.map(a=>({t:a.t,h:a.h}))}
 const linkA=a=>a.h[0]==='#'?`<a class="aviso" href="${a.h}">${esc(a.t)}</a>`:`<a class="aviso" href="#fondo" data-fc="${esc(a.h.split('/')[0])}" data-ff="${esc(a.h.split('/')[1])}">${esc(a.t)}</a>`;
 function eqW(){if(!NOW)return null;const S=NOW.v.reduce((a,b)=>a+b,0);return S>0?NOW.v.map(x=>x/S):null}
-function regiones(solo){const w=eqW();if(!w)return null;const m={};let tot=0;
- for(let i=0;i<4;i++){if(solo&&i===3)continue;const wi=w[i];tot+=wi;let s=0;for(const[p,v]of EXPO.reg[i]){m[p]=(m[p]||0)+wi*v/100;s+=v}m['Otros']=(m['Otros']||0)+wi*(100-s)/100}
- return{m,tot}}
-function renderMapa(){const R=regiones(MAPA==='bolsa');if(!R||!R.tot){$('mapa').innerHTML='';$('mapaL').innerHTML='';return}
- const e=Object.entries(R.m).map(([p,v])=>[p,v/R.tot*100]).sort((a,b)=>b[1]-a[1]),mx=Math.max(...e.filter(x=>x[0]!=='Otros').map(x=>x[1]),1);
- $('mapa').innerHTML=e.map(([p,v])=>{const T=TILE[p];if(!T)return'';const k=Math.min(1,v/mx),f=.10+.9*Math.sqrt(k);return `<div class="tile" style="grid-column:${T[0]+1};grid-row:${T[1]+1};background:rgba(39,64,139,${f.toFixed(2)});color:${f>.5?'#fff':'var(--ink)'}"><span>${esc(T[2])}</span><b>${esc(pc(v))}</b></div>`}).join('');
- $('mapaL').innerHTML='<table class="rt"><tbody>'+e.slice(0,8).map(([p,v])=>`<tr><td>${esc(p)}</td><td><i style="width:${(v/e[0][1]*100).toFixed(0)}%"></i></td><td>${esc(pc(v))}</td></tr>`).join('')+'</tbody></table>';
- $('mapaN').textContent=(MAPA==='bolsa'?'Peso sobre la parte de bolsa. ':'Peso sobre toda la cartera del Núcleo (en los bonos, el país del emisor). ')+'Mapa esquemático: cada cuadrado es un país colocado más o menos donde está; el color indica su peso. Origen: fichas de los fondos en MyInvestor (08/12/2026), con las 6 mayores regiones de cada fondo; el resto va en «Otros». Dato fijo: se renueva con cada relevo.'}
-function renderTop(){const w=eqW();if(!w){$('top5').innerHTML='';return}const S=NOW.v.reduce((a,b)=>a+b,0),L=[];
- EXPO.emp.forEach((lista,k)=>lista.forEach(([n,p])=>L.push({n,peso:w[k]*p/100,eur:NOW.v[k]*p/100,k})));
- const T=L.sort((a,b)=>b.peso-a.peso).slice(0,5),mx=T[0]?T[0].peso:1;
- $('top5').innerHTML='<table class="rt"><tbody>'+T.map((x,i)=>`<tr><td>${i+1}. ${esc(x.n)}</td><td><i style="width:${(x.peso/mx*100).toFixed(0)}%"></i></td><td>${esc(pc(x.peso*100))}<div class="small">≈ ${esc(e2(x.eur))}</div></td></tr>`).join('')+'</tbody></table>';
- $('topN').textContent='Peso de la empresa en toda la cartera del Núcleo = peso del fondo × peso de la empresa en su índice (MSCI World y MSCI Emerging Markets, 30/11/2026, orientativo: no es la cartera exacta del fondo). Small-Cap y bonos no se incluyen. Dato fijo: se renueva con cada relevo.'}
+function regiones(solo){return window.XpExposicion?.regions(NOW?.v,solo)||null}
+function barrasExpo(rows,empresas=false){
+ const max=Math.max(...rows.map(r=>r.pct),1e-9);
+ return '<div class="expoBars">'+rows.map(r=>'<div class="expoRow"><div class="expoRowHead"><span>'+esc(r.name)+'</span><b>'+esc(pc(r.pct))+'</b></div><div class="expoBar" role="img" aria-label="'+esc(pc(r.pct))+'"><i style="width:'+Math.min(100,r.pct/max*100).toFixed(2)+'%"></i></div>'+(empresas?'<div class="expoAmount small">≈ '+esc(e2(r.eur))+'</div>':'')+'</div>').join('')+'</div>'
+}
+function renderMapa(){
+ const R=regiones(MAPA==='bolsa');
+ $('mapa').innerHTML=R?barrasExpo(R.regions):'<p class="small">Sin posiciones valoradas</p>';
+ $('mapaL').innerHTML=R?barrasExpo(R.countries.filter(x=>!['Otros','Supranacional','Efectivo/derivados'].includes(x.name)).slice(0,5)):'';
+ $('mapaN').textContent=R?'Composición 30/11/2026 · estimación con pesos actuales. '+(MAPA==='bolsa'?'Solo bolsa.':'Bonos por país emisor.')+' Otros: sin desglose.':'';
+}
+function renderTop(){
+ const R=window.XpExposicion?.companies(NOW?.v);
+ $('top5').innerHTML=R?.rows.length?barrasExpo(R.rows.slice(0,8),true):'<p class="small">Sin acciones valoradas</p>';
+ $('topN').textContent=R?'Composición 30/11/2026 · principales posiciones publicadas de los tres fondos de bolsa; estimación con pesos actuales.':'';
+}
 const pesoPosicion71=x=>x==null?'N/D':(x*100).toLocaleString('es-ES',{maximumFractionDigits:2})+' %';
 // R199 · Extremos de pesos reales: únicamente cierres propios y conciliados.
 // No se incluye la fotografía actual si hay órdenes abiertas, ni se reconstruye
@@ -3959,6 +3987,18 @@ $('eModo').addEventListener('click',e=>{const b=e.target.closest('button[data-m]
 $('eTramo').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b||b.disabled)return;G106.nuc.tramo=b.dataset.t;document.querySelectorAll('#eTramo button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
 $('eRango').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;RANGO=b.dataset.r;document.querySelectorAll('#eRango button[data-r]').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
 $('mapaSel').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;MAPA=b.dataset.m;document.querySelectorAll('#mapaSel button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderMapa()});
+;(()=>{
+ const track=$('expoTrack'),tabs=$('expoTabs');if(!track||!tabs||!track.children)return;
+ const slides=[...track.children],buttons=[...tabs.querySelectorAll('button[data-expo]')];let active=0,frame=0;
+ const paint=()=>{if(!track.clientWidth)return;active=Math.max(0,Math.min(slides.length-1,Math.round(track.scrollLeft/track.clientWidth)));buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===active)));const h=slides[active]?.offsetHeight;if(h>0&&track.style.height!==h+'px')track.style.height=h+'px'};
+ const update=()=>{if(frame)cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{frame=0;paint()})};
+ tabs.addEventListener('click',e=>{const b=e.target.closest('button[data-expo]');if(!b)return;const i=+b.dataset.expo;if(!Number.isInteger(i)||i<0||i>=slides.length)return;track.scrollTo({left:i*track.clientWidth,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});update()});
+ track.addEventListener('scroll',update,{passive:true});
+ track.addEventListener('keydown',e=>{if(e.target!==track||!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();const i=Math.max(0,Math.min(slides.length-1,active+(e.key==='ArrowRight'?1:-1)));track.scrollTo({left:i*track.clientWidth,behavior:'smooth'})});
+ if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(update);slides.forEach(slide=>observer.observe(slide));observer.observe(track)}
+ update();
+})();
+
 // R104 · Liquidez del robo aparte: no cuenta en lo invertido de fondos ni en su PnL; sí en el dinero total
 function renderLiq(c,x){const B=$('oLiqBox');if(!B)return;const L=c.liquidez||{},ver=c.tipo==='Roboadvisor'||x.Lq>0,fd=f=>f.slice(8,10)+'/'+f.slice(5,7)+'/'+f.slice(0,4);B.hidden=!ver;document.querySelector('#oInv').previousElementSibling.textContent=ver?'Invertido en fondos':'Invertido';document.querySelector('#oPnl').previousElementSibling.textContent=ver?'PnL de los fondos':'PnL';if(!ver)return;$('oLiq').textContent=e2(x.Lq||0);$('oTot').textContent=e2(x.V+(x.R||0)+(x.Lq||0));
  $('oLiqN').textContent='Valor, invertido y PnL de arriba son solo de los fondos. La liquidez'+(L.fecha?' (saldo del '+fd(L.fecha)+')':'')+' cuenta en tu dinero total, pero no en el PnL.';
@@ -8238,8 +8278,8 @@ if(s70){
  mark(byH2(s70,'Planes mensuales'),'use','Usado por el motor: lo aportado e IPCA');
  const prot=H('Protección CPPI 70'),rep=H('Reparto frente al objetivo');
  if(prot&&rep)rep.after(prot);
- const extra=[H('Indicadores de riesgo'),H('Dónde invierte tu dinero'),H('Top 5 empresas'),H('Evolución')].filter(Boolean);
- const d=fold91(extra,'Ver más · riesgo, regiones, empresas y evolución','info');
+ const extra=[H('Indicadores de riesgo'),H('Evolución')].filter(Boolean);
+ const d=fold91(extra,'Ver más · riesgo y evolución','info');
  if(d)s70.append(d);
 }
 const otra=id('cOtra');if(otra){const n=el('p','Solo informativo: el motor no usa esta cartera para repartir la aportación (solo usa los cuatro fondos del Núcleo S70).','note91');n.style.margin='0 0 10px';otra.prepend(n)}
