@@ -23,3 +23,10 @@ test('Frontera: mismos resultados históricos, comparación a igual riesgo y tod
  a.equal($('froCompare').hidden,false);a.equal($('froActual').textContent,'7,97 %');a.equal($('froMax').textContent,'8,07 %');a.equal($('froVol').textContent,'Volatilidad 9,59 %');a.match($('froNota').textContent,/Histórico, no previsión/);
  a.match($('gFro').innerHTML,/Núcleo/);a.match($('gFro').innerHTML,/var\(--risk-nuc\)/);a.match($('gFro').innerHTML,/froHit/);
 });
+test('Indicadores y frontera son tarjetas independientes, sin desplegable contenedor',()=>{
+ const segment=s.slice(s.indexOf('// 3 · Carteras · Núcleo S70:'),s.indexOf('const otra=id',s.indexOf('// 3 · Carteras · Núcleo S70:')));
+ a.match(segment,/const risk=H\('Indicadores de riesgo'\);\s*if\(risk\)s70\.append\(risk\)/);
+ a.doesNotMatch(segment,/fold91\(/);
+ a.match(s,/ev=document\.getElementById\('cInd'\)/);
+ a.match(s,/ev\.after\(fr\)/);
+});

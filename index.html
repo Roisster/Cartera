@@ -537,7 +537,7 @@ body.priv .expoBars{filter:blur(7px);user-select:none;pointer-events:none}
 .riskScale{height:4px;position:relative;background:var(--line);border-radius:99px;margin:15px 6px 6px}.riskScale .riskSegment{position:absolute;height:4px;background:var(--ink2);opacity:.55}
 .riskScale .riskPoint{position:absolute;top:50%;transform:translate(-50%,-50%);width:11px;height:11px;outline:1px solid var(--card)}.riskScale .riskZero{position:absolute;left:0;top:-5px;height:14px;width:1px;background:var(--ink2)}.riskScale .riskZero::after{content:"0";font:9px var(--f);position:absolute;top:13px;left:-3px;color:var(--ink2)}
 .riskSource{font-size:11px;color:var(--ink2);margin:7px 0 0}
-#cS70 details.more91:has(#cInd){padding:12px}#cS70 details.more91:has(#cInd) > :is(#cInd,#cFro){padding:14px;margin:12px 0}.riskFroFig{height:280px}.riskFroFig svg{width:100%;height:100%}.riskFroLegend{display:flex;flex-wrap:wrap;gap:5px 12px;font-size:11px;color:var(--ink2)}
+.riskFroFig{height:280px}.riskFroFig svg{width:100%;height:100%}.riskFroLegend{display:flex;flex-wrap:wrap;gap:5px 12px;font-size:11px;color:var(--ink2)}
 .riskFroLegend span{display:flex;align-items:center;gap:5px}.riskFroLegend i{display:inline-block;flex:none}
 .riskLine{width:13px;height:3px;border-radius:2px}.riskDot,.riskFund{width:9px;height:9px;border-radius:50%;background:var(--ok)}.riskFund{background:var(--ink2)}
 .riskDiamond{width:8px;height:8px;background:var(--risk-target);transform:rotate(45deg)}.riskStar{color:var(--ink);font-style:normal}
@@ -8331,9 +8331,8 @@ if(s70){
  mark(byH2(s70,'Planes mensuales'),'use','Usado por el motor: lo aportado e IPCA');
  const prot=H('Protección CPPI 70'),rep=H('Reparto frente al objetivo');
  if(prot&&rep)rep.after(prot);
- const extra=[H('Indicadores de riesgo'),H('Evolución')].filter(Boolean);
- const d=fold91(extra,'Riesgo y eficiencia','info');
- if(d)s70.append(d);
+ const risk=H('Indicadores de riesgo');
+ if(risk)s70.append(risk);
 }
 const otra=id('cOtra');if(otra){const n=el('p','Solo informativo: el motor no usa esta cartera para repartir la aportación (solo usa los cuatro fondos del Núcleo S70).','note91');n.style.margin='0 0 10px';otra.prepend(n)}
 
