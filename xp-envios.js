@@ -1,4 +1,4 @@
-/* xPerity 119-P. Avisos del plan y simulación de fechas por ISIN. */
+/* xPerity 120-S10. Avisos del plan y simulación de fechas por ISIN. */
 (function(host){
 'use strict'
 const F=host.XpCortesVL, E=host.XpEntry101, fondos=F.funds
@@ -93,7 +93,7 @@ function calendario(rows,clock,stamp){
  if(!activos.length)return ''
  const fmt=s=>s.replace(/-/g,'')
  const out=F.calendarText([],stamp).split('END:VCALENDAR')[0].trimEnd().split('\r\n')
- out[2]='PRODID:-//xPerity//Avisos de envio 119-P//ES'
+ out[2]='PRODID:-//xPerity//Avisos de envio 120-S10//ES'
  for(const r of activos){
   const m=r.fecha===clock.fecha?Math.max(clock.min+1,r.corte-30):r.corte-30
   const texto='Envío de '+nombres[r.i]
@@ -268,7 +268,8 @@ function review118(r){
  if(z?.basis==='VL'&&[z.start,z.end,z.peak,z.cut,z.initial].every(valida)&&Number.isFinite(z.prob)&&z.prob>=0&&z.prob<=1){
   text+='Mínimo previsto del VL entre el '+ddmm(z.start)+' y el '+ddmm(z.end)+' ('+Math.round(z.prob*100)+' %). Día más probable '+ddmm(z.peak)+'.'
   if(r.via==='A'&&valida(z.original))text+=' Kalman proponía enviar el '+ddmm(z.original)+'. XP-BRAIN cambia la fecha para buscar un VL más bajo.'
-  if(r.via==='K')text+=' Se mantiene la espera de Kalman.'
+  if(z.reason==='selector120'&&valida(z.brain))text+=' El selector conserva Kalman tras comparar su fecha con el '+ddmm(z.brain)+' de v119-P mediante Channel y GIROS.'
+  else if(r.via==='K')text+=' Se mantiene la espera de Kalman.'
   if(r.via==='U')text+=' E5 tiene prioridad.'
   text+=' Preaviso calculado para el '+ddmm(z.initial)+' y revisión con cierre del '+ddmm(z.cut)+'.'
  }
@@ -289,7 +290,7 @@ function componer(r,peque,unico=false){
   (extra?'<small>'+extra+'</small>':'')+(valido?envio+review118(r):'')+(msg&&r.state!=='check'?'<em>'+msg+'</em>':'')+'</div>'
 }
 function explicar(){
- return '<details><summary>¿Qué precio se aplicará?</summary><p>El valor liquidativo (VL) fija el precio de compra. En «Mi plan», v119-P busca un VL más bajo al revisar una espera de Kalman. La ejecución puede aparecer después. En «Simular fecha», el día objetivo sigue siendo el de ejecución.</p><p>La ficha y el historial de MyInvestor permiten comprobar el valor liquidativo aplicado. Los plazos de iShares son estimaciones.</p></details>'
+ return '<details><summary>¿Qué precio se aplicará?</summary><p>El valor liquidativo (VL) fija el precio de compra. En «Mi plan», v120-S10 busca un VL más bajo al revisar una espera de Kalman. La ejecución puede aparecer después. En «Simular fecha», el día objetivo sigue siendo el de ejecución.</p><p>La ficha y el historial de MyInvestor permiten comprobar el valor liquidativo aplicado. Los plazos de iShares son estimaciones.</p></details>'
 }
 function simularEnvio(d,hm){
  if(!valida(d)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(hm))return '<div class="av114summary">Elige una fecha y una hora de envío.</div>'
@@ -335,7 +336,7 @@ function panelPlan(){
   const note=plan115.message?'<span class="av114sub">'+plan115.message+'</span>':''
   const aviso=first&&rows.some(r=>r.provisional)?'Los plazos de iShares son provisionales. ':''
   const more=!completo&&first&&!plan115.waiting&&rows.some(r=>r.fecha===first.fecha&&r.corte!==first.corte)?'<span class="av114sub">Hay más cortes ese día. Consulta las horas por fondo.</span>':''
-  const caption=(plan115.preview?'Vista previa':today?'Envío de hoy':'Nómina')+(plan115.oldPlan?' · Plan anterior':' · XP-BRAIN v119-P')
+  const caption=(plan115.preview?'Vista previa':today?'Envío de hoy':'Nómina')+(plan115.oldPlan?' · Plan anterior':' · XP-BRAIN v120-S10')
   pintar(el,'<div class="av114card"'+(today?' data-hoy':'')+'><div class="av114head"><span>'+caption+'</span><button type="button" class="av114link" aria-haspopup="dialog">Ver fechas</button></div><strong>'+main+'</strong>'+(sub?'<span class="av114sub">'+sub+'</span>':'')+more+note+detalle+
    (first?'<div class="av114warning">Hora de Madrid. '+aviso+'El precio puede ser de otro día.</div>':'')+'</div>'+(completo?pre118():''))
  }
@@ -345,7 +346,7 @@ function detallePlan(){
  const stamp=host.XPPlan115.status().last
  const table=plan115.waiting?'':rows.map(r=>componer(r,false)).join('')
  return '<div class="av114summary"><span class="av114tag">'+preview+'</span><h3>'+main+'</h3>'+(sub?'<small>'+sub+'</small>':'')+(plan115.message?'<small>'+plan115.message+'</small>':'')+'</div>'+table+
-  '<details><summary>Cómo decide XP-BRAIN v119-P</summary><p>S70/VIX fija los importes. La fecha inicial es la primera apertura disponible tras cobrar. Con prioridad del VIX o un colchón inferior al 10 % se mantiene esa fecha.</p><p>Si las señales de E5 coinciden y superan sus filtros de mercado y ahorro, se aplaza el envío diez aperturas del fondo. Para los demás casos, Kalman puede proponer esperar 1, 2, 3, 5 o 10 aperturas. XP-BRAIN solo puede modificar la espera de Kalman. Respeta las órdenes inmediatas y las de E5.</p><p>Cinco aperturas antes de poder enviar se estima el mínimo por fondo. Al cobrar, el modelo revisa once posibles fechas de envío. El intervalo cubre tres fechas posibles de VL. El envío elegido busca un precio de compra más bajo y puede corresponder a un VL fuera de ese intervalo.</p><p>El cambio requiere avisos estables, margen de envío, una mejora prevista de al menos el 0,10 % y 0,20 € y al menos un 55 % de escenarios más baratos según el VL de ficha. La probabilidad de que el mínimo caiga en las tres fechas de VL alrededor de la propuesta debe igualar o superar la de Kalman. Son estimaciones.</p><p>Abre el plan antes de las 09:00 de Madrid el primer día para llegar a todos los cortes. Si ya pasó uno, se usa la siguiente apertura de ese fondo. Las fechas calculadas con datos completos quedan fijadas en este dispositivo. Las pestañas de mínimos muestran alternativas de XP-REC. xPerity nunca envía órdenes.</p><p>Referencia de EE. UU. hasta el '+corta(stamp)+'.</p></details>'+explicar()
+  '<details><summary>Cómo decide XP-BRAIN v120-S10</summary><p>S70/VIX fija los importes. La fecha inicial es la primera apertura disponible tras cobrar. Con prioridad del VIX o un colchón inferior al 10 % se mantiene esa fecha.</p><p>Si las señales de E5 coinciden y superan sus filtros de mercado y ahorro, se aplaza el envío diez aperturas del fondo. Para los demás casos, Kalman puede proponer esperar 1, 2, 3, 5 o 10 aperturas. XP-BRAIN solo puede modificar la espera de Kalman. Respeta las órdenes inmediatas y las de E5.</p><p>Cinco aperturas antes de poder enviar se estima el mínimo por fondo. Al cobrar, el modelo revisa once posibles fechas de envío. El intervalo cubre tres fechas posibles de VL. El envío elegido busca un precio de compra más bajo y puede corresponder a un VL fuera de ese intervalo.</p><p>El cambio requiere avisos estables, margen de envío, una mejora prevista de al menos el 0,10 % y 0,20 € y al menos un 55 % de escenarios más baratos según el VL de ficha. La probabilidad de que el mínimo caiga en las tres fechas de VL alrededor de la propuesta debe igualar o superar la de Kalman. Son estimaciones.</p><p>Si v119-P modifica una espera de 1, 2, 3 o 5 aperturas, el selector compara ambas fechas con Kalman, Channel y GIROS. Puede recuperar la fecha de Kalman. Con 10 aperturas prevalece siempre v119-P. La ventaja del selector sigue sin confirmarse fuera de muestra.</p><p>Abre el plan antes de las 09:00 de Madrid el primer día para llegar a todos los cortes. Si ya pasó uno, se usa la siguiente apertura de ese fondo. Las fechas calculadas con datos completos quedan fijadas en este dispositivo. Las pestañas de mínimos muestran alternativas de XP-REC. xPerity nunca envía órdenes.</p><p>Referencia de EE. UU. hasta el '+corta(stamp)+'.</p></details>'+explicar()
 }
 
 function pre118(){
@@ -366,7 +367,7 @@ function principal(){
   const tabla=completo&&tiene?'<div class="av114table">'+rows.map(r=>componer(r,true)).join('')+'</div>':''
   const resto=completo?'':z.otros.map(o=>'<span class="av114sub">'+o+'</span>').join('')
   const alerta=z.late.length&&z.first?'Ya venció el plazo de '+z.late.map(r=>nombres[r.i]).join(' y ')+'.':''
-  const extra=tiene?z.estado+(rows.some(r=>r.target&&r.provisional)?' Plazo provisional en iShares.':'')+' El precio puede ser de otro día.':completo?'XP-BRAIN v119-P se activa con tu plan de nómina. Abre el plan el primer día antes de las 09:00.':''
+  const extra=tiene?z.estado+(rows.some(r=>r.target&&r.provisional)?' Plazo provisional en iShares.':'')+' El precio puede ser de otro día.':completo?'XP-BRAIN v120-S10 se activa con tu plan de nómina. Abre el plan el primer día antes de las 09:00.':''
   pintar(el,'<div class="av114card"'+(z.today?' data-hoy':'')+'><div class="av114head"><span>'+etiqueta+'</span><button type="button" class="av114link" aria-haspopup="dialog">'+(tiene?'Ver fechas':'Probar viernes')+'</button></div><strong>'+tituloAviso+'</strong><span class="av114sub">'+detalle+'</span>'+resto+tabla+
     (alerta?'<div class="av114warning">'+alerta+'</div>':'')+(extra?'<div class="av114warning">'+extra+'</div>':'')+'</div>'+(completo?pre118():''))
  }

@@ -61,7 +61,7 @@ function agenda(cal){
 function model({series,cal,cash,x9,opens,pending,cuts,us,enabled=true,maps,vixSeries}){
  const {miedo:fear,col,vix}=x9
  const plate=H.prepare({series,cuts,cal,opens,t:3,maps})
- const errors=[],choices=[]
+ const errors=[],choices=[],predictions=[]
  const k=opens.map((op,i)=>{
   const n=plate.schedules[i].N
   if(!cash[i]||fear||col<.1)return n
@@ -72,6 +72,7 @@ function model({series,cal,cash,x9,opens,pending,cuts,us,enabled=true,maps,vixSe
    ok(us.some(x=>x[0]===until),'Falta el cierre de EE. UU.')
    const pred=K.predict(i,series[i].filter(q=>q[0]<=cuts[i]),us.filter(q=>q[0]<=until),pending[i])
    const j=pred.h,send=op[j],vl=op[j+F.funds[i].ejecucion]
+   predictions[i]=pred
    choices.push({i,h:j,us:pred.lastUS})
    if(!j||!send||!vl||vl>=cal.limit||!cal.days.includes(send))return n
    return {send,vl}
@@ -83,6 +84,7 @@ function model({series,cal,cash,x9,opens,pending,cuts,us,enabled=true,maps,vixSe
  let selected=lines
  if(enabled&&!errors.length&&!fear&&col>=.10&&host.XPRevision118?.version==='119-P'&&Array.isArray(vixSeries)){
   selected=host.XPRevision118.apply(lines,{cal,series,cuts,decision,vix:vixSeries})
+  if(host.XPSelector120)selected=selected.map((r,i)=>host.XPSelector120.review(r,decision.lines[i],predictions[i],cal,series[i],cuts[i],opens[i],pending[i],vixSeries))
  }else if(enabled&&!errors.length&&!fear&&col>=.10&&vixSeries!==undefined){
   selected=lines.map(r=>({...r,without118:true}))
  }
@@ -134,15 +136,15 @@ function plan(cal,c,raw,clock){
    if(calc.errors.length){
     message=loading==='cargando'?'Preparando Kalman. Espera a que termine el cálculo.':!ready?'No se ha podido cargar Kalman. Solo se aplica E5.':'Kalman incompleto. Actualiza los cierres de EE. UU. En los fondos sin datos se aplica solo E5.'
    }else if(!preview){
-    const rec={stamp,lines:calc.lines,missed:affected,version:'119-P'}
+    const rec={stamp,lines:calc.lines,missed:affected,version:'120-S10'}
     locks.set(key,rec);stored=true
     try{localStorage.setItem(key,JSON.stringify(rec))}catch{warning='La fecha solo se conserva en esta pestaña.'}
    }
   }catch{calc=null;message='Faltan cierres o calendario. Actualiza los datos. Se muestra la primera fecha disponible, sin señal de espera.'}
  }
  const rows=[]
- const oldPlan=!!(fixed&&fixed.version!=='119-P')
- if(oldPlan)message=fixed.version===118?'Fechas fijadas con v118. Se conserva el plan original.':'Se conservan las fechas fijadas antes de v119-P.'
+ const oldPlan=!!(fixed&&fixed.version!=='120-S10')
+ if(oldPlan)message=fixed.version===118?'Fechas fijadas con v118. Se conserva el plan original.':'Se conservan las fechas fijadas antes de v120-S10.'
  else if(calc?.lines.some(v=>v.without118&&v.via==='K'))message='Sin previsión completa en algún fondo. Se mantiene la fecha original de Kalman en ese fondo.' 
  for(let i=0;i<4;i++){
   if(!cash[i]||c.sent?.includes(i))continue

@@ -90,5 +90,5 @@ function prealert(cal,context,raw,clock){
  }
  return saved.filter(r=>!context.amounts||context.amounts[r.i]>0)
 }
-host.XPRevision118={projection,apply,revise,prealert,version:'119-P'}
+host.XPRevision118={dates,projection,apply,revise,prealert,version:'119-P'}
 })(typeof window==='undefined'?globalThis:window)

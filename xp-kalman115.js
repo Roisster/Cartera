@@ -67,7 +67,7 @@ function predict(i,rows,us,pending){
  })
  let choice={h:0,gain:0}
  for(const e of choices)if(e.z>.15&&e.gain>choice.gain)choice=e
- return {choices,h:choice.h,lastUS}
+ return {choices,h:choice.h,lastUS,sig:s.sd}
 }
 host.XPKalman115={predict,day,add,us:D.us,install(banks){
  if(!banks.every((a,k)=>a.length===D.sizes[k]*23&&a.every(Number.isFinite)))throw Error('Datos de Kalman incompletos.')
