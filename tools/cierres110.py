@@ -52,8 +52,54 @@ def run(k):
  except Exception as err:print('::warning::',k,str(err)[:80])
  print(k,updated,len(prior),sorted(prior.items())[-4:])
  return {'source':funds[k],'currency':'INDEX' if k=='VIX' else 'EUR','ok':updated,'values':dict(sorted(prior.items()))}
-old=json.loads(Path('anterior.json').read_text())['series'] if Path('anterior.json').exists() else {}
+# v115. Solo cocientes diarios de mercado para calcular la innovación de Kalman.
+# Ningún fallo adicional puede bloquear los cuatro fondos y el VIX.
+SP_ORIGIN='2026-12-23'
+def parse_sp(raw,chart=False):
+ if chart:
+  j=json.loads(raw)
+  if str(j.get('symbol','_SPX')).lstrip('_')!='SPX':raise ValueError('símbolo')
+  items=[(r['date'][:10],float(r['close'])) for r in j['data'] if r.get('close') is not None]
+ else:
+  items=[]
+  for row in csv.DictReader(raw.splitlines()):
+   d=row.get('DATE') or row.get('Date')
+   p=row.get('CLOSE') or row.get('SPX') or row.get('Close')
+   if d and p:items.append((str(dt.datetime.strptime(d,'%m/%d/%Y').date()) if '/' in d else d[:10],float(p)))
+ result={}
+ for d,v in items:
+  if d<SP_ORIGIN or d>=today:continue
+  if str(dt.date.fromisoformat(d))!=d or dt.date.fromisoformat(d).weekday()>4 or not 1000<v<30000 or (d in result and result[d]!=v):raise ValueError('dato SPX')
+  result[d]=v
+ if SP_ORIGIN not in result or len(result)<2:raise ValueError('serie SPX')
+ return result
+def ratios(prev,vix):
+ out=dict(prev)
+ dates=sorted(d for d in vix if SP_ORIGIN<=d<today)
+ if not dates or dates[0]!=SP_ORIGIN:return out
+ for host,path,chart in [('cdn.cboe.com','us_indices/daily_prices/SPX_History.csv',False),('cdn.cboe.com','delayed_quotes/charts/historical/_SPX.json',True),('cdn-api.cboe.com','us_indices/daily_prices/SPX_History.csv',False)]:
+  try:
+   url='https://'+host+'/api/global/'+path
+   req=http.Request(url,headers={'User-Agent':'Mozilla/5.0 (compatible; xPerity/1.1)'})
+   with http.urlopen(req,timeout=12) as res:
+    if not res.url.startswith(('https://cdn.cboe.com/','https://cdn-api.cboe.com/')):raise ValueError('fuente')
+    closes=parse_sp(res.read(8000000).decode('utf-8-sig'),chart)
+   latest=max(closes);ds=[d for d in dates if d<=latest]
+   if ds!=sorted(d for d in closes if d<=ds[-1]):raise ValueError('fechas de EE. UU. incoherentes')
+   changes={b:closes[b]/closes[a] for a,b in zip(ds,ds[1:])}
+   if not changes or not all(.70<z<1.30 for z in changes.values()):raise ValueError('serie incompleta')
+   if len(changes)>=len(out):out=changes
+   if dates[-1] in out:break
+  except Exception as err:print('::warning::SPX',str(err)[:80])
+ print('Factores de Kalman hasta',max(out,default='sin actualizar'))
+ return out
+previous=json.loads(Path('anterior.json').read_text()) if Path('anterior.json').exists() else {}
+old=previous.get('series',{})
 with ThreadPoolExecutor(5) as pool:data=dict(zip(funds,pool.map(run,funds)))
 if not old and not all(s['ok'] for s in data.values()):raise RuntimeError('inicio incompleto')
 if not any(s['ok'] for s in data.values()):raise RuntimeError('no hay fuentes')
-Path('precios.json').write_text(json.dumps(dict(schema=110,generated=dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'),series=data),ensure_ascii=True,indent=1)+'\n')
+try:market=ratios(previous.get('sp115',{}),data['VIX']['values'])
+except Exception as ex:
+ print('::warning::Datos auxiliares de Kalman',str(ex)[:90])
+ market=previous.get('sp115',{})
+Path('precios.json').write_text(json.dumps(dict(schema=110,generated=dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'),series=data,sp115=market),ensure_ascii=True,indent=1)+'\n')
