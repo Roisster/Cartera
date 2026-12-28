@@ -1,4 +1,4 @@
-/* xPerity · v115 · E5 Unanimidad y Kalman · Fechas orientativas. No escribe en el diario ni envía órdenes. */
+/* xPerity · v115.1 · E5 Unanimidad y Kalman · Fechas orientativas. No escribe en el diario ni envía órdenes. */
 (function(host){
 'use strict';
 const iso=d=>d.toISOString().slice(0,10);
@@ -276,13 +276,36 @@ function detail(cal,c,raw,clock){
 
  return view;
 }
+function mostrarPrecios(top,app){
+ const precios=app?.NOW?.preciosS70;
+ let box=$('fuentes1151');
+ if(!precios){box?.remove();return}
+ if(!box){
+  box=document.createElement('details');box.id='fuentes1151';
+  (top.querySelector('.xpMonth')||top).append(box)
+ }
+ const sig=JSON.stringify(precios);
+ if(box.dataset.sig===sig)return;
+ const fechas=[...new Set(precios.map(p=>p.fecha))].sort();
+ const resumen=document.createElement('summary');
+ resumen.textContent='S70 · VL por fondo · '+fechas.map(f=>app.fd(f).slice(0,5)).join(' · ');
+ box.replaceChildren(resumen);
+ precios.forEach((p,i)=>{
+  const fila=document.createElement('div');fila.className='xpBetween';
+  for(const texto of [app.NL[i],app.fd(p.fecha),p.vl.toLocaleString('es-ES',{maximumFractionDigits:8})+' €']){
+   const cell=document.createElement('span');cell.textContent=texto;fila.append(cell)
+  }
+  box.append(fila)
+ });
+ box.dataset.sig=sig
+}
 function render(){
  const top=$('pay105'),amount=$('pz94'),R=$('pz94R');
  if(!top||!amount||!R||!host.XpCortesVL||!host.XpOrdenX11)return;
  let node=$('nom105');
  if(!node){
   node=document.createElement('div');node.id='nom105';R.before(node);
-  top.closest('.mpSectionHead').querySelector('.mpKicker').textContent='xPerity    /    v115';
+  top.closest('.mpSectionHead').querySelector('.mpKicker').textContent='xPerity    /    v115.1';
   const conf=document.createElement('div');conf.id='config105';conf.innerHTML='<details id="ajustesEnsayo114"><summary>Simulaciones anteriores · ajustar plazos</summary><p>Estos controles solo afectan a los ensayos. Para calcular el envío, xPerity descuenta de la fecha de ejecución 3 sesiones en iShares (provisional), 2 en Small Cap y 1 en Bonos. El precio aplicado puede corresponder a otro día.</p><div class="xpBetween"><label for="delay105">iShares en el ensayo</label><select id="delay105"><option value="1">T+1</option><option value="2">T+2</option><option value="3">T+3</option></select></div><details><summary>Cómo se calculaban las fechas del ensayo</summary><p>Cobro el 28 o el viernes anterior si cae en fin de semana. Si el mercado cierra, se toma la primera sesión posterior.</p><p>Mapa 15 compara cada fecha de VL con la del primer envío. Solo aplaza con un 55 % de escenarios más baratos y un ahorro medio de al menos el 0,10 % y 0,20 € por fondo. Elige el mayor ahorro estimado. La ventaja no es estable en todas las épocas.</p><p>Al registrar el plan desde la nómina se fija la fecha en este dispositivo. Tu canal corregido se evalúa aparte con los mismos precios. Si discrepa, solo en la prueba se duplica el ahorro mínimo. Se guarda la primera comparación disponible antes del envío.</p><p>El reparto no cambia. Con bonos, prioridad VIX o menos de 2 € se mantiene el envío inicial. T+2 es un supuesto para ambos iShares. Small Cap usa la segunda apertura contando la del envío y bonos la primera. Una revisión no amplía las 15 sesiones de la nómina. Comprueba los cortes en MyInvestor.</p></details></details>';
   conf.insertAdjacentHTML('beforeend','<details hidden id="trials15"><summary>Mi canal frente al Mapa 15</summary><p>Un signo positivo favorece a tu canal. Comparamos las participaciones que compraría el mismo importe al último de los dos VL. Si falta un cierre exacto, queda pendiente. Solo en este dispositivo. Las simulaciones se contabilizan aparte.</p><div></div></details>')
   node.addEventListener('click',e=>{
@@ -327,6 +350,7 @@ function render(){
   host.XPEnvios?.refresh(cal,c,raw,clock);calendarioListo=true
   const str=showCalendar(cal);
   if(top.dataset.month!==mon){top.innerHTML=str;top.dataset.month=mon}
+  mostrarPrecios(top,app)
   const out=dismissed&&c.kind!=='pending'?'':c.blocked?'<p class="xpNote">Revisa las órdenes pendientes antes de calcular otro envío.</p>':
    c.amounts&&raw?detail(cal,c,raw,clock):$('pz94A').value.trim()?'<p class="xpNote">Para ver el reparto, comprueba los datos del Núcleo y el IPCA en el plan de S70.</p>':'';
   renderTrials(raw,clock.fecha)

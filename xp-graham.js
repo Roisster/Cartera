@@ -24,7 +24,7 @@ function calculate(n,drop=35,bond=5,a=null,cash=0){
 // Solo se admite el saldo ejecutado y, aparte, una propuesta identificada del planificador.
 function evaluate(app,preview){
  const n=app?.NOW,m=app?.SM?.at(-1);
- if(!n||!m)return {error:'Faltan posiciones conciliadas y un cierre común.'};
+ if(!n||!m)return {error:'Faltan posiciones conciliadas o precios confirmados.'};
  if(!valid(n.pend))return {error:'Revisa las órdenes del Núcleo.'};
  const saved=n.pend>0;
  let plan;
@@ -91,7 +91,7 @@ r.innerHTML=`<style>
 <p id="date"></p><p id="spec"></p><p id="flow"></p><p id="need"></p><p id="alternative"></p>
 <p>Con los bonos sin cambios</p><div id="flat" role="table" aria-label="Bonos estables"></div>
 <p id="other"></p><p>El umbral indica qué caída conjunta de World, Emergentes y Small Cap agotaría el margen sobre el suelo del 70 %, con bonos al −5 %. La tabla descuenta las pérdidas y resta el suelo de cada columna.</p>
-<p>Prueba de estrés instantánea, a precios del cierre común. El suelo no está garantizado. Graham no cambia órdenes ni las alertas del CPPI.</p></details></div>`;
+<p>Prueba de estrés instantánea, con el último VL confirmado de cada fondo. El suelo no está garantizado. Graham no cambia órdenes ni las alertas del CPPI.</p></details></div>`;
 const $=k=>r.getElementById(k),put=(k,v)=>{$(k).textContent=v},num=new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:'always'});
 const money=x=>num.format(Math.abs(x))+' €',sign=x=>(x<0?'−':x>0?'+':'')+(Math.abs(x)>0&&Math.abs(x)<.005?'<0,01 €':money(x));
 const limit=c=>c.buffer<0?'Sin margen':!c.eq?'Sin bolsa':c.limit>100?'Sin cruce':num.format(c.limit)+' %';
@@ -113,17 +113,20 @@ function show(){
  if(group.parentNode!==summary)summary.insertBefore(group,anchor);
  const fail=txt=>{$('data').hidden=true;$('missing').hidden=false;put('missing',txt)};
  try{
-  const a=window.mp91?.(),n=a?.NOW,warn=window.avisoCierreActual?.()||'',base=window.avisoBaseNucleo?.()||'';
-  if(!n||base)return fail(base||'Falta una valoración conciliada del Núcleo.');
+  const a=window.mp91?.(),n=a?.NOW,warn=window.avisoCierreActual?.()||'';
+  if(!n||!Array.isArray(n.un)||n.un.length!==4)return fail('Falta una valoración conciliada del Núcleo.');
   if(typeof faltaCosteInicial==='function'&&faltaCosteInicial())return fail('Hay costes iniciales sin confirmar.');
-  if(!n.f||!a.SM?.length||a.SM.some(m=>!(+m.ipca>0&&Number.isFinite(+m.ipca)))||a.OWN?.length!==4||!a.OWN.every((l,i)=>l.some(o=>o.fecha===n.f&&o.vl>0&&Math.abs(o.vl*n.un?.[i]-n.v[i])<.005)))return fail('Falta un cierre común o una base con IPCA válido.');
-  if(warn.includes('movimientos posteriores'))return fail('Hay movimientos posteriores al cierre. Esperando precios comunes.');
+  const ref=n.f&&a.referenciasS70(n.f);
+  if(!ref||!a.SM?.length||a.SM.some(m=>!(+m.ipca>0&&Number.isFinite(+m.ipca)))||
+    !ref.precios.every((o,i)=>o.fecha===(n.preciosS70?.[i]?.fecha||n.f)&&Math.abs(o.vl*n.un[i]-n.v[i])<.005))
+   return fail('Faltan precios confirmados o una base con IPCA válido.');
+  if(warn.includes('movimientos posteriores'))return fail('Hay movimientos posteriores al último VL del fondo. Esperando su actualización.');
   const z=evaluate(a,window.XPEntryPreview101);
   if(z.error)return fail(z.error);
   const c=z.today,p=z.after;
   $('missing').hidden=true;$('data').hidden=false;
   put('limit',limit(c));$('table').innerHTML=table(z,5);$('flat').innerHTML=table(z,0);
-  put('date','Cierre común del '+n.f.split('-').reverse().join('/')+'.');
+  put('date',ref.mixto?ref.precios.map((p,i)=>a.NL[i]+' '+a.fd(p.fecha)).join(' · '):'Cierre común del '+n.f.split('-').reverse().join('/')+'.');
   put('spec',p?'Suelo tras el plan de '+money(z.total)+' · '+money(p.floor)+' · Caída límite '+limit(p):'Suelo actual · '+money(c.floor));
   put('plan',p?(z.saved?'Plan pendiente de ':z.priority?'Plan VIX de ':'Plan de ')+money(z.total)+' · '+money(z.equity)+' a bolsa y '+money(z.bonds)+' a bonos.'+(z.cash?' Caja sin asignar de '+money(z.cash)+'.':''):'');
   $('plan').hidden=!p;

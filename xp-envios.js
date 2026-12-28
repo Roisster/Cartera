@@ -236,7 +236,7 @@ diag.innerHTML=`<div class="av114hdr"><div><small>xPerity &nbsp; / &nbsp; Avisos
 document.body.append(diag)
 const panel=id('aviso114plan'),inicio=id('aviso114inicio')
 id('pz94')?.before(panel)
-let plan115=null,desfase=''
+let plan115=null
 let datos=blanco(),context={},calendarioPlan=null,modo='auto',clock=hoy(),lastKey='',desdeEnvio=false
 function muestraViernes(){
  const ref='2027-01-22'
@@ -339,14 +339,14 @@ function principal(){
  const rows=lineas('auto'),z=resumen(rows),tiene=z.targets.length>0
  for(const el of [inicio,panel]){
   const completo=el===panel
-  const etiqueta=desfase?'XP-REC · simulación':z.today?'Envío de hoy · Madrid':z.basket&&!z.own?'Mínimo del Núcleo':z.own?'Mínimos por fondo':'Avisos de envío'
-  const tituloAviso=desfase?'S70 espera un cierre común':z.today?z.texto:z.encabezado
-  const detalle=desfase|| (z.today?z.encabezado:completo&&tiene?z.origen:z.texto)
-  const tabla=completo&&tiene&&!desfase?'<div class="av114table">'+rows.map(r=>componer(r,true)).join('')+'</div>':''
-  const resto=completo||desfase?'':z.otros.map(o=>'<span class="av114sub">'+o+'</span>').join('')
+  const etiqueta=z.today?'Envío de hoy · Madrid':z.basket&&!z.own?'Mínimo del Núcleo':z.own?'Mínimos por fondo':'Avisos de envío'
+  const tituloAviso=z.today?z.texto:z.encabezado
+  const detalle=(z.today?z.encabezado:completo&&tiene?z.origen:z.texto)
+  const tabla=completo&&tiene?'<div class="av114table">'+rows.map(r=>componer(r,true)).join('')+'</div>':''
+  const resto=completo?'':z.otros.map(o=>'<span class="av114sub">'+o+'</span>').join('')
   const alerta=z.late.length&&z.first?'Ya venció el plazo de '+z.late.map(r=>nombres[r.i]).join(' y ')+'.':''
-  const extra=desfase?(tiene?z.encabezado+' · solo referencia.':''):tiene?z.estado+(rows.some(r=>r.target&&r.provisional)?' Plazo provisional en iShares.':'')+' El precio puede ser de otro día.':completo?'E5 Unanimidad + Kalman se activa con tu plan de nómina. Abre el plan el primer día antes de las 09:00.':''
-  pintar(el,'<div class="av114card"'+(z.today&&!desfase?' data-hoy':'')+'><div class="av114head"><span>'+etiqueta+'</span><button type="button" class="av114link" aria-haspopup="dialog">'+(tiene?(desfase?'Ver mínimo':'Ver fechas'):'Probar viernes')+'</button></div><strong>'+tituloAviso+'</strong><span class="av114sub">'+detalle+'</span>'+resto+tabla+
+  const extra=tiene?z.estado+(rows.some(r=>r.target&&r.provisional)?' Plazo provisional en iShares.':'')+' El precio puede ser de otro día.':completo?'E5 Unanimidad + Kalman se activa con tu plan de nómina. Abre el plan el primer día antes de las 09:00.':''
+  pintar(el,'<div class="av114card"'+(z.today?' data-hoy':'')+'><div class="av114head"><span>'+etiqueta+'</span><button type="button" class="av114link" aria-haspopup="dialog">'+(tiene?'Ver fechas':'Probar viernes')+'</button></div><strong>'+tituloAviso+'</strong><span class="av114sub">'+detalle+'</span>'+resto+tabla+
     (alerta?'<div class="av114warning">'+alerta+'</div>':'')+(extra?'<div class="av114warning">'+extra+'</div>':'')+'</div>')
  }
 }
@@ -359,7 +359,7 @@ function mostrar(){
  id('av114picker').hidden=!demo
  const d=id('av114date').value
  id('av114dateDisplay').textContent=valida(d)?d.split('-').reverse().join(' / '):'dd / mm / aaaa'
- id('av114download').hidden=demo||!!desfase||!!plan115&&(modo!=='plan'||plan115.waiting||!!plan115.incomplete)||!pendientes.some(descargable)||!!context.blocked||context.kind==='preview'
+ id('av114download').hidden=demo||!!plan115&&(modo!=='plan'||plan115.waiting||!!plan115.incomplete)||!pendientes.some(descargable)||!!context.blocked||context.kind==='preview'
  const excluidas=pendientes.some(r=>r.state==='check')
  id('av114calendar').textContent='Descargar '+pendientes.filter(descargable).length+' '+(pendientes.filter(descargable).length===1?'aviso':'avisos')+' para el calendario'
  id('av114excluidas').hidden=!excluidas
@@ -379,7 +379,7 @@ function mostrar(){
  const tag=demo?'Mínimo simulado · sin avisos':modo==='core'||z.basket&&!z.own?'Objetivo de ejecución · Núcleo':'Objetivo de ejecución por fondo'
  const tituloVista=solo?titulo(fecha(z.targets[0],true)):z.targets.length?'Objetivos por fondo':demo?'Elige una fecha':'Sin mínimo vigente'
  const leyenda=demo?'Fechas para lanzar las órdenes si buscas que se ejecuten ese día.':z.targets.length?z.origen+' '+z.estado+' El precio puede ser de otro día.':''
- const encabezado=(desfase&&!demo?'<p class="av114pista">Solo simulación de XP-REC. '+desfase+'</p>':'')+(plan115&&!demo?'<p class="av114pista">Simulación de XP-REC. Para tu nómina, consulta «Mi plan».</p>':'')+'<div class="av114summary"><span class="av114tag'+(demo?' sim':'')+'">'+tag+'</span><h3>'+tituloVista+'</h3>'+(leyenda?'<small>'+leyenda+'</small>':'')+'</div>'
+ const encabezado=(plan115&&!demo?'<p class="av114pista">Simulación de XP-REC. Para tu nómina, consulta «Mi plan».</p>':'')+'<div class="av114summary"><span class="av114tag'+(demo?' sim':'')+'">'+tag+'</span><h3>'+tituloVista+'</h3>'+(leyenda?'<small>'+leyenda+'</small>':'')+'</div>'
  const empty=demo?'':('<div class="av114empty"><b>¿Y si el mínimo fuese el viernes?</b><span>Prueba el calendario de los cuatro fondos sin cambiar tu plan ni guardar una previsión.</span><button id="av114try" type="button">Ver ejemplo del viernes</button></div>')
  pintar(id('av114list'),encabezado+(z.targets.length?rows.map(r=>componer(r,false,solo)).join('')+explicar():empty))
 }
@@ -387,15 +387,6 @@ function refresh(cal,c,raw,t){
  try{
   clock=t;calendarioPlan=cal;context=contexto(c,cal)
   try{plan115=host.XPPlan115.plan(cal,context,raw,t)}catch{plan115={rows:[],message:'No se han podido comprobar las fechas. Revisa los datos del plan.'}}
-  desfase=''
-  if(!plan115)try{
-   const d=host.mp91?.().datos75(),ds=d?.precios?.map(x=>x?.fecha)
-   if(!d.valido&&ds?.length===4&&ds.every(valida)&&new Set(ds).size>1){
-    const pares=ds[0]===ds[1]&&ds[2]===ds[3]
-    const lista=pares?'iShares hasta el '+corta(ds[0])+' y Vanguard hasta el '+corta(ds[2]):ds.map((f,i)=>nombres[i]+' '+corta(f)).join(' · ')
-    desfase='Para calcular el reparto, S70 necesita los cuatro VL de la misma fecha. '+lista+'.'
-   }
-  }catch{}
   const core=host.XpEntryUI101?.get()
   const key=JSON.stringify([t.fecha,core?.day,core?.displayGeometry?.extrema?.min,core?.latest,raw?.history,raw?.vix,raw?.holdings])
   if(key!==lastKey){try{datos=senales(raw,t.fecha,core);lastKey=key}catch{datos=blanco();lastKey=''}}
@@ -403,7 +394,7 @@ function refresh(cal,c,raw,t){
  }catch(err){console.warn('No se pudo leer el mínimo en este cierre.',err);reset()}
 }
 function reset(){
- plan115=null;desfase='';datos=blanco();lastKey='';context={};calendarioPlan=null;clock=hoy();principal();mostrar();enPantalla()
+ plan115=null;datos=blanco();lastKey='';context={};calendarioPlan=null;clock=hoy();principal();mostrar();enPantalla()
 }
 function activar(k){
  desdeEnvio=false;modo=k
@@ -456,7 +447,7 @@ diag.addEventListener('click',e=>{
  }else if(['av114example','av114try'].includes(e.target.id)){id('av114date').value=muestraViernes();activar('demo')}
 })
 id('av114calendar').onclick=()=>{
- if(modo==='demo'||desfase||plan115&&(modo!=='plan'||plan115.waiting||plan115.incomplete)||context.kind==='preview'||context.blocked)return
+ if(modo==='demo'||plan115&&(modo!=='plan'||plan115.waiting||plan115.incomplete)||context.kind==='preview'||context.blocked)return
  const wasPlan=modo==='plan';clock=hoy();host.XpNomina?.render115?.();mostrar()
  if(wasPlan!== (modo==='plan')||id('av114download').hidden)return
  const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z'
