@@ -948,8 +948,9 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   </div>
   <div class="card" id="oAlt" hidden>
    <h2>Proyectos</h2>
-   <div id="aLst"></div>
-   <details id="urbanProjectEdit"><summary>Gestionar proyectos</summary><form id="fAP" class="frm" autocomplete="off">
+   <button type="button" id="urbanAdd" aria-controls="urbanProjectEdit">+ Añadir proyecto</button>
+   <p class="small" role="status" id="urbanSaved"></p>
+   <details id="urbanProjectEdit"><summary>Datos del proyecto</summary><form id="fAP" class="frm" autocomplete="off">
     <h3 id="aPT">Añadir proyecto</h3>
     <div class="row4" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
      <label>Nombre <input id="aN" maxlength="50" placeholder="Ej.: nombre del proyecto"></label>
@@ -964,6 +965,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
     <p><button type="submit">Guardar proyecto</button> <button type="button" class="sec" id="aPX" hidden>Cancelar</button></p>
     <p class="small" id="aPMsg" role="status"></p>
    </form></details>
+   <div id="aLst"></div>
    <details class="upManual"><summary>Calendario de la ficha (opcional)</summary><p class="small">Anota aquí fechas e importes netos previstos si constan en la ficha. Si hay un calendario manual, sustituye al cálculo indicativo. Los cobros reales se apuntan debajo.</p><form id="fUP" class="frm" autocomplete="off"><div class="row4" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"><label>Proyecto<select id="upProject"></select></label><label>Fecha prevista<input id="upDate" type="date" required></label><label>Tipo<select id="upType"><option value="interes">Intereses</option><option value="renta">Rentas</option><option value="capital">Capital</option><option value="salida">Liquidación final</option></select></label><label>Importe neto previsto (€)<input id="upAmount" type="number" step="0.01" min="0.01" required></label></div><p><button type="submit">Guardar fecha prevista</button> <button type="button" class="sec" id="upReset">Usar cálculo de ficha</button></p><p id="upMsg" class="small" role="status"></p></form></details>
    <details id="urbanCashEdit"><summary>Apuntar un cobro real</summary><form id="fAC" class="frm" autocomplete="off">
     <div class="row4" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
@@ -2236,15 +2238,30 @@ function renderAlt(c){const box=$('oAlt'),on=!!c&&(urbanOnly124(c)||(c.fondos||[
   ${a.cb.length?`<table class="small"><tbody>${a.cb.map(x=>`<tr><td>${esc(fd(x.fecha))}</td><td>${esc(ALT_TIPOS[x.tipo]||x.tipo)}</td><td>${esc(e2(+x.importe))}</td><td><button type="button" class="sec" data-ac="${esc(f.id)}" data-cid="${esc(x.id)}">Borrar</button></td></tr>`).join('')}</tbody></table>`:'<p class="small">Sin cobros todavía.</p>'}
   <p><button type="button" class="sec" data-ae="${esc(f.id)}">Editar proyecto</button> <button type="button" class="sec" data-urban-cash="${esc(f.id)}">Apuntar cobro</button></p></div>`}).join('')||'<p class="small">Añade tu primer proyecto abajo.</p>';
  const s=$('cP').value;$('cP').innerHTML=P.map(f=>`<option value="${esc(f.id)}">${esc(f.nombre)}</option>`).join('');if(P.some(f=>f.id===s))$('cP').value=s;const u=$('upProject'),old=u.value;u.innerHTML=$('cP').innerHTML;if(P.some(f=>f.id===old))u.value=old}
-async function guardaFondos(c,fo,msg,ok){try{const doc=Object.assign({},c,{fondos:fo});await db.doc('carteras/'+c.id).set(doc);CARTS=CARTS.map(x=>x.id===c.id?doc:x);render();msg.textContent=ok}catch(_){msg.textContent='No se ha podido guardar. Inténtalo de nuevo.'}}
-function resetUrban124(){resetAP();$('urbanProjectEdit').open=false;$('urbanCashEdit').open=false;delete $('oUrbanDel').dataset.c;$('oUrbanDel').textContent='Borrar esta cartera';$('oUrbanDelMsg').textContent=''}
+async function guardaFondos(c,fo,msg,ok){try{const doc=Object.assign({},c,{fondos:fo});await db.doc('carteras/'+c.id).set(doc);CARTS=CARTS.map(x=>x.id===c.id?doc:x);render();msg.textContent=ok;return true}catch(_){msg.textContent='No se ha podido guardar. Inténtalo de nuevo.'}}
+function resetUrban124(){resetAP();$('urbanSaved').textContent=$('aPMsg').textContent='';$('urbanProjectEdit').open=false;$('urbanCashEdit').open=false;delete $('oUrbanDel').dataset.c;$('oUrbanDel').textContent='Borrar esta cartera';$('oUrbanDelMsg').textContent=''}
 function resetAP(){AED=null;['aN','aC','aI','aD','aF','aO'].forEach(k=>$(k).value='');$('aM').value='prestamo';$('aE').value='curso';$('aPT').textContent='Añadir proyecto';$('aPX').hidden=true}
-$('aPX').addEventListener('click',()=>{resetAP();$('aPMsg').textContent=''});
-$('fAP').addEventListener('submit',async e=>{e.preventDefault();const c=CARTS.find(x=>x.id===SEL),msg=$('aPMsg');if(!db||!c)return;
- const n=$('aN').value.trim(),co=numES($('aC').value);if(!n){msg.textContent='Escribe el nombre del proyecto.';return}if(!(co>0)){msg.textContent='Escribe lo invertido en euros.';return}
+$('urbanAdd').addEventListener('click',()=>{
+ if(AED || !$('urbanProjectEdit').open) resetAP();
+ $('urbanSaved').textContent=$('aPMsg').textContent='';
+ $('urbanProjectEdit').open=true;$('aPX').hidden=false;
+ $('aN').focus();$('urbanProjectEdit').scrollIntoView({block:'start'});
+});
+$('aPX').addEventListener('click',()=>{resetAP();$('aPMsg').textContent='';$('urbanProjectEdit').open=false;$('urbanAdd').focus()});
+$('fAP').addEventListener('submit',async e=>{e.preventDefault();const c=CARTS.find(x=>x.id===SEL),msg=$('aPMsg');const btn=$('fAP').querySelector('[type=submit]');
+ if(btn.disabled)return;
+ $('urbanSaved').textContent='';
+ if(!db||!c){msg.textContent='No hay conexión con la cartera. Vuelve a intentarlo.';return}
+ const n=$('aN').value.trim(),co=numES($('aC').value);if(!n){msg.textContent='Escribe el nombre del proyecto.';return}if(!Number.isFinite(co)||co<0.01||masDeCentimos($('aC').value)){msg.textContent='Escribe lo invertido en euros.';return}
  const fo=(c.fondos||[]).slice(),old=fo.find(y=>y.id===AED)||{},oa=old.alt||{};
  const x=Object.assign({},old,{id:AED||'f'+nid(),nombre:n,isin:'',part:1,coste:Math.round(co*100)/100,alt:Object.assign({},oa,{plataforma:oa.plataforma||'Urbanitae',modalidad:$('aM').value,inicio:$('aI').value||null,disposicion:$('aD').value||null,fin:$('aF').value||null,objetivo:$('aO').value===''?null:+$('aO').value,estado:$('aE').value,cobros:oa.cobros||[]})});
- const i=fo.findIndex(y=>y.id===x.id);if(i>=0)fo[i]=x;else fo.push(x);resetAP();const r=altRes(x);await guardaFondos(c,fo,msg,'Proyecto guardado.'+(r.porCobrar?' '+txtPorCobrar(r):''))});
+ const i=fo.findIndex(y=>y.id===x.id);if(i>=0)fo[i]=x;else fo.push(x);const r=altRes(x);
+ btn.disabled=true;$('urbanAdd').disabled=$('aPX').disabled=true;
+ try{if(await guardaFondos(c,fo,msg,'Proyecto guardado.'+(r.porCobrar?' '+txtPorCobrar(r):'')) && SEL===c.id && AED===(i>=0?x.id:null)){
+ resetAP();$('urbanSaved').textContent=msg.textContent;msg.textContent='';
+ $('urbanProjectEdit').open=false;$('urbanAdd').focus();
+ }}finally{btn.disabled=$('urbanAdd').disabled=$('aPX').disabled=false}
+});
 $('aLst').addEventListener('click',async e=>{const c=CARTS.find(x=>x.id===SEL);if(!c)return;
  const cash=e.target.closest('button[data-urban-cash]');if(cash){$('urbanCashEdit').open=true;$('cP').value=cash.dataset.urbanCash;$('cF').focus();return}
  const be=e.target.closest('button[data-ae]');if(be){const f=c.fondos.find(x=>x.id===be.dataset.ae);if(!f)return;AED=f.id;const A=f.alt||{};$('aN').value=f.nombre;$('aC').value=f.coste;$('aM').value=A.modalidad||'prestamo';$('aI').value=A.inicio||'';$('aD').value=A.disposicion||'';$('aF').value=A.fin||'';$('aO').value=A.objetivo??'';$('aE').value=A.estado||'curso';$('aPT').textContent='Editar '+f.nombre;$('aPX').hidden=false;$('urbanProjectEdit').open=true;$('aN').focus();return}
