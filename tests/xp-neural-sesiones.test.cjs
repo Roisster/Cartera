@@ -39,8 +39,8 @@ test('si falta un VL, los reales siguientes esperan; una emisión anulada se ens
 });
 test('la pestaña enseña la gráfica, la semana y si es reconstrucción o emisión real',async()=>{
  const vl=Object.fromEntries(S[3].filter(q=>q[0]>='2026-08-03'&&q[0]<'2027-01-12').map(([d])=>[d,F.map(f=>new Map(S[f]).get(d)??[12,13,430,98][f])])),datos=cartera({vl}),a=await cargar({datos,hoy:'2027-01-12T17:00:00Z'});await a.completa();
- const nodo=a.$('xpNeuralPage');assert.match(nodo.innerHTML,/Próximas 5 sesiones/);assert.match(nodo.innerHTML,/Q10<\/th><th scope="col">Q50<\/th><th scope="col">Q90/);assert.match(nodo.innerHTML,/Emisión real del 12\/01 · modelo v0/);assert.equal((/xn-five[\s\S]*?<\/table>/.exec(nodo.innerHTML)[0].match(/scope="row"/g)||[]).length,5);
+ const nodo=a.$('xpNeuralPage');assert.match(nodo.innerHTML,/Próximas 5 sesiones/);assert.match(nodo.innerHTML,/Q10<\/th><th scope="col">Q50<\/th><th scope="col">Q90/);assert.match(nodo.innerHTML,/Emisión real del 12\/01 · red 02 · v0/);assert.equal((/xn-five[\s\S]*?<\/table>/.exec(nodo.innerHTML)[0].match(/scope="row"/g)||[]).length,5);
  const pulsa=k=>nodo.onclick({target:{closest:s=>s==='[data-xn-pick]'?{dataset:{xnPick:k}}:null}}),antes=JSON.stringify(a.datos()),k=/data-xn-pick="(2026-12-0[^"]+)"/;
  for(let i=0;i<8&&!k.test(nodo.innerHTML);i++)pulsa(/class="xn-action" aria-label="Semana anterior" data-xn-pick="([^"]+)"/.exec(nodo.innerHTML)[1]);
- pulsa(k.exec(nodo.innerHTML)[1]);assert.match(nodo.innerHTML,/Semana del 07\/12/);assert.match(nodo.innerHTML,/Reconstrucción: lo que la red original habría previsto el 0\d\/12\. No se emitió ese día/);assert.equal(JSON.stringify(a.datos()),antes);
+ pulsa(k.exec(nodo.innerHTML)[1]);assert.match(nodo.innerHTML,/Semana del 07\/12/);assert.match(nodo.innerHTML,/Reconstrucción: lo que esta red, entrenada hasta el 07\/12, habría previsto el 0\d\/12\. No se emitió ese día/);assert.equal(JSON.stringify(a.datos()),antes);
 });

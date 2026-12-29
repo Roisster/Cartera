@@ -9,7 +9,7 @@ test('XP-NEURAL: pestaña Neural usa la red, grafica desde 7/12 y no toca los re
  assert.match(node.innerHTML,/XP-NEURAL/);assert.match(node.innerHTML,/Cerebro/);assert.match(node.innerHTML,/VL previsto frente al real/);assert.match(node.innerHTML,/Desde 07\/12\/2026/);assert.match(node.innerHTML,/Aprendizaje diario · v0/);
  const ledger=JSON.parse(a.g.localStorage.getItem('xpneural01.forecasts.v1'));assert.equal(Object.keys(ledger).length,4);
  a.t('renderNeuralPage()');assert.deepEqual(JSON.parse(a.g.localStorage.getItem('xpneural01.forecasts.v1')),ledger);assert.equal(JSON.stringify(a.datos()),original);
- assert.equal(a.g.XPNeuralModel.name,'XP-NEURAL-TFT-01');
+ assert.equal(a.g.XPNeuralModel.name,'XP-NEURAL-TFT-02');
  const html=fs.readFileSync(require('node:path').join(__dirname,'..','index.html'),'utf8');
  assert.match(html,/<section id="neural" aria-label="XP-NEURAL">\s*<div id="xpNeuralPage"/);
  assert.equal((html.match(/id="xpNeuralPage"/g)||[]).length,1);assert.match(html,/<a href="#neural"/);

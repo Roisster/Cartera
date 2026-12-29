@@ -1,4 +1,4 @@
-/* XP-NEURAL-01: read-only TFT-inspired predictor. No engine, no orders, no LLM/API. */
+/* XP-NEURAL: read-only TFT-inspired predictor. No engine, no orders, no LLM/API. */
 (function(host,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else host.XPNeural=api})(typeof globalThis==='undefined'?this:globalThis,function(){
 'use strict';
 const sigmoid=x=>1/(1+Math.exp(-Math.max(-30,Math.min(30,x))));
@@ -106,7 +106,10 @@ function outcomes(r,ss,closed,N=15){
 // Si no coincide, se prueba a quitar VL que pudieron añadirse después: uno cualquiera de sus entradas, o hasta tres de los
 // últimos 20 cierres. Solo vale una coincidencia exacta; un VL corregido no la da.
 const LATE=20;
-function legacy(model,fund,ss,i,r){
+// Red que hizo una emisión: la actual o la anterior. Las de la anterior se conservan y se comparan, pero no enseñan a la actual.
+const owner=(model,r)=>r.model===model.name?model:model.previous&&r.model===model.previous.name?model.previous:null;
+function legacy(current,fund,ss,i,r){
+ const model=owner(current,r);if(!model)return null;
  const size=60+model.T;if(i===undefined||Math.abs(ss[i][1]-r.base)>1e-8)return null;
  const take=skip=>{const a=[];for(let j=i;j>=0&&a.length<size;j--)if(!skip.includes(j))a.push(ss[j]);return a.reverse()};
  const scale=a=>{const p=a.slice(-21).map(q=>Math.log(q[1]));return Math.max(sd(p.slice(1).map((v,j)=>v-p[j])),.0005)};
@@ -139,7 +142,7 @@ function inputCheck(model,fund,series){
 // comprueba como las nuevas. Las que no coincidan se quedan sin ellos y se vuelven a mirar cuando cambie algún VL.
 function stamp(store,base,x,checks){
  if(!x.archive)return x;const ledger={...x.ledger};let n=0;
- for(const [k,r] of Object.entries(x.good)){if(r.model!==base.name||r.inputs!==undefined)continue;const z=checks[r.fund].of(r);if(!z)continue;
+ for(const [k,r] of Object.entries(x.good)){if(!owner(base,r)||r.inputs!==undefined)continue;const z=checks[r.fund].of(r);if(!z)continue;
   const {seal:_,...s}=r;s.inputs=z[0];s.gaps=z[1];s.days=targets(r.fund,r.origin);ledger[k]={...s,seal:seal(s)};n++}
  return n&&write(store,[[STORE,JSON.stringify(ledger)]])?read(store):x
 }
@@ -240,7 +243,10 @@ function learn(store,base,series,today){
  const w=base.weights,empty=()=>({schema:2,model:base.name,date:null,version:0,samples:0,last:null,delta:Array(base.N).fill(0),lastDelta:0,vl:{},o:w.o.map(a=>a.slice()),ob:w.ob.slice()});
  const adapted=(v,x)=>({...base,version:v.version,weights:{...w,o:v.o,ob:v.ob},learning:{version:v.version,last:v.last,samples:v.samples,delta:v.delta,lastDelta:v.lastDelta,ok:true,reset:false,late:[],...x}});
  let ck,reset=false,x;
- try{const t=store.getItem(LEARN);ck=t?JSON.parse(t):empty();if(t&&!validState(ck,base)){ck=empty();reset=true}}catch(_){ck=empty();reset=true}
+ try{const t=store.getItem(LEARN);ck=t?JSON.parse(t):empty();
+ // Lo aprendido por la red anterior no sirve para la actual, que empieza desde sus propios pesos. No es un fallo de huella.
+ if(t&&base.previous&&ck?.model===base.previous.name)ck=empty();
+ else if(t&&!validState(ck,base)){ck=empty();reset=true}}catch(_){ck=empty();reset=true}
  try{x=prepare(store,today)}catch(_){return adapted(ck,{ok:false,reset})}
  const ss=series.map(a=>clean(a,today)),maps=ss.map(a=>new Map(a)),closed=readClosed(store),days=[...new Set(ss.flatMap(a=>a.map(q=>q[0])))].sort(),cut=days.at(-1-GRACE)||null,checks=series.map((a,f)=>inputCheck(base,f,a));
  x=stamp(store,base,x,checks);
@@ -299,14 +305,14 @@ function restore(store,base,c,today){
   const x=prepare(store,today),ledger={...x.ledger},a=clone(x.archive||emptyArchive()),has=k=>Object.hasOwn(ledger,k)||Object.hasOwn(a.e,k),months=new Set([...Object.keys(ledger),...Object.keys(a.e)].map(k=>k.slice(0,-3)).concat(Object.keys(a.m)));
   const summed=k=>{const m=a.m[k.slice(0,-3)];return validMonth(m)&&m.d.includes(+k.slice(-2))};
   for(const [k,q] of Object.entries(c.emisiones)){
-   if(k==='__proto__'||!validRecord(q,k)||q.model!==base.name||q.issued>today||q.seal!==seal(q)){r.rejected++;continue}
+   if(k==='__proto__'||!validRecord(q,k)||!owner(base,q)||q.issued>today||q.seal!==seal(q)){r.rejected++;continue}
    if(summed(k)||Object.hasOwn(a.e,k)||x.good[k]&&x.good[k].ts<=q.ts)continue;ledger[k]=q;r.added++
   }
   for(const [k,q] of Object.entries(c.archivo.e)){
-   if(!validArchive(k,q)||!k.startsWith(base.name+'|')||q[0]>today){r.rejected++;continue}
+   if(!validArchive(k,q)||!owner(base,{model:k.split('|')[0]})||q[0]>today){r.rejected++;continue}
    if(!has(k)&&!summed(k)){a.e[k]=q;r.added++}
   }
-  for(const [k,q] of Object.entries(c.archivo.m)){if(!/^[^|]+\|[0-3]\|\d{4}-\d{2}$/.test(k)||!k.startsWith(base.name+'|')||!validMonth(q)){r.rejected++;continue}if(!months.has(k)){a.m[k]=q;r.added++}}
+  for(const [k,q] of Object.entries(c.archivo.m)){if(!/^[^|]+\|[0-3]\|\d{4}-\d{2}$/.test(k)||!owner(base,{model:k.split('|')[0]})||!validMonth(q)){r.rejected++;continue}if(!months.has(k)){a.m[k]=q;r.added++}}
   const changes=[];
   // Los pesos de dos dispositivos no se pueden sumar: solo se toma el aprendizaje de la copia si aquí aún no hay nada consolidado.
   let mine=null;try{mine=JSON.parse(store.getItem(LEARN)||'null')}catch(_){}
@@ -323,8 +329,8 @@ function daily(model,store,fund,series,today){
  const ss=clean(series,today),closed=readClosed(store),live=new Map(),check=inputCheck(model,fund,series);
  try{const x=read(store);
   for(const r of [...Object.values(x.good),...Object.entries(x.old).map(([k,a])=>({...expand(k,a),ts:0}))]){
-   if(r.model!==model.name||r.fund!==fund||r.issued<REPLAY_CUTOFF)continue;
-   for(const {h,date} of results(r,ss,closed,model.N,check).rows){const b=live.get(date);if(!b||r.origin>b.r.origin)live.set(date,{r,h})}
+   if(!owner(model,r)||r.fund!==fund||r.issued<REPLAY_CUTOFF)continue;
+   for(const {h,date} of results(r,ss,closed,model.N,check).rows){const b=live.get(date);if(!b||r.origin>b.r.origin||r.origin===b.r.origin&&r.model===model.name)live.set(date,{r,h})}
   }}catch(_){}
  return ss.flatMap(([date,actual],i)=>{
   if(date<REPLAY_START)return [];
@@ -332,25 +338,26 @@ function daily(model,store,fund,series,today){
   if(date<REPLAY_CUTOFF){
    // Reconstrucción a +2 cierres, el mismo horizonte que tiene normalmente la primera emisión puntuable:
    // se emite el cierre anterior al objetivo y solo conoce los VL previos a ese día.
-   const f=i>REPLAY_H?forecast(model,ss.slice(0,i-REPLAY_H),fund,ss[i-1][0]):null,q=f?.points[REPLAY_H];
+   // La red ya ha visto los VL hasta «until»: para esos días no hay predicción que enseñar.
+   const f=i>REPLAY_H&&!(date<=model.until)?forecast(model,ss.slice(0,i-REPLAY_H),fund,ss[i-1][0]):null,q=f?.points[REPLAY_H];
    return [row(q,REPLAY_H,q?.[1],f&&drift(fund,f.base,f.scale)[REPLAY_H],'replay')]
   }
   const b=live.get(date);if(!b)return [row(null,0,null,null,'live')];
-  return [row(b.r.points[b.h],b.h,(b.r.frozen||frozen(model,b.r))[b.h],drift(fund,b.r.base,b.r.scale)[b.h],'live')]
+  return [row(b.r.points[b.h],b.h,(b.r.frozen||frozen(owner(model,b.r),b.r))[b.h],drift(fund,b.r.base,b.r.scale)[b.h],'live')]
  });
 }
-// Predicciones a cinco sesiones, una por día desde el 07/12/2026. Hasta el 28/12 son reconstrucciones con la red original y
+// Predicciones a cinco sesiones, una por día desde el 07/12/2026. Hasta el 28/12 son reconstrucciones con la red actual, sin aprendizaje diario, y
 // los VL anteriores a ese día: no se guardan. Desde el 29/12 solo aparecen las emisiones registradas, tal como se emitieron.
 function sessions(model,store,fund,series,today){
  const ss=clean(series,today),closed=readClosed(store),check=inputCheck(model,fund,series),out=[];
  const view=(r,kind,q)=>{const real=new Map(q.rows.map(z=>[z.h,z])),ix=ss.findIndex(z=>z[0]===r.origin);
   // Cierres hasta el día de la emisión: se dibujan para no cortar la línea real, pero no se comparan.
   if(!q.problem)for(let h=0;h<model.N;h++){const z=ss[ix+h+1];if(!z||z[0]>r.issued||q.missing&&z[0]>=q.missing)break;real.set(h,{date:z[0],v:z[1]})}
-  return {kind,issued:r.issued,origin:r.origin,base:r.base,version:r.version,void:q.problem||null,missing:q.missing||null,
+  return {kind,id:r.issued+r.origin+(r.model||''),previous:!!r.model&&r.model!==model.name,issued:r.issued,origin:r.origin,base:r.base,version:r.version,void:q.problem||null,missing:q.missing||null,
   path:targetDates(r).slice(0,(nextFive(r).at(-1)?.h??-1)+1).map((date,h)=>{const z=real.get(h);return {h:h+1,date:z?.date||date,expected:date,future:(z?.date||date)>r.issued,lo:r.points[h][0],mid:r.points[h][1],hi:r.points[h][2],real:z?.v??null}})}};
  for(let t=Date.parse(REPLAY_START);t<Date.parse(REPLAY_CUTOFF);t+=DAY){const day=iso(t);if(day>=today||noClose(fund,day,closed))continue;
   const f=forecast(model,ss.filter(q=>q[0]<day),fund,day);if(!f)continue;const r={...f,issued:day,version:0};out.push(view(r,'replay',outcomes(r,ss,closed,model.N)))}
- try{const x=read(store);for(const r of [...Object.values(x.good),...Object.entries(x.old).map(([k,a])=>expand(k,a))])if(r.model===model.name&&r.fund===fund&&r.issued>=REPLAY_CUTOFF)out.push(view(r,'live',results(r,ss,closed,model.N,check)))}catch(_){}
+ try{const x=read(store);for(const r of [...Object.values(x.good),...Object.entries(x.old).map(([k,a])=>expand(k,a))])if(owner(model,r)&&r.fund===fund&&r.issued>=REPLAY_CUTOFF)out.push(view(r,'live',results(r,ss,closed,model.N,check)))}catch(_){}
  return out.sort((a,b)=>a.issued.localeCompare(b.issued)||a.origin.localeCompare(b.origin))
 }
 return {sessions,targets,features,infer,forecast,issue,summary,daily,learn,frozen,drift,outcomes,noClose,setClosed,readClosed,backup,restore,seal,STORE,ARCHIVE,LEARN,CLOSED,GRACE,MAX_ARCHIVE,DRIFT};

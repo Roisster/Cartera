@@ -90,8 +90,8 @@ test('5 · la app exporta e importa los pronósticos sin mezclarlos con la carte
 test('6 · la evaluación 2025–26 no se llama validación y enseña intervalo, congelada y subida típica',async()=>{
  const dd=dias('2026-08-03',106).filter(d=>d<'2026-12-29'),vl=Object.fromEntries(dd.map((d,i)=>[d,[10,20,400,98].map((v,j)=>v*Math.exp(.0003*i+.005*Math.sin(i+j)))]));
  const a=await cargar({datos:cartera({vl}),hoy:'2026-12-29T17:00:00Z'});await a.completa();a.t('renderNeuralPage()');const h=a.$('xpNeuralPage').innerHTML;
- assert.doesNotMatch(h,/Validación · 2025/);assert.match(h,/Evaluación final · 2025–26/);assert.match(h,/La validación fue 2015–2017/);
- assert.match(h,/intervalo del 95 % de −0,02 a \+0,01: no demuestra diferencia/);assert.match(h,/−0,10 a \+0,20: no demuestra diferencia/);
+ assert.doesNotMatch(h,/Validación · 2025/);assert.match(h,/Evaluación por avance · 2025–26/);assert.match(h,/entrenado con todo el histórico hasta el 07\/12\/2026, así que no se puede medir con ese periodo/);assert.match(h,/no mejora la predicción/);
+ assert.match(h,/intervalo del 95 % de −0,17 a \+0,03: no demuestra diferencia/);assert.match(h,/−0,09 a \+0,15: no demuestra diferencia/);
  for(const t of ['Red que aprende','Red congelada','Subida típica 2004–14','Sin cambio'])assert.ok(h.includes(t),t);
  // En v0 la congelada es la propia red; la subida típica sale solo de los datos fijos 2004–2014.
  const f=X.forecast(M,hasta(D[151])[0],0,D[151]);X.frozen(M,f).forEach((v,k)=>assert.ok(Math.abs(v/f.points[k][1]-1)<1e-12));
