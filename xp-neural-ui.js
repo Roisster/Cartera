@@ -66,7 +66,7 @@ function mount(root,provide){
  const fs=inp.series.map((s,i)=>X.forecast(model,s,i,inp.today));const recs=fs.map(f=>X.issue(host.localStorage,model,f,inp.today)); // Issue all four; selection never influences registration.
  const f=fs[selected],r=recs[selected],score=X.summary(host.localStorage,model,selected,inp.series[selected],inp.today);
  const audit=model.audit.find(x=>x.period==='real'&&x.fund===model.funds[selected]);
- let html='<div class="xn-head"><div><div class="xn-kicker">TFT · SHADOW</div><h2>XP-NEURAL</h2></div><b class="xn-state">'+(f&&r?'Activo':f?'Sin registro':'Sin datos')+'</b></div><div class="xn-funds">'+model.funds.map((n,i)=>'<button type="button" data-xn-fund="'+i+'" aria-pressed="'+(i===selected)+'">'+esc(n)+'</button>').join('')+'</div>';
+ let html='<div class="xn-head"><div><div class="xn-kicker">TFT · EXPERIMENTAL</div><h2>XP-NEURAL</h2></div><b class="xn-state">'+(f&&r?'Activo':f?'Sin registro':'Sin datos')+'</b></div><div class="xn-funds">'+model.funds.map((n,i)=>'<button type="button" data-xn-fund="'+i+'" aria-pressed="'+(i===selected)+'">'+esc(n)+'</button>').join('')+'</div>';
  if(f){
   const changed=r&&JSON.stringify(r.points)!==JSON.stringify(f.points);
   html+='<div class="xn-origin"><div><small>Último VL · '+dd(f.origin)+'</small><strong>'+money(f.base)+'</strong></div><div><small>Emisión</small><b>'+(r?dd(r.issued)+' · v'+(r.version||0):'—')+'</b></div></div>'+
