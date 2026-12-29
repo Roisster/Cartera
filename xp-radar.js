@@ -39,7 +39,7 @@ function html(r,mode,now=new Date(),context=null){
 
  return '<div class="radar-meta"><span class="radar-badge '+(stale?'old':'')+'">'+(stale?'Informe antiguo':mode==='online'?'Informe recibido': 'Último informe incluido')+'</span><span>'+esc(fmt(r.generated))+'</span></div>'+
  '<div class="radar-overview"><div><strong>'+live.length+'</strong><span>Temas vigentes</span></div><div><strong>'+registry.size+'</strong><span>Preanalizados</span></div><div><strong>'+candidates+'</strong><span>A revisar</span></div></div>'+
- '<div class="radar-flow" aria-label="Proceso de incorporación al Satélite"><span class="active">RADAR</span><i>›</i><span>Validación</span><i>›</i><span>Cuarentena</span><i>›</i><span>Satélite</span></div>'+
+ '<div class="radar-flow" aria-label="Proceso de incorporación al Satélite"><span class="active">Noticia</span><i>›</i><span>Alarma</span><i>›</i><span>Sombra</span><i>›</i><span>Satélite</span></div>'+
  (r.topics.length?'':'<p class="radar-empty">Sin nuevas oportunidades verificadas.</p>')+
  r.topics.map(x=>{const exp=Engine.signal(x.signalMeta,now);return '<article class="radar-topic'+(exp.state==='expired'?' radar-expired':'')+'"><div class="radar-theme"><span>'+esc(x.sector)+'</span><h3>'+esc(x.title)+'</h3><span class="radar-horizon">'+esc(exp.label)+(exp.expires?' · hasta '+esc(fmt(exp.expires)):'')+'</span></div><div class="radar-signal"><b>'+esc(x.signal)+'</b><small>'+esc(x.signalLabel)+'</small></div><p class="radar-thesis">'+esc(x.thesis)+'</p>'+
  x.funds.map(f=>{const e=registry.get(f.isin),q=Engine.check(f,e,x.signalMeta,now,context),g=[true,true,q.valuationOK,q.overlapOK,!!q.chosen];const signed=n=>n==null?'N/D':(n>=0?'+':'')+n.toLocaleString('es-ES',{maximumFractionDigits:2,minimumFractionDigits:2})+' pp';
