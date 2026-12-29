@@ -117,10 +117,10 @@ test('8 y 9 · leyenda con el color de cada línea, textos de 11 px o más y zon
  for(let i=0;i<p.length;i++)for(let j=0;j<i;j++)if(p[i][0]===p[j][0]&&p[i][0]>300)assert.ok(Math.abs(p[i][1]-p[j][1])>=26);
  assert.ok(p.every(q=>q[2]>=12));
 });
-test('las emisiones ya registradas por la versión anterior se conservan sin cambios y solo ganan la huella y los huecos de sus entradas',()=>{
+test('las emisiones ya registradas por la versión anterior se conservan sin cambios y solo ganan la huella, los huecos de sus entradas y sus fechas previstas',()=>{
  const st=almacen(),i=150,viejas={};for(const f of [0,1,2,3]){const q=X.forecast(M,hasta(D[i+1])[f],f,D[i+1]);viejas[M.name+'|'+f+'|'+q.origin]={model:M.name,version:0,fund:f,origin:q.origin,issued:D[i+1],ts:7,base:q.base,scale:q.scale,embedding:q.embedding,points:q.points}}
  st.v[X.STORE]=JSON.stringify(viejas);st.v['xpneural01.learning.v1']='{"anterior":true}';const m=X.learn(st,M,hasta(D[i+5]),D[i+5]);
- for(const [k,r] of Object.entries(libro(st))){const {seal,sealed,inputs,gaps,...x}=r,q=X.forecast(M,hasta(D[i+1])[r.fund],r.fund,D[i+1]);assert.deepEqual(x,viejas[k]);assert.deepEqual([inputs,gaps],[q.inputs,q.gaps]);assert.equal(sealed,D[i+5]);assert.equal(seal,X.seal(r))}
+ for(const [k,r] of Object.entries(libro(st))){const {seal,sealed,inputs,gaps,days,...x}=r,q=X.forecast(M,hasta(D[i+1])[r.fund],r.fund,D[i+1]);assert.deepEqual(x,viejas[k]);assert.deepEqual([inputs,gaps,days],[q.inputs,q.gaps,X.targets(r.fund,r.origin)]);assert.equal(sealed,D[i+5]);assert.equal(seal,X.seal(r))}
  assert.equal(Object.keys(libro(st)).length,4);assert.equal(m.learning.samples,12);assert.equal(st.v['xpneural01.learning.v1'],'{"anterior":true}');
 });
 test('S70/VIX, órdenes, traspasos y datos personales son iguales con y sin XP-NEURAL',async()=>{

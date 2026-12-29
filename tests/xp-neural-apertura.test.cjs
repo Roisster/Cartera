@@ -57,7 +57,7 @@ test('fallo 2 · en la primera apertura cada emisión antigua guarda su huella y
   const [k,r]=antigua(s[f].filter(q=>!faltan.includes(q[0])),f,hoy),st=almacen({[X.STORE]:JSON.stringify({[k]:r})}),sin=s.map(p=>p.filter(q=>!faltan.includes(q[0])));
   X.learn(st,M,(antes?s:sin).map(p=>p.filter(q=>q[0]<fin)),fin);const q=libro(st)[k],caso=[f,antes,...faltan].join(' ');
   assert.match(q.inputs,/^[0-9a-f]{16}$/,caso);for(const d of faltan)assert.ok(q.gaps.includes((Date.parse(r.origin)-Date.parse(d))/864e5),caso);assert.equal(q.seal,X.seal(q));
-  const {seal,sealed,inputs,gaps,...igual}=q;assert.deepEqual(igual,copiar(r));
+  const {seal,sealed,inputs,gaps,days,...igual}=q;assert.deepEqual(igual,copiar(r));
   const z=resumen(st,s,fin)[f];assert.equal(z.anuladas,0,caso);assert.ok(z.resultados>5,caso);
   // Corregir de verdad otro VL de entrada sí la anula, y restaurarlo la recupera.
   const mal=s.map((p,j)=>j===f?p.map(q=>q[0]===E[i-6]?[q[0],q[1]*1.001]:q):p);assert.equal(resumen(st,mal,fin)[f].anuladas,1,caso);assert.equal(resumen(st,s,fin)[f].resultados,z.resultados);

@@ -80,6 +80,11 @@ function setClosed(store,fund,date,on=true){
  try{store.setItem(CLOSED,JSON.stringify(x));return true}catch(_){return false}
 }
 const noClose=(fund,date,closed)=>!working(date)||holidays(fund,+date.slice(0,4)).has(date)||!!closed[fund]?.includes?.(date);
+// Fechas previstas de los 15 cierres que siguen al origen, en días naturales desde él. Se guardan con la emisión.
+function targets(fund,origin,n=15){const r=[],o=Date.parse(origin);for(let k=1;r.length<n&&k<60;k++)if(!noClose(fund,iso(o+k*DAY),{}))r.push(k);return r}
+const targetDates=r=>(r.days||targets(r.fund,r.origin)).map(k=>iso(Date.parse(r.origin)+k*DAY));
+// Las cinco primeras sesiones posteriores al día de la emisión: cada una es una salida propia de la red.
+const SESSIONS=5,nextFive=r=>targetDates(r).map((date,h)=>({h,date})).filter(q=>q.date>r.issued).slice(0,SESSIONS);
 const clean=(series,today)=>[...new Map(series||[])].filter(q=>isDate(q[0])&&q[0]<today&&working(q[0])&&valid(q[1])).sort((a,b)=>a[0].localeCompare(b[0]));
 // Resultados de una emisión, cada uno con la fecha de su cierre. Si entre dos cierres falta un VL esperado, se para ahí:
 // sin él no se sabe qué horizonte corresponde a los siguientes.
@@ -135,22 +140,23 @@ function inputCheck(model,fund,series){
 function stamp(store,base,x,checks){
  if(!x.archive)return x;const ledger={...x.ledger};let n=0;
  for(const [k,r] of Object.entries(x.good)){if(r.model!==base.name||r.inputs!==undefined)continue;const z=checks[r.fund].of(r);if(!z)continue;
-  const {seal:_,...s}=r;s.inputs=z[0];s.gaps=z[1];ledger[k]={...s,seal:seal(s)};n++}
+  const {seal:_,...s}=r;s.inputs=z[0];s.gaps=z[1];s.days=targets(r.fund,r.origin);ledger[k]={...s,seal:seal(s)};n++}
  return n&&write(store,[[STORE,JSON.stringify(ledger)]])?read(store):x
 }
 // Resultados que cuentan: ninguno si después se corrigió o quitó un VL de entrada.
 function results(r,ss,closed,N,check){const q=outcomes(r,ss,closed,N);return q.problem||check.same(r)?q:{rows:[],problem:'input'}}
 // ---- Registro sellado
+const validDays=a=>Array.isArray(a)&&a.length===15&&a.every((v,i)=>Number.isInteger(v)&&v>(i?a[i-1]:0)&&v<60);
 const validGaps=a=>Array.isArray(a)&&a.length<=600&&a.every(v=>Number.isInteger(v)&&v>0&&v<999);
 function validRecord(r,key){return isMap(r)&&typeof r.model==='string'&&[0,1,2,3].includes(r.fund)&&isDate(r.origin)&&isDate(r.issued)&&r.origin<r.issued&&valid(r.base)&&valid(r.scale)&&
- Number.isInteger(r.version)&&Array.isArray(r.embedding)&&r.embedding.length===36&&r.embedding.every(Number.isFinite)&&Array.isArray(r.points)&&r.points.length===15&&r.points.every(q=>Array.isArray(q)&&q.length===3&&q.every(valid))&&(r.inputs===undefined||/^[0-9a-f]{16}$/.test(r.inputs)&&validGaps(r.gaps))&&(key===undefined||key===r.model+'|'+r.fund+'|'+r.origin)}
+ Number.isInteger(r.version)&&Array.isArray(r.embedding)&&r.embedding.length===36&&r.embedding.every(Number.isFinite)&&Array.isArray(r.points)&&r.points.length===15&&r.points.every(q=>Array.isArray(q)&&q.length===3&&q.every(valid))&&(r.inputs===undefined||/^[0-9a-f]{16}$/.test(r.inputs)&&validGaps(r.gaps))&&(r.days===undefined||validDays(r.days))&&(key===undefined||key===r.model+'|'+r.fund+'|'+r.origin)}
 const emptyArchive=()=>({schema:1,e:{},m:{}});
 // Emisión terminada: cambios logarítmicos en millonésimas (bajo, central, alto y central congelado de cada horizonte).
 function compact(model,r,check){const u=v=>Math.round(1e6*Math.log(v/r.base)),z=frozen(model,r);
- const a=[r.issued,r.version,r.base,r.scale,r.points.flatMap((q,h)=>[...q.map(u),u(z[h])]),r.seal.slice(0,16),...check.of(r)];return [...a,archiveSeal(r.model+'|'+r.fund+'|'+r.origin,a)]}
-const archiveSeal=(key,a)=>sha(key+JSON.stringify(a.slice(0,8))).slice(0,24);
-const validArchive=(key,a)=>Array.isArray(a)&&a.length===9&&/^[0-9a-f]{16}$/.test(a[6])&&validGaps(a[7])&&isDate(a[0])&&Number.isInteger(a[1])&&valid(a[2])&&valid(a[3])&&Array.isArray(a[4])&&a[4].length===60&&a[4].every(Number.isInteger)&&/^[^|]+\|[0-3]\|\d{4}-\d{2}-\d{2}$/.test(key)&&key.slice(-10)<a[0]&&a[8]===archiveSeal(key,a);
-const expand=(key,a)=>{const [model,fund,origin]=key.split('|'),v=x=>a[2]*Math.exp(x/1e6);return {model,fund:+fund,origin,issued:a[0],version:a[1],base:a[2],scale:a[3],inputs:a[6],gaps:a[7],points:Array.from({length:15},(_,h)=>a[4].slice(4*h,4*h+3).map(v)),frozen:Array.from({length:15},(_,h)=>v(a[4][4*h+3])),archived:true}};
+ const a=[r.issued,r.version,r.base,r.scale,r.points.flatMap((q,h)=>[...q.map(u),u(z[h])]),r.seal.slice(0,16),...check.of(r),r.days||targets(r.fund,r.origin)];return [...a,archiveSeal(r.model+'|'+r.fund+'|'+r.origin,a)]}
+const archiveSeal=(key,a)=>sha(key+JSON.stringify(a.slice(0,9))).slice(0,24);
+const validArchive=(key,a)=>Array.isArray(a)&&a.length===10&&/^[0-9a-f]{16}$/.test(a[6])&&validGaps(a[7])&&validDays(a[8])&&isDate(a[0])&&Number.isInteger(a[1])&&valid(a[2])&&valid(a[3])&&Array.isArray(a[4])&&a[4].length===60&&a[4].every(Number.isInteger)&&/^[^|]+\|[0-3]\|\d{4}-\d{2}-\d{2}$/.test(key)&&key.slice(-10)<a[0]&&a[9]===archiveSeal(key,a);
+const expand=(key,a)=>{const [model,fund,origin]=key.split('|'),v=x=>a[2]*Math.exp(x/1e6);return {model,fund:+fund,origin,issued:a[0],version:a[1],base:a[2],scale:a[3],inputs:a[6],gaps:a[7],days:a[8],points:Array.from({length:15},(_,h)=>a[4].slice(4*h,4*h+3).map(v)),frozen:Array.from({length:15},(_,h)=>v(a[4][4*h+3])),archived:true}};
 // Total de un mes. «d»: días de origen de las emisiones que ya suma, para no volver a sumarlas al importar una copia.
 const validMonth=x=>isMap(x)&&['n','inside','net','frozen','flat','drift'].every(k=>Number.isFinite(x[k])&&x[k]>=0)&&x.inside<=x.n&&Array.isArray(x.d)&&x.d.every(v=>Number.isInteger(v)&&v>0&&v<32)&&new Set(x.d).size===x.d.length;
 let cache={};
@@ -183,7 +189,7 @@ function issue(store,model,f,today,now=Date.now()){
  try{const x=prepare(store,today),key=model.name+'|'+f.fund+'|'+f.origin;
  if(x.ledger[key])return x.good[key]||null;
  if(x.archive?.e[key])return null;
- const record={model:model.name,version:model.version||0,fund:f.fund,origin:f.origin,issued:today,ts:now,base:f.base,scale:f.scale,...(f.inputs?{inputs:f.inputs,gaps:f.gaps}:{}),embedding:f.embedding.map(v=>sig(v,8)),points:f.points.map(q=>q.map(v=>sig(v,9)))};record.seal=seal(record);
+ const record={model:model.name,version:model.version||0,fund:f.fund,origin:f.origin,issued:today,ts:now,base:f.base,scale:f.scale,days:targets(f.fund,f.origin),...(f.inputs?{inputs:f.inputs,gaps:f.gaps}:{}),embedding:f.embedding.map(v=>sig(v,8)),points:f.points.map(q=>q.map(v=>sig(v,9)))};record.seal=seal(record);
  return write(store,[[STORE,JSON.stringify({...x.ledger,[key]:record})]])?record:null}catch(_){return null}
 }
 const zero=()=>({n:0,inside:0,net:0,frozen:0,flat:0,drift:0});
@@ -333,5 +339,19 @@ function daily(model,store,fund,series,today){
   return [row(b.r.points[b.h],b.h,(b.r.frozen||frozen(model,b.r))[b.h],drift(fund,b.r.base,b.r.scale)[b.h],'live')]
  });
 }
-return {features,infer,forecast,issue,summary,daily,learn,frozen,drift,outcomes,noClose,setClosed,readClosed,backup,restore,seal,STORE,ARCHIVE,LEARN,CLOSED,GRACE,MAX_ARCHIVE,DRIFT};
+// Predicciones a cinco sesiones, una por día desde el 07/12/2026. Hasta el 28/12 son reconstrucciones con la red original y
+// los VL anteriores a ese día: no se guardan. Desde el 29/12 solo aparecen las emisiones registradas, tal como se emitieron.
+function sessions(model,store,fund,series,today){
+ const ss=clean(series,today),closed=readClosed(store),check=inputCheck(model,fund,series),out=[];
+ const view=(r,kind,q)=>{const real=new Map(q.rows.map(z=>[z.h,z])),ix=ss.findIndex(z=>z[0]===r.origin);
+  // Cierres hasta el día de la emisión: se dibujan para no cortar la línea real, pero no se comparan.
+  if(!q.problem)for(let h=0;h<model.N;h++){const z=ss[ix+h+1];if(!z||z[0]>r.issued||q.missing&&z[0]>=q.missing)break;real.set(h,{date:z[0],v:z[1]})}
+  return {kind,issued:r.issued,origin:r.origin,base:r.base,version:r.version,void:q.problem||null,missing:q.missing||null,
+  path:targetDates(r).slice(0,(nextFive(r).at(-1)?.h??-1)+1).map((date,h)=>{const z=real.get(h);return {h:h+1,date:z?.date||date,expected:date,future:(z?.date||date)>r.issued,lo:r.points[h][0],mid:r.points[h][1],hi:r.points[h][2],real:z?.v??null}})}};
+ for(let t=Date.parse(REPLAY_START);t<Date.parse(REPLAY_CUTOFF);t+=DAY){const day=iso(t);if(day>=today||noClose(fund,day,closed))continue;
+  const f=forecast(model,ss.filter(q=>q[0]<day),fund,day);if(!f)continue;const r={...f,issued:day,version:0};out.push(view(r,'replay',outcomes(r,ss,closed,model.N)))}
+ try{const x=read(store);for(const r of [...Object.values(x.good),...Object.entries(x.old).map(([k,a])=>expand(k,a))])if(r.model===model.name&&r.fund===fund&&r.issued>=REPLAY_CUTOFF)out.push(view(r,'live',results(r,ss,closed,model.N,check)))}catch(_){}
+ return out.sort((a,b)=>a.issued.localeCompare(b.issued)||a.origin.localeCompare(b.origin))
+}
+return {sessions,targets,features,infer,forecast,issue,summary,daily,learn,frozen,drift,outcomes,noClose,setClosed,readClosed,backup,restore,seal,STORE,ARCHIVE,LEARN,CLOSED,GRACE,MAX_ARCHIVE,DRIFT};
 });

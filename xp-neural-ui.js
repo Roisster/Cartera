@@ -1,7 +1,7 @@
 /* Visual-only XP-NEURAL Shadow. Real frozen weights and activations, isolated journal. */
 (function(host){
 'use strict';
-let selected=0;
+let selected=0,chosen=null; // «chosen»: emisión que se revisa; null es la última
 // Evaluación final 2025–26 (1.287 orígenes) frente a la subida típica: error de esta y ventaja de la red con su intervalo del 95 %. Maestro p. 302.
 const FINAL=[[1.4775,-.0024,-.0188,.0149],[2.9626,.0257,-.0278,.0792],[1.4262,-.0323,-.0840,.0063],[.4459,.0086,-.0005,.0183]];
 const signed=x=>{const v=Math.round(x*100)/100||0;return (v>0?'+':'')+v.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).replace('-','−')};
@@ -59,6 +59,36 @@ function compare(base,points,frozen,drift){
  const row=(n,a)=>'<tr><th scope="row">'+n+'</th>'+[4,9,14].map(h=>'<td>'+signed(100*(a(h)/base-1))+' %</td>').join('')+'</tr>';
  return '<table class="xn-table"><thead><tr><th scope="col">Cambio previsto</th><th scope="col">+5</th><th scope="col">+10</th><th scope="col">+15</th></tr></thead><tbody>'+row('Red que aprende',h=>points[h][1])+row('Red congelada',h=>frozen[h])+row('Subida típica',h=>drift[h])+row('Sin cambio',()=>base)+'</tbody></table>';
 }
+const DIAS=['dom','lun','mar','mié','jue','vie','sáb'],dia=d=>DIAS[new Date(d).getUTCDay()]+' '+dd(d);
+const monday=d=>{const t=new Date(d);t.setUTCDate(t.getUTCDate()-(t.getUTCDay()+6)%7);return t.toISOString().slice(0,10)};
+// Trayectoria de una emisión: VL conocido, salidas de la red, su banda y el VL real según se publica.
+function sessionGraph(e,past){
+ const p=e.path,n=past.length,real=p.filter(q=>q.real!=null),[min,max]=bounds(past.map(q=>q[1]).concat(p.flatMap(q=>[q.lo,q.hi]),real.map(q=>q.real)),e.base),{s:head,Y,right}=frame(min,max,'Predicción a cinco sesiones emitida el '+dd(e.issued)+': trayectoria, banda del 80 % y VL real');
+ const X=i=>8+i*(right-16)/(n+p.length-1),fmt=x=>x.toFixed(2),o=n-1,line=a=>a.map(([i,v],k)=>(k?'L':'M')+fmt(X(i))+' '+fmt(Y(v))).join(' ');
+ const edge=k=>[[o,e.base],...p.map((q,i)=>[o+1+i,q[k]])],poly=[...edge('hi'),...edge('lo').reverse()].map(([i,v])=>fmt(X(i))+','+fmt(Y(v))).join(' ');
+ // El real solo se une al último VL conocido si no falta ningún cierre entre medias.
+ const known=p[0]?.real!=null?[[o,e.base]]:[];p.forEach((q,i)=>{if(q.real!=null)known.push([o+1+i,q.real])});
+ let s=head+'<polygon points="'+poly+'" fill="var(--xn-gold)" opacity=".18"/><path d="M'+fmt(X(o))+' 10V190" stroke="var(--xn-muted)" stroke-dasharray="3 4" fill="none"/><path d="'+line(past.map((q,i)=>[i,q[1]]))+'" fill="none" stroke="var(--xn-ink)" stroke-width="2.2"/>'+
+  '<path d="'+line(edge('mid'))+'" fill="none" stroke="'+NET+'" stroke-width="2.8"'+(e.kind==='replay'?' stroke-dasharray="5 3"':'')+'/>'+(known.length>1?'<path d="'+line(known)+'" fill="none" stroke="var(--xn-ink)" stroke-width="2.2"/>':'');
+ p.forEach((q,i)=>{const x=fmt(X(o+1+i));s+='<circle cx="'+x+'" cy="'+fmt(Y(q.mid))+'" r="3.6" fill="'+(q.future?NET:'var(--card,#fff)')+'" stroke="'+NET+'" stroke-width="1.5"><title>'+esc(dia(q.date)+' · previsto '+money(q.mid)+' · de '+money(q.lo)+' a '+money(q.hi))+'</title></circle>';if(q.real!=null)s+='<circle cx="'+x+'" cy="'+fmt(Y(q.real))+'" r="3.6" fill="var(--xn-ink)"><title>'+esc(dia(q.date)+' · real '+money(q.real))+'</title></circle>'});
+ s+='<text x="8" y="207" class="xn-small">'+dd(past[0][0])+'</text><text x="'+fmt(X(o))+'" y="207" text-anchor="middle" class="xn-small">'+dd(e.origin)+'</text><text x="'+fmt(X(n+p.length-1))+'" y="207" text-anchor="end" class="xn-small">'+dd(p.at(-1).date)+'</text>';
+ return s+'</svg>'+legend([['VL real','var(--xn-ink)'],['Previsto (Q50), con banda de Q10 a Q90',NET,e.kind==='replay'?'5 3':'']])
+}
+function sessionPanel(list,series){
+ if(!list.length)return '<p class="xn-warning">Aún no hay predicciones.</p>';
+ const e=list.find(q=>q.issued+q.origin===chosen)||list.at(-1),week=monday(e.issued),weeks=[...new Set(list.map(q=>monday(q.issued)))],w=weeks.indexOf(week),five=e.path.filter(q=>q.future),same=e.path.filter(q=>!q.future);
+ const go=(i,t,label)=>{const q=weeks[i]&&list.find(z=>monday(z.issued)===weeks[i]);return '<button type="button" class="xn-action" aria-label="'+label+'"'+(q?' data-xn-pick="'+q.issued+q.origin+'"':' disabled')+'>'+t+'</button>'};
+ let h='<div class="xn-week">'+go(w-1,'‹','Semana anterior')+'<b>Semana del '+dd(week)+'</b>'+go(w+1,'›','Semana siguiente')+'</div><div class="xn-days">'+list.filter(q=>monday(q.issued)===week).map(q=>'<button type="button" data-xn-pick="'+q.issued+q.origin+'" aria-pressed="'+(q===e)+'">'+dia(q.issued)+(list.filter(z=>z.issued===q.issued).length>1?'<br>VL '+dd(q.origin):'')+'</button>').join('')+'</div>';
+ h+='<p class="xn-kind xn-'+e.kind+'">'+(e.kind==='live'?'Emisión real del '+dd(e.issued)+' · modelo v'+e.version+' · no se modifica':'Reconstrucción: lo que la red original habría previsto el '+dd(e.issued)+'. No se emitió ese día')+'</p>';
+ if(e.void)h+='<div class="xn-warning">Emisión anulada: después cambió algún VL con el que se calculó. Se enseña como se emitió, sin compararla.</div>';
+ if(e.missing)h+='<div class="xn-warning">Falta el VL del '+dd(e.missing)+': los cierres siguientes no se comparan hasta tenerlo.</div>';
+ h+=sessionGraph(e,series.filter(q=>q[0]<=e.origin).slice(-10).map(q=>q[0]===e.origin?[q[0],e.base]:q));
+ h+='<table class="xn-table xn-five"><thead><tr><th scope="col">Sesión</th><th scope="col">Q10</th><th scope="col">Q50</th><th scope="col">Q90</th><th scope="col">Real</th></tr></thead><tbody>'+five.map(q=>'<tr><th scope="row">'+dia(q.date)+(q.date!==q.expected?' *':'')+'</th><td>'+num(q.lo)+'</td><td>'+num(q.mid)+'</td><td>'+num(q.hi)+'</td><td>'+(q.real==null?'—':num(q.real)+(q.real>=q.lo&&q.real<=q.hi?'':'<br>fuera'))+'</td></tr>').join('')+'</tbody></table>';
+ if(five.some(q=>q.date!==q.expected))h+='<small>* El cierre llegó otro día del previsto al emitir: '+five.filter(q=>q.date!==q.expected).map(q=>dd(q.expected)+' → '+dd(q.date)).join(', ')+'.</small>';
+ h+='<small>Las cinco salen a la vez de la red, desde el VL del '+dd(e.origin)+'.'+(same.length?' El punto hueco ('+same.map(q=>dd(q.date)).join(', ')+') es del día de la emisión o anterior: no cuenta como pronóstico.':'')+'</small>';
+ return h
+}
+const num=v=>Number(v).toLocaleString('es-ES',{minimumFractionDigits:v<100?3:2,maximumFractionDigits:v<100?3:2});
 function dailyGraph(rows){
  if(!rows.length)return '<p class="xn-warning">Sin cierres desde el 07/12</p>';
  const numbers=rows.flatMap(r=>[r.actual,r.pred,r.drift]).filter(Number.isFinite),[min,max]=bounds(numbers,Math.max(...numbers)),{s:head,Y,right}=frame(min,max,'VL real y VL previsto desde el 7 de diciembre de 2026');
@@ -104,21 +134,23 @@ function mount(root,provide){
   const changed=!!r&&r.points.some((q,h)=>q.some((v,k)=>Math.abs(v/f.points[h][k]-1)>1e-7)),shown=changed||!r?f.points:r.points,z=X.frozen(base,f),d=X.drift(selected,f.base,f.scale);
   html+='<div class="xn-origin"><div><small>Último VL · '+dd(f.origin)+'</small><strong>'+money(f.base)+'</strong></div><div><small>Emisión</small><b>'+(r?dd(r.issued)+' · v'+r.version:'—')+'</b></div></div>'+
   (changed?'<div class="xn-warning">Vista recalculada · emisión original conservada</div>':'')+
+  '<div class="xn-panel"><h3>Próximas 5 sesiones</h3>'+sessionPanel(X.sessions(base,store,selected,inp.series[selected],inp.today),inp.series[selected])+'</div>'+
   '<div class="xn-panel"><h3>Pronóstico · 15 cierres</h3>'+graph(f,shown,z,d)+compare(f.base,shown,z,d)+(L.version?'':'<small>La red aún no ha aprendido nada: coincide con la congelada.</small>')+'</div>'+
   '<div class="xn-panel"><h3>Cerebro</h3>'+brain(model,f)+'<div class="xn-nodeinfo" aria-live="polite">Activaciones reales · toca una neurona</div><div class="xn-heat"><div><small>Memoria · atención</small>'+heat(model,f)+'</div><div><small>Selección de variables</small>'+
   f.vs.at(-1).map((v,i)=>({v,label:model.features[i]})).sort((a,b)=>b.v-a.v).slice(0,4).map(q=>'<div class="xn-vrow"><span>'+esc(q.label)+'</span><b>'+pct(q.v*100)+'</b><i style="width:'+Math.min(100,q.v*100)+'%"></i></div>').join('')+'</div></div></div>';
  }else html+='<div class="xn-warning">Histórico insuficiente o desactualizado</div>';
  const daily=X.daily(base,store,selected,inp.series[selected],inp.today);
- html+='<div class="xn-panel"><h3>VL previsto frente al real</h3><small>Desde 07/12/2026</small>'+dailyGraph(daily)+'</div>';
+ html+='<div class="xn-panel"><h3>VL previsto frente al real</h3><small>Desde 07/12/2026</small>'+dailyGraph(daily)+'<small>La línea prevista parece ir detrás porque cada punto parte del VL de dos cierres antes y le suma un cambio pequeño. No es un adelanto del mercado. La gráfica de cinco sesiones enseña cada predicción entera desde su salida.</small></div>';
  const ds=L.delta||[],mx=Math.max(...ds,1e-12);
  html+='<div class="xn-panel"><h3>Aprendizaje diario · v'+L.version+'</h3><div class="xn-kpis"><div><small>Cierre aprendido</small><strong>'+(L.last?dd(L.last):'—')+'</strong></div><div><small>Resultados usados</small><strong>'+L.samples+'</strong></div><div><small>Δ pesos</small><strong>'+L.lastDelta.toFixed(3).replace('.',',')+'</strong></div></div><div class="xn-learning" aria-label="Cambios del último cierre por horizonte de salida">'+ds.map((v,i)=>'<div><i style="height:'+(v?Math.max(3,100*v/mx):0)+'%"></i><small>'+(i+1)+'</small></div>').join('')+'</div><small>Cambio del último cierre, por horizonte. En días laborables +1 queda vacío: su cierre es el del día de la emisión o anterior y no vale como pronóstico.</small></div>';
  const errors=(a)=>'<table class="xn-table"><tbody>'+a.map(([n,v])=>'<tr><th scope="row">'+n+'</th><td>'+pct(v)+'</td></tr>').join('')+'</tbody></table>';
  html+='<div class="xn-panel"><h3>Seguimiento real</h3><div class="xn-kpis"><div><small>Emisiones</small><strong>'+score.count+'</strong></div><div><small>Resultados</small><strong>'+score.n+'</strong></div><div><small>Dentro de banda</small><strong>'+pct(score.coverage==null?null:score.coverage*100)+'</strong></div></div><small>Error medio, menos es mejor</small>'+errors([['Red que aprende',score.mae],['Red congelada',score.frozen],['Subida típica 2004–14',score.drift],['Sin cambio',score.baseline]])+(closed.length?'<small>Días confirmados sin VL: '+closed.map(d=>dd(d)+' <button type="button" class="xn-action" data-xn-open="'+esc(d)+'" aria-label="Deshacer el '+dd(d)+'">Deshacer</button>').join(' ')+'</small>':'')+'</div>';
  if(audit){const [typical,gain,lo,hi]=FINAL[selected],verdict=(a,b)=>a>0?'gana la red':b<0?'pierde la red':'no demuestra diferencia';
   html+='<div class="xn-panel"><h3>Evaluación final · 2025–26</h3><small>Red congelada. La validación fue 2015–2017.</small>'+errors([['Red congelada',audit.mae],['Subida típica 2004–14',typical],['Sin cambio',audit.benchmark]])+
-  '<small>Ventaja frente a la subida típica: '+signed(gain)+' puntos, intervalo del 95 % de '+signed(lo)+' a '+signed(hi)+': '+verdict(lo,hi)+'. Frente a no cambiar: '+signed(audit.gain)+', de '+signed(audit.ci95[0])+' a '+signed(audit.ci95[1])+': '+verdict(...audit.ci95)+'. Dentro de banda: '+pct(audit.coverage*100)+'.</small></div>'}
+  '<small>Ventaja frente a la subida típica: '+signed(gain)+' puntos, intervalo del 95 % de '+signed(lo)+' a '+signed(hi)+': '+verdict(lo,hi)+'. Frente a no cambiar: '+signed(audit.gain)+', de '+signed(audit.ci95[0])+' a '+signed(audit.ci95[1])+': '+verdict(...audit.ci95)+'. Dentro de banda: '+pct(audit.coverage*100)+'.</small><small>Dirección a 1–5 sesiones, cuatro fondos: acierto equilibrado entre subidas y bajadas del 49,5 % en 2018–2021 y del 49,4 % en 2025–2026; el azar da un 50 %. Al entrenarla para no decir casi siempre «sube», deja de hacerlo, pero en 2025–2026 sigue en el azar. Por eso se conserva la red (Maestro, p. 307).</small></div>'}
  root.innerHTML=html;root.classList.add('xpneural');
- root.onclick=e=>{const b=e.target.closest('[data-xn-fund]');if(b){selected=+b.dataset.xnFund;mount(root,provide);return}
+ root.onclick=e=>{const b=e.target.closest('[data-xn-fund]');if(b){selected=+b.dataset.xnFund;chosen=null;mount(root,provide);return}
+  const pick=e.target.closest('[data-xn-pick]');if(pick){chosen=pick.dataset.xnPick;mount(root,provide);return}
   const no=e.target.closest('[data-xn-closed]'),yes=e.target.closest('[data-xn-open]');if(no||yes){X.setClosed(store,selected,no?no.dataset.xnClosed:yes.dataset.xnOpen,!!no);mount(root,provide);return}
   const node=e.target.closest('[data-node]');if(node)root.querySelector('.xn-nodeinfo').textContent=node.dataset.node};
  root.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset.node){e.preventDefault();root.querySelector('.xn-nodeinfo').textContent=e.target.dataset.node}};
