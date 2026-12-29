@@ -1,12 +1,247 @@
 {
  "esquema": 1,
- "generado": "2026-12-29T18:25:03Z",
+ "generado": "2026-12-29T20:33:40Z",
  "mes": "2026-11",
  "fuente": "Alpha Vantage, cierres en euros; Mundo: IE00B4L5Y983",
  "temas": [
   {
+   "id": "petroleo",
+   "problema": "Crisis del petróleo",
+   "tesis": "La guerra en el golfo Pérsico y los ataques en Rusia reducen la oferta de petróleo.",
+   "riesgo": "Se prevé que en 2027 sobre petróleo: si la guerra se calma, el precio puede caer deprisa. Ya ha subido mucho.",
+   "fondo": {
+    "nombre": "Xtrackers MSCI World Energy",
+    "isin": "IE00BM67HM91",
+    "ticker": "XDW0",
+    "coste": 0.25,
+    "ficha": "https://etf.dws.com/",
+    "directo": true,
+    "verificado": "2026-12-29"
+   },
+   "pruebas": [
+    {
+     "editor": "Agencia Internacional de la Energía",
+     "url": "https://www.iea.org/reports/oil-market-report-december-2026",
+     "publicada": "2026-12-11",
+     "revisada": "2026-12-29",
+     "tipo": "hecho",
+     "dato": "la oferta mundial cayó 2,3 millones de barriles al día en noviembre; las reservas en tierra están 419 millones por debajo de antes de la guerra."
+    },
+    {
+     "editor": "Business Standard",
+     "url": "https://www.business-standard.com/markets/commodities/oil-prices-edge-higher-as-hormuz-shipping-attacks-stoke-supply-concern-126122900056_1.html",
+     "publicada": "2026-12-29",
+     "revisada": "2026-12-29",
+     "tipo": "hecho",
+     "dato": "dos petroleros atacados el 28/12 cerca del estrecho de Ormuz; el barril de Brent sube más de un 48 % en el año."
+    },
+    {
+     "editor": "The Edge Malaysia",
+     "url": "https://theedgemalaysia.com/node/829528",
+     "publicada": "2026-12-14",
+     "revisada": "2026-12-29",
+     "tipo": "contra",
+     "dato": "uno de los riesgos de 2027 es que sobre petróleo y baje hasta 50 dólares por barril."
+    }
+   ],
+   "meses": [
+    {
+     "mes": "2023-11",
+     "exceso": -15.43,
+     "rel": 1.00494
+    },
+    {
+     "mes": "2023-12",
+     "exceso": -19.95,
+     "rel": 0.96185
+    },
+    {
+     "mes": "2024-01",
+     "exceso": -18.67,
+     "rel": 0.94276
+    },
+    {
+     "mes": "2024-02",
+     "exceso": -19.24,
+     "rel": 0.92259
+    },
+    {
+     "mes": "2024-03",
+     "exceso": -9.19,
+     "rel": 0.96843
+    },
+    {
+     "mes": "2024-04",
+     "exceso": -5.52,
+     "rel": 1.01747
+    },
+    {
+     "mes": "2024-05",
+     "exceso": -0.06,
+     "rel": 0.97001
+    },
+    {
+     "mes": "2024-06",
+     "exceso": -5.3,
+     "rel": 0.92878
+    },
+    {
+     "mes": "2024-07",
+     "exceso": -7.67,
+     "rel": 0.93565
+    },
+    {
+     "mes": "2024-08",
+     "exceso": -16.02,
+     "rel": 0.90194
+    },
+    {
+     "mes": "2024-09",
+     "exceso": -29.1,
+     "rel": 0.85623
+    },
+    {
+     "mes": "2024-10",
+     "exceso": -26.94,
+     "rel": 0.87336
+    },
+    {
+     "mes": "2024-11",
+     "exceso": -16.55,
+     "rel": 0.87959
+    },
+    {
+     "mes": "2024-12",
+     "exceso": -18.45,
+     "rel": 0.82091
+    },
+    {
+     "mes": "2025-01",
+     "exceso": -15.29,
+     "rel": 0.82947
+    },
+    {
+     "mes": "2025-02",
+     "exceso": -9.06,
+     "rel": 0.85272
+    },
+    {
+     "mes": "2025-03",
+     "exceso": -2.66,
+     "rel": 0.94421
+    },
+    {
+     "mes": "2025-04",
+     "exceso": -18.76,
+     "rel": 0.8343
+    },
+    {
+     "mes": "2025-05",
+     "exceso": -19.94,
+     "rel": 0.79335
+    },
+    {
+     "mes": "2025-06",
+     "exceso": -14.46,
+     "rel": 0.80117
+    },
+    {
+     "mes": "2025-07",
+     "exceso": -15.71,
+     "rel": 0.80214
+    },
+    {
+     "mes": "2025-08",
+     "exceso": -9.88,
+     "rel": 0.82086
+    },
+    {
+     "mes": "2025-09",
+     "exceso": -8.36,
+     "rel": 0.79182
+    },
+    {
+     "mes": "2025-10",
+     "exceso": -13.84,
+     "rel": 0.7679
+    },
+    {
+     "mes": "2025-11",
+     "exceso": -10.37,
+     "rel": 0.7938
+    },
+    {
+     "mes": "2025-12",
+     "exceso": -5.66,
+     "rel": 0.77783
+    },
+    {
+     "mes": "2026-01",
+     "exceso": 3.74,
+     "rel": 0.85935
+    },
+    {
+     "mes": "2026-02",
+     "exceso": 9.22,
+     "rel": 0.92579
+    },
+    {
+     "mes": "2026-03",
+     "exceso": 23.17,
+     "rel": 1.14097
+    },
+    {
+     "mes": "2026-04",
+     "exceso": 24.35,
+     "rel": 0.99634
+    },
+    {
+     "mes": "2026-05",
+     "exceso": 15.43,
+     "rel": 0.89187
+    },
+    {
+     "mes": "2026-06",
+     "exceso": 7.76,
+     "rel": 0.85094
+    },
+    {
+     "mes": "2026-07",
+     "exceso": 21.45,
+     "rel": 0.94749
+    },
+    {
+     "mes": "2026-08",
+     "exceso": 20.92,
+     "rel": 0.96256
+    },
+    {
+     "mes": "2026-09",
+     "exceso": 25.11,
+     "rel": 0.95689
+    },
+    {
+     "mes": "2026-10",
+     "exceso": 47.81,
+     "rel": 1.08451
+    },
+    {
+     "mes": "2026-11",
+     "exceso": 29.99,
+     "rel": 1.0
+    }
+   ],
+   "hoy": {
+    "fecha": "2026-12-28",
+    "exceso": 33.32,
+    "rel": 0.99672
+   }
+  },
+  {
    "id": "electricidad",
-   "problema": "Electricidad",
+   "problema": "Red eléctrica insuficiente",
+   "tesis": "Los centros de datos y la electrificación piden más electricidad de la que admiten las redes.",
+   "riesgo": "Tipos altos, regulación y retrasos en las obras.",
    "fondo": {
     "nombre": "Xtrackers MSCI World Utilities",
     "isin": "IE00BM67HQ30",
@@ -18,18 +253,20 @@
    },
    "pruebas": [
     {
-     "editor": "Agencia Internacional de la Energía",
-     "url": "https://www.iea.org/news/global-electricity-demand-is-set-to-grow-strongly-to-2030-underscoring-need-for-investments-in-grids-and-flexibility",
+     "editor": "Fortune",
+     "url": "https://fortune.com/2026/11/20/transformer-shortage-power-grid-johns-hopkins-study/",
+     "publicada": "2026-11-20",
      "revisada": "2026-12-29",
      "tipo": "hecho",
-     "dato": "la demanda mundial de electricidad crecerá más del 3,5 % al año hasta 2030; la inversión anual en redes debe subir un 50 % (06/02/2026)."
+     "dato": "a Estados Unidos podrían faltarle casi un 15 % de los transformadores en cuatro años; la espera ha pasado de seis meses a más de dos años."
     },
     {
      "editor": "Agencia Internacional de la Energía",
-     "url": "https://www.iea.org/reports/key-questions-on-energy-and-ai/executive-summary",
+     "url": "https://www.iea.org/news/global-electricity-demand-is-set-to-grow-strongly-to-2030-underscoring-need-for-investments-in-grids-and-flexibility",
+     "publicada": "2026-02-06",
      "revisada": "2026-12-29",
      "tipo": "hecho",
-     "dato": "los centros de datos pasarán de consumir 485 TWh en 2025 a unos 950 en 2030."
+     "dato": "la inversión anual en redes debe subir un 50 % hasta 2030."
     }
    ],
    "meses": [
@@ -223,13 +460,13 @@
     "fecha": "2026-12-28",
     "exceso": 0.14,
     "rel": 1.00598
-   },
-   "tesis": "Los centros de datos, la industria y la electrificación necesitan más redes y generación.",
-   "riesgo": "Tipos altos, regulación y retrasos en las obras."
+   }
   },
   {
    "id": "ciber",
    "problema": "Ciberataques",
+   "tesis": "Proteger datos, redes e identidades exige un gasto que se repite cada año.",
+   "riesgo": "Pocas empresas, muy tecnológicas y con precios exigentes. Ya ha subido mucho.",
    "fondo": {
     "nombre": "WisdomTree Cybersecurity",
     "isin": "IE00BLPK3577",
@@ -241,18 +478,20 @@
    },
    "pruebas": [
     {
-     "editor": "Gartner",
-     "url": "https://www.gartner.com/en/newsroom/press-releases/2026-08-26-gartner-forecasts-the-market-for-securing-ai-will-reach-almost-5-billion-in-2027",
+     "editor": "Risk & Insurance",
+     "url": "https://riskandinsurance.com/dependency-not-sophistication-now-decides-how-bad-a-cyber-crisis-gets/",
+     "publicada": "2026-12-02",
      "revisada": "2026-12-29",
      "tipo": "hecho",
-     "dato": "prevé que el gasto en proteger la IA suba un 68,7 % en 2027, hasta casi 4.800 millones de dólares (26/08/2026)."
+     "dato": "un secuestro de datos para la empresa 24 días de media; las víctimas publicadas suben un 611 % desde 2020."
     },
     {
-     "editor": "ENISA / Unión Europea",
-     "url": "https://digital-skills-jobs.europa.eu/en/learning-space/resources/enisa-threat-landscape-2026",
+     "editor": "Gartner",
+     "url": "https://www.gartner.com/en/newsroom/press-releases/2026-08-26-gartner-forecasts-the-market-for-securing-ai-will-reach-almost-5-billion-in-2027",
+     "publicada": "2026-08-26",
      "revisada": "2026-12-29",
      "tipo": "hecho",
-     "dato": "analizó 8.257 incidentes de 2025."
+     "dato": "prevé que el gasto en proteger la IA suba un 68,7 % en 2027."
     }
    ],
    "meses": [
@@ -446,13 +685,13 @@
     "fecha": "2026-12-28",
     "exceso": 100.18,
     "rel": 1.17169
-   },
-   "tesis": "Proteger datos, redes e identidades exige un gasto que se repite cada año.",
-   "riesgo": "Pocas empresas, muy tecnológicas y con precios exigentes. Ya ha subido mucho."
+   }
   },
   {
    "id": "agua",
    "problema": "Escasez de agua",
+   "tesis": "Reutilizar, tratar y ahorrar agua recibe inversión para responder a la escasez.",
+   "riesgo": "Financiar obras no garantiza beneficios a las empresas cotizadas.",
    "fondo": {
     "nombre": "iShares Global Water",
     "isin": "IE000CFH1JX2",
@@ -466,16 +705,18 @@
     {
      "editor": "Smart Water Magazine",
      "url": "https://smartwatermagazine.com/news/smart-water-magazine/ten-multilateral-development-banks-approved-us24-6bn-for-water-projects-in-2025",
+     "publicada": "2026-12-11",
      "revisada": "2026-12-29",
      "tipo": "dinero",
-     "dato": "diez bancos de desarrollo aprobaron 24.600 millones de dólares para agua en 2025, un 26 % más (11/12/2026)."
+     "dato": "diez bancos de desarrollo aprobaron 24.600 millones de dólares para agua en 2025, un 26 % más."
     },
     {
      "editor": "Banco Mundial",
      "url": "https://www.worldbank.org/en/news/press-release/2026/04/15/world-bank-group-launches-initiative-to-improve-water-security-for-1-billion-people",
+     "publicada": "2026-04-15",
      "revisada": "2026-12-29",
      "tipo": "hecho",
-     "dato": "lanza una iniciativa para dar agua más segura a 1.000 millones de personas antes de 2030 (15/04/2026)."
+     "dato": "lanza una iniciativa para dar agua más segura a 1.000 millones de personas antes de 2030."
     }
    ],
    "meses": [
@@ -669,13 +910,13 @@
     "fecha": "2026-12-28",
     "exceso": -6.52,
     "rel": 0.97769
-   },
-   "tesis": "Reutilizar, tratar y ahorrar agua recibe inversión para responder a la escasez.",
-   "riesgo": "Financiar obras no garantiza beneficios a las empresas cotizadas."
+   }
   },
   {
    "id": "defensa",
-   "problema": "Seguridad y defensa",
+   "problema": "Guerras y rearme",
+   "tesis": "Las guerras de Ucrania y Oriente Medio empujan el gasto en defensa.",
+   "riesgo": "Depende de decisiones políticas. El crecimiento de las ventas se está frenando.",
    "fondo": {
     "nombre": "HANetf Future of Defence",
     "isin": "IE000OJ5TQP4",
@@ -687,11 +928,20 @@
    },
    "pruebas": [
     {
-     "editor": "Agencia Europea de Defensa",
-     "url": "https://eda.europa.eu/news-and-events/news/2026/07/16/eu-defence-spending---418-billion-in-2025--projected-to--454-billion-in-2026",
+     "editor": "The Defense Post",
+     "url": "https://thedefensepost.com/2026/12/10/europes-defense-revenue-hits-218b/",
+     "publicada": "2026-12-10",
      "revisada": "2026-12-29",
      "tipo": "dinero",
-     "dato": "la UE gastó 418.000 millones de euros en defensa en 2025, un 20 % más; prevé 454.000 en 2026 (16/07/2026)."
+     "dato": "las empresas europeas de defensa ingresaron 200.000 millones de euros en 2025, un 9,8 % más."
+    },
+    {
+     "editor": "Agencia Europea de Defensa",
+     "url": "https://eda.europa.eu/news-and-events/news/2026/07/16/eu-defence-spending---418-billion-in-2025--projected-to--454-billion-in-2026",
+     "publicada": "2026-07-16",
+     "revisada": "2026-12-29",
+     "tipo": "dinero",
+     "dato": "la UE gastó 418.000 millones de euros en defensa en 2025 y prevé 454.000 en 2026."
     }
    ],
    "meses": [
@@ -840,425 +1090,13 @@
     "fecha": "2026-12-28",
     "exceso": 16.6,
     "rel": 1.1191
-   },
-   "tesis": "Europa aumenta su gasto en defensa y en equipos.",
-   "riesgo": "Depende de decisiones políticas y de presupuestos públicos."
-  },
-  {
-   "id": "nuclear",
-   "problema": "Energía nuclear",
-   "fondo": {
-    "nombre": "VanEck Uranium and Nuclear",
-    "isin": "IE000M7V94E1",
-    "ticker": "NUKL",
-    "coste": 0.55,
-    "ficha": "https://www.vaneck.com/nl/en/investments/NUCL",
-    "directo": true,
-    "verificado": "2026-12-29"
-   },
-   "pruebas": [
-    {
-     "editor": "American Nuclear Society",
-     "url": "https://www.ans.org/news/article-8611/ieas-world-energy-outlook-2026-looks-at-nuclear-powers-future-amid-global-turmoil/",
-     "revisada": "2026-12-29",
-     "tipo": "hecho",
-     "dato": "casi 90 GW nucleares en construcción en 17 países, el nivel más alto en más de 35 años (23/11/2026)."
-    }
-   ],
-   "meses": [
-    {
-     "mes": "2024-03",
-     "exceso": 34.07,
-     "rel": 1.06481
-    },
-    {
-     "mes": "2024-04",
-     "exceso": 40.22,
-     "rel": 1.08062
-    },
-    {
-     "mes": "2024-05",
-     "exceso": 42.58,
-     "rel": 1.08975
-    },
-    {
-     "mes": "2024-06",
-     "exceso": 25.15,
-     "rel": 1.03735
-    },
-    {
-     "mes": "2024-07",
-     "exceso": 19.58,
-     "rel": 1.00521
-    },
-    {
-     "mes": "2024-08",
-     "exceso": 3.57,
-     "rel": 0.97148
-    },
-    {
-     "mes": "2024-09",
-     "exceso": -0.03,
-     "rel": 1.05204
-    },
-    {
-     "mes": "2024-10",
-     "exceso": 14.97,
-     "rel": 1.17528
-    },
-    {
-     "mes": "2024-11",
-     "exceso": 26.34,
-     "rel": 1.21309
-    },
-    {
-     "mes": "2024-12",
-     "exceso": 12.1,
-     "rel": 1.08017
-    },
-    {
-     "mes": "2025-01",
-     "exceso": 3.7,
-     "rel": 1.10538
-    },
-    {
-     "mes": "2025-02",
-     "exceso": -5.05,
-     "rel": 0.97445
-    },
-    {
-     "mes": "2025-03",
-     "exceso": -12.7,
-     "rel": 0.93757
-    },
-    {
-     "mes": "2025-04",
-     "exceso": -5.16,
-     "rel": 1.02709
-    },
-    {
-     "mes": "2025-05",
-     "exceso": 16.76,
-     "rel": 1.25664
-    },
-    {
-     "mes": "2025-06",
-     "exceso": 35.7,
-     "rel": 1.38931
-    },
-    {
-     "mes": "2025-07",
-     "exceso": 51.56,
-     "rel": 1.47605
-    },
-    {
-     "mes": "2025-08",
-     "exceso": 56.06,
-     "rel": 1.46683
-    },
-    {
-     "mes": "2025-09",
-     "exceso": 64.93,
-     "rel": 1.66635
-    },
-    {
-     "mes": "2025-10",
-     "exceso": 67.51,
-     "rel": 1.86754
-    },
-    {
-     "mes": "2025-11",
-     "exceso": 29.2,
-     "rel": 1.54612
-    },
-    {
-     "mes": "2025-12",
-     "exceso": 43.6,
-     "rel": 1.51664
-    },
-    {
-     "mes": "2026-01",
-     "exceso": 68.68,
-     "rel": 1.83683
-    },
-    {
-     "mes": "2026-02",
-     "exceso": 89.3,
-     "rel": 1.78325
-    },
-    {
-     "mes": "2026-03",
-     "exceso": 81.09,
-     "rel": 1.62131
-    },
-    {
-     "mes": "2026-04",
-     "exceso": 76.12,
-     "rel": 1.65075
-    },
-    {
-     "mes": "2026-05",
-     "exceso": 26.13,
-     "rel": 1.52089
-    },
-    {
-     "mes": "2026-06",
-     "exceso": -3.44,
-     "rel": 1.35101
-    },
-    {
-     "mes": "2026-07",
-     "exceso": -17.7,
-     "rel": 1.25532
-    },
-    {
-     "mes": "2026-08",
-     "exceso": -9.84,
-     "rel": 1.34776
-    },
-    {
-     "mes": "2026-09",
-     "exceso": -31.33,
-     "rel": 1.23299
-    },
-    {
-     "mes": "2026-10",
-     "exceso": -49.71,
-     "rel": 1.06693
-    },
-    {
-     "mes": "2026-11",
-     "exceso": -40.78,
-     "rel": 1.0
-    }
-   ],
-   "hoy": {
-    "fecha": "2026-12-28",
-    "exceso": -38.63,
-    "rel": 1.02176
-   },
-   "tesis": "La demanda de electricidad estable impulsa nuevos reactores y uranio.",
-   "riesgo": "Obras largas y caras, y precio del uranio muy variable."
-  },
-  {
-   "id": "cobre",
-   "problema": "Falta de cobre",
-   "fondo": {
-    "nombre": "Global X Copper Miners",
-    "isin": "IE0003Z9E2Y3",
-    "ticker": "4COP",
-    "coste": 0.55,
-    "ficha": "https://globalxetfs.eu/funds/COPX/",
-    "directo": true,
-    "verificado": "2026-12-29"
-   },
-   "pruebas": [
-    {
-     "editor": "Mining Weekly",
-     "url": "https://www.miningweekly.com/article/icsg-sees-global-refined-copper-surplus-widening-in-2027-2026-10-14",
-     "revisada": "2026-12-29",
-     "tipo": "contra",
-     "dato": "el grupo internacional del cobre no prevé falta, sino sobrante: 104.000 toneladas en 2026 y 368.000 en 2027 (14/10/2026)."
-    }
-   ],
-   "meses": [
-    {
-     "mes": "2023-11",
-     "exceso": -14.79,
-     "rel": 0.83908
-    },
-    {
-     "mes": "2023-12",
-     "exceso": -15.2,
-     "rel": 0.89084
-    },
-    {
-     "mes": "2024-01",
-     "exceso": -26.76,
-     "rel": 0.84818
-    },
-    {
-     "mes": "2024-02",
-     "exceso": -27.06,
-     "rel": 0.80191
-    },
-    {
-     "mes": "2024-03",
-     "exceso": -14.37,
-     "rel": 0.91205
-    },
-    {
-     "mes": "2024-04",
-     "exceso": 1.13,
-     "rel": 1.03365
-    },
-    {
-     "mes": "2024-05",
-     "exceso": 17.43,
-     "rel": 1.03289
-    },
-    {
-     "mes": "2024-06",
-     "exceso": 2.61,
-     "rel": 0.95661
-    },
-    {
-     "mes": "2024-07",
-     "exceso": -14.48,
-     "rel": 0.89245
-    },
-    {
-     "mes": "2024-08",
-     "exceso": -8.91,
-     "rel": 0.86652
-    },
-    {
-     "mes": "2024-09",
-     "exceso": 0.01,
-     "rel": 0.94371
-    },
-    {
-     "mes": "2024-10",
-     "exceso": 0.03,
-     "rel": 0.88161
-    },
-    {
-     "mes": "2024-11",
-     "exceso": -2.92,
-     "rel": 0.82063
-    },
-    {
-     "mes": "2024-12",
-     "exceso": -16.55,
-     "rel": 0.77375
-    },
-    {
-     "mes": "2025-01",
-     "exceso": -14.38,
-     "rel": 0.75232
-    },
-    {
-     "mes": "2025-02",
-     "exceso": -6.7,
-     "rel": 0.75698
-    },
-    {
-     "mes": "2025-03",
-     "exceso": -12.35,
-     "rel": 0.80605
-    },
-    {
-     "mes": "2025-04",
-     "exceso": -25.85,
-     "rel": 0.77724
-    },
-    {
-     "mes": "2025-05",
-     "exceso": -25.49,
-     "rel": 0.79237
-    },
-    {
-     "mes": "2025-06",
-     "exceso": -13.49,
-     "rel": 0.83394
-    },
-    {
-     "mes": "2025-07",
-     "exceso": -13.59,
-     "rel": 0.78229
-    },
-    {
-     "mes": "2025-08",
-     "exceso": 2.45,
-     "rel": 0.88586
-    },
-    {
-     "mes": "2025-09",
-     "exceso": 10.07,
-     "rel": 1.02918
-    },
-    {
-     "mes": "2025-10",
-     "exceso": 20.52,
-     "rel": 1.03946
-    },
-    {
-     "mes": "2025-11",
-     "exceso": 34.73,
-     "rel": 1.0886
-    },
-    {
-     "mes": "2025-12",
-     "exceso": 65.72,
-     "rel": 1.24499
-    },
-    {
-     "mes": "2026-01",
-     "exceso": 95.47,
-     "rel": 1.44433
-    },
-    {
-     "mes": "2026-02",
-     "exceso": 119.64,
-     "rel": 1.5987
-    },
-    {
-     "mes": "2026-03",
-     "exceso": 71.81,
-     "rel": 1.32662
-    },
-    {
-     "mes": "2026-04",
-     "exceso": 83.06,
-     "rel": 1.29225
-    },
-    {
-     "mes": "2026-05",
-     "exceso": 91.69,
-     "rel": 1.37697
-    },
-    {
-     "mes": "2026-06",
-     "exceso": 56.54,
-     "rel": 1.21163
-    },
-    {
-     "mes": "2026-07",
-     "exceso": 68.27,
-     "rel": 1.23344
-    },
-    {
-     "mes": "2026-08",
-     "exceso": 72.44,
-     "rel": 1.41533
-    },
-    {
-     "mes": "2026-09",
-     "exceso": 32.09,
-     "rel": 1.30336
-    },
-    {
-     "mes": "2026-10",
-     "exceso": 9.23,
-     "rel": 1.12217
-    },
-    {
-     "mes": "2026-11",
-     "exceso": -9.4,
-     "rel": 1.0
-    }
-   ],
-   "hoy": {
-    "fecha": "2026-12-28",
-    "exceso": -27.26,
-    "rel": 0.95829
-   },
-   "tesis": "La electrificación necesita más cobre y abrir minas lleva años.",
-   "riesgo": "Hoy se prevé que sobre cobre. El beneficio de las mineras depende de su precio."
+   }
   },
   {
    "id": "alimentos",
-   "problema": "Alimentos",
+   "problema": "El Niño y los alimentos",
+   "tesis": "Un El Niño muy fuerte amenaza las cosechas y encarece los alimentos.",
+   "riesgo": "El producto tiene fabricantes de maquinaria, semillas y fertilizantes: no siempre ganan cuando sube la comida.",
    "fondo": {
     "nombre": "iShares Agribusiness",
     "isin": "IE00B6R52143",
@@ -1270,11 +1108,28 @@
    },
    "pruebas": [
     {
-     "editor": "FAO",
-     "url": "https://www.fao.org/worldfoodsituation/foodpricesindex/en/",
+     "editor": "MENAFN",
+     "url": "https://menafn.com/1112160845/Record-El-Ni%C3%B1o-Raises-Alarm-Over-Global-Food-Shortages",
+     "publicada": "2026-12-24",
      "revisada": "2026-12-29",
      "tipo": "hecho",
-     "dato": "los precios mundiales bajaron un 1,3 % en noviembre, pero están un 5,4 % por encima de hace un año (04/12/2026)."
+     "dato": "sería el El Niño más fuerte registrado; la cosecha mundial de arroz bajaría un 2,3 %, la primera caída en diez años."
+    },
+    {
+     "editor": "Arise News",
+     "url": "https://www.arise.tv/oecd-warns-strong-el-nino-could-push-global-food-prices-higher-for-two-years/",
+     "publicada": "2026-12-07",
+     "revisada": "2026-12-29",
+     "tipo": "hecho",
+     "dato": "la OCDE avisa de que un El Niño fuerte puede encarecer los alimentos hasta dos años."
+    },
+    {
+     "editor": "FAO",
+     "url": "https://www.fao.org/worldfoodsituation/foodpricesindex/en/",
+     "publicada": "2026-12-04",
+     "revisada": "2026-12-29",
+     "tipo": "contra",
+     "dato": "los precios de los alimentos bajaron un 1,3 % en noviembre, aunque siguen un 5,4 % por encima de hace un año."
     }
    ],
    "meses": [
@@ -1468,10 +1323,28 @@
     "fecha": "2026-12-28",
     "exceso": -4.48,
     "rel": 0.96991
-   },
-   "tesis": "Producir más alimentos exige maquinaria, semillas y fertilizantes.",
-   "riesgo": "Depende de las cosechas y del precio de las materias primas."
+   }
   }
  ],
- "sombra": []
+ "sombra": [],
+ "cambios": [
+  {
+   "fecha": "2026-12-29",
+   "tipo": "entra",
+   "problema": "Crisis del petróleo",
+   "motivo": "La oferta mundial está cayendo por la guerra y los ataques a instalaciones."
+  },
+  {
+   "fecha": "2026-12-29",
+   "tipo": "sale",
+   "problema": "Falta de cobre",
+   "motivo": "La previsión oficial es que sobre cobre en 2026 y 2027."
+  },
+  {
+   "fecha": "2026-12-29",
+   "tipo": "sale",
+   "problema": "Energía nuclear",
+   "motivo": "Es una solución, no un problema: queda dentro de la red eléctrica."
+  }
+ ]
 }
