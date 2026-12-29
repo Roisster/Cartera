@@ -1,8 +1,8 @@
 {
  "esquema": 1,
- "generado": "2026-12-29T17:55:00Z",
+ "generado": "2026-12-29T18:25:03Z",
  "mes": "2026-11",
- "fuente": "Alpha Vantage, cierres mensuales en euros; Mundo: IE00B4L5Y983",
+ "fuente": "Alpha Vantage, cierres en euros; Mundo: IE00B4L5Y983",
  "temas": [
   {
    "id": "electricidad",
@@ -16,7 +16,15 @@
     "directo": true,
     "verificado": "2026-12-29"
    },
-   "pruebas": [],
+   "pruebas": [
+    {
+     "editor": "Agencia Internacional de la Energía",
+     "url": "https://www.iea.org/news/global-electricity-demand-is-set-to-grow-strongly-to-2030-underscoring-need-for-investments-in-grids-and-flexibility",
+     "revisada": "2026-12-29",
+     "tipo": "hecho",
+     "dato": "la demanda mundial de electricidad crecerá más del 3,5 % al año hasta 2030; la inversión anual en redes debe subir un 50 % (06/02/2026)."
+    }
+   ],
    "meses": [
     {
      "mes": "2023-11",
@@ -203,7 +211,12 @@
      "exceso": -5.28,
      "rel": 1.0
     }
-   ]
+   ],
+   "hoy": {
+    "fecha": "2026-12-28",
+    "exceso": 0.14,
+    "rel": 1.00598
+   }
   },
   {
    "id": "ciber",
@@ -217,7 +230,15 @@
     "directo": true,
     "verificado": "2026-12-29"
    },
-   "pruebas": [],
+   "pruebas": [
+    {
+     "editor": "Gartner",
+     "url": "https://www.gartner.com/en/newsroom/press-releases/2026-08-26-gartner-forecasts-the-market-for-securing-ai-will-reach-almost-5-billion-in-2027",
+     "revisada": "2026-12-29",
+     "tipo": "hecho",
+     "dato": "prevé que el gasto en proteger la IA suba un 68,7 % en 2027, hasta casi 4.800 millones de dólares (26/08/2026)."
+    }
+   ],
    "meses": [
     {
      "mes": "2023-11",
@@ -404,7 +425,12 @@
      "exceso": 58.18,
      "rel": 1.0
     }
-   ]
+   ],
+   "hoy": {
+    "fecha": "2026-12-28",
+    "exceso": 100.18,
+    "rel": 1.17169
+   }
   },
   {
    "id": "agua",
@@ -418,7 +444,15 @@
     "directo": true,
     "verificado": "2026-12-29"
    },
-   "pruebas": [],
+   "pruebas": [
+    {
+     "editor": "Smart Water Magazine",
+     "url": "https://smartwatermagazine.com/news/smart-water-magazine/ten-multilateral-development-banks-approved-us24-6bn-for-water-projects-in-2025",
+     "revisada": "2026-12-29",
+     "tipo": "dinero",
+     "dato": "diez bancos de desarrollo aprobaron 24.600 millones de dólares para agua en 2025, un 26 % más (11/12/2026)."
+    }
+   ],
    "meses": [
     {
      "mes": "2023-11",
@@ -605,7 +639,12 @@
      "exceso": -5.94,
      "rel": 1.0
     }
-   ]
+   ],
+   "hoy": {
+    "fecha": "2026-12-28",
+    "exceso": -6.52,
+    "rel": 0.97769
+   }
   },
   {
    "id": "defensa",
@@ -619,7 +658,15 @@
     "directo": true,
     "verificado": "2026-12-29"
    },
-   "pruebas": [],
+   "pruebas": [
+    {
+     "editor": "Agencia Europea de Defensa",
+     "url": "https://eda.europa.eu/news-and-events/news/2026/07/16/eu-defence-spending---418-billion-in-2025--projected-to--454-billion-in-2026",
+     "revisada": "2026-12-29",
+     "tipo": "dinero",
+     "dato": "la UE gastó 418.000 millones de euros en defensa en 2025, un 20 % más; prevé 454.000 en 2026 (16/07/2026)."
+    }
+   ],
    "meses": [
     {
      "mes": "2024-08",
@@ -761,7 +808,12 @@
      "exceso": 5.06,
      "rel": 1.0
     }
-   ]
+   ],
+   "hoy": {
+    "fecha": "2026-12-28",
+    "exceso": 16.6,
+    "rel": 1.1191
+   }
   },
   {
    "id": "nuclear",
@@ -775,7 +827,15 @@
     "directo": true,
     "verificado": "2026-12-29"
    },
-   "pruebas": [],
+   "pruebas": [
+    {
+     "editor": "American Nuclear Society",
+     "url": "https://www.ans.org/news/article-8611/ieas-world-energy-outlook-2026-looks-at-nuclear-powers-future-amid-global-turmoil/",
+     "revisada": "2026-12-29",
+     "tipo": "hecho",
+     "dato": "casi 90 GW nucleares en construcción en 17 países, el nivel más alto en más de 35 años (23/11/2026)."
+    }
+   ],
    "meses": [
     {
      "mes": "2024-03",
@@ -942,7 +1002,12 @@
      "exceso": -40.78,
      "rel": 1.0
     }
-   ]
+   ],
+   "hoy": {
+    "fecha": "2026-12-28",
+    "exceso": -38.63,
+    "rel": 1.02176
+   }
   },
   {
    "id": "cobre",
@@ -956,7 +1021,15 @@
     "directo": true,
     "verificado": "2026-12-29"
    },
-   "pruebas": [],
+   "pruebas": [
+    {
+     "editor": "Mining Weekly",
+     "url": "https://www.miningweekly.com/article/icsg-sees-global-refined-copper-surplus-widening-in-2027-2026-10-14",
+     "revisada": "2026-12-29",
+     "tipo": "contra",
+     "dato": "el grupo internacional del cobre no prevé falta, sino sobrante: 104.000 toneladas en 2026 y 368.000 en 2027 (14/10/2026)."
+    }
+   ],
    "meses": [
     {
      "mes": "2023-11",
@@ -1143,7 +1216,12 @@
      "exceso": -9.4,
      "rel": 1.0
     }
-   ]
+   ],
+   "hoy": {
+    "fecha": "2026-12-28",
+    "exceso": -27.26,
+    "rel": 0.95829
+   }
   },
   {
    "id": "alimentos",
@@ -1157,7 +1235,15 @@
     "directo": true,
     "verificado": "2026-12-29"
    },
-   "pruebas": [],
+   "pruebas": [
+    {
+     "editor": "FAO",
+     "url": "https://www.fao.org/worldfoodsituation/foodpricesindex/en/",
+     "revisada": "2026-12-29",
+     "tipo": "hecho",
+     "dato": "los precios mundiales bajaron un 1,3 % en noviembre, pero están un 5,4 % por encima de hace un año (04/12/2026)."
+    }
+   ],
    "meses": [
     {
      "mes": "2023-11",
@@ -1344,7 +1430,12 @@
      "exceso": -2.31,
      "rel": 1.0
     }
-   ]
+   ],
+   "hoy": {
+    "fecha": "2026-12-28",
+    "exceso": -4.48,
+    "rel": 0.96991
+   }
   }
  ],
  "sombra": []
