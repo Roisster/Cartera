@@ -1,6 +1,6 @@
 const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const E=require('../xp-radar2-engine.js'),V=require('../xp-radar2.js'),datos=require('../radar2.json');
-const h=new Date('2026-12-29T18:00:00Z'),copia=()=>structuredClone(datos);
+const h=new Date(Math.max(Date.parse('2026-12-29T18:00:00Z'),Date.parse(datos.generado))),copia=()=>structuredClone(datos);
 // Serie sintética que termina en 11/2026.
 const S=x=>x.map((e,i)=>{const n=2026*12+10-(x.length-1-i);return{mes:`${Math.floor(n/12)}-${String(n%12+1).padStart(2,'0')}`,exceso:e,rel:1}});
 const f={directo:true,verificado:'2026-12-29'},p=[{editor:'A',tipo:'hecho',url:'https://a.org',revisada:'2026-12-20',dato:'x'},{editor:'B',tipo:'dinero',url:'https://b.org',revisada:'2026-12-20',dato:'x'}];
@@ -18,15 +18,25 @@ test('RADAR-2: escalones, salida del 15 %, 36 meses y tope del 10 %',()=>{const 
  a.equal(s({},.84),'salir');a.equal(s({},.85),'mantener');a.equal(s({meses:6},1.01),'completar');a.equal(s({meses:6},1),'salir');a.equal(s({meses:9,completa:true},.9),'mantener');a.equal(s({meses:36,completa:true},2),'salir');a.equal(s({},NaN),'sin_datos');
  a(E.cupo(9,1));a(!E.cupo(51,1));a(!E.cupo(null,1));
 });
-test('RADAR-2: archivo publicado válido, sin alarmas a cierre de noviembre y sin precios',()=>{
- const d=E.validar(copia(),V.isin,h);a.equal(d.temas.length,7);a(d.temas.every(t=>['espera','en_marcha'].includes(E.evaluar(t,h).estado)));a.equal(E.evaluar(d.temas.find(t=>t.id==='ciber'),h).estado,'en_marcha');a.equal(d.sombra.length,0);
- a(d.temas.every(t=>t.meses.every(m=>Object.keys(m).join()==='mes,exceso,rel')));
+// Este archivo cambia cada día: se comprueba la forma, no los valores.
+test('RADAR-2: archivo publicado válido, con el dato del día y sin precios',()=>{
+ const d=E.validar(copia(),V.isin,h);a.equal(d.temas.length,7);
+ a(d.temas.every(t=>t.meses.every(m=>Object.keys(m).join()==='mes,exceso,rel')&&Object.keys(t.hoy).join()==='fecha,exceso,rel'));
+ a(d.temas.every(t=>E.diario(t,h).estado!=='sin_dia'));
 });
-test('RADAR-2: rechaza datos alterados',()=>{for(const c of[d=>d.temas[0].fondo.isin='IE00BM67HQ31',d=>d.temas[0].fondo.ficha='javascript:alert(1)',d=>d.temas[0].meses.splice(5,1),d=>d.temas[0].meses.pop(),d=>d.temas[0].meses[3].rel=0,d=>d.generado='2027-02-01T00:00:00Z',d=>d.temas[1].id=d.temas[0].id,d=>d.sombra.push({tema:'x'}),d=>d.sombra.push({tema:'agua',entrada:'2027-01-04',relEntrada:1,completa:false,salida:null})]){const d=copia();c(d);a.throws(()=>E.validar(d,V.isin,h))}});
+test('RADAR-2: el dato diario avisa, pero solo el cierre del mes da la alarma',()=>{
+ const t=(m,e,x={})=>({meses:S(m),fondo:f,pruebas:p,hoy:{fecha:'2026-12-28',exceso:e,rel:1,...x}}),v=(...z)=>E.diario(t(...z),new Date('2026-12-29T18:00:00Z')).estado;
+ a.equal(v([0,0],10.01),'provisional');a.equal(v([0,0],10),'al_dia');a.equal(v([0,11],12),'al_dia');a.equal(v([0,11,5],12),'al_dia');a.equal(E.evaluar(t([0,0],40),h).estado,'espera');
+ a.equal(v([0,0],12,{fecha:'2026-12-22'}),'atrasado');a.equal(v([0,0],12,{fecha:'2026-12-30'}),'atrasado');a.equal(v([0,0],12,{fecha:'2026-11-30'}),'sin_dia');a.equal(v([0,0],NaN),'sin_dia');
+});
+test('RADAR-2: una fuente en contra se enseña y no cuenta para entrar',()=>{a.equal(ev([0,11],{pruebas:[p[1],{...p[0],tipo:'contra'}]}),'revisar')});
+test('RADAR-2: el estado en pantalla sigue al dato del día',()=>{const h=new Date('2026-12-29T18:00:00Z'),v=(m,e)=>{const d=copia();d.temas=d.temas.slice(0,1);d.mes='2026-11';d.generado='2026-12-29T17:00:00Z';Object.assign(d.temas[0],{meses:S(m),hoy:{fecha:'2026-12-28',exceso:e,rel:1},fondo:{...d.temas[0].fondo,verificado:'2026-12-29'}});return V.html(E.validar(d,V.isin,h),h).match(/radar2-state (\w+)/)[1]};
+ a.equal(v([15,5],16.6),'en_marcha');a.equal(v([0,5],16.6),'provisional');a.equal(v([0,11,12],3),'espera');a.equal(v([0,11],3),'revisar')});
+test('RADAR-2: rechaza datos alterados',()=>{for(const c of[d=>d.temas[0].hoy.fecha='2020-01-01',d=>d.temas[0].hoy.rel=0,d=>d.temas[0].hoy=null,d=>d.temas[0].fondo.isin='IE00BM67HQ31',d=>d.temas[0].fondo.ficha='javascript:alert(1)',d=>d.temas[0].meses.splice(5,1),d=>d.temas[0].meses.pop(),d=>d.temas[0].meses[3].rel=0,d=>d.generado='2099-02-01T00:00:00Z',d=>d.temas[1].id=d.temas[0].id,d=>d.sombra.push({tema:'x'}),d=>d.sombra.push({tema:'agua',entrada:'2099-01-04',relEntrada:1,completa:false,salida:null})]){const d=copia();c(d);a.throws(()=>E.validar(d,V.isin,h))}});
 test('RADAR-2: pantalla segura, sombra visible y sin acceso a cartera u órdenes',()=>{
- const d=copia();d.temas[0].problema='<img src=x>';d.sombra.push({tema:'agua',entrada:'2026-08-03',relEntrada:1.1,completa:false,salida:null});const t=V.html(E.validar(d,V.isin,h),h);
+ const d=copia();d.temas[0].problema='<img src=x>';d.temas.find(t=>t.id==='agua').hoy.rel=1;d.sombra.push({tema:'agua',entrada:'2026-08-03',relEntrada:1.1,completa:false,salida:null});const t=V.html(E.validar(d,V.isin,h),h);
  a(!t.includes('<img'));a.match(t,/sin dinero real/);a.match(t,/−?-?9,1 % frente al Mundo/);a.match(t,/No está demostrado que gane dinero/);
  for(const n of['xp-radar2.js','xp-radar2-engine.js'])a(!/localStorage|indexedDB|S70|XpPlan|NOW\b/.test(fs.readFileSync(path.join(__dirname,'..',n),'utf8')));
  const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),sw=fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8');
- for(const n of['xp-radar2-engine.js?v=1','xp-radar2.js?v=1']){a(html.includes(n));a(sw.includes(n))}a(sw.includes('./radar2.json'));a(html.indexOf('xp-radar2-engine.js')<html.indexOf('xp-radar2.js'));
+ for(const n of['xp-radar2-engine.js?v=2','xp-radar2.js?v=2']){a(html.includes(n));a(sw.includes(n))}a(sw.includes('./radar2.json'));a(html.indexOf('xp-radar2-engine.js')<html.indexOf('xp-radar2.js'));
 });
