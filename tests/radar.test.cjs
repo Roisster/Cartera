@@ -24,7 +24,7 @@ test('RADAR: HTML seguro, informe antiguo visible, no simulación con datos ause
 test('RADAR: no escribe registros ni expone cartera, precarga y archivo separados',()=>{
  const code=fs.readFileSync(require.resolve('../xp-radar.js'),'utf8'),sw=fs.readFileSync(require.resolve('../sw.js'),'utf8'),html=fs.readFileSync(require.resolve('../index.html'),'utf8');
  assert(!/localStorage|indexedDB|S70\.calcular|XpPlan|\.post\(/.test(code));
- assert.match(code,/credentials:'omit'/);assert.match(html,/id="xp-radar"/);assert.match(sw,/xp-radar\.js\?v=1/);
+ assert.match(code,/credentials:'omit'/);assert.match(html,/id="xp-radar"/);assert.match(html,/<section id="shadow"[^>]*>\s*<div class="mpSectionHead"/);assert.match(html,/<template id="radar-template">/);assert.match(html,/c.id==='xp-radar'/);assert.match(sw,/xp-radar\.js\?v=2/);
 });
 test('RADAR: actual browser bootstrap and network-failure fallback without portfolio access',async()=>{
  const vm=require('node:vm'),listeners={},elements={'radar-content':{},'radar-status':{},'radar-update':{addEventListener:(k,fn)=>listeners['button']=fn}};

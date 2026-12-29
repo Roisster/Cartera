@@ -55,5 +55,9 @@ async function refresh(force=false){
 }
 const api={validate,html,gates,isin};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
-else{host.XPRadar=api;host.document.addEventListener('DOMContentLoaded',()=>{host.document.getElementById('radar-update')?.addEventListener('click',()=>refresh(true));refresh(true)});host.document.addEventListener('visibilitychange',()=>{if(!host.document.hidden)refresh()});host.addEventListener('hashchange',()=>{if(host.location.hash==='#shadow')refresh()});}
+else{host.XPRadar=api;host.document.addEventListener('DOMContentLoaded',()=>{
+ const sh=host.document.getElementById('shadow'),template=host.document.getElementById('radar-template');
+ if(sh&&template&&!host.document.getElementById('xp-radar')){const node=template.content.cloneNode(true),test=host.document.getElementById('test94'),head=sh.querySelector(':scope > .mpSectionHead');
+  if(test?.parentElement===sh)test.after(node);else if(head)head.after(node);else sh.prepend(node)}
+ host.document.getElementById('radar-update')?.addEventListener('click',()=>refresh(true));refresh(true)});host.document.addEventListener('visibilitychange',()=>{if(!host.document.hidden)refresh()});host.addEventListener('hashchange',()=>{if(host.location.hash==='#shadow')refresh()});}
 })(typeof window==='undefined'?globalThis:window);
