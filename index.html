@@ -628,6 +628,10 @@ body.priv :is(.riskCompare,.riskFroCompare,.riskFroFig){filter:blur(8px);pointer
 <script src="./xpc.js?v=5"></script>
 <link rel="stylesheet" href="./xp-shadow-s10.css?v=1">
 <script src="./xp-shadow-s10.js?v=3"></script>
+<link rel="stylesheet" href="./xp-neural.css?v=1">
+<script src="./xp-neural.js?v=1"></script>
+<script src="./xp-neural-model.js?v=1"></script>
+<script src="./xp-neural-ui.js?v=1"></script>
 <script src="./espera2.js?v=1"></script>
 <script>
 /* XP-REC visual experimental · modelo B — exclusivamente observación. */
@@ -4920,6 +4924,12 @@ function shadowS10Inputs(){
 
   }};
 }
+function neuralShadowInputs(){
+ const today=hoyM(),own=(OWN||[[],[],[],[]]).map(a=>a.filter(q=>q.fecha<today&&!duplicateVL.has(q.fecha)).map(q=>[q.fecha,q.vl]));
+ const series=(window.XPCierres105?window.XPCierres105(own,today):own).map(a=>a.filter(q=>q[0]<today&&!duplicateVL.has(q[0])));
+ return {today,series};
+}
+window.addEventListener('load',()=>{try{window.XPNeuralUI?.mount($('xpNeuralShadow'),neuralShadowInputs)}catch(e){console.error('XP-NEURAL',e)}});
 function renderTest94(){
  const box=$('test94T');if(!box)return;
  const previousArchive=$('shlabArchive99');if(previousArchive&&typeof previousArchive.open==='boolean'&&previousArchive.isConnected)SHLABarchive99=previousArchive.open;
@@ -4946,10 +4956,11 @@ function renderTest94(){
  box.innerHTML='<div class="shlabPeriod"><span>Periodo común</span><b>'+esc(period)+'</b></div>'+
  '<div class="shlabReal"><div class="shlabRealHead"><button type="button" class="shlabToggle" data-shlab-detail="-1" aria-expanded="'+(T99D===-1)+'"'+(real?'':' disabled')+'>Núcleo real</button><span>Referencia · S70/VIX real</span></div><div class="shlabMetrics"><div><small>Rentabilidad</small><strong>'+val(real?rR:null,shlabPct99)+'</strong></div><div><small>Beneficio del periodo</small><strong>'+val(real?gR:null,shlabEur99)+'</strong></div></div>'+(real&&T99D===-1?shlabComposition99(-1):'')+'</div>'+
  '<div class="shlabNote">Δ en puntos porcentuales frente al Núcleo real. Simulaciones con el mismo periodo; no son ejecuciones reales.</div>'+
- '<div id="shadowS10"></div>'+
+ '<div id="shadowS10"></div><div id="xpNeuralShadow"></div>'+
  SHLAB99.slice(0,2).map(group).join('')+
  '<details id="shlabArchive99"'+(SHLABarchive99?' open':'')+'><summary>Archivo de estrategias <small>'+SHLAB99.slice(2).reduce((n,g)=>n+g.ids.length,0)+'</small></summary>'+SHLAB99.slice(2).map(group).join('')+'</details>';
  try{window.XPShadowS10?.mount($('shadowS10'),shadowS10Inputs)}catch(e){console.error('Shadow S10',e)}
+ try{window.XPNeuralUI?.mount($('xpNeuralShadow'),neuralShadowInputs)}catch(e){console.error('XP-NEURAL',e)}
  const archive=$('shlabArchive99');if(archive)archive.ontoggle=()=>{SHLABarchive99=archive.open};
  try{p1_99()}catch(e){console.error('p1',e)}
 }
