@@ -205,7 +205,7 @@ function sources({carts,summary,sn,sm,quotes,today,docs={}}){
  return accounts;
 }
 const markup=`<details id="flowBook"><summary>Movimientos históricos <span id="flowCount"></span></summary>
-<p>Registra dinero que ya figura en tu cartera. Completa todos los ingresos de cada cartera que edites. Los datos se usan en Evolución y se incluyen en la copia local.</p>
+<p data-xp-copy="exp" style="display:none!important">Registra dinero que ya figura en tu cartera. Completa todos los ingresos de cada cartera que edites. Los datos se usan en Evolución y se incluyen en la copia local.</p>
 <div id="flowEditor">
 <label>Movimiento<select id="flowKind">${Object.entries(types).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')}</select></label>
 <label>Fecha<input id="flowDate" type="date"></label>
@@ -231,7 +231,7 @@ function mount({$,esc,fd,e2,today,read,accounts,save,redraw}){
   $('flowDest').hidden=k!=='move';$('flowEnd').hidden=k==='mark';
   $('flowWhat').textContent=k==='move'?'Origen':'Cartera';
   $('flowLabel').textContent=k==='mark'?'Saldo total (€)':'Importe (€)';
-  $('flowHelp').textContent=k==='move'?'El traspaso no cambia el capital total. El saldo opcional corresponde al origen.':k==='mark'?'Incluye el efectivo. Este cierre solo se usa en la gráfica.':'Si falta el cierre, se estima el saldo con la última valoración y el movimiento.';
+  $('flowHelp').textContent=k==='move'?'Saldo opcional: origen':k==='mark'?'Saldo con efectivo':'Sin cierre: saldo estimado';
   const box=$('flowPreview');box.textContent='';pending=null;$('flowSave').disabled=true;
   if(!$('flowMoney').value||!$('flowDate').value)return;
   try{
@@ -393,7 +393,7 @@ function panel({box,c,quotes,read,save,accounts,today,fd,e2,esc,refresh,saveCash
    const b=document.createElement('button');b.type='button';b.className='sec';b.textContent=r.legacy?'Revisar':'Editar';line.append(b);
    b.onclick=()=>{editing=r;date.value=r.date;money.value=((rawInput?(r.raw??r.money-cashAt(c,docs,r.date)):r.money)/100).toFixed(2).replace('.',',');cancel.hidden=false;submit.textContent='Guardar cambio';money.focus()};
   }
-  if(closing&&list.some(r=>r.legacy&&!r.confirmed))part.insertAdjacentHTML('beforeend','<p class="small">Los registros antiguos sin VL completo del mismo día no son cierres confirmados.</p>');
+  if(closing&&list.some(r=>r.legacy&&!r.confirmed))part.insertAdjacentHTML('beforeend','<p class="small">Histórico parcial · Cierres sin confirmar</p>');
   form.onsubmit=async ev=>{
    ev.preventDefault();if(busy)return;
    try{

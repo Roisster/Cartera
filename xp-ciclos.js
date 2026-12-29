@@ -67,20 +67,20 @@ function render(el,g){
  target.innerHTML=`<details class="cyBox">
  <summary><span>XP-CICLOS</span> · ${status}</summary>
  <div class="cyLine"><span>Experimental</span><span>Cierre ${day(q.d)}</span></div>
- ${stale?'<p>Lectura histórica. Actualiza los precios para consultar un cierre más reciente.</p>':''}
+ ${stale?'<p>Cierre histórico · Actualizar precios</p>':''}
  <div class="cyLine cyHeadline"><span>${what} en 5 cierres</span><b>${f(q.p*100)} %</b></div>
  <div class="cySpark" aria-hidden="true">${bars}</div>
  <div class="cyLine"><span>Últimos ${hist.length} cierres</span><span>Umbral de aviso 30 %</span></div>
- <p>${explanation} Nivel al cierre · ${f(q.level,3)} €.</p>
+ <div class="cyLine"><span>${q.s?"Nivel de recuperación":"Umbral de caída · "+f(m.e*100,m.e<.05?2:0)+" % · 63 cierres"}</span><b>${f(q.level,3)} €</b></div>
  <p>${q.muted?'Se omitió el aviso de ese cierre porque el precio se alejó del umbral. ':''}${follow}</p>
- <p>En azul claro, avisos emitidos por el modelo. En gris, avisos filtrados. La probabilidad se refiere al cambio desde el estado de cada fecha.</p>
- <details><summary>Últimos avisos calculados</summary>${recent||'<p>Sin avisos en esta serie.</p>'}<p>Reconstrucción con los precios de esta ficha. Puede cambiar al corregir un cierre.</p></details>
+ <div class="cyLine"><span style="color:#8dc5ff">● Avisos</span><span style="color:#929caa">● Filtrados</span></div>
+ <details><summary>Últimos avisos calculados</summary>${recent||'<p>Sin avisos en esta serie.</p>'}<p data-xp-copy="exp" style="display:none!important">Reconstrucción con los precios de esta ficha. Puede cambiar al corregir un cierre.</p></details>
  <details><summary>Resultados y límites</summary>
  <table><thead><tr><th>Periodo</th><th>Falsos</th><th>Caídas<br>detectadas</th><th>≥ 3<br>cierres</th></tr></thead><tbody>${result}</tbody></table>
- <p>Este fondo · Falsos avisos diarios antes y después del filtro. Las caídas detectadas mantuvieron su primera fecha de aviso. La última columna cuenta casos con tres o más cierres de margen.</p>
- <p>Se probaron series históricas sustitutivas y, de febrero a noviembre de 2026, las clases actuales. En conjunto se redujeron las repeticiones sin eliminar primeras falsas alarmas. El filtro adicional de volatilidad no eliminó falsas alarmas iniciales en 2026 y quedó fuera.</p>
- <p>La recuperación parcial es menos fiable. Se anticipó 1 de 7 en 2026 entre los cuatro fondos. El margen no descuenta la publicación del VL ni el plazo de compra.</p></details>
- <p>XP-ENTRY consulta los avisos de caída para orientar fechas. S70/VIX conserva el reparto.</p></details>`
+ <p data-xp-copy="exp" style="display:none!important">Este fondo · Falsos avisos diarios antes y después del filtro. Las caídas detectadas mantuvieron su primera fecha de aviso. La última columna cuenta casos con tres o más cierres de margen.</p>
+ <p data-xp-copy="exp" style="display:none!important">Se probaron series históricas sustitutivas y, de febrero a noviembre de 2026, las clases actuales. En conjunto se redujeron las repeticiones sin eliminar primeras falsas alarmas. El filtro adicional de volatilidad no eliminó falsas alarmas iniciales en 2026 y quedó fuera.</p>
+ <p>Recuperaciones anticipadas en 2026: 1/7 · Sin plazos de ejecución.</p></details>
+ <p data-xp-copy="exp" style="display:none!important">XP-ENTRY consulta los avisos de caída para orientar fechas. S70/VIX conserva el reparto.</p></details>`
  target.hidden=false
 }
 function entrada(i,rows){

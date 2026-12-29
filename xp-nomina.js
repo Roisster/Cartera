@@ -125,7 +125,7 @@ function inspect15(g){
  const days=[]
  for(let k=0;k<40&&days.length<16;k++)if(host.XpOrdenX11.sesion(add(first,k)))days.push(add(first,k))
  const a=host.XpCoord15.analyze({i,rows,days,limit:days.at(-1),t,nav,open:host.XpCortesVL.open,asOf:Date.now()})
- return a?'<details><summary>Ensayo Mapa 15 · plazos históricos</summary><p>Fechas de comparación. Consulta «Cuándo enviar» para el calendario por fondo.</p>'+host.XpMapa15View.render(a)+'</details>':''
+ return a?'<details><summary>Ensayo Mapa 15 · plazos históricos</summary><p data-xp-copy="exp" style="display:none!important">Fechas de comparación. Consulta «Cuándo enviar» para el calendario por fondo.</p>'+host.XpMapa15View.render(a)+'</details>':''
 }
 function disclose15(node){
  if(!node.open)return
@@ -174,12 +174,12 @@ function trialButton(a,cal,clock,kind){
  try{
   const lib=host.XpCoord15,k=kind==='pending'?'plan':'preview'
   const saved=localStorage.getItem(lib.trialKey(a.m.i,cal.paid,k))
-  if(saved!==null)return '<p>Primera comparación guardada para esta nómina. Las ediciones posteriores no la sustituyen.</p>'
+  if(saved!==null)return '<p data-xp-copy="exp" style="display:none!important">Primera comparación guardada para esta nómina. Las ediciones posteriores no la sustituyen.</p>'
   const r=lib.snapshotTrial(a,cal.paid,cal.limit,clock,Date.now(),k)
   if(!r)return ''
   if(k==='plan')return lib.saveTrial(localStorage,r)?'<p>Comparación guardada en este dispositivo.</p>':problem
   offers.set(r.i,r)
-  return '<button class="xpSave15" type="button" data-trial="'+r.i+'">Guardar simulación</button><p>Una simulación por fondo y nómina. Se registra aparte del plan.</p>'
+  return '<button class="xpSave15" type="button" data-trial="'+r.i+'">Guardar simulación</button><p data-xp-copy="exp" style="display:none!important">Una simulación por fondo y nómina. Se registra aparte del plan.</p>'
  }catch{return problem}
 }
 // Mantener la primera decisión válida del plan hasta el envío. El registro del
@@ -241,12 +241,12 @@ function detail(cal,c,raw,clock){
  const why=c.x9.miedo?'Prioridad del VIX.':cash[3]?'El reparto incluye bonos. Se mantiene el primer envío disponible.':
   missing?'Faltan cierres o fechas verificables. Las líneas sin cálculo solo indican el calendario.':
   later?'La simulación estima un ahorro suficiente. Esperar también puede encarecer la compra.':'La simulación no justifica retrasar las compras.'
- view+='<details class="antes114"><summary>Comparar con Mapa 15 · ensayo anterior</summary><p>Estas fechas usan los plazos del ensayo. Los avisos de envío por fondo se calculan arriba.</p>'
+ view+='<details class="antes114"><summary>Comparar con Mapa 15 · ensayo anterior</summary><p data-xp-copy="exp" style="display:none!important">Estas fechas usan los plazos del ensayo. Los avisos de envío por fondo se calculan arriba.</p>'
  view+='<div class="xpNote"><strong>'+label+'</strong>'+why+'</div>'
- view+='<p>Abre el fondo para ver el mapa. Tu canal se compara por separado y nunca modifica el plan. Corrígelo antes de ver el mapa para que C18 aprenda.</p>'
+ view+='<p data-xp-copy="exp" style="display:none!important">Abre el fondo para ver el mapa. Tu canal se compara por separado y nunca modifica el plan. Corrígelo antes de ver el mapa para que C18 aprenda.</p>'
  if(keep.some(x=>x.analysis?.expired))view+='<p class="xpAlert">La fecha inicial pasó o cambió el calendario. Revisa lo ya enviado. No se propone una nueva espera.</p>'
  if(keep.some(x=>x.analysis?.offline))view+='<p class="xpAlert">No se ha podido fijar la fecha en este dispositivo. Puede recalcularse al abrir la app.</p>'
- if(keep.some(x=>x.analysis?.fixed))view+='<p>Se conserva la primera fecha calculada con este reparto y plazo en este dispositivo.</p>'
+ if(keep.some(x=>x.analysis?.fixed))view+='<p data-xp-copy="exp" style="display:none!important">Se conserva la primera fecha calculada con este reparto y plazo en este dispositivo.</p>'
  const kind=c.kind
  for(const {i,c,analysis:a} of keep){
   if(!a){view+='<p class="xpAlert">'+names[i]+' · Sin cálculo. Revisa el historial y el calendario.</p>';continue}
@@ -272,7 +272,7 @@ function detail(cal,c,raw,clock){
  if(!later&&late&&keep.every(x=>x.send<clock.fecha||(x.send===clock.fecha&&clock.min>600)))view=view.replace('<strong>'+label+'</strong>','<strong>Horario pasado</strong>');
  if(late)view+='<p class="xpAlert">La hora simulada de al menos una orden ya pasó. Comprueba lo enviado y la hora de corte en MyInvestor. No repitas órdenes.</p>';
  if(before)view+='<p>Vista previa con los cierres disponibles. Revisa la señal al cobrar.</p>';
- view+='<div class="xpBetween xpLimit"><span>Siguiente nómina</span><b>'+short(cal.limit)+'</b></div><p>El ensayo usaba las 10:00 de Madrid. Las horas de corte actuales se muestran en «Cuándo enviar».</p></details>';
+ view+='<div class="xpBetween xpLimit"><span>Siguiente nómina</span><b>'+short(cal.limit)+'</b></div><p data-xp-copy="exp" style="display:none!important">El ensayo usaba las 10:00 de Madrid. Las horas de corte actuales se muestran en «Cuándo enviar».</p></details>';
 
  return view;
 }
@@ -306,8 +306,8 @@ function render(){
  if(!node){
   node=document.createElement('div');node.id='nom105';R.before(node);
   top.closest('.mpSectionHead').querySelector('.mpKicker').textContent='xPerity    /    v120-S10';
-  const conf=document.createElement('div');conf.id='config105';conf.innerHTML='<details id="ajustesEnsayo114"><summary>Simulaciones anteriores · ajustar plazos</summary><p>Estos controles solo afectan a los ensayos. Para calcular el envío, xPerity descuenta de la fecha de ejecución 3 sesiones en iShares (provisional), 2 en Small Cap y 1 en Bonos. El precio aplicado puede corresponder a otro día.</p><div class="xpBetween"><label for="delay105">iShares en el ensayo</label><select id="delay105"><option value="1">T+1</option><option value="2">T+2</option><option value="3">T+3</option></select></div><details><summary>Cómo se calculaban las fechas del ensayo</summary><p>Cobro el 28 o el viernes anterior si cae en fin de semana. Si el mercado cierra, se toma la primera sesión posterior.</p><p>Mapa 15 compara cada fecha de VL con la del primer envío. Solo aplaza con un 55 % de escenarios más baratos y un ahorro medio de al menos el 0,10 % y 0,20 € por fondo. Elige el mayor ahorro estimado. La ventaja no es estable en todas las épocas.</p><p>Al registrar el plan desde la nómina se fija la fecha en este dispositivo. Tu canal corregido se evalúa aparte con los mismos precios. Si discrepa, solo en la prueba se duplica el ahorro mínimo. Se guarda la primera comparación disponible antes del envío.</p><p>El reparto no cambia. Con bonos, prioridad VIX o menos de 2 € se mantiene el envío inicial. T+2 es un supuesto para ambos iShares. Small Cap usa la segunda apertura contando la del envío y bonos la primera. Una revisión no amplía las 15 sesiones de la nómina. Comprueba los cortes en MyInvestor.</p></details></details>';
-  conf.insertAdjacentHTML('beforeend','<details hidden id="trials15"><summary>Mi canal frente al Mapa 15</summary><p>Un signo positivo favorece a tu canal. Comparamos las participaciones que compraría el mismo importe al último de los dos VL. Si falta un cierre exacto, queda pendiente. Solo en este dispositivo. Las simulaciones se contabilizan aparte.</p><div></div></details>')
+  const conf=document.createElement('div');conf.id='config105';conf.innerHTML='<details id="ajustesEnsayo114"><summary>Simulaciones anteriores · ajustar plazos</summary><p data-xp-copy="exp" style="display:none!important">Estos controles solo afectan a los ensayos. Para calcular el envío, xPerity descuenta de la fecha de ejecución 3 sesiones en iShares (provisional), 2 en Small Cap y 1 en Bonos. El precio aplicado puede corresponder a otro día.</p><div class="xpBetween"><label for="delay105">iShares en el ensayo</label><select id="delay105"><option value="1">T+1</option><option value="2">T+2</option><option value="3">T+3</option></select></div><details><summary>Cómo se calculaban las fechas del ensayo</summary><p data-xp-copy="exp" style="display:none!important">Cobro el 28 o el viernes anterior si cae en fin de semana. Si el mercado cierra, se toma la primera sesión posterior.</p><p data-xp-copy="exp" style="display:none!important">Mapa 15 compara cada fecha de VL con la del primer envío. Solo aplaza con un 55 % de escenarios más baratos y un ahorro medio de al menos el 0,10 % y 0,20 € por fondo. Elige el mayor ahorro estimado. La ventaja no es estable en todas las épocas.</p><p data-xp-copy="exp" style="display:none!important">Al registrar el plan desde la nómina se fija la fecha en este dispositivo. Tu canal corregido se evalúa aparte con los mismos precios. Si discrepa, solo en la prueba se duplica el ahorro mínimo. Se guarda la primera comparación disponible antes del envío.</p><p data-xp-copy="exp" style="display:none!important">El reparto no cambia. Con bonos, prioridad VIX o menos de 2 € se mantiene el envío inicial. T+2 es un supuesto para ambos iShares. Small Cap usa la segunda apertura contando la del envío y bonos la primera. Una revisión no amplía las 15 sesiones de la nómina. Comprueba los cortes en MyInvestor.</p></details></details>';
+  conf.insertAdjacentHTML('beforeend','<details hidden id="trials15"><summary>Mi canal frente al Mapa 15</summary><p data-xp-copy="exp" style="display:none!important">Un signo positivo favorece a tu canal. Comparamos las participaciones que compraría el mismo importe al último de los dos VL. Si falta un cierre exacto, queda pendiente. Solo en este dispositivo. Las simulaciones se contabilizan aparte.</p><div></div></details>')
   node.addEventListener('click',e=>{
    const btn=e.target.closest('button[data-trial]')
    if(!btn)return

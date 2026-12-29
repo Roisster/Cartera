@@ -260,10 +260,10 @@ function render(svg,panel,data,visible,fund=false){
   const span=hot?(hot.first===hot.last?date(hot.first):hot.first.slice(8)+'–'+date(hot.last)):'';
   const info=model&&target?'<div class="xp28-result"><div>Recuadro Bayes · '+span+'<b>'+nf(target.lo)+' – '+nf(target.hi)+'</b></div></div>':hot?'<div class="xp28-result"><div>Máxima confluencia · '+span+'<b>'+nf(hot.lo)+' – '+nf(hot.hi)+'</b></div><div>Coinciden<b>'+hot.n+' de '+step+'</b></div></div>':
     step===1?'Primera banda guardada. El marco aparecerá cuando coincidan dos o más previsiones.':step>1?'Aún no coinciden los intervalos.':'';
-  const s=data.score,score=s?.n?'<div class="xp28-note" data-xp28-score>Comprobado: '+s.n+(s.n===1?' cierre previsto en ':' cierres previstos en ')+s.months+(s.months===1?' mes':' meses')+'. Dentro de la banda original: '+s.original+' de '+s.n+(s.pairs?'. Donde también se guardó Bayes: original '+s.pairOriginal+' y Bayes '+s.pairBayes+' de '+s.pairs:'')+'. Lo esperado es 8 de cada 10. Las previsiones de un mismo mes se solapan: cuentan casi como una sola.</div>':'';
+  const s=data.score,score=s?.n?'<div class="xp28-note" data-xp28-score>Comprobado: '+s.n+(s.n===1?' cierre previsto en ':' cierres previstos en ')+s.months+(s.months===1?' mes':' meses')+'. Dentro de la banda original: '+s.original+' de '+s.n+(s.pairs?'. Donde también se guardó Bayes: original '+s.pairOriginal+' y Bayes '+s.pairBayes+' de '+s.pairs:'')+'. Objetivo 80 % · Emisiones solapadas.</div>':'';
   panel.innerHTML=menu+info+ranges+(data.reason?'<p class="xp28-reason"></p>':'')+
    (last?'<div class="xp28-steps"><button type="button" aria-label="Previsión anterior" '+(step<2?'disabled':'')+'>‹</button><span>VL del '+date(last.origin)+' · '+step+' / '+data.rows.length+'</span><button type="button" aria-label="Previsión siguiente" '+(step===data.rows.length?'disabled':'')+'>›</button></div>':'')+
-   '<div class="xp28-note">'+status+note+'Experimental · El azul indica coincidencias, no probabilidades. Fechas de cierre según TARGET, sujetas al calendario de cada fondo.</div>'+score;
+   '<div class="xp28-note">'+status+note+'Experimental · Azul: coincidencias, no probabilidades.</div>'+score;
   if(data.reason)panel.querySelector('.xp28-reason').textContent=data.reason;
   if(fit)panel.querySelectorAll('.xp28-tabs button').forEach((el,i)=>el.onclick=()=>{useBayes=i===0;paint()});
   panel.querySelectorAll('.xp28-steps button').forEach((el,i)=>el.onclick=()=>{step=Math.max(1,Math.min(data.rows.length,step+(i?1:-1)));paint()});

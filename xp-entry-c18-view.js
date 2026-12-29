@@ -122,7 +122,7 @@ function review(f,avg){
   s+='<div class="note">XP-REC · '+(q?.reason||'Sin previsión previa comparable.')+'</div>'
  }
  s+='</div><details><summary>Cómo se compara</summary>'
- s+='<p>Los porcentajes azules son el peso de cada compra en el total de participaciones compradas. Las compras del mismo día se agrupan. El trazo gana opacidad hasta el 50 % y luego gana grosor. El verde muestra el coste medio de la posición en cada fecha.</p>'
+ s+='<p data-xp-copy="exp" style="display:none!important">Los porcentajes azules son el peso de cada compra en el total de participaciones compradas. Las compras del mismo día se agrupan. El trazo gana opacidad hasta el 50 % y luego gana grosor. El verde muestra el coste medio de la posición en cada fecha.</p>'
  s+='<p>Comparamos '+units+(a.units===1?' participación a ':' participaciones a ')+fmt(a.value,4)+' € y '+fmt(b.value,4)+' €. Diferencia teórica de coste, sin comisiones. No modifica la rentabilidad registrada.</p>'
  if(has)s+='<p>Previsión del '+stamp(q.issued)+' con cierre del '+stamp(q.origin)+', para el '+stamp(b.day)+' ('+q.days+' días laborables desde ese cierre). '+(q.interpolated?'El plazo usa la interpolación de cuantiles de XP-REC guardada al emitir. ':'')+'La mediana se compara con el VL de la primera compra.</p>'
  s+='<p>Se usa la última distribución de XP-REC disponible al finalizar el día de la primera ejecución en Madrid. El umbral es el movimiento observado hasta la segunda ejecución. Se mide la probabilidad de terminar al menos tan abajo o tan arriba, sin contar mínimos o máximos intermedios. Es una estimación experimental, no una tasa de aciertos.</p></details>'
@@ -223,9 +223,9 @@ function mount(node,g,day,scope='nucleo'){
  <div id="values"></div><div id="pivot"></div></div>
  <details><summary>Bandas por fecha y resultados</summary><div id="results"></div>
  <div id="detail"></div>
- <p>A y B fijan una banda. C fija su paralela. La propuesta se calcula con cierres anteriores y ejemplos que hayas autorizado antes de ver el mapa. Un solo ejemplo por último cierre, sin contar los borradores.</p>
- <p id="method">El mapa mantiene sus pesos de origen. Cada fecha es la mediana ponderada y cada nivel es la mediana para esa fecha. Los dos extremos pueden coincidir en la misma fecha. El solapamiento mide la masa visible media dentro del canal. Un canal más ancho puede aumentarlo. No mide la probabilidad de acierto.</p>
- <p>Las correcciones son locales. Compara tu canal con el Mapa 15 en Invertir. Tu corrección no cambia la fecha del plan ni el reparto de S70/VIX.</p></details>
+ <p data-xp-copy="exp" style="display:none!important">A y B fijan una banda. C fija su paralela. La propuesta se calcula con cierres anteriores y ejemplos que hayas autorizado antes de ver el mapa. Un solo ejemplo por último cierre, sin contar los borradores.</p>
+ <p id="method" data-xp-copy="exp" style="display:none!important">El mapa mantiene sus pesos de origen. Cada fecha es la mediana ponderada y cada nivel es la mediana para esa fecha. Los dos extremos pueden coincidir en la misma fecha. El solapamiento mide la masa visible media dentro del canal. Un canal más ancho puede aumentarlo. No mide la probabilidad de acierto.</p>
+ <p data-xp-copy="exp" style="display:none!important">Las correcciones son locales. Compara tu canal con el Mapa 15 en Invertir. Tu corrección no cambia la fecha del plan ni el reparto de S70/VIX.</p></details>
  <div id="cycles107" hidden></div>
  <details id="records" hidden><summary>Compras y avisos anteriores</summary><div id="archive"></div></details>
  </section>`
@@ -401,7 +401,7 @@ function mount(node,g,day,scope='nucleo'){
   for(const k of ['A','B','C'])id(k).setAttribute('aria-pressed',String(k===active))
   id('coord').textContent=active+'  ·  '+date(p[active].day)+'  ·  '+price(p[active].value)
   id('undo').disabled=!undo.length;id('apply').disabled=!dirty
-  id('how').textContent=(p.edge==='hi'?'A y B fijan el techo. C fija el suelo.':'A y B fijan el suelo. C fija el techo.')+' Arrastra o elige un punto y toca un cierre.'
+  id('how').textContent=p.edge==='hi'?'A/B · techo | C · suelo':'A/B · suelo | C · techo'
   id('pair').textContent=picking==='lo'?'Cancelar selección':'Unir dos mínimos'
   id('peaks').textContent=picking==='hi'?'Cancelar selección':'Unir dos máximos'
   id('pair').setAttribute('aria-pressed',String(picking==='lo'))
@@ -410,14 +410,14 @@ function mount(node,g,day,scope='nucleo'){
   id('apply').disabled=!!picking||!dirty
   if(picking){
    id('coord').textContent=first?'1 · '+date(first.day)+' · '+price(first.value):(picking==='lo'?'Elige el primer mínimo':'Elige el primer máximo')
-   id('how').textContent=picking==='hi'?(first?'Toca el segundo máximo. El suelo se ajustará en paralelo.':'Toca dos máximos de la línea blanca en cualquier orden.'):first?'Toca el segundo mínimo. El techo se ajustará en paralelo.':'Toca dos mínimos de la línea blanca en cualquier orden.'
+   id('how').textContent=picking==='hi'?(first?'Segundo máximo':'Selecciona dos máximos'):first?'Segundo mínimo':'Selecciona dos mínimos'
   }
   id('msg').textContent=conflict?'El historial cambió en otra ventana. Vuelve a abrir la gráfica antes de guardar.':storage?msg:'No se pudo guardar en este dispositivo. El ajuste es temporal y queda fuera de la comparación.'
   const pending=log.filter(a=>a.type==='manual'&&!a.seen&&a.latest===last.day&&a.day<=day).at(-1)?.example
   id('learned').textContent=(fund&&saved&&storage?'Tu canal se evalúa en paralelo. ':'')+'C18 · '+base.used+' ejemplos previos en este dispositivo. '+(pending?'Corrección lista para el próximo cierre. ':'' )+(base.changed?'Propuesta personalizada.':'')
   id('learn').disabled=seen||!storage
   if(seen||!storage)id('learn').checked=false
-  id('training').textContent=seen?'Ya viste el mapa de este cierre. Puedes guardar el canal, pero este ajuste queda fuera del aprendizaje.':'Cada nueva corrección sustituye al ejemplo anterior del mismo cierre.'
+  id('training').textContent=seen?'Ajuste sin aprendizaje · Mapa consultado':''
   id('live').innerHTML='<div class="row" style="margin:0 0 11px"><small>Canal a +15 sesiones</small><b>'+fmt(r.bounds.at(-1).lo,fund?3:2)+' – '+price(r.bounds.at(-1).hi)+'</b></div>'
   id('toggle').hidden=edit;id('comparison').hidden=!show;id('blind').hidden=show||edit
   id('toggle').textContent=show?'Ocultar mapa':'Contrastar con el mapa'
@@ -455,14 +455,14 @@ function mount(node,g,day,scope='nucleo'){
     const t=map[k]
     return '<div class="stat"><div class="row"><small style="color:'+color+'">'+title+'</small><small>'+date(t.day)+'</small></div><b>'+fmt(t.value)+'</b><em>'+(gap>=0?'+':'')+fmt(gap)+' frente al '+band+'</em></div>'
    }).join('')
-   id('pivot').innerHTML='<b>'+fmt(a.overlap*100,1)+' % del mapa dentro del canal</b><br><small>Coincidencia orientativa. Los cierres posteriores dirán si acertó cada modelo.</small>'
+   id('pivot').innerHTML='<b>'+fmt(a.overlap*100,1)+' % del mapa dentro del canal</b><br><small data-xp-copy="exp" style="display:none!important">Coincidencia orientativa. Los cierres posteriores dirán si acertó cada modelo.</small>'
   }
   if(show&&(!fund||map.target?.kind==='min'))host.XPEnvios?.enGrafica(id('values'),fund?.isin,fund?map.target.day:map.min.day)
   const eligible=scores.filter(a=>a.trained)
   const f=(t,k)=>fmt(t.reduce((sum,z)=>sum+z[k],0)/t.length,2)+' %'
   const fits=imitation()
   const im=fits.length?'<p>Distancia media a tu trazado en '+fits.length+' correcciones con ejemplos previos<br>Base '+f(fits,'plain')+' · Aprendido '+f(fits,'auto')+'</p>':'<p>Aún no hay correcciones posteriores para medir la distancia entre tu dibujo y la propuesta aprendida.</p>'
-  id('results').innerHTML=im+'<p>'+scores.length+' cortes evaluables · '+eligible.length+' con ejemplos anteriores.</p>'+(eligible.length?'<p>Error medio al precio observado en esos cortes<br>Canal base '+f(eligible,'plain')+' · Aprendido '+f(eligible,'auto')+(fund?'':' · Media del mapa '+f(eligible,'map'))+'</p>':fund?'<p>La comparación de ejes requiere que venza el plazo y se conozcan al menos diez cierres posteriores.</p>':'<p>Se comparan el eje base, el aprendido y la media del mapa al vencer cada plazo con al menos diez cierres. Se evalúa la primera emisión de cada fecha.</p>')
+  id('results').innerHTML=im+'<p>'+scores.length+' cortes evaluables · '+eligible.length+' con ejemplos anteriores.</p>'+(eligible.length?'<p>Error medio al precio observado en esos cortes<br>Canal base '+f(eligible,'plain')+' · Aprendido '+f(eligible,'auto')+(fund?'':' · Media del mapa '+f(eligible,'map'))+'</p>':fund?'<p>La comparación de ejes requiere que venza el plazo y se conozcan al menos diez cierres posteriores.</p>':'<p data-xp-copy="exp" style="display:none!important">Se comparan el eje base, el aprendido y la media del mapa al vencer cada plazo con al menos diez cierres. Se evalúa la primera emisión de cada fecha.</p>')
   const human=scores.filter(t=>Number.isFinite(t.manual))
   if(human.length)id('results').innerHTML+='<p>En '+human.length+' cortes corregidos antes de revelar el mapa, error medio frente al precio<br>Tu eje '+f(human,'manual')+' · Automático '+f(human,'auto')+(fund?'':' · Mapa '+f(human,'map'))+'</p>'
   if(!drag)id('detail').innerHTML='<table><tr><th>Fecha</th><th>Suelo</th><th>Eje</th><th>Techo</th></tr>'+r.bounds.map(t=>'<tr><td>'+date(t.day)+'</td><td>'+fmt(t.lo,fund?3:2)+'</td><td>'+fmt((t.lo+t.hi)/2,fund?3:2)+'</td><td>'+fmt(t.hi,fund?3:2)+'</td></tr>').join('')+'</table>'
@@ -471,7 +471,7 @@ function mount(node,g,day,scope='nucleo'){
   const item=api.correction(day,h,base,p,mode==='manual',id('learn').checked&&storage&&!seen,seen)
   item.bounds=copy(model.bounds)
   if(!append(item))return false
-  msg=mode==='manual'?(item.example?'Canal guardado. Pulsa Automático para volver a ver las sugerencias.':'Canal guardado sin entrenar.'):'Automático activo. El aprendizaje anterior se conserva.'
+  msg=mode==='manual'?(item.example?'Canal guardado.':'Canal guardado sin entrenar.'):'Automático activo. El aprendizaje anterior se conserva.'
   root.dispatchEvent(new CustomEvent('xpchannelchange',{bubbles:true,composed:true,detail:{...copy(item),isin:fund?.isin}}))
   return true
  }

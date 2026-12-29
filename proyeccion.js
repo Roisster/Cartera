@@ -197,14 +197,14 @@ const panel=`
  <p class="small" id="xpStatus" role="status" aria-live="polite"></p>
  <div id="xpProposed" hidden><div id="xpProposal"></div><button type="button" id="xpApply">Aplicar desde hoy</button></div>
  <details><summary>Ajustar proyección</summary>
-  <p class="small">Indica tasas anuales netas de costes para el tramo futuro. La tasa total desde el inicio combina los tramos anteriores con el nuevo. Deja en blanco los plazos que deban seguir el modelo. Se guarda como ajuste personal desde hoy.</p>
+  <p class="small" data-xp-copy="exp" style="display:none!important">Indica tasas anuales netas de costes para el tramo futuro. La tasa total desde el inicio combina los tramos anteriores con el nuevo. Deja en blanco los plazos que deban seguir el modelo. Se guarda como ajuste personal desde hoy.</p>
   <div class="xpFields">${years.map(y=>`<label>${y}A · %<input id="xpR${y}" type="text" inputmode="decimal" autocomplete="off" maxlength="10" placeholder="Auto"></label>`).join('')}</div>
   <div class="xpRow"><button type="button" id="xpManual">Guardar ajuste</button><button type="button" id="xpReset">Volver al modelo</button></div>
   <p class="small" id="xpFeedback" role="status"></p>
  </details>
  <details id="xpRecords"><summary>Referencias congeladas</summary><div id="xpList"></div>
   <button type="button" id="xpExport">Exportar referencias</button>
-  <p class="small">Abre una copia de referencias o un archivo mensual JSON. Se comprueba en tu dispositivo. Guarda una copia privada antes de cambiar de navegador.</p>
+  <p class="small" data-xp-copy="exp" style="display:none!important">Abre una copia de referencias o un archivo mensual JSON. Se comprueba en tu dispositivo. Guarda una copia privada antes de cambiar de navegador.</p>
   <input id="xpFile" type="file" accept=".json,application/json" aria-label="Cargar referencias congeladas">
   <p class="small" id="xpFileStatus" role="status"></p>
  </details>
@@ -472,10 +472,10 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download,pre
   else if(ok&&!p.demo){
    const report=calendarReport(daily,start,a.created,today(),stop);
    html='<p>Origen '+fd(start)+(locked?' · Fijada el '+fd(a.created):' · Sin fijar')+'</p>';
-   if(target)html+='<p>Los niveles de cierre corresponden al fin de mes. Cada día se compara con su propia banda.</p>';
+   if(target)html+='<p data-xp-copy="exp" style="display:none!important">Los niveles de cierre corresponden al fin de mes. Cada día se compara con su propia banda.</p>';
    if(indicative)html+='<p>Comparación estimada. El histórico actual no coincide con la base original.</p>';
    html+=reportHTML(report,display,fd,table,row,locked);
-   html+='<p>Se compara el último cierre del periodo con la banda acumulada. El año se evalúa al cierre de diciembre.</p>';
+   html+='<p data-xp-copy="exp" style="display:none!important">Se compara el último cierre del periodo con la banda acumulada. El año se evalúa al cierre de diciembre.</p>';
    if(!locked||daily.some(r=>r.retro))html+='<p>'+(locked?'Previo · hasta el '+fd(a.created)+' inclusive.':'Sin referencia fijada.')+' Comparación retrospectiva.</p>';
   }else if(!p.demo)html='<p>Faltan datos comparables para la referencia del '+fd(start)+'.</p>';
   // Las referencias mensuales usan rentabilidad del mes, no la escala acumulada de la cartera.

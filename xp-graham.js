@@ -90,8 +90,8 @@ r.innerHTML=`<style>
 <details id="more"><summary>Cálculo y escenario con bonos estables</summary>
 <p id="date"></p><p id="spec"></p><p id="flow"></p><p id="need"></p><p id="alternative"></p>
 <p>Con los bonos sin cambios</p><div id="flat" role="table" aria-label="Bonos estables"></div>
-<p id="other"></p><p>El umbral indica qué caída conjunta de World, Emergentes y Small Cap agotaría el margen sobre el suelo del 70 %, con bonos al −5 %. La tabla descuenta las pérdidas y resta el suelo de cada columna.</p>
-<p>Prueba de estrés instantánea, con el último VL confirmado de cada fondo. El suelo no está garantizado. Graham no cambia órdenes ni las alertas del CPPI.</p></details></div>`;
+<p id="other"></p><p data-xp-copy="exp" style="display:none!important">El umbral indica qué caída conjunta de World, Emergentes y Small Cap agotaría el margen sobre el suelo del 70 %, con bonos al −5 %. La tabla descuenta las pérdidas y resta el suelo de cada columna.</p>
+<p>Estrés simulado · Suelo no garantizado.</p></details></div>`;
 const $=k=>r.getElementById(k),put=(k,v)=>{$(k).textContent=v},num=new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:'always'});
 const money=x=>num.format(Math.abs(x))+' €',sign=x=>(x<0?'−':x>0?'+':'')+(Math.abs(x)>0&&Math.abs(x)<.005?'<0,01 €':money(x));
 const limit=c=>c.buffer<0?'Sin margen':!c.eq?'Sin bolsa':c.limit>100?'Sin cruce':num.format(c.limit)+' %';

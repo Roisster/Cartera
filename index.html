@@ -609,12 +609,12 @@ body.priv :is(.riskCompare,.riskFroCompare,.riskFroFig){filter:blur(8px);pointer
   }
 }
 </script>
-<script src="./movimientos.js?v=13"></script>
+<script src="./movimientos.js?v=14"></script>
 <script src="./nucleo-datos.js?v=6"></script>
 <script src="./xp-precios.js?v=3"></script>
 <script src="./xp-exposicion.js?v=1"></script>
-<script src="./proyeccion.js?v=13"></script>
-<script src="./escenarios.js?v=6"></script>
+<script src="./proyeccion.js?v=14"></script>
+<script src="./escenarios.js?v=7"></script>
 <script src="./aporte-satelite.js?v=2"></script>
 <script src="./cuarentena.js?v=11"></script>
 <script src="./urbanitae-pagos.js?v=2"></script>
@@ -623,7 +623,7 @@ body.priv :is(.riskCompare,.riskFroCompare,.riskFroFig){filter:blur(8px);pointer
 <script src="./rec-caida.js?v=2"></script>
 <script src="./rec-fondos.js?v=3"></script>
 <script src="./calendario-orden.js?v=5"></script>
-<script src="./rec-aportacion.js?v=3"></script>
+<script src="./rec-aportacion.js?v=4"></script>
 <script src="./ipca-oficial.js?v=2"></script>
 <script src="./xpc.js?v=4"></script>
 <script src="./espera2.js?v=1"></script>
@@ -897,7 +897,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <div id="repC" hidden></div>
   <div class="list" id="lCart"></div>
   <div class="startCart"><span>Sin carteras</span><a href="#cartera" id="startCart">Añadir cartera</a></div>
-  <p class="small" style="margin-top:8px">Pulsa una cartera para abrirla y ver sus fondos.</p>
+  <p class="small" data-xp-copy="exp" style="display:none!important;margin-top:8px">Pulsa una cartera para abrirla y ver sus fondos.</p>
  <details id="tiC" style="margin-top:8px"><summary>Invertido por cartera</summary>
   <div class="big" id="tiVal">—</div>
   <div id="tiRep" style="margin-top:10px"></div>
@@ -932,7 +932,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
    <div style="overflow-x:auto"><table id="sTab"><thead><tr><th>Fondo</th><th>Valor · peso</th><th>Coste ejecut.</th><th>PnL</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
    <p class="small" id="tabNota" role="status" hidden></p>
    <details id="coD"><summary id="coSummary198">Corregir lo invertido en cada fondo</summary>
-    <p class="small" style="margin-top:8px">Escribe lo que de verdad se invirtió en cada fondo (lo que compró participaciones, el importe del cargo). Lo que pediste en la orden y no se invirtió volvió a la cuenta y no cuenta como coste. Confirma también la fecha de ejecución de cada compra inicial, anterior o igual al 07/12/2026. Cambiar estos datos no toca las participaciones ni los precios.</p>
+    <p class="small" data-xp-copy="exp" style="display:none!important;margin-top:8px">Escribe lo que de verdad se invirtió en cada fondo (lo que compró participaciones, el importe del cargo). Lo que pediste en la orden y no se invirtió volvió a la cuenta y no cuenta como coste. Confirma también la fecha de ejecución de cada compra inicial, anterior o igual al 07/12/2026. Cambiar estos datos no toca las participaciones ni los precios.</p>
     <form id="fCo" class="frm" autocomplete="off"><div id="coRows"></div>
      <p class="small" id="coChk"></p><button id="ajustaBase70" class="sec" type="button" hidden>Conciliar la base inicial con el coste confirmado</button>
      <p><button type="submit">Guardar importes</button></p><p class="small" id="coMsg" role="status"></p></form>
@@ -1010,11 +1010,11 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <div class="card" id="oFundTable">
    <h2>Por fondo</h2>
    <div style="overflow-x:auto"><table id="oTab"><thead><tr><th>Fondo</th><th>Valor</th><th>Invertido</th><th>PnL</th><th></th></tr></thead><tbody></tbody></table></div>
-   <p class="small" style="margin-top:8px">El valor sale del último VL que apuntas en la pestaña de cada fondo (pulsa su nombre). Las participaciones y lo invertido solo cambian aquí, con «Editar».</p>
+   <p class="small" data-xp-copy="exp" style="display:none!important;margin-top:8px">El valor sale del último VL que apuntas en la pestaña de cada fondo (pulsa su nombre). Las participaciones y lo invertido solo cambian aquí, con «Editar».</p>
   </div>
   <div class="card" id="oInvC">
    <h2>Lo invertido en esta cartera</h2>
-   <p class="small">Apunta cada compra con su fecha y su importe (lo que se invirtió de verdad, sin la liquidez que quedó sin invertir): lo invertido será la suma. Si prefieres, escribe solo el total y su fecha. No toca las participaciones, los VL ni el valor. Cada cambio queda guardado con el importe anterior.</p>
+   <p class="small" data-xp-copy="exp" style="display:none!important">Apunta cada compra con su fecha y su importe (lo que se invirtió de verdad, sin la liquidez que quedó sin invertir): lo invertido será la suma. Si prefieres, escribe solo el total y su fecha. No toca las participaciones, los VL ni el valor. Cada cambio queda guardado con el importe anterior.</p>
    <form id="fInv" class="frm" autocomplete="off"><div id="invRows"></div>
     <p><button type="submit">Guardar lo invertido</button></p><p class="small" id="invMsg" role="status"></p></form>
    <details id="invHis"><summary class="small">Cambios anteriores</summary><div id="invHisL" class="small"></div></details>
@@ -1038,7 +1038,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
 <h2 id="oUrbanName"></h2><div class="small">Financiación inmobiliaria</div>
 <div class="ubHero">
 <small>Capital pendiente</small><div class="big" id="oUrbanCapital"></div><div class="ubGrid"><div><span>Capital devuelto</span><b id="ubReturned"></b></div><div><span>Intereses y rentas netos</span><b id="ubIncome"></b></div></div></div>
-<details><summary>Balance de la cartera</summary><dl><dt>Invertido</dt><dd id="oUrbanInvested"></dd><dt>Cobrado neto</dt><dd id="oUrbanReceived"></dd><dt>Resultado neto realizado</dt><dd id="oUrbanResult"></dd></dl><p class="small" id="oUrbanNote">El capital pendiente no es una tasación. Las previsiones se excluyen del patrimonio.</p></details>
+<details><summary>Balance de la cartera</summary><dl><dt>Invertido</dt><dd id="oUrbanInvested"></dd><dt>Cobrado neto</dt><dd id="oUrbanReceived"></dd><dt>Resultado neto realizado</dt><dd id="oUrbanResult"></dd></dl><p class="small" id="oUrbanNote">Capital pendiente ≠ tasación.</p></details>
   </div>
   <div class="card" id="oAlt" hidden>
    <div class="ubHead"><h2>Mis proyectos</h2>
@@ -1058,14 +1058,14 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
      <label>Estado <select id="aE"><option value="curso">En curso</option><option value="retraso">Con retraso</option><option value="cerrado">Cerrado</option></select></label>
     </div>
     <fieldset id="rentFields" hidden disabled><legend>Explotación y venta · alquiler</legend>
-<p class="small">Indica solo la parte que te corresponde. Deja en blanco lo que desconozcas. Usa 0 si no hay gastos.</p>
+<p class="small">Importes de tu participación. 0 = sin gastos.</p>
 <div class="row4" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
 <label>Renta bruta mensual a plena ocupación (€)<input data-rent="month" inputmode="decimal"></label>
 <label>Ocupación prevista (%)<input data-rent="occupancy" inputmode="decimal"></label>
 <label>Gastos anuales de explotación (€)<input data-rent="expenses" inputmode="decimal"></label>
 <label>Venta neta estimada, incluido capital (€)<input data-rent="sale" inputmode="decimal"></label></div>
 <label>Periodos sin alquilar · inicio y fin, uno por línea<textarea data-rent="vacancies" placeholder="2026-03-01 2026-03-15" maxlength="4000"></textarea></label>
-<p class="small">La ocupación es la estimación anual de la ficha. Las fechas sin alquilar se guardan como historial.</p></fieldset><label>Comunicaciones del promotor<textarea id="ubNotes" maxlength="8000" placeholder="Fecha y novedades, una por línea"></textarea></label><p><button type="submit">Guardar proyecto</button> <button type="button" class="sec" id="aPX" hidden>Cancelar</button></p>
+<p class="small" data-xp-copy="exp" style="display:none!important">La ocupación es la estimación anual de la ficha. Las fechas sin alquilar se guardan como historial.</p></fieldset><label>Comunicaciones del promotor<textarea id="ubNotes" maxlength="8000" placeholder="Fecha y novedades, una por línea"></textarea></label><p><button type="submit">Guardar proyecto</button> <button type="button" class="sec" id="aPX" hidden>Cancelar</button></p>
     <p class="small" id="aPMsg" role="status"></p>
    </form></details>
    <div id="aLst"></div>
@@ -1073,7 +1073,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
 <div class="ubBody"><p>Hotel de 133 habitaciones. Completa el importe y la fecha de inversión. Esta ficha aún no suma al patrimonio.</p>
 <button type="button" data-bil="P000550">Completar inversión</button></div></details>
 
-   <details class="upManual" id="ubManual" hidden><summary>Calendario de la ficha (opcional)</summary><p class="small">Anota aquí fechas e importes netos previstos si constan en la ficha. Si hay un calendario manual, sustituye al cálculo indicativo. Los cobros reales se apuntan debajo.</p><form id="fUP" class="frm" autocomplete="off"><div class="row4" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"><label hidden>Proyecto<select disabled id="upProject"></select></label><label>Fecha prevista<input id="upDate" type="date" required></label><label>Tipo<select id="upType"><option value="interes">Intereses</option><option value="renta">Rentas</option><option value="capital">Capital</option><option value="salida">Liquidación final</option></select></label><label>Importe neto previsto (€)<input id="upAmount" type="number" step="0.01" min="0.01" required></label></div><p><button type="submit">Guardar fecha prevista</button> <button type="button" class="sec" id="upReset">Usar cálculo de ficha</button></p><p id="upMsg" class="small" role="status"></p></form></details>
+   <details class="upManual" id="ubManual" hidden><summary>Calendario de la ficha (opcional)</summary><p class="small" data-xp-copy="exp" style="display:none!important">Anota aquí fechas e importes netos previstos si constan en la ficha. Si hay un calendario manual, sustituye al cálculo indicativo. Los cobros reales se apuntan debajo.</p><form id="fUP" class="frm" autocomplete="off"><div class="row4" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"><label hidden>Proyecto<select disabled id="upProject"></select></label><label>Fecha prevista<input id="upDate" type="date" required></label><label>Tipo<select id="upType"><option value="interes">Intereses</option><option value="renta">Rentas</option><option value="capital">Capital</option><option value="salida">Liquidación final</option></select></label><label>Importe neto previsto (€)<input id="upAmount" type="number" step="0.01" min="0.01" required></label></div><p><button type="submit">Guardar fecha prevista</button> <button type="button" class="sec" id="upReset">Usar cálculo de ficha</button></p><p id="upMsg" class="small" role="status"></p></form></details>
    <details id="urbanCashEdit" hidden><summary>Apuntar un cobro real</summary><form id="fAC" class="frm" autocomplete="off">
     <div class="row4" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
      <label hidden>Proyecto <select disabled id="cP"></select></label>
@@ -1091,7 +1091,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
  <div id="cNueva" hidden>
   <div class="card">
    <h2>Nueva cartera</h2>
-   <p class="small">Para inversiones que no siguen el motor (por ejemplo, otro fondo o un préstamo). Cada fondo tendrá su pestaña para apuntar su VL; suman al PnL global.</p>
+   <p class="small" data-xp-copy="exp" style="display:none!important">Para inversiones que no siguen el motor (por ejemplo, otro fondo o un préstamo). Cada fondo tendrá su pestaña para apuntar su VL; suman al PnL global.</p>
    <form id="fN" class="frm" autocomplete="off"><label>Nombre <input id="nN" maxlength="40" placeholder="Ej.: Roboadvisor Revolut"></label><label>Tipo <select id="nT"><option value="">Sin especificar</option><option>Gestión propia</option><option>Roboadvisor</option><option>Cuenta remunerada</option><option>Plan de pensiones · solo seguimiento</option><option>Crowdfunding inmobiliario</option></select></label><button type="submit">Crear cartera</button><p class="small" id="nMsg" role="status"></p></form>
   </div>
  </div>
@@ -1154,7 +1154,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
  </div>
  <div class="status87"><span role="status" id="state87" aria-live="polite">Revisión bajo demanda</span><button type="button" class="lnk" hidden id="stop87">Cancelar</button></div>
  <div id="precios110" role="status" aria-live="polite" class="small" style="line-height:1.55;overflow-wrap:anywhere"></div>
- <div id="prompt87" class="card">Pulsa Actualizar para completar los cuatro VL y el VIX antes de revisar tu cartera. Tus saldos se mantienen en el dispositivo.</div>
+ <div id="prompt87" class="card" data-xp-copy="exp" style="display:none!important">Pulsa Actualizar para completar los cuatro VL y el VIX antes de revisar tu cartera. Tus saldos se mantienen en el dispositivo.</div>
  <div id="result87" hidden>
   <div class="card focus87"><h3><span class="dot87"></span>Tu cartera</h3><p id="portfolio87"></p></div>
   <div class="card"><h3><span class="dot87 amber87"></span>Oportunidades</h3><p id="candidate87"></p><p id="missing87" hidden></p></div>
@@ -1165,7 +1165,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
  <p id="next87">Introduce el importe para calcular el reparto con S70.</p>
  <details id="plan87"><summary>Calcular reparto</summary></details></div>
  <details id="more87" class="card"><summary>Ver análisis</summary>
- <div id="report87"><p class="small">Pulsa Actualizar para consultar las seis áreas. Se combinan fuentes públicas con datos fechados de esta copia. No se conecta a tu cuenta ni se cursan órdenes.</p></div>
+ <div id="report87"><p class="small" data-xp-copy="exp" style="display:none!important">Pulsa Actualizar para consultar las seis áreas. Se combinan fuentes públicas con datos fechados de esta copia. No se conecta a tu cuenta ni se cursan órdenes.</p></div>
  <details id="expert87"><summary>Consultar módulos y fuentes</summary></details></details>
  <div class="card" id="pAtras" hidden></div>
  <div class="card" id="xpEntry101" aria-labelledby="xpEntryTitle101">
@@ -1201,7 +1201,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <button type="button" id="pG" style="margin-top:10px" disabled>Registrar en el diario local</button>
   <p class="small" id="pPor75" role="status"></p>
   <div id="pRev75" class="small" hidden style="margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px"></div>
-  <p class="small">Opcional. Registra el plan como pendiente en este navegador. No cursa ninguna orden ni cambia tus participaciones.</p>
+  <p class="small" data-xp-copy="exp" style="display:none!important">Opcional. Registra el plan como pendiente en este navegador. No cursa ninguna orden ni cambia tus participaciones.</p>
   <p class="small" id="pMsg" role="status"></p>
   <button type="button" class="sec" id="pU" hidden style="margin-top:8px"></button>
  </div>
@@ -1210,7 +1210,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <h2 id="sPlanT">Órdenes del mes</h2>
   <ol class="steps" id="sSteps"></ol>
   <p class="small" id="sNota"></p>
-  <p class="small">Tú ejecutas cada orden en MyInvestor; la app no opera. Cuando la orden se ejecute, escribe las participaciones que te da MyInvestor: las nuevas (se suman a las que tenías) o el total que tienes ahora en ese fondo. Confirma los euros realmente ejecutados. Si la orden se ejecuta por partes, espera a la liquidación completa para registrar el total.</p>
+  <p class="small" data-xp-copy="exp" style="display:none!important">Tú ejecutas cada orden en MyInvestor; la app no opera. Cuando la orden se ejecute, escribe las participaciones que te da MyInvestor: las nuevas (se suman a las que tenías) o el total que tienes ahora en ese fondo. Confirma los euros realmente ejecutados. Si la orden se ejecuta por partes, espera a la liquidación completa para registrar el total.</p>
  </div>
  <div class="card">
   <h2>Registro de lo ejecutado</h2>
@@ -1218,7 +1218,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
  </div>
  <div class="card" id="uCard">
   <h2>Otros movimientos de participaciones · Núcleo S70</h2>
-  <p class="small">Compras, ventas o traspasos hechos fuera del plan del mes, o un ajuste para que cuadren con MyInvestor. Es el único sitio, junto con las órdenes, donde cambian tus participaciones.</p>
+  <p class="small" data-xp-copy="exp" style="display:none!important">Compras, ventas o traspasos hechos fuera del plan del mes, o un ajuste para que cuadren con MyInvestor. Es el único sitio, junto con las órdenes, donde cambian tus participaciones.</p>
   <form id="fU" class="frm" autocomplete="off">
    <div class="row4">
     <label>Fecha <input id="uF" type="date"></label>
@@ -1239,11 +1239,11 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
 </section>
 
 <section id="shadow" aria-label="Carteras en sombra">
- <div class="mpSectionHead"><span class="mpKicker">Simulación</span><h2>Carteras en sombra</h2><p>Compara estrategias sin asignarles dinero real.</p></div>
+ <div class="mpSectionHead"><span class="mpKicker">Simulación</span><h2>Carteras en sombra</h2><p data-xp-copy="exp" style="display:none!important">Compara estrategias sin asignarles dinero real.</p></div>
  <div class="card">
   <h2>Simulaciones locales frente a S70</h2>
   <p class="small">Principal: <b>S70 real</b> (RV 80/10/10 con regla CPPI 70, dinero real). Las demás filas de esta tabla son simulaciones locales que usan tus valores liquidativos. P1 se lleva en un diario independiente.</p>
-  <div style="overflow-x:auto"><p class="small" style="margin:-4px 0 8px">Pulsa una estrategia para ver los fondos que la forman y cómo rinden.</p><table id="sSom" style="font-size:13px"><thead><tr><th>Estrategia</th><th>Valor</th><th>Frente a la principal</th><th>Sobre aportado</th><th>Días por delante</th></tr></thead><tbody></tbody></table></div>
+  <div style="overflow-x:auto"><p class="small" data-xp-copy="exp" style="display:none!important;margin:-4px 0 8px">Pulsa una estrategia para ver los fondos que la forman y cómo rinden.</p><table id="sSom" style="font-size:13px"><thead><tr><th>Estrategia</th><th>Valor</th><th>Frente a la principal</th><th>Sobre aportado</th><th>Días por delante</th></tr></thead><tbody></tbody></table></div>
   <p class="small" id="somNota" style="margin-top:8px"></p>
  </div>
  <div class="card">
@@ -1310,31 +1310,31 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
 </section>
 
 <section id="mas" aria-label="Más">
- <div class="mpSectionHead"><span class="mpKicker">Más</span><h2>Tus datos y herramientas</h2><p>Lo que no necesitas a diario.</p></div>
+ <div class="mpSectionHead"><span class="mpKicker">Más</span><h2>Tus datos y herramientas</h2><p data-xp-copy="exp" style="display:none!important">Lo que no necesitas a diario.</p></div>
  <div class="card" id="cop94">
   <h2>Copia de seguridad</h2>
   <p class="small" id="cop94E"></p>
   <p><button type="button" id="cop94B">Guardar copia en Archivos</button></p>
-  <p class="small">En el iPhone se abre el menú de compartir: elige <b>Guardar en Archivos</b> y una carpeta de iCloud Drive. Si algún día cambias de móvil o se borran los datos, en «Tus datos» pulsa <b>Importar datos</b> y elige ese archivo. Se compara con los datos del dispositivo. Incluye las versiones guardadas de «Tres escenarios».</p>
+  <p class="small" data-xp-copy="exp" style="display:none!important">En el iPhone se abre el menú de compartir: elige <b>Guardar en Archivos</b> y una carpeta de iCloud Drive. Si algún día cambias de móvil o se borran los datos, en «Tus datos» pulsa <b>Importar datos</b> y elige ese archivo. Se compara con los datos del dispositivo. Incluye las versiones guardadas de «Tres escenarios».</p>
   <p class="small" id="cop94M" role="status"></p>
  </div>
 <div class="card" id="dCard">
   <h2>Tus datos</h2>
-  <p class="small">La copia incluye carteras, seguimiento de órdenes y las versiones guardadas de «Tres escenarios».</p>
-  <p class="small">Esta app guarda los datos en este móvil, no en Claude. La web añadida a la pantalla de inicio, Safari y la app de Claude tienen cada una sus propios datos: para pasar datos de una a otra, exporta en una e importa en la otra.</p>
-  <p class="small" id="dModo">Importa o exporta tus datos como JSON.</p>
+  <p class="small" data-xp-copy="exp" style="display:none!important">La copia incluye carteras, seguimiento de órdenes y las versiones guardadas de «Tres escenarios».</p>
+  <p class="small" data-xp-copy="exp" style="display:none!important">Esta app guarda los datos en este móvil, no en Claude. La web añadida a la pantalla de inicio, Safari y la app de Claude tienen cada una sus propios datos: para pasar datos de una a otra, exporta en una e importa en la otra.</p>
+  <p class="small" id="dModo">JSON</p>
   <p><button type="button" id="dExp">Exportar datos</button> <label class="btnF" id="dImpB">Importar datos<input type="file" id="dImp" accept=".json,application/json,text/plain,text/json,*/*" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden"></label></p>
   <details id="dPeg" hidden><summary class="small">¿No puedes elegir el archivo? Pega aquí su contenido</summary><textarea id="dPegT" rows="5" style="width:100%;font:12px/1.4 monospace" aria-label="Pega el contenido del JSON"></textarea><p><button type="button" id="dPegB">Importar texto pegado</button></p></details>
   <details id="dCop" hidden><summary>Copias guardadas en este navegador</summary>
-   <p class="small">La app guarda una copia automática antes de cada cambio (las 8 últimas) y conserva los datos de versiones anteriores. Si echas algo en falta, busca aquí la copia que lo tenga y pulsa «Recuperar esta copia».</p>
+   <p class="small" data-xp-copy="exp" style="display:none!important">La app guarda una copia automática antes de cada cambio (las 8 últimas) y conserva los datos de versiones anteriores. Si echas algo en falta, busca aquí la copia que lo tenga y pulsa «Recuperar esta copia».</p>
    <div id="dCopL"></div><p class="small" id="dCopM" role="status"></p></details>
   <p class="small" id="dMsg" role="status"></p>
   <textarea id="dTxt" hidden readonly rows="6" style="width:100%;font:12px/1.4 monospace" aria-label="Datos exportados en JSON"></textarea>
  </div>
  <div class="card">
   <h2>Test de estrategias</h2>
-  <p class="small">Nada de esto cambia lo que inviertes cada mes.</p>
-  <div class="mas94"><a href="#shadow">Test de estrategias<small>Las alternativas a S70, medidas desde el inicio común de tus VL</small></a></div>
+  <p class="small" data-xp-copy="exp" style="display:none!important">Nada de esto cambia lo que inviertes cada mes.</p>
+  <div class="mas94"><a href="#shadow">Test de estrategias<small data-xp-copy="exp" style="display:none!important">Las alternativas a S70, medidas desde el inicio común de tus VL</small></a></div>
  </div>
 </section>
 
@@ -1347,12 +1347,12 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
  </div>
  <article class="card" id="qCompare200" aria-label="Comparativa conjunta de Núcleo y Satélites"></article>
  <div class="qList" id="qList" aria-live="polite"></div>
- <h3 class="qSub">Candidatos al Núcleo</h3><p class="small">Fondos en estudio, sin dinero invertido. No cuentan en tu patrimonio ni cambian S70.</p>
+ <h3 class="qSub">Candidatos al Núcleo</h3><p class="small" data-xp-copy="exp" style="display:none!important">Fondos en estudio, sin dinero invertido. No cuentan en tu patrimonio ni cambian S70.</p>
  <div class="qList" id="qCand"></div>
- <details class="card qRule"><summary>Cómo se evalúa la cuarentena</summary><p class="small">Desde el 07/12/2026 comparamos cierres comunes confirmados. Rock y Revolut se miden frente al Núcleo S70 y Robeco frente al indexado de emergentes.</p><p class="small">El objetivo exige rentabilidad positiva y al menos +1 punto porcentual anualizado de ventaja. Tras 365 días se anualiza cada rentabilidad compuesta por separado y se restan los resultados sin redondear. Hasta entonces se muestra la evolución acumulada. Revisión en enero de 2028.</p><p class="small">La rentabilidad ponderada en el tiempo elimina el efecto de aportaciones y retiradas. La diferencia en euros replica los mismos movimientos en la referencia. Los gastos incorporados al valor liquidativo y al saldo cuentan una sola vez. No se anticipa el IRPF personal.</p><p class="small">El riesgo y la frecuencia de la ventaja son informativos. Se cuentan cierres posteriores a la base, con empate si la diferencia absoluta es inferior a 0,005 pp. Ninguna señal genera órdenes.</p><p class="small">Tras 365 días hay tres salidas. Por debajo de +1 pp anual o sin beneficio, se quita. Desde +1 pp, sigue sin dinero nuevo. Desde +3 pp, también a igual riesgo, es candidato a más dinero; decides tú, dentro del límite del satélite.</p><p class="small">La correlación se mide solo entre cada producto y su comparador. Un 1 significa que se mueven igual y una de 0, que no guardan relación. Desde 0,90 el producto no diversifica: solo se justifica si gana más. Hasta reunir 52 semanas de cierres propios se muestra una estimación con índices y la composición del 08/12/2026; en Robeco, el índice emergente hace de aproximación.</p><p class="small">Un candidato al Núcleo se compara con el World, el fondo al que quitaría peso. Su evolución diaria es informativa: entra solo si cumple la regla AD-1 durante 12 meses seguidos y tú lo apruebas.</p><p class="small">Urbanitae se revisa por separado. <a href="#shadow">P1 y pruebas en sombra</a> permanecen disponibles.</p></details>
+ <details class="card qRule" data-xp-copy="exp" style="display:none!important"><summary>Cómo se evalúa la cuarentena</summary><p class="small">Desde el 07/12/2026 comparamos cierres comunes confirmados. Rock y Revolut se miden frente al Núcleo S70 y Robeco frente al indexado de emergentes.</p><p class="small">El objetivo exige rentabilidad positiva y al menos +1 punto porcentual anualizado de ventaja. Tras 365 días se anualiza cada rentabilidad compuesta por separado y se restan los resultados sin redondear. Hasta entonces se muestra la evolución acumulada. Revisión en enero de 2028.</p><p class="small">La rentabilidad ponderada en el tiempo elimina el efecto de aportaciones y retiradas. La diferencia en euros replica los mismos movimientos en la referencia. Los gastos incorporados al valor liquidativo y al saldo cuentan una sola vez. No se anticipa el IRPF personal.</p><p class="small">El riesgo y la frecuencia de la ventaja son informativos. Se cuentan cierres posteriores a la base, con empate si la diferencia absoluta es inferior a 0,005 pp. Ninguna señal genera órdenes.</p><p class="small">Tras 365 días hay tres salidas. Por debajo de +1 pp anual o sin beneficio, se quita. Desde +1 pp, sigue sin dinero nuevo. Desde +3 pp, también a igual riesgo, es candidato a más dinero; decides tú, dentro del límite del satélite.</p><p class="small">La correlación se mide solo entre cada producto y su comparador. Un 1 significa que se mueven igual y una de 0, que no guardan relación. Desde 0,90 el producto no diversifica: solo se justifica si gana más. Hasta reunir 52 semanas de cierres propios se muestra una estimación con índices y la composición del 08/12/2026; en Robeco, el índice emergente hace de aproximación.</p><p class="small">Un candidato al Núcleo se compara con el World, el fondo al que quitaría peso. Su evolución diaria es informativa: entra solo si cumple la regla AD-1 durante 12 meses seguidos y tú lo apruebas.</p><p class="small">Urbanitae se revisa por separado. <a href="#shadow">P1 y pruebas en sombra</a> permanecen disponibles.</p></details>
 </section>
 <section id="laboratorio" aria-label="Laboratorio de decisiones">
- <div class="mpSectionHead"><span class="mpKicker">Investigación · sin capital</span><h2>Laboratorio</h2><p>Aprende de los resultados sin cambiar las reglas a mitad de la prueba.</p></div>
+ <div class="mpSectionHead"><span class="mpKicker">Investigación · sin capital</span><h2>Laboratorio</h2><p data-xp-copy="exp" style="display:none!important">Aprende de los resultados sin cambiar las reglas a mitad de la prueba.</p></div>
  <div class="mpLabGrid">
   <article class="card">
    <span class="mpLabel">MIVE · H003 archivada</span><h2>¿El satélite diversifica de verdad?</h2>
@@ -1363,8 +1363,8 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <article class="card">
    <span class="mpLabel">Aprendizaje supervisado</span><h2>Una pérdida no es un fallo del algoritmo</h2>
    <div class="mpFlow"><span>Registrar</span><span>Contrastar</span><span>Explicar</span><span>Auditar</span></div>
-   <p>Separa errores de datos, ejecución y modelo de una racha normal de mercado. Si hay una mejora plausible, se ensaya como versión nueva en sombra.</p>
-   <p class="small">El diario es local. No genera órdenes, no cambia S70 y no certifica por sí solo evidencia prospectiva independiente.</p>
+   <p data-xp-copy="exp" style="display:none!important">Separa errores de datos, ejecución y modelo de una racha normal de mercado. Si hay una mejora plausible, se ensaya como versión nueva en sombra.</p>
+   <p class="small" data-xp-copy="exp" style="display:none!important">El diario es local. No genera órdenes, no cambia S70 y no certifica por sí solo evidencia prospectiva independiente.</p>
   </article>
   <article class="card">
    <h2>Fijar un contraste en sombra</h2>
@@ -1384,7 +1384,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   </article>
   <article class="card">
    <h2>Evaluar sin reescribir la hipótesis</h2>
-   <p class="small">Este diario acepta contrastes sin flujos intermedios. Usa saldos netos de costes e impuestos aplicables, con la misma fecha y criterio para ambos.</p>
+   <p class="small" data-xp-copy="exp" style="display:none!important">Este diario acepta contrastes sin flujos intermedios. Usa saldos netos de costes e impuestos aplicables, con la misma fecha y criterio para ambos.</p>
    <form id="labOutcome" class="frm" autocomplete="off">
     <label>Ficha pendiente<select name="id" required></select></label>
     <div class="row4">
@@ -1401,7 +1401,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
  </div>
  <div class="card">
   <h2>Historial de investigación</h2>
-  <p class="small">Las evaluaciones se añaden después del corte. La exportación de este diario es independiente de los datos patrimoniales.</p>
+  <p class="small" data-xp-copy="exp" style="display:none!important">Las evaluaciones se añaden después del corte. La exportación de este diario es independiente de los datos patrimoniales.</p>
   <button type="button" class="sec" id="labExport">Exportar diario (JSON)</button>
   <p id="labStatus" class="small" role="status"></p>
   <p id="labSummary" class="small" aria-live="polite"></p>
@@ -2270,7 +2270,7 @@ function renderInv(c){const box=$('oInvC');if(!c){box.hidden=true;return}box.hid
  if(INVDIRTY===c.id&&$('invRows').children.length)return;INVDIRTY=null;const hoy=hoyM();
  $('invRows').innerHTML=fo.length?fo.map((f,i)=>{const h=(f.costeHist||[]).slice(-1)[0],v=x.fo.find(y=>y.id===f.id);return `<div class="row4" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-bottom:6px">
   <div><b>${esc(f.nombre)}</b><div class="small">Ahora ${esc(e2(XpFlows.costeEn(f,hoy)))}${h?' · dato del '+esc(fd(h.fecha)):''}${v?' · valor '+esc(e2(v.val)):''}</div></div>
-  ${(f.aportes||[]).length?`<div class="small" style="align-self:center">Total = suma de sus compras. Para cambiarlo, añade o quita compras abajo.</div>`:`<label>Invertido total (€) <input id="invI${i}" data-f="${esc(f.id)}" type="text" inputmode="decimal" value="${esc(String(+f.coste||0).replace('.',','))}" aria-label="Invertido en ${esc(f.nombre)}"></label>
+  ${(f.aportes||[]).length?`<div class="small" data-xp-copy="exp" style="display:none!important;align-self:center">Total = suma de sus compras. Para cambiarlo, añade o quita compras abajo.</div>`:`<label>Invertido total (€) <input id="invI${i}" data-f="${esc(f.id)}" type="text" inputmode="decimal" value="${esc(String(+f.coste||0).replace('.',','))}" aria-label="Invertido en ${esc(f.nombre)}"></label>
   <label>Fecha del dato <input id="invF${i}" type="date" value="${h&&h.fecha||hoy}" max="${hoy}"></label>`}</div>${apoHtml(f,i,hoy)}`}).join('')+(fo.length>1?`<p class="small">Total invertido ahora: ${esc(e2(x.I))}.</p>`:''):'<p class="small">Añade primero un fondo o proyecto.</p>';
  const H=fo.flatMap(f=>(f.costeHist||[]).map(h=>Object.assign({n:f.nombre},h))).sort((a,b)=>a.anotado<b.anotado?1:-1);
  $('invHis').hidden=!H.length;$('invHisL').innerHTML=H.map(h=>`<div>${esc(fd(h.fecha))} · ${esc(h.n)}: ${esc(e2(h.anterior))} → <b>${esc(e2(h.coste))}</b>${h.valor!=null?' · valor ese momento '+esc(e2(h.valor)):''}</div>`).join('')}
@@ -2351,7 +2351,7 @@ function rentSheet(f,a){
  row('Rentas netas · últimos 365 días',euro(year))+row('Rendimiento sobre inversión · 365 días',pct(year))+
  row('Diferencia frente al calendario',plan.length?euro(total-due):'—')+'</dl><h3>Explotación prevista</h3><dl>'+
  row('Renta bruta mensual a plena ocupación',euro(r.month))+row('Ocupación prevista',r.occupancy==null?'—':esc(String(r.occupancy).replace('.',','))+' %')+
- row('Gastos anuales',euro(r.expenses))+row('Renta anual tras gastos',euro(net))+row('Rendimiento anual tras gastos',pct(net))+'</dl><p class="small">Estimación antes de impuestos. Los gastos previstos no se descuentan de los cobros netos.</p>';
+ row('Gastos anuales',euro(r.expenses))+row('Renta anual tras gastos',euro(net))+row('Rendimiento anual tras gastos',pct(net))+'</dl><p class="small">Estimación antes de impuestos.</p>';
  if(r.vacancies)h+='<h3>Periodos sin alquilar</h3>'+r.vacancies.split('\n').map(l=>'<p class="small">'+l.split(' ').map(d=>esc(fd(d))).join(' — ')+'</p>').join('');
  h+='<h3>Venta y retorno acumulado</h3><dl>'+row('Salida prevista',A.fin?esc(fd(A.fin)):'Por confirmar');
  if(a.cerrado)h+=row('Liquidación final neta',euro(a.fin))+row('Resultado final con rentas',euro(a.cobrado-cost))+row('Rentabilidad total realizada',pct(a.cobrado-cost));
@@ -2360,9 +2360,9 @@ function rentSheet(f,a){
  if(r.sale!=null&&A.fin&&A.fin>=today&&plan.some(x=>x.fecha>today&&x.fecha<=A.fin)){
  const result=a.cobrado+future+r.sale-cost;
  h+=row('Rentas futuras del calendario',euro(future))+row('Resultado proyectado con venta',euro(result))+row('Retorno proyectado acumulado',pct(result));
- }else h+='</dl><p class="small">Para proyectar el total, añade la venta neta, la fecha de salida y las rentas futuras al calendario.</p><dl>';
+ }else h+='</dl><p class="small">Faltan datos de salida y rentas.</p><dl>';
  }
- return h+'</dl><p class="small">Solo cuentan los importes registrados como cobros reales. La proyección usa las rentas programadas hasta la salida.</p></section>';
+ return h+'</dl><p class="small" data-xp-copy="exp" style="display:none!important">Solo cuentan los importes registrados como cobros reales. La proyección usa las rentas programadas hasta la salida.</p></section>';
 }
 function rentDefault(){
  const f=CARTS.find(c=>c.id===SEL)?.fondos?.find(x=>x.id===$('cP').value);
@@ -2407,7 +2407,7 @@ function ubExtra(f,a){
  h+='<progress max="100" value="'+pct+'" aria-label="Plazo transcurrido"></progress><p class="small">'+pct+' % del plazo previsto transcurrido</p>';
  }else h+='<p class="small">Faltan fechas para calcular el plazo.</p>';
  h+='<dl><dt>Retorno neto realizado sobre lo invertido</dt><dd class="ubMoney">'+(f.coste>0?esc(fp(net*100/f.coste)):'—')+'</dd></dl>';
- if(A.modalidad==='plusvalia')h+='<p class="small">La plusvalía depende de la venta. El resultado final se registra al liquidar.</p>';
+ if(A.modalidad==='plusvalia')h+='<p class="small" data-xp-copy="exp" style="display:none!important">La plusvalía depende de la venta. El resultado final se registra al liquidar.</p>';
  for(const x of a.cb)if(x.retencion!=null)h+='<p class="small ubMoney">'+esc(fd(x.fecha))+' · Bruto '+esc(e2(+x.importe + +x.retencion))+' · Retención '+esc(e2(+x.retencion))+' · Neto '+esc(e2(+x.importe))+'</p>';
  if(A.modalidad==='alquiler')h+=rentSheet(f,a);
  if(A.notas)h+='<h3>Comunicaciones del promotor</h3><div style="white-space:pre-wrap">'+esc(A.notas)+'</div>';
@@ -2423,7 +2423,7 @@ function altCmpHtml(f,a){
  const fmt=d=>d?fd(d):'—',amount=v=>v==null?'—':e2(v);
  const btn=(k,v,t)=>'<button type="button" class="sec" data-up-id="'+esc(f.id)+'" data-up-key="'+k+'" data-up-val="'+v+'" aria-pressed="'+(sel[k]===v)+'">'+t+'</button>';
  function chart(){
-  if(!has&&!r.real.length)return '<p class="small upEmpty">Añade la fecha de disposición o el calendario de la ficha.</p>';
+  if(!has&&!r.real.length)return '<p class="small upEmpty">Calendario pendiente.</p>';
   const P=r.points;if(P.length<2)return '<p class="small upEmpty">Sin serie de cobros todavía.</p>';
   const W=340,H=178,L=46,R=9,T=10,B=25,t0=Date.parse(P[0].date),t1=Date.parse(P.at(-1).date),max=Math.max(1,...P.flatMap(p=>[p.expected,p.actual??0]))*1.08;
   const X=d=>L+(W-L-R)*(Date.parse(d)-t0)/Math.max(864e5,t1-t0),Y=v=>T+(H-T-B)*(1-v/max);
@@ -2441,9 +2441,9 @@ function altCmpHtml(f,a){
  chart()+'<div class="upLegend"><span><i style="background:#b48b44"></i> Previsto neto</span><span><i style="background:#168667"></i> Cobrado real</span></div>'+
  '<p class="small">'+esc(nextDate?'Próximo cobro previsto · '+fmt(nextDate)+' · '+amount(nextAmount):a.cerrado?'Proyecto liquidado.':has?'Sin fechas futuras en el calendario.':'')+'</p>'+
  '<p class="small">'+esc(r.source)+(r.scenario?' · '+esc(r.scenario):'')+(r.provisional?' · Fecha de disposición pendiente: calendario orientativo.':'')+'</p>'+
- (r.unclassified&&sel.kind==='interest'?'<p class="small">Los cobros finales sin desglose aparecen solo en Total con capital.</p>':'')+
+ (r.unclassified&&sel.kind==='interest'?'<p class="small" data-xp-copy="exp" style="display:none!important">Los cobros finales sin desglose aparecen solo en Total con capital.</p>':'')+
  (rows?'<details class="upDates"><summary>Fechas e importes</summary><table class="small"><thead><tr><th>Fecha</th><th>Previsto neto</th><th>Cobrado real</th></tr></thead><tbody>'+rows+'</tbody></table></details>':'')+
- '<p class="small">Según la ficha del proyecto, sujeto a pago efectivo. El previsto no se suma al patrimonio ni al PnL.</p></div>';
+ '<p class="small" data-xp-copy="exp" style="display:none!important">Según la ficha del proyecto, sujeto a pago efectivo. El previsto no se suma al patrimonio ni al PnL.</p></div>';
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-up-id]');if(!b)return;const id=b.dataset.upId,key=b.dataset.upKey,val=b.dataset.upVal,sel=pagosVista.get(id)||{mode:'capital',kind:'interest'};if((key==='mode'&&['capital','cash'].includes(val))||(key==='kind'&&['interest','total'].includes(val))){pagosVista.set(id,{...sel,[key]:val});if(location.hash==='#fondo')renderFondo();else{const c=CARTS.find(x=>x.id===SEL);if(c)renderAlt(c)}}});
 function urbanOnly124(c){const fs=c?.fondos||[];return !!c&&(fs.length?fs.every(f=>!!f.alt):c.tipo==='Crowdfunding inmobiliario'||/^urbanitae$/i.test(c.nombre||''))}
@@ -2466,7 +2466,7 @@ function renderAlt(c){const box=$('oAlt'),on=!!c&&(urbanOnly124(c)||(c.fondos||[
   <dt>Fecha de inversión</dt><dd>${A.inicio?esc(fd(A.inicio)):'—'}</dd><dt>Disposición efectiva</dt><dd>${A.disposicion?esc(fd(A.disposicion)):'Pendiente de confirmar'}</dd>
   <dt>Fin previsto</dt><dd>${A.fin?esc(fd(A.fin))+(a.cerrado?'':a.dias>=0?' (faltan '+a.dias+' días)':' (vencido hace '+(-a.dias)+' días)'):'—'}</dd>${+A.objetivo>0?`<dt>Rentabilidad contractual / objetivo</dt><dd>${esc(fp(+A.objetivo).replace('+',''))} anual</dd>`:''}</dl>
   
-  ${ubExtra(f,a)}${a.cerrado?'':'<h3>Próximos cobros</h3><div class="ubNext">'+ubUpcoming([f])+'</div><p class="small">Previsiones netas. Solo se contabilizan los cobros registrados.</p>'}${altCmpHtml(f,a)}
+  ${ubExtra(f,a)}${a.cerrado?'':'<h3>Próximos cobros</h3><div class="ubNext">'+ubUpcoming([f])+'</div><p class="small" data-xp-copy="exp" style="display:none!important">Previsiones netas. Solo se contabilizan los cobros registrados.</p>'}${altCmpHtml(f,a)}
   ${a.cb.length?`<table class="small"><tbody>${a.cb.map(x=>`<tr><td>${esc(fd(x.fecha))}</td><td>${esc(ALT_TIPOS[x.tipo]||x.tipo)}</td><td>${esc(e2(+x.importe))}</td><td><button type="button" class="sec" data-ac="${esc(f.id)}" data-cid="${esc(x.id)}">Borrar</button></td></tr>`).join('')}</tbody></table>`:'<p class="small">Sin cobros todavía.</p>'}
   <p><button type="button" class="sec" data-ae="${esc(f.id)}">Editar proyecto</button> <button type="button" class="sec" data-urban-cash="${esc(f.id)}">Apuntar cobro</button> ${!a.cerrado?'<button type="button" class="sec" data-rent-plan="'+esc(f.id)+'">'+(A.modalidad==='alquiler'?'Programar renta':'Editar calendario')+'</button>':''}</p></div></details>`}).join('')||'<p class="small">Añade tu primer proyecto.</p>';
  const s=$('cP').value;$('cP').innerHTML=P.map(f=>`<option value="${esc(f.id)}">${esc(f.nombre)}</option>`).join('');if(P.some(f=>f.id===s))$('cP').value=s;const u=$('upProject'),old=u.value;u.innerHTML=$('cP').innerHTML;if(P.some(f=>f.id===old))u.value=old;
@@ -3239,7 +3239,7 @@ function detBrazo(j){const n=NOW,K=RR.length-1,r=RR[K],L=referenciasS70(hoyM()),
   +(sat>0.004?`<tr><td>Satélite SAT-1</td><td>${esc(e2(sat))}<div class="small">${esc(pc(sat/T*100))}</div></td><td colspan="3" class="small">ETF de factores (serie mensual)</td></tr>`:'')
   +(eu>0.004?`<tr><td>Europa<div class="small">${EURO.ISIN}</div></td><td>${esc(e2(eu))}<div class="small">${esc(pc(eu/T*100))}</div></td>${euCel(r,L,V0)}</tr>`:'');
  const bol=T>0?(h[0]+h[1]+h[2]+sat+eu)/T:0;
- return `<p class="small" style="margin:0 0 6px"><b>${esc(nom)}</b> · ${esc(desc)} Bolsa ${esc(pc(bol*100))} · bonos ${esc(pc((1-bol)*100))}. Total ${esc(e2(T))}.</p><table><thead><tr><th>Fondo</th><th>Valor · peso</th><th>Último día</th><th>Desde el plan</th><th>Desde el inicio</th></tr></thead><tbody>${filas}</tbody></table><p class="small" style="margin:6px 0 0">Rendimiento del precio de cada fondo (el mismo para todas las estrategias; cambia cuánto tiene cada una en él). «Desde el plan»: desde el ${esc(fd(fechaDe(r)))}; «desde el inicio»: desde el ${esc(fd(V0?V0.fecha:''))}.</p>${eu>0.004?`<p class="small" style="margin:6px 0 0"><b>Europa:</b> ${esc(euTxt(euP,r.sombra[j],pv,L))}</p>`:''}`}
+ return `<p class="small" style="margin:0 0 6px"><b>${esc(nom)}</b> · ${esc(desc)} Bolsa ${esc(pc(bol*100))} · bonos ${esc(pc((1-bol)*100))}. Total ${esc(e2(T))}.</p><table><thead><tr><th>Fondo</th><th>Valor · peso</th><th>Último día</th><th>Desde el plan</th><th>Desde el inicio</th></tr></thead><tbody>${filas}</tbody></table><p class="small" data-xp-copy="exp" style="display:none!important;margin:6px 0 0">Rendimiento del precio de cada fondo (el mismo para todas las estrategias; cambia cuánto tiene cada una en él). «Desde el plan»: desde el ${esc(fd(fechaDe(r)))}; «desde el inicio»: desde el ${esc(fd(V0?V0.fecha:''))}.</p>${eu>0.004?`<p class="small" style="margin:6px 0 0"><b>Europa:</b> ${esc(euTxt(euP,r.sombra[j],pv,L))}</p>`:''}`}
 $('sSom').addEventListener('click',e=>{const b=e.target.closest('button[data-b]');if(!b)return;const j=+b.dataset.b;SDET=SDET===j?null:j;renderShadow()});
 // La gráfica arranca en el cierre común, conservando el plan original en el diario.
 function serieSha(){return serieEuros().map(p=>{
@@ -3892,7 +3892,7 @@ function recFondoUI(v){
  const {e,q}=v,m=e.horizontes.find(p=>p.h===21),d=(a,b)=>'<div><span>'+a+'</span><b>'+b+'</b></div>';
  k.innerHTML='<div class="kpi">'+d('Bajar del medio · '+q.h+'D',e.pm&&e.vl<e.pm?'Ya está por debajo':recPr(q.bajaPm))+d('VL probable al final (80 %)',recV(q.p10)+'–'+recV(q.p90)+' €')+d('Mínimo central',recV(q.bajo50)+' €')+d('Mínimo extremo (10 %)',recV(q.bajo10)+' €')+'</div>'+
  '<p class="small fRecNote"><b>Recuperación:</b> '+(e.detectada?'mínimo de '+esc(fv4(e.min))+' el '+esc(fd(e.fMin))+'; rebote '+esc(pc(e.rebote))+'. No marcar otro mínimo en 21D: '+recPr(m?.sinMinimoNuevo)+'. '+(e.posibleRecuperacion?'Posible inicio (señal no validada para operar).':'Aún sin señal de inicio.'):'sin caída del 5 % en los cierres observados.')+'</p>'+
- '<p class="small">Heatmap: azul más oscuro = más intervalos originales coincidentes en la misma fecha objetivo (1, 2, 3 o más); no es probabilidad. Solo registro íntegro, sin inventar previsiones pasadas. XP-REC experimental. Intervalos al final del horizonte; las uniones son guías visuales, no predicciones diarias ni direccionales. Desde el primer VL comprable (+2 laborables desde el último cierre). No genera órdenes ni cambia S70.</p>';
+ '<p class="small">Heatmap · Coincidencias, no probabilidades. Solo registro íntegro, sin inventar previsiones pasadas. XP-REC experimental. Intervalos al final del horizonte; las uniones son guías visuales, no predicciones diarias ni direccionales. Desde el primer VL comprable (+2 laborables desde el último cierre). No genera órdenes ni cambia S70.</p>';
 }
 $('fRecSwitch').addEventListener('click',()=>{FRecOn=!FRecOn;drawFondo()});
 $('fRecHorizons').addEventListener('click',e=>{const b=e.target.closest('button[data-h]');if(!b||![5,21,63].includes(+b.dataset.h))return;FRecHorizon=+b.dataset.h;drawFondo()});
@@ -3922,14 +3922,14 @@ function pintaRec(x){
  const pr=v=>v===null?'—':v>0&&v<.01?'menos del 1 %':v<1&&v>.99?'más del 99 %':Math.round(100*v)+' %',dato=(a,b)=>`<div><span>${a}</span><b>${b}</b></div>`,L=XpRecFondos.leer(homeRecStorage()||{getItem:()=>null});
  const v2=v=>v.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}),H=e.horizontes,m=H[1],bajo=e.pm&&e.vl<e.pm;
  const ev=L?XpRecFondos.evaluar(L,e.isin,c):null;
- el.innerHTML=`<h2>¿Puede bajar de tu precio medio?</h2><p class="small">XP-REC · experimental. No es una orden de compra y no cambia S70.</p>
+ el.innerHTML=`<h2>¿Puede bajar de tu precio medio?</h2><p class="small">XP-REC · experimental</p>
   <div class="kpi">${dato('VL · '+esc(fd(e.f)),esc(fv4(e.vl)))}${dato('Precio medio de compra',e.pm?esc(fv4(e.pm)):'N/D')}${dato('Caída desde el máximo apuntado',esc(fp(e.caida)))}${dato('Probabilidad de bajar del precio medio · 21 días laborables',!m?'N/D':bajo?'Ya está por debajo':pr(m.bajaPm))}</div>`+
   (!m?`<p class="small" style="margin-top:10px">Necesita ${e.minimo} variaciones diarias seguidas y hay ${e.variaciones}${e.hueco?`, contadas desde el ${esc(fd(e.hueco))} por un hueco de más de dos semanas`:''}.</p>`:
   `<div style="overflow-x:auto"><table class="tbl2" style="font-size:12.5px;margin-top:12px"><thead><tr><th>Días</th><th>Baja del medio</th><th>VL probable</th><th>Punto más bajo</th></tr></thead><tbody>${H.map(q=>`<tr><td>${q.h}</td><td>${bajo?'Ya está':pr(q.bajaPm)}</td><td>${v2(q.p10)} a ${v2(q.p90)}</td><td>${v2(q.bajo50)}<div class="small">1 de 10: ${v2(q.bajo10)}</div></td></tr>`).join('')}</tbody></table></div>
-  <p class="small" style="margin-top:10px">En euros y días laborables. VL probable: 8 de cada 10 veces. Punto más bajo: valor central y el que solo se supera a la baja 1 de cada 10 veces.</p>
+  <p class="small" style="margin-top:10px">VL (€) · Días hábiles · Banda 80 %</p>
   <p class="small"><b>Recuperación:</b> ${e.detectada?`mínimo de ${esc(fv4(e.min))} el ${esc(fd(e.fMin))}; ha subido un ${esc(pc(e.rebote))} desde ahí. Probabilidad de no marcar otro mínimo en 21 días laborables: ${pr(m.sinMinimoNuevo)}. ${e.posibleRecuperacion?'<b>Posible inicio de la recuperación</b>: esta señal acertó el 61 % de las veces en la prueba, menos de lo exigido.':'Aún sin señal de inicio.'}`:'no hay una caída del 5 % o más en los VL apuntados.'}</p>
   <p class="small"><b>Dirección:</b> no hay una predicción fiable de si subirá o bajará. En el histórico, a 21 días laborables acabó más alto el ${pr(m.sube)} de las veces.</p>
-  <p class="small">Cuenta desde el primer VL al que podrías comprar: dos días laborables después del último conocido. Se ajusta con la volatilidad de tus VL (${pr(e.pesoPropio)} de datos propios); la forma de las caídas es la del histórico 2003–2021.</p>`)+
+  <p class="small">Plazo: +2 días hábiles · Datos propios: ${pr(e.pesoPropio)} · Histórico 2003–2021</p>`)+
   `<p class="small"><b>Registro:</b> ${!L?'no se puede leer o ha sido alterado. No se añaden predicciones nuevas.':`predicciones originales de este fondo: ${ev.guardadas}. Si alguna cambia, la app lo detecta. Con el plazo de 21 días cumplido: ${ev.cumplidas}.${ev.tardias?` Emitidas tarde, no cuentan: ${ev.tardias}.`:''}${ev.pm.n?` Bajó del precio medio el ${pr(ev.pm.real)}; se esperaba el ${pr(ev.pm.previsto)}.`:''} Se incluyen en «Exportar».`}</p>`;
  const contenido=el.innerHTML;el.innerHTML='<details'+(!m||!L?' open':'')+'><summary>XP-REC · metodología, todos los plazos y registro</summary>'+contenido+'</details>';
  el.hidden=false;
@@ -4009,7 +4009,7 @@ function drawFondo(){const x=FX,s=$('fChart');if(!x||!s)return;const i=x.c==='s7
  $('fGn').textContent=(h.length?`${h.length} VL de cierre, del ${fd(h[0].fecha)} al ${fd(h[h.length-1].fecha)}${h.length>1?' ('+fp((ult/h[0].vl-1)*100)+')':''}. `:'Aún no hay VL apuntados de este fondo. ')
   +(i<0?'Las entradas solo se dibujan en los fondos del Núcleo (de los demás no hay fechas de compra guardadas).':Ev.length?`Cada punto naranja marca el VL aplicado en la fecha de ejecución. El grosor y la intensidad indican el importe relativo. Si la línea azul va por encima, esa compra gana. `+(pr&&Ev.some(e=>e.f<pr)?`No hay VL diarios antes del ${fd(pr)}: entre la compra y ese día la gráfica no tiene línea azul. `:'')+(sinP.length?`${sinP.length} entrada${sinP.length>1?'s':''} sin precio o fecha de ejecución: no se dibuja${sinP.length>1?'n':''}. `:''):'Sin entradas con VL y fecha de ejecución de lunes a viernes.');
  }
- $('fEnt').innerHTML=i<0||!E.length?'':`<table class="tbl2" style="font-size:12.5px;margin-top:8px"><thead><tr><th>Entrada</th><th>Precio</th><th>Part.</th><th>Frente al último VL</th></tr></thead><tbody>${E.map(e=>`<tr><td style="white-space:normal">${e.f?esc(fd(e.f)):'Ejecución pendiente de confirmar'}<div class="small">${esc(e.tipo)}${e.orden?' · orden del '+esc(fd(e.orden).slice(0,5)):''}</div></td><td>${e.vl>0?esc(fv4(e.vl))+'<div class="small">'+'VL de la orden'+'</div>':'<span class="small">sin VL aplicado</span>'}</td><td>${esc(fu(e.u))}<div class="small">${e.eur>0?esc(e2(e.eur)):'Importe sin confirmar'}</div></td><td class="${e.vl>0&&ult?cl(ult/e.vl-1):''}">${e.vl>0&&ult?esc(fp((ult/e.vl-1)*100)):'—'}</td></tr>`).join('')}</tbody></table><p class="small" style="margin-top:6px">Solo se dibujan las compras de lunes a viernes con fecha de ejecución y precio documentados. El importe pagado y las participaciones se conservan aunque falte el VL aplicado. Las compras no forman parte de la serie de cierres.</p>`}
+ $('fEnt').innerHTML=i<0||!E.length?'':`<table class="tbl2" style="font-size:12.5px;margin-top:8px"><thead><tr><th>Entrada</th><th>Precio</th><th>Part.</th><th>Frente al último VL</th></tr></thead><tbody>${E.map(e=>`<tr><td style="white-space:normal">${e.f?esc(fd(e.f)):'Ejecución pendiente de confirmar'}<div class="small">${esc(e.tipo)}${e.orden?' · orden del '+esc(fd(e.orden).slice(0,5)):''}</div></td><td>${e.vl>0?esc(fv4(e.vl))+'<div class="small">'+'VL de la orden'+'</div>':'<span class="small">sin VL aplicado</span>'}</td><td>${esc(fu(e.u))}<div class="small">${e.eur>0?esc(e2(e.eur)):'Importe sin confirmar'}</div></td><td class="${e.vl>0&&ult?cl(ult/e.vl-1):''}">${e.vl>0&&ult?esc(fp((ult/e.vl-1)*100)):'—'}</td></tr>`).join('')}</tbody></table><p class="small" data-xp-copy="exp" style="display:none!important;margin-top:6px">Solo se dibujan las compras de lunes a viernes con fecha de ejecución y precio documentados. El importe pagado y las participaciones se conservan aunque falte el VL aplicado. Las compras no forman parte de la serie de cierres.</p>`}
 new ResizeObserver(()=>{if($('fondo').classList.contains('on'))drawFondo()}).observe($('fChart'));
 // R99.2 · Un proyecto de Urbanitae no es un fondo: sin VL ni participaciones. Se ve por su tipo (préstamo, plusvalía o alquiler), lo invertido, lo cobrado y el plazo.
 const ALT_COMO99={prestamo:'Préstamo: cobras intereses y, al final del plazo, te devuelven lo prestado.',plusvalia:'Plusvalía: no hay cobros durante la obra; al vender el inmueble cobras lo invertido más tu parte del beneficio.',alquiler:'Alquiler: cobras tu parte del alquiler mientras el inmueble está alquilado; lo invertido vuelve cuando se vende.'};
@@ -4056,7 +4056,7 @@ $('mapaSel').addEventListener('click',e=>{const b=e.target.closest('button[data-
 
 // R104 · Liquidez del robo aparte: no cuenta en lo invertido de fondos ni en su PnL; sí en el dinero total
 function renderLiq(c,x){const B=$('oLiqBox');if(!B)return;const L=c.liquidez||{},ver=c.tipo==='Roboadvisor'||x.Lq>0,fd=f=>f.slice(8,10)+'/'+f.slice(5,7)+'/'+f.slice(0,4);B.hidden=!ver;document.querySelector('#oInv').previousElementSibling.textContent=ver?'Invertido en fondos':'Invertido';document.querySelector('#oPnl').previousElementSibling.textContent=ver?'PnL de los fondos':'PnL';if(!ver)return;$('oLiq').textContent=e2(x.Lq||0);$('oTot').textContent=e2(x.V+(x.R||0)+(x.Lq||0));
- $('oLiqN').textContent='Valor, invertido y PnL de arriba son solo de los fondos. La liquidez'+(L.fecha?' (saldo del '+fd(L.fecha)+')':'')+' cuenta en tu dinero total, pero no en el PnL.';
+ $('oLiqN').textContent='Liquidez'+(L.fecha?' (saldo del '+fd(L.fecha)+')':'')+' · excluida del PnL.';
  if(document.activeElement!==$('oLiqI'))$('oLiqI').value=x.Lq>0?String(x.Lq).replace('.',','):'';if(document.activeElement!==$('oLiqF'))$('oLiqF').value=L.fecha||''}
 $('fLiq').addEventListener('submit',async e=>{
  e.preventDefault();
@@ -4578,7 +4578,7 @@ const CK94='motorPatrimonial.copia94';
 let VQF=null,VQSEL='h',VQOTRA=false,VQCONF='',VQMAL='';// VQMAL: por qué no vale lo escrito en «Otra»; mientras no esté vacío no se guarda
 (()=>{const c=document.createElement('div');c.className='card';c.id='vq94';
  c.innerHTML='<span class="k94">Cada día</span><h2>Precios del día</h2>'+
- '<p class="small" style="margin:2px 0 8px">Para añadir o corregir un precio a mano, usa la fecha del VL de MyInvestor. Deja vacío lo que no quieras cambiar.</p>'+
+ '<p class="small" data-xp-copy="exp" style="display:none!important;margin:2px 0 8px">Para añadir o corregir un precio a mano, usa la fecha del VL de MyInvestor. Deja vacío lo que no quieras cambiar.</p>'+
  '<div class="vqfecha"><span>Fecha del dato:</span> <b id="vq94F"></b></div>'+
  '<div class="chips" id="vq94C" role="group" aria-label="Fecha del dato"><button type="button" data-q="h">Último día hábil</button><button type="button" data-q="0">Hoy</button><button type="button" data-q="1">Ayer</button><button type="button" data-q="o">Otra</button></div>'+
  '<div id="dias105" role="group" aria-label="Elige el día" hidden></div><label id="vq94OL" hidden class="small">Otra fecha <input id="vq94O" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" autocomplete="off"></label>'+
@@ -4611,20 +4611,20 @@ function renderVQ94(){const box=$('vq94L');if(!box)return;const cambia=fechaAlDi
 // R97 · VL del fondo Europa (IE00BDRK7L36) para las sombras EU10/EU20. No es un fondo tuyo: no cambia participaciones, carteras ni S70.
 function filaEU97(){if(!SM.length)return'';const d=RAW[VQF],ya=d&&+d.euVL>0?+d.euVL:null,u=EUD.ult(),an=EUD.cierreMes(EURO.D.hasta);
  const sub=ya!=null?'<small class="vqok">✓ Guardado: '+esc(fv(ya))+'</small>':'<small>Último: '+(u?esc(fv(u.v))+' · '+esc(fd(u.f)):'sin dato')+'</small>';
- const pista=an?'':'<small>Solo sombra. Para empalmar con Curvo apunta también el VL del último día hábil de '+esc(fm(EURO.D.hasta))+' (fecha «Otra»).</small>';
+ const pista=an?'':'<small>VL de enlace pendiente · '+esc(fm(EURO.D.hasta))+'</small>';
  return '<div class="vqr" data-k="eu|EU"><label for="vq_eu"><b>iShares Europe Index (IE) D Acc</b> <span class="vqs">sombra</span>'+sub+pista+'<small class="vqerr" hidden></small></label>'+
   '<input id="vq_eu" data-k="eu|EU" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="'+(ya!=null?'Cambiar':u?esc(String(u.v).replace('.',',')):'Ej.: 12,34')+'"></div>'}
 // VL del iShares S&P 500 (IE000N4ZYX28), candidato al Núcleo en Cuarentena. No es un fondo tuyo: no cambia participaciones, carteras ni S70.
 const usVLs=()=>Object.values(RAW||{}).filter(d=>d&&d.fecha&&+d.usVL>0).map(d=>({f:d.fecha,v:+d.usVL})).sort((a,b)=>a.f<b.f?-1:1);
 function filaUS(){if(!SM.length)return'';const d=RAW[VQF],ya=d&&+d.usVL>0?+d.usVL:null,u=usVLs().at(-1);
  const sub=ya!=null?'<small class="vqok">✓ Guardado: '+esc(fv(ya))+'</small>':'<small>Último: '+(u?esc(fv(u.v))+' · '+esc(fd(u.f)):'sin dato')+'</small>';
- return '<div class="vqr" data-k="us|US"><label for="vq_us"><b>iShares US Index (IE) S Acc</b> <span class="vqs">en estudio</span>'+sub+'<small>S&amp;P 500 · IE000N4ZYX28. Sin dinero: solo para compararlo en Cuarentena.</small><small class="vqerr" hidden></small></label>'+
+ return '<div class="vqr" data-k="us|US"><label for="vq_us"><b>iShares US Index (IE) S Acc</b> <span class="vqs">en estudio</span>'+sub+'<small>S&amp;P 500 · IE000N4ZYX28</small><small class="vqerr" hidden></small></label>'+
   '<input id="vq_us" data-k="us|US" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="'+(ya!=null?'Cambiar':u?esc(String(u.v).replace('.',',')):'Ej.: 12,34')+'"></div>'}
 // R103: VIX a mano (cierre diario de Cboe, el día de EE. UU.). Lo usa la regla X09-A del plan real: cierre del mes anterior > 30 → toda la aportación a bolsa.
 const nfV103=(x,d=2)=>Number(x).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
 function filaVIX103(){const d=RAW[VQF],ya=d&&+d.vix>0?+d.vix:null,u=VIXD.ult();
  const sub=ya!=null?'<small class="vqok">✓ Guardado: '+esc(nfV103(ya,2))+'</small>':'<small>Último: '+(u?esc(nfV103(u.v,2))+' · '+esc(fd(u.f)):'sin dato')+'</small>';
- return '<div class="vqr" data-k="vix|VIX"><label for="vq_vix"><b>VIX (cierre del día)</b> <span class="vqs">regla miedo</span>'+sub+'<small>Se usa el mes natural anterior completo. Si faltan sesiones, la app intenta completarlas con cierres Cboe; sin media completa no activa la regla.</small><small class="vqerr" hidden></small></label>'+
+ return '<div class="vqr" data-k="vix|VIX"><label for="vq_vix"><b>VIX (cierre del día)</b> <span class="vqs">regla miedo</span>'+sub+'<small data-xp-copy="exp" style="display:none!important">Se usa el mes natural anterior completo. Si faltan sesiones, la app intenta completarlas con cierres Cboe; sin media completa no activa la regla.</small><small class="vqerr" hidden></small></label>'+
   '<input id="vq_vix" data-k="vix|VIX" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="'+(ya!=null?'Cambiar':u?esc(String(u.v).replace('.',',')):'Ej.: 18,45')+'"></div>'}
 function cambiarVIX103(documento,fecha,nuevo,anterior){const d=structuredClone(documento||{fecha}),registro=new Date().toISOString();
  d.revisiones=[...(d.revisiones||[]),{cartera:'mercado',fondo:'VIX',tipo:'Cierre VIX (regla X09-A)',anterior,nuevo,registro}];
@@ -4740,7 +4740,7 @@ setInterval(siCambiaDia,30000);addEventListener('pageshow',siCambiaDia);addEvent
 // ── R94 · Test en tiempo real (sombra) desde el 14/12/2026: cuánto ha ganado o perdido cada estrategia desde ese día frente a S70.
 const T94='2026-12-14',NOMB94={S70:'S70 (oficial)',S65:'Suelo 65 %',P50:'Fija 50 % bolsa',P65:'Fija 65 % bolsa',P80:'Fija 80 % bolsa',B80:'Bandas 80/20',B89:'Fija 89 % bolsa',S70M:'Suelo móvil',SAT1:'Satélite SAT-1',EU10:'Europa 10 %',EU20:'Europa 20 %',TF10:'Tendencia TF10',S70A:'S70 solo aportación',X9A:'Comprar con miedo (VIX)',XPC:'XP-CRÉDITO',ESP2:'Espera 2'};
 (()=>{const s=$('shadow');if(!s)return;const c=document.createElement('div');c.className='card';c.id='test94';
- c.innerHTML='<span class="k94">Test en tiempo real</span><h2>Estrategias desde el 14/12/2026</h2><p class="small">Dinero real: solo S70. Las demás se simulan con tus mismos VL y aportaciones. Si alguna gana a S70 de forma sostenida, la verás arriba.</p><div id="test94T"></div>';
+ c.innerHTML='<span class="k94">Test en tiempo real</span><h2>Estrategias desde el 14/12/2026</h2><p class="small" data-xp-copy="exp" style="display:none!important">Dinero real: solo S70. Las demás se simulan con tus mismos VL y aportaciones. Si alguna gana a S70 de forma sostenida, la verás arriba.</p><div id="test94T"></div>';
  const hd=s.querySelector('.mpSectionHead');(hd||s.firstElementChild).after(c);
  if(hd){hd.querySelector('h2').textContent='Test de estrategias';const p=hd.querySelector('p');if(p)p.textContent='S70 decide el dinero real. El resto se mide en sombra, desde el inicio común de tus VL.'}})();
 // R99 · Una sola tabla de test desde el inicio común: primer VL con los cuatro fondos ya comprados (petición del titular, 17/12: sin vista desde el 14/12).
@@ -4772,9 +4772,9 @@ function renderTest94(){const box=$('test94T');if(!box)return;if(!NOW||!RR.lengt
  const pr=x=>(x>=0?'+':'−')+Math.abs(x*100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' %',ini=fd(I.fecha).slice(0,5);
  const h=$('test94')&&$('test94').querySelector('h2');if(h)h.textContent='Estrategias en seguimiento';const kk=$('test94').querySelector('.k94');if(kk)kk.textContent='Shadow · en tiempo real';
  box.innerHTML=
- (b.fecha===L.fecha?'<p class="small">Aún no hay VL posterior al '+esc(fd(b.fecha))+'.</p>':'<p class="small">Del VL del '+esc(fd(b.fecha))+' al del '+esc(fd(L.fecha))+'. El '+esc(ini)+' es la fecha común de entrada. Pulsa una estrategia para ver sus fondos.</p>')+
+ (b.fecha===L.fecha?'<p class="small">Aún no hay VL posterior al '+esc(fd(b.fecha))+'.</p>':'<p class="small">Del VL del '+esc(fd(b.fecha))+' al del '+esc(fd(L.fecha))+' · Entrada común '+esc(ini)+'.</p>')+
  '<table class="t94"><tr><th>Estrategia</th><th>Desde '+esc(ini)+'</th><th>Frente a S70</th></tr>'+F.map(x=>'<tr data-j99="'+x.j+'"'+(x.ofi?' class="ofi"':x.real?' class="real102"':'')+'><td><button type="button" class="lnk">'+esc(x.n)+'</button>'+(x.e2?esp2Cnt(x.e2):'')+'</td><td>'+esc(pr(x.r))+'</td><td class="'+(x.ofi?'':x.g>=0?'pos':'neg')+'">'+(x.ofi?'referencia':(x.g>=0?'+':'−')+esc(e2(Math.abs(x.g)).replace('−','')))+'</td></tr>'+(T99D===x.j?'<tr class="sdet"><td colspan="3">'+detBrazo(x.j)+'</td></tr>':'')).join('')+'</table>'+
- '<p class="small">Todas reciben tus mismas aportaciones; la diferencia en € no las cuenta. S70 aquí es el modelo; «Tu Núcleo real» es tu dinero (compras reales, con sus fechas y precios de ejecución). Pocas semanas no bastan para cambiar de estrategia.</p>';
+ '<p class="small" data-xp-copy="exp" style="display:none!important">Todas reciben tus mismas aportaciones; la diferencia en € no las cuenta. S70 aquí es el modelo; «Tu Núcleo real» es tu dinero (compras reales, con sus fechas y precios de ejecución). Pocas semanas no bastan para cambiar de estrategia.</p>';
  try{p1_99()}catch(e){console.error('p1',e)}}
 document.addEventListener('click',e=>{
  const r=e.target.closest('#test94 tr[data-j99]');if(r){const j=+r.dataset.j99;T99D=T99D===j?null:j;renderTest94()}});
@@ -5381,7 +5381,7 @@ function renderHomeStats147(P){
   '<details id="homeQuery147" '+(el.dataset.open==='1'?'open':'')+'><summary>Consultar histórico</summary><div style="display:flex;gap:5px;margin:9px 0">'+options([[-1,'Caídas'],[1,'Subidas']],'direction')+'</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin:8px 0">'+options([1,2,3,4,5,7.5,10,12.5,15,20,25,30,35,40,45,50].map(v=>[v,fmt(v)+' %']),'level')+'</div><form id="homeCustom148" style="display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin:8px 0"><label style="flex:1;min-width:100px">Otro nivel (%)<input id="homeLevel148" required type="number" step="any" min="0.01" '+(homeQuery147.direction<0?'max="99.999999"':'')+' value="'+homeQuery147.level+'" style="display:block;width:100%;box-sizing:border-box"></label><button type="submit">Consultar</button></form>'+
   '<p style="margin:7px 0"><b>'+label(selected.d)+' · '+fmt(selected.l)+' %</b><br>'+status+'</p>'+grid([['Episodios registrados',String(a.sample)],['Recuperados',String(a.closed)],['Pendientes',o?'1':'0'],['Mediana histórica',a.gate?value(a.median):'N/D'],['Más rápida observada',a.gate?value(a.fastest):'N/D'],['Más lenta observada',a.gate?value(a.slowest):'N/D']])+probability(selected,true)+
   (rows?'<details><summary>Registro de episodios ('+a.sample+')</summary>'+rows+'</details>':'')+
-  '<p style="font-size:.85em;margin-bottom:0">Estimaciones históricas solo tras 3 años, 40 episodios y 30 recuperados por umbral y dirección, con cobertura suficiente. Días naturales desde el primer cierre que alcanza el umbral hasta recuperar el nivel previo.</p></details>'+
+  '<p data-xp-copy="exp" style="display:none!important;font-size:.85em;margin-bottom:0">Estimaciones históricas solo tras 3 años, 40 episodios y 30 recuperados por umbral y dirección, con cobertura suficiente. Días naturales desde el primer cierre que alcanza el umbral hasta recuperar el nivel previo.</p></details>'+
   (blocked?'<p style="font-size:.85em;margin-bottom:0">'+esc(blocked)+'</p>':'')+'</div>';
  const det=el.querySelector('#homeQuery147');det.ontoggle=()=>{el.dataset.open=det.open?'1':'0'};
  el.querySelectorAll('[data-recovery-direction],[data-recovery-level]').forEach(b=>b.onclick=()=>{
@@ -6314,22 +6314,22 @@ function moduloFondos(ctx){
         const f=p.b,why=p.rel==='distinta'?fonMandatos[f.grupo]:p.rel==='restringida'?'Suscripción limitada':p.delta===null?'Faltan costes':p.screen?'Revisar evidencia':p.delta>=0?(p.delta===0?'Igual coste':'Mayor coste'):p.diff<=0?'Se pierde el ahorro':!f.minInicial||!f.minPosterior?'Mínimo pendiente':'Revisar TER, mínimo neto o entrada';
         return tr([e(label(p.ref)),name(f)+'<br>'+kid(f),pct(f.ter/100),annual(f),p.diff===null?'—':eur(p.diff),e(why)+(p.rel==='distinta'&&f.restringido?' · restringida':'')]);
       }).join('')):'<p>No hay pares de este tipo en la muestra. Puedes revisar las clases que cambian el mandato.</p>')+
-      '<p class="note">Una diferencia positiva favorece a la alternativa. Se comparan saldos nuevos iguales al valor actual, a idéntico retorno bruto antes de gastos, sin aportaciones. El cálculo resta el coste inicial supuesto solo a la alternativa, aplica cada año los gastos internos, grava al final las ganancias nominales positivas por separado y descuenta 15 años de inflación. Es una sensibilidad, no una proyección ni una venta de los lotes actuales.</p></div>';
+      '<p class="note" data-xp-copy="exp" style="display:none!important">Una diferencia positiva favorece a la alternativa. Se comparan saldos nuevos iguales al valor actual, a idéntico retorno bruto antes de gastos, sin aportaciones. El cálculo resta el coste inicial supuesto solo a la alternativa, aplica cada año los gastos internos, grava al final las ganancias nominales positivas por separado y descuenta 15 años de inflación. Es una sensibilidad, no una proyección ni una venta de los lotes actuales.</p></div>';
   }
   const track=c.seguimiento.filter(s=>rows.some(r=>r.f.isin===s.isin));
   if(track.length)html+='<details><summary>Cómo se desviaron los fondos del índice</summary>'+
     table(['Clase','Meses','N','Brecha anual¹','Dispersión anual²'],track.map(s=>tr([e(label(rows.find(r=>r.f.isin===s.isin).f)),s.desde+' a '+s.hasta,s.n,num(100*s.td,2)+' pp',pct(s.te)])).join(''))+
     '<p>¹ Rentabilidad anual compuesta del fondo menos la del índice en euros. ² Desviación típica muestral de las diferencias mensuales multiplicada por √12. En R81, el bloque común consta de 14 meses de las clases actuales. En las Vanguard se añaden dos tramos históricos. Los 14 meses se solapan con el tramo más reciente.</p>'+
     '<p class="warn">X05 de R73 y expediente de acumulación como fuentes de R81, hasta octubre de 2026. Los fondos y los índices pueden cerrar en días distintos. La dispersión también recoge ese desfase. Las brechas son históricas, no estimaciones del coste futuro. No hay un historial simultáneo de todos los competidores para validar su eficiencia fuera de muestra. Estas cifras no intervienen en el filtro.</p></details>';
-  html+='<details><summary>Qué exige la comparación</summary><p>Se compara la misma estrategia, índice de referencia, clase de acumulación, moneda y cobertura. Para Robeco se exige además el mismo subfondo activo. No se equiparan bonos 1–5 años con el agregado completo, ni un fondo global con uno de pequeñas empresas. Las clases con restricciones se muestran aparte.</p>'+
-    '<p>Para pasar el filtro se exigen un TER de catálogo menor, una suma menor de gestión y operaciones en la documentación, coherencia entre gastos corrientes y TER, mínimos positivos en euros con el inicial cubierto tras la fricción, entrada máxima declarada cero y saldo real final superior. El 0 € del catálogo no confirma un mínimo aplicable. La ausencia de avisos de restricción no garantiza la contratación. MyInvestor anunció la clase S desde 1 €. El KID de World S del 15/04/2026 declara 200 millones de euros para la clase. El mínimo del distribuidor puede diferir. El filtro trata un mínimo de cero como pendiente. En el corte del 12/12/2026, World S muestra una comisión de gestión aislada del 0,09 % en el catálogo frente al 0,06 % agregado del documento. Se usa el documento. Fidelity World redondea al 0,1 % en el documento frente al 0,12 % de catálogo. Los máximos de entrada no acreditan el cobro efectivo.</p>'+
+  html+='<details><summary>Qué exige la comparación</summary><p data-xp-copy="exp" style="display:none!important">Se compara la misma estrategia, índice de referencia, clase de acumulación, moneda y cobertura. Para Robeco se exige además el mismo subfondo activo. No se equiparan bonos 1–5 años con el agregado completo, ni un fondo global con uno de pequeñas empresas. Las clases con restricciones se muestran aparte.</p>'+
+    '<p data-xp-copy="exp" style="display:none!important">Para pasar el filtro se exigen un TER de catálogo menor, una suma menor de gestión y operaciones en la documentación, coherencia entre gastos corrientes y TER, mínimos positivos en euros con el inicial cubierto tras la fricción, entrada máxima declarada cero y saldo real final superior. El 0 € del catálogo no confirma un mínimo aplicable. La ausencia de avisos de restricción no garantiza la contratación. MyInvestor anunció la clase S desde 1 €. El KID de World S del 15/04/2026 declara 200 millones de euros para la clase. El mínimo del distribuidor puede diferir. El filtro trata un mínimo de cero como pendiente. En el corte del 12/12/2026, World S muestra una comisión de gestión aislada del 0,09 % en el catálogo frente al 0,06 % agregado del documento. Se usa el documento. Fidelity World redondea al 0,1 % en el documento frente al 0,12 % de catálogo. Los máximos de entrada no acreditan el cobro efectivo.</p>'+
     '<p>Confirmar antes de considerar un cambio los mínimos, la disponibilidad personal, el coste efectivo, la réplica, la fiscalidad de los lotes y el tiempo fuera del mercado. Un traspaso solo difiere el impuesto si se cumplen los requisitos del '+link('https://www.boe.es/buscar/act.php?id=BOE-A-2006-20764#a94','art. 94 LIRPF')+'. Verificar registro y canal, continuidad fiscal y ausencia de disponibilidad del efectivo. En sociedades, más de 500 socios por compartimento y participación de hasta el 5 % en los doce meses previos cuando proceda. No se presupone diferimiento.</p></details>';
   const search=c.fondos.filter(f=>!q||(f.isin+' '+f.nombre+' '+fonMandatos[f.grupo]).toUpperCase().includes(q));
   html+='<details'+(q?' open':'')+'><summary>Buscar entre '+c.fondos.length+' fichas y ampliar la muestra</summary><div class="controls"><label>ISIN, fondo o índice<input type="search" data-opt="fonQ" maxlength="60" placeholder="Ej. IE00B18GC888" value="'+e(q)+'"></label></div>'+
     (search.length?table(['Clase','Mandato','VL del catálogo','TER','Gestión + operación','Entrada máxima','Mínimo inicial / posterior'],search.map(f=>tr([name(f)+'<br>'+kid(f),e(fonMandatos[f.grupo])+(fonFijos[f.isin]?'':' · declarado, sin verificar')+(f.restringido?' · suscripción limitada':''),f.fechaVL,pct(f.ter/100),f.kid?pct(f.kid.gestion/100)+' + '+pct(f.kid.operacion/100):'—',f.kid?pct(f.kid.maxEntrada/100):'—',min(f.minInicial)+' / '+min(f.minPosterior)])).join('')):'<p>Sin coincidencias locales. Comprueba el ISIN en el canal.</p>')+
     '<p>La copia local consulta esta muestra. Un cambio de clase no se traslada a S70 ni a P1. Para ampliarla, abre el '+link('https://myinvestor.es/inversion/fondos-inversion/?anchor=buscador','buscador de MyInvestor')+', verifica la clase y su documento de datos fundamentales y usa el formato del catálogo exportable para importar el nuevo corte. Los controles de formato no autentican documentos. Las clases nuevas quedan fuera de la comparación hasta homologar su mandato e ISIN. No se transmite la cartera.</p></details>'+
     '<details><summary>Fuentes y alcance de la búsqueda</summary>'+
-    '<p>La muestra original combina consultas de MyInvestor por ISIN y filtros de fondos de acumulación en EUR. Los filtros y las etiquetas acotan el alcance. Para revisar los 27 ISIN originales puedes cargar también el JSON de lotes MP-R82-MyInvestor-v1. Se comprueban las fechas, la integridad del lote y las clases. El programa solo transforma el archivo recibido. Obtener las fichas y comprobar la vigencia de los documentos corresponde a una revisión externa.</p>'+
+    '<p data-xp-copy="exp" style="display:none!important">La muestra original combina consultas de MyInvestor por ISIN y filtros de fondos de acumulación en EUR. Los filtros y las etiquetas acotan el alcance. Para revisar los 27 ISIN originales puedes cargar también el JSON de lotes MP-R82-MyInvestor-v1. Se comprueban las fechas, la integridad del lote y las clases. El programa solo transforma el archivo recibido. Obtener las fichas y comprobar la vigencia de los documentos corresponde a una revisión externa.</p>'+
     (c.consultas.length?table(['Filtro o término','TER máximo','Resultados'],c.consultas.map(q=>tr([e(q.filtro),pct(q.maxTer/100),q.n])).join('')):'')+
     (c.sinFicha.length?'<p>Sin ficha devuelta para '+c.sinFicha.join(', ')+'. Eso no prueba que una clase sea imposible de contratar.</p>':'')+
     '<p>'+link('https://myinvestor.es/notas-de-prensa/myinvestor-comercializa-los-fondos-indexados-de-ishares-con-las-comisiones-mas-competitivas-de-espana/','MyInvestor · clases S')+' · '+link('https://myinvestor.es/inversion/fondos-inversion/','Condiciones del canal')+'. Cada ficha enlaza la documentación disponible de su gestora. R80, páginas 3 y 171, y expediente R76 para los límites operativos.</p></details>'+
@@ -6569,17 +6569,17 @@ function moduloSatelite(ctx) {
     '<div class="panel"><h3>¿Cuánto cuesta esperar?</h3><div class="controls">'+op+'</div>'+
     '<p><b>'+clase+'</b> frente al componente World. Cada alternativa recibe el mismo flujo durante '+(panel.length-1)+' meses. Los saldos descuentan costes, IRPF hipotético al final e inflación, en euros de '+esc(w[2])+'.</p>'+
     tabla(['Calendario','Saldo real neto','Frente a World','Costes nominales¹','Caja media¹'],ramas.map(saldo))+
-    '<p class="note">¹ Negociación de entrada y salida, sin sumar de nuevo los gastos de los fondos. La caja sin remunerar permanece disponible hasta el siguiente ciclo. Se simulan fracciones teóricas de ETF. El importe podría no cubrir ni una participación real.</p>'+
+    '<p class="note" data-xp-copy="exp" style="display:none!important">¹ Negociación de entrada y salida, sin sumar de nuevo los gastos de los fondos. La caja sin remunerar permanece disponible hasta el siguiente ciclo. Se simulan fracciones teóricas de ETF. El importe podría no cubrir ni una participación real.</p>'+
     '<p class="'+(cambio?'warn':'note')+'"><b>Si se aplicaran los gastos de ficha a todo el periodo</b>, la diferencia trimestral frente al World sería '+sig(tTer.neto-ref.neto)+'. '+(cambio?'El resultado cambia de signo. ':'')+'Es una sensibilidad posterior al ensayo, no una tarifa histórica.</p>'+
     '<details><summary>Separar espera, negociación e impuestos</summary>'+
     '<p>La espera trimestral, sin costes de negociación, aportó '+sig(t.ideal-m.ideal)+' frente a la mensual. La distinta carga de negociación y su efecto compuesto añadieron '+sig(t.friccion-m.friccion)+'. Ambos efectos suman '+sig(t.neto-m.neto)+' reales netos, salvo redondeo.</p>'+
     tabla(['Calendario','Real antes del rescate','Caja final nominal','IRPF nominal','Efecto real de negociar²'],ramas.map((v,i)=>[names[i],eur(v.real),eur(v.caja),eur(v.impuesto),i?sig(v.friccion):'—']))+
-    '<p>² Saldo final neto menos el que se habría obtenido sin fricciones externas. La diferencia incluye el rendimiento perdido y la variación del impuesto.</p></details>'+
-    '<details><summary>¿Cambia el resultado según el importe o la cesta?</summary><p>Diferencias reales netas frente al World con la cesta elegida.</p>'+tabla(['Flujo al mes','Mensual','Trimestral','Anual'],porFlujo)+'<p>Diferencias frente al World con el flujo elegido.</p>'+tabla(['Cesta','Mensual','Trimestral','Anual'],varios)+'<p>Se muestran todas las combinaciones prefijadas. Escoger la más rentable a posteriori introduciría sesgo de selección.</p></details></div>'+
+    '<p data-xp-copy="exp" style="display:none!important">² Saldo final neto menos el que se habría obtenido sin fricciones externas. La diferencia incluye el rendimiento perdido y la variación del impuesto.</p></details>'+
+    '<details><summary>¿Cambia el resultado según el importe o la cesta?</summary><p>Diferencias reales netas frente al World con la cesta elegida.</p>'+tabla(['Flujo al mes','Mensual','Trimestral','Anual'],porFlujo)+'<p>Diferencias frente al World con el flujo elegido.</p>'+tabla(['Cesta','Mensual','Trimestral','Anual'],varios)+'<p data-xp-copy="exp" style="display:none!important">Se muestran todas las combinaciones prefijadas. Escoger la más rentable a posteriori introduciría sesgo de selección.</p></details></div>'+
     '<div class="panel"><h3>Riesgo y crisis</h3>'+tabla(['Calendario','Volatilidad anual','Desde máximos','Déficit real','Correlación 36 meses'],ramas.map(riesgo))+
     '<p>'+deficit+' Los umbrales de revisión del 30 % y estrés del 35 % se muestran como referencia. Esta simulación aislada no activa medidas en el motor.</p>'+
-    '<details><summary>Caídas en 2008, 2020 y 2022</summary>'+tabla(['Año',...names],crisis)+'<p>Máxima caída nominal entre cierres mensuales de cada año, empezando desde cero con los mismos flujos. El calendario anual conserva caja once meses. Estos escenarios no representan una cartera ya invertida.</p></details>'+
-    '<p class="muted">La caída se mide desde máximos excluyendo el efecto de los flujos. El déficit compara el saldo anterior al rescate con las aportaciones actualizadas por el IPCA. La correlación muestra el intervalo móvil de Pearson frente al World. Se omiten ventanas sin variación suficiente. La caja y el coste inicial alteran estas medidas.</p></div>'+
+    '<details><summary>Caídas en 2008, 2020 y 2022</summary>'+tabla(['Año',...names],crisis)+'<p data-xp-copy="exp" style="display:none!important">Máxima caída nominal entre cierres mensuales de cada año, empezando desde cero con los mismos flujos. El calendario anual conserva caja once meses. Estos escenarios no representan una cartera ya invertida.</p></details>'+
+    '<p class="muted" data-xp-copy="exp" style="display:none!important">La caída se mide desde máximos excluyendo el efecto de los flujos. El déficit compara el saldo anterior al rescate con las aportaciones actualizadas por el IPCA. La correlación muestra el intervalo móvil de Pearson frente al World. Se omiten ventanas sin variación suficiente. La caja y el coste inicial alteran estas medidas.</p></div>'+
     '<details><summary>Cuatro ETF del catálogo MyInvestor · Xetra en EUR</summary>'+
     tabla(['Factor','ISIN · iShares','Código','TER de ficha'],d.instrumentos.map((v,i)=>[mano[i],ext(v.url,v.isin),esc(v.ticker),pct(v.ter/100)]))+
     '<p>Los cuatro constaban en el catálogo consultado el 12/12/2026. Hay que reconfirmar su contratación, el precio por participación y la horquilla. El '+ext('https://www.lse.co.uk/rns/ishares-iv-plc-delistings-byd4u9btvivb0ny.html?mobile_view=desktop','aviso de iShares IV')+' del 16/09/2026 anunció para el 15/12/2026 la retirada de la línea suiza de Value en USD. El estudio utiliza la alemana en EUR.</p>'+
@@ -6590,9 +6590,9 @@ function moduloSatelite(ctx) {
     '<p>Bibliografía del proyecto. Swedroe y Berkin, capítulo 9 y apéndice B, sobre diversificación y costes. Coqueret y Guida, capítulos 10 y 12, sobre separación cronológica. Guía Boglehead, capítulos 12 y 17, sobre diversificación y reajustes.</p></details>'+
     '<details><summary>Datos, fiscalidad y límites de la prueba</summary>'+
     '<p>'+esc(d.fuente)+' '+ext('https://fred.stlouisfed.org/series/CP0000ESM086NEST','IPCA español')+' · '+ext('https://curvo.eu/backtest/fund/IE000ZYRH0Q7','World IE000ZYRH0Q7')+'. Todo el panel usa índices menos gastos, también desde el lanzamiento. Los meses previos incluyen reconstrucciones retrospectivas. No son valores liquidativos negociados. Se corta en el último mes común con inflación observada. La historia original de R81 se congela en octubre de 2026 aunque los factores tienen datos de noviembre.</p>'+
-    '<p>En el panel original de R81, el periodo inicial termina en octubre de 2011. La prueba cronológica de noviembre de 2011 a octubre de 2026 usa reglas fijas, sin reajuste posterior. Parte de la historia ya se conocía y solo hay una ventana independiente de 15 años en este panel. No es una validación prospectiva.</p>'+
-    '<p>Flujo al cierre previo, dividido por igual entre los ETF cada 1, 3 o 12 meses. Sin ventas intermedias. Control World mensual sin gasto externo. '+ext('https://myinvestor.es/inversion/broker/','Tarifa estándar')+' del 0,12 % por operación, entre 1 y 25 €, más el deslizamiento supuesto por sentido, sin cánones ni cambio de divisa. Se aplica el escenario de costes a toda la muestra. No se reconstruyen tarifas antiguas.</p>'+
-    '<p>Rescate hipotético de todo al cierre. Se grava la ganancia nominal conjunta positiva después de gastos al 19, 21, 23, 27 y 30 % por tramos. Régimen común con mínimos ya aplicados, sin otras rentas, compensaciones ni crédito fiscal por pérdidas. Los ETF de nueva adquisición quedan fuera del diferimiento por traspaso. '+ext('https://www.boe.es/buscar/act.php?id=BOE-A-2006-20764&p=20261003&tn=1','Ley del IRPF, arts. 35, 66, 76 y 94')+' · '+ext('https://sede.agenciatributaria.gob.es/Sede/irpf/novedades-impuesto/novedades-normativa/ley-medidas-prevencion-lucha-contra-fiscal.html','AEAT')+'.</p>'+
+    '<p data-xp-copy="exp" style="display:none!important">En el panel original de R81, el periodo inicial termina en octubre de 2011. La prueba cronológica de noviembre de 2011 a octubre de 2026 usa reglas fijas, sin reajuste posterior. Parte de la historia ya se conocía y solo hay una ventana independiente de 15 años en este panel. No es una validación prospectiva.</p>'+
+    '<p data-xp-copy="exp" style="display:none!important">Flujo al cierre previo, dividido por igual entre los ETF cada 1, 3 o 12 meses. Sin ventas intermedias. Control World mensual sin gasto externo. '+ext('https://myinvestor.es/inversion/broker/','Tarifa estándar')+' del 0,12 % por operación, entre 1 y 25 €, más el deslizamiento supuesto por sentido, sin cánones ni cambio de divisa. Se aplica el escenario de costes a toda la muestra. No se reconstruyen tarifas antiguas.</p>'+
+    '<p data-xp-copy="exp" style="display:none!important">Rescate hipotético de todo al cierre. Se grava la ganancia nominal conjunta positiva después de gastos al 19, 21, 23, 27 y 30 % por tramos. Régimen común con mínimos ya aplicados, sin otras rentas, compensaciones ni crédito fiscal por pérdidas. Los ETF de nueva adquisición quedan fuera del diferimiento por traspaso. '+ext('https://www.boe.es/buscar/act.php?id=BOE-A-2006-20764&p=20261003&tn=1','Ley del IRPF, arts. 35, 66, 76 y 94')+' · '+ext('https://sede.agenciatributaria.gob.es/Sede/irpf/novedades-impuesto/novedades-normativa/ley-medidas-prevencion-lucha-contra-fiscal.html','AEAT')+'.</p>'+
     '<p>Para revisar los datos, exporta la serie de estudios. Añade solo meses completos con el mismo orden de columnas y fuente documentada. Cada artículo necesita DOI, mes, tema, hallazgo y limitación. Una importación estructuralmente válida no autentica su contenido.</p></details>';
 }
 
@@ -6881,7 +6881,7 @@ function moduloDiversidad(ctx){
  <div class="controls"><label>Ventana de riesgo<select data-opt="ventana">${windowSelect}</select></label><span>${s.n} meses · ${date(s.panel[0].date)} – ${date(s.panel.at(-1).date)}</span></div>
  <div class="panel"><h3>Qué sostiene el riesgo</h3>
  ${table(['Posición','Corte','Valor','Peso total','Riesgo¹'],s.books.map(q=>[h(q.label),date(q.date),eur(q.v),p(q.w),q.euler==null?'Sin estimar':p(q.euler)]))}
- <p class="note">¹ Contribución de Euler a la volatilidad de la parte modelada. Los pesos usan todo el patrimonio. El préstamo y las posiciones sin serie quedan fuera del cálculo estadístico y se someten a escenarios.</p>
+ <p class="note" data-xp-copy="exp" style="display:none!important">¹ Contribución de Euler a la volatilidad de la parte modelada. Los pesos usan todo el patrimonio. El préstamo y las posiciones sin serie quedan fuera del cálculo estadístico y se someten a escenarios.</p>
  ${s.other?'<p class="warn">Falta clasificar '+p(s.other)+' del patrimonio. Las cifras de exposición solo incluyen las posiciones identificadas.</p>':''}
  <p>Bonos ${p(s.bond)} · Préstamos ${p(s.loan)} · Materias primas ${p(s.commod)} · Liquidez ${p(s.cash)}. Las mineras de oro cuentan como acciones.</p>
  <details><summary>Ver el desglose de las carteras automatizadas y los índices usados</summary>
@@ -6894,7 +6894,7 @@ function moduloDiversidad(ctx){
  ${focus?`<p><strong>${p(s.byName)} de solapamiento identificado entre iShares EM y Robeco</strong> al sumar el menor peso de cada emisor común. Con la clase indicada en cada ficha, el resultado es ${p(s.byClass)}. Son porcentajes de las carteras de esos dos fondos.</p>
  <details><summary>Ver coincidencias por emisor y comprobar los límites</summary>
  ${table(['Emisor','iShares EM','Robeco','Mínimo'],commons)}
- <p>La primera medida agrupa las clases de cada empresa. La segunda separa preferentes y ordinarias y exige que las etiquetas de clase coincidan, por lo que puede excluir una acción H sin esa indicación en la otra ficha. Método de H003-DG03 adaptado a nombres normalizados. Cifras redondeadas, sin confirmación por ISIN de cada acción. Los valores omitidos pueden elevar el solapamiento. Las URL cambian de mes. Usa la extracción archivada para reproducir el corte.</p>
+ <p data-xp-copy="exp" style="display:none!important">La primera medida agrupa las clases de cada empresa. La segunda separa preferentes y ordinarias y exige que las etiquetas de clase coincidan, por lo que puede excluir una acción H sin esa indicación en la otra ficha. Método de H003-DG03 adaptado a nombres normalizados. Cifras redondeadas, sin confirmación por ISIN de cada acción. Los valores omitidos pueden elevar el solapamiento. Las URL cambian de mes. Usa la extracción archivada para reproducir el corte.</p>
  ${table(['Otras parejas','Coincidencias','Peso identificado'],s.pair.filter(v=>v!==detailPair).map(q=>[q.a+' / '+q.b,q.count,q.count?p(q.shared):'Sin identificar']))}</details>`:''}
  <p>Las cuatro fichas de partida cubren ${p(s.tv)} del patrimonio. En esa parte se identifican, como proporción del total, ${p(s.tech)} en tecnología, ${p(s.us)} en EE. UU. y ${p(s.tai)} en Taiwán. País y sector se solapan.</p>
  ${s.rank.length?`<details><summary>Ver ${s.rank.length} emisores de partida · ${p(s.coverage)} del patrimonio</summary>
@@ -6909,31 +6909,31 @@ function moduloDiversidad(ctx){
  ${table(['Emisor','Vehículos','Por índices','Suma indicativa'],lyr.visible.slice(0,5).map(q=>[h(q.name),p(q.vehicle,3),p(q.index,3),p(q.sum,3)]))}
  <details><summary>Ver los ${lyr.visible.length} emisores y sus vías de exposición</summary>
  ${table(['Emisor','Carteras¹','Vehículos','Por índices','Suma indicativa'],lyr.visible.map(q=>[h(q.name),q.count,p(q.vehicle,3),p(q.index,3),p(q.sum,3)]))}
- <p class="note">¹ Número de bloques donde aparece. Las clases S y D de iShares EM cuentan juntas. Un cero indica que el emisor no se identificó en esas líneas. Puede haber más exposición entre las posiciones omitidas.</p></details>
+ <p class="note" data-xp-copy="exp" style="display:none!important">¹ Número de bloques donde aparece. Las clases S y D de iShares EM cuentan juntas. Un cero indica que el emisor no se identificó en esas líneas. Puede haber más exposición entre las posiciones omitidas.</p></details>
  <details><summary>Ver ${lyr.pairs.length} parejas con emisores compartidos</summary>
- <p>El porcentaje suma el menor peso de cada emisor en ambas listas tras agrupar las clases. Se expresa sobre las dos listas completas sin reescalar las principales posiciones. El redondeo limita la precisión. No se deben sumar porcentajes entre parejas.</p>
+ <p data-xp-copy="exp" style="display:none!important">El porcentaje suma el menor peso de cada emisor en ambas listas tras agrupar las clases. Se expresa sobre las dos listas completas sin reescalar las principales posiciones. El redondeo limita la precisión. No se deben sumar porcentajes entre parejas.</p>
  ${table(['Pareja','Fuente','Emisores','Peso común'],lyr.pairs.map(q=>[h(q.a)+' / '+h(q.b),['Dos vehículos','Vehículo e índice','Dos índices'][q.refs],q.count,p(q.shared)]))}
- <p class="note">Una pareja ausente puede compartir otros títulos. La coincidencia por nombre normalizado no acredita una coincidencia por ISIN. Las coberturas de moneda pueden diferir.</p></details>
+ <p class="note" data-xp-copy="exp" style="display:none!important">Una pareja ausente puede compartir otros títulos. La coincidencia por nombre normalizado no acredita una coincidencia por ISIN. Las coberturas de moneda pueden diferir.</p></details>
  <details><summary>Ver las ${lyr.extra.length} fichas añadidas y su cobertura</summary>
  ${table(['Ficha y clase','Origen','Peso total','Líneas','Peso en la ficha'],lyr.extra.map(e=>['<a target="_blank" rel="noopener noreferrer" href="'+h(e.src)+'">'+h(e.name)+'</a><br><small>'+h(e.isin)+'</small>',e.index?'Índice':'Vehículo',p(e.weight),e.size,p(e.part)]))}
- <p>Las fichas enlazadas pueden cambiar. El expediente conserva las observaciones de cada fecha con los nombres y pesos publicados. Se suman las líneas con su redondeo original.</p></details></div>`:''}
+ <p data-xp-copy="exp" style="display:none!important">Las fichas enlazadas pueden cambiar. El expediente conserva las observaciones de cada fecha con los nombres y pesos publicados. Se suman las líneas con su redondeo original.</p></details></div>`:''}
 
  <div class="panel"><h3>Correlaciones móviles a 24 meses</h3>
  ${table(['Series','Ventana elegida','Evolución','Última','Mín. / máx.'],s.rels.map(q=>[q.label,f(q.all),q.r.every(Number.isFinite)?plot(q.r):'—',f(q.last),f(q.lo)+' / '+f(q.hi)]))}
- <p class="note">Correlaciones de Pearson sobre rendimientos mensuales en euros. Cada gráfico va de −1 a +1. Las ventanas se solapan. Con las clases exactas de EM y Robeco hay ${x.exactos.length} meses (${date(x.exactos[0].date)} – ${date(x.exactos.at(-1).date)}) y una correlación de ${f(s.actual,3)}.</p>
+ <p class="note" data-xp-copy="exp" style="display:none!important">Correlaciones de Pearson sobre rendimientos mensuales en euros. Cada gráfico va de −1 a +1. Las ventanas se solapan. Con las clases exactas de EM y Robeco hay ${x.exactos.length} meses (${date(x.exactos[0].date)} – ${date(x.exactos.at(-1).date)}) y una correlación de ${f(s.actual,3)}.</p>
  ${factor?`<details><summary>Exposición factorial y contraste fuera del ajuste</summary>
- <p>Una sensibilidad de 0,8 equivale a unos 0,8 puntos de variación por cada punto del factor manteniendo los demás constantes. Estimación para el bloque modelado.</p>
+ <p data-xp-copy="exp" style="display:none!important">Una sensibilidad de 0,8 equivale a unos 0,8 puntos de variación por cada punto del factor manteniendo los demás constantes. Estimación para el bloque modelado.</p>
  ${table(['Factor','Sensibilidad','Intervalo orientativo 95 %'],tick.map((t,i)=>[t,f(factor.b[i+1],3),f(factor.b[i+1]-1.96*factor.se[i+1],3)+' a '+f(factor.b[i+1]+1.96*factor.se[i+1],3)]))}
  ${factor.rmse!=null?`<p>Al ajustar con los primeros ${s.n-12} meses y comprobar los últimos 12, el error mensual de réplica fue ${p(factor.rmse,3)} con estilos y ${p(factor.reference,3)} sin ellos. ${factor.rmse>=factor.reference?'Incluir estilos no mejoró la réplica en ese tramo.':'La mejora solo corresponde a ese tramo.'}</p>`:''}
- <p>Regresión múltiple con constante. Valor, calidad y momentum son VLUE, QUAL y MTUM menos IVV, limitados a EE. UU. Intervalos Newey–West con tres retardos, sin ajuste por comparaciones múltiples ni incertidumbre sobre las aproximaciones. El contraste usa factores del mismo mes y pesos actuales. Mide capacidad de réplica histórica, sin pronosticar rentabilidades.</p>
+ <p data-xp-copy="exp" style="display:none!important">Regresión múltiple con constante. Valor, calidad y momentum son VLUE, QUAL y MTUM menos IVV, limitados a EE. UU. Intervalos Newey–West con tres retardos, sin ajuste por comparaciones múltiples ni incertidumbre sobre las aproximaciones. El contraste usa factores del mismo mes y pesos actuales. Mide capacidad de réplica histórica, sin pronosticar rentabilidades.</p>
  </details>`:'<p>Exposición factorial sin estimar por falta de variación o colinealidad.</p>'}
  ${g?`<details><summary>Estilos globales · ${g.n} meses de ${g.start} a ${g.end}</summary>
- <p>Se compara la réplica con World, emergentes, pequeñas compañías y bonos frente a una que añade cuatro estilos globales. La tabla muestra su sensibilidad al variar un punto cada diferencial y mantener los demás constantes.</p>
+ <p data-xp-copy="exp" style="display:none!important">Se compara la réplica con World, emergentes, pequeñas compañías y bonos frente a una que añade cuatro estilos globales. La tabla muestra su sensibilidad al variar un punto cada diferencial y mantener los demás constantes.</p>
  ${table(['Estilo global','Sensibilidad','Intervalo simultáneo¹'],['Valor','Calidad','Momentum','Mínima volatilidad'].map((name,i)=>[name,f(g.b[i],3),f(g.b[i]-2.4977054744*g.se[i],3)+' a '+f(g.b[i]+2.4977054744*g.se[i],3)]))}
  ${g.folds.length?`<p>En ${g.folds.length*12} meses fuera del ajuste, el error mensual de réplica fue ${p(g.full,3)} con estilos y ${p(g.ref,3)} sin ellos. Cada tramo usa solo los meses previos para estimar las sensibilidades.</p>
  ${table(['Tramo de comprobación','Con estilos','Sin estilos'],g.folds.map(q=>[q.period,p(q.full,3),p(q.ref,3)]))}`:'<p>Sin contraste temporal estable por colinealidad.</p>'}
- <p class="note">¹ Intervalo orientativo del 95 % para los cuatro estilos juntos. Errores Newey–West de tres retardos y ajuste de Bonferroni. No corrige la selección de modelos, ventanas ni aproximaciones.</p>
- <p class="note">Se usan las series incluidas de SAT-1 en EUR, cada estilo menos World. La última fecha común puede preceder al fin del panel de riesgo. Los cierres de los dos paneles pueden diferir dentro del mes. Se mantienen los pesos actuales y los factores contemporáneos. La réplica retrospectiva no predice la rentabilidad ni valida una estrategia.</p>
+ <p class="note" data-xp-copy="exp" style="display:none!important">¹ Intervalo orientativo del 95 % para los cuatro estilos juntos. Errores Newey–West de tres retardos y ajuste de Bonferroni. No corrige la selección de modelos, ventanas ni aproximaciones.</p>
+ <p class="note" data-xp-copy="exp" style="display:none!important">Se usan las series incluidas de SAT-1 en EUR, cada estilo menos World. La última fecha común puede preceder al fin del panel de riesgo. Los cierres de los dos paneles pueden diferir dentro del mes. Se mantienen los pesos actuales y los factores contemporáneos. La réplica retrospectiva no predice la rentabilidad ni valida una estrategia.</p>
  </details>`:'<p class="note">Sin contraste global. Comprueba el corte de las series, el número de meses comunes y la variación de los factores.</p>'}
 
  ${s.share&&countR?'<p>Como alternativa, representar las carteras automatizadas solo con World, bonos y caja da '+p(s.altVol)+' de volatilidad anual, frente al '+p(s.vol)+' del desglose por mercados.</p>':''}
@@ -6944,12 +6944,12 @@ function moduloDiversidad(ctx){
  ${s.loan?'<p>La pérdida íntegra del principal de los préstamos, sin otros cambios, supondría '+p(s.loan)+' del patrimonio. Su valor registrado no mide la liquidez ni el riesgo de impago.</p>':''}
  ${s.events.length?`<details><summary>Dos episodios históricos con los pesos actuales</summary>
  ${table(['Periodo','Nominal','Real, IPCA España'],s.events.map(e=>[e.title,p(e.nominal),p(e.real)]))}
- <p>Variación acumulada solo en la parte modelada, con pesos constantes cada mes. No son las rentabilidades del titular. El efecto de precios usa IPCA mensual definitivo archivado cuando existe.</p></details>`:''}
+ <p data-xp-copy="exp" style="display:none!important">Variación acumulada solo en la parte modelada, con pesos constantes cada mes. No son las rentabilidades del titular. El efecto de precios usa IPCA mensual definitivo archivado cuando existe.</p></details>`:''}
  </div>
  <details><summary>Fuentes, costes e incertidumbre</summary><p>${links}</p>
  <p>R68 · SAT-1 v1.1, extractos de posiciones heredadas. Se conservan las clases S y D por separado y se usa la misma cartera subyacente. Las fichas originales se extrajeron del texto de septiembre de 2026. Algunas URL ya muestran meses posteriores. El expediente conserva las cifras extraídas y sus huellas, sin certificar los PDF originales.</p>
  <p>R68 · Motor Estratégico 2.0. Cierres comunes disponibles por mes de MSCI World y EM netos en EUR con gastos supuestos del 0,06 % y 0,16 % al año, Vanguard Small y Bond, y Robeco D EUR (FT). Series ajustadas de IVV, VGK, EWJ y DBC y ETF de estilo, convertidas con el BCE. No se descuenta por segunda vez el coste de los VL. Los índices aproximados no incluyen todos los gastos de las carteras automatizadas. Se omiten impuestos y coste de rotación en el diagnóstico de riesgo, sin ventas simuladas.</p>
- <p>Los cierres comunes pueden preceder al fin de mes. La caja interna se mantiene estable. La volatilidad usa la covarianza muestral mensual anualizada por 12 para la varianza. Cada fracción de riesgo equivale al peso normalizado multiplicado por la covarianza con la mezcla y dividido por la varianza de la mezcla. Puede ser negativa.</p>
+ <p data-xp-copy="exp" style="display:none!important">Los cierres comunes pueden preceder al fin de mes. La caja interna se mantiene estable. La volatilidad usa la covarianza muestral mensual anualizada por 12 para la varianza. Cada fracción de riesgo equivale al peso normalizado multiplicado por la covarianza con la mezcla y dividido por la varianza de la mezcla. Puede ser negativa.</p>
  ${s.books.some(q=>q.isin==='IE00B18GC888')?'<p>La duración publicada del fondo Vanguard de bonos es de '+f(x.duracion,1)+' años. Un aumento paralelo de 1 punto en los tipos implicaría aproximadamente '+p(-x.duracion/100,1)+' para ese fondo antes de cupón y convexidad. La deuda larga de Rock puede reaccionar de otra forma.</p>':''}</details>`;
 }
 
@@ -7144,7 +7144,7 @@ function moduloAlternativas(ctx){
  chart()+
  '<p>En los '+s.worstN+' peores meses de la base, esta rindió de media '+pct(s.worstBase)+' y la exposición rindió <b>'+pct(t.crash)+'</b>. La correlación dentro de esa muestra fue '+f(t.tailCorr)+'.</p>'+
  table(['Episodio','Intervalo','Base','Exposición sola'],crises.map(c=>[c.label,c.from+' a '+c.to,pct(c.base),pct(c.returns[t.k])]))+
- '<p class="note">Retornos nominales acumulados de cada episodio. Para las correlaciones y las crisis se usa la referencia a pesos constantes. Las observaciones mensuales pueden ocultar pérdidas intramensuales.</p></div>'+
+ '<p class="note" data-xp-copy="exp" style="display:none!important">Retornos nominales acumulados de cada episodio. Para las correlaciones y las crisis se usa la referencia a pesos constantes. Las observaciones mensuales pueden ocultar pérdidas intramensuales.</p></div>'+
  '<div class="panel"><h3>Patrimonio y presupuesto de pérdidas</h3>'+
  '<p>Con '+nm(t.k)+', el resultado fue <b>'+delta(t.delta)+'</b> frente a la base y '+delta(t.oos.real-s.cash.real)+' frente a reservar la misma parte en caja sin interés.</p>'+
  table(['Prueba de 15 años','Neto real','Coste externo nominal','IRPF nominal','Déficit máximo','Caída nominal','Caída real'],[drawRow('Base',base),drawRow('Con caja',s.cash),drawRow('Con '+nm(t.k),t.oos)])+
@@ -7154,8 +7154,8 @@ function moduloAlternativas(ctx){
  '<div class="controls">'+select('Compras de cotizados','cadencia',[[12,'Agrupar cada 12 meses'],[1,'Cada mes']],s.freq)+
  select('Gasto extra anual','friccion',[[0,'Sin recargo'],[50,'0,50 % en la alternativa']],s.drag*1e4)+
  select('Base externa del ahorro','externa',[0,50000,300000].map(x=>[x,eur(x)]),s.ext)+'</div>'+
- '<p class="note">El coste externo recoge compraventa y fricción. Si un activo vale menos que su comisión mínima al salir, se deduce el coste íntegro del patrimonio total. El gasto anual adicional reduce la rentabilidad del activo. Con oro y gasto extra, la prueba aplica un recorte al saldo teórico y compra títulos enteros con el precio histórico. El recargo es una sensibilidad. Las referencias cotizadas usan fracciones teóricas salvo el oro con cotización de Milán al inicio.</p></div>'+
- '<details><summary>Estabilidad de la selección anual</summary><p>Cada año se ordenaron las exposiciones con los 36 meses hasta noviembre anterior y se omitió diciembre. Esta comprobación mide si el criterio conserva su primer puesto al año siguiente. Se pudieron evaluar '+folds.length+' de '+s.eligibleYears+' años. Se excluyen años sin puntuación válida para todas las series. No se simulan cambios de producto.</p>'+
+ '<p class="note" data-xp-copy="exp" style="display:none!important">El coste externo recoge compraventa y fricción. Si un activo vale menos que su comisión mínima al salir, se deduce el coste íntegro del patrimonio total. El gasto anual adicional reduce la rentabilidad del activo. Con oro y gasto extra, la prueba aplica un recorte al saldo teórico y compra títulos enteros con el precio histórico. El recargo es una sensibilidad. Las referencias cotizadas usan fracciones teóricas salvo el oro con cotización de Milán al inicio.</p></div>'+
+ '<details><summary>Estabilidad de la selección anual</summary><p data-xp-copy="exp" style="display:none!important">Cada año se ordenaron las exposiciones con los 36 meses hasta noviembre anterior y se omitió diciembre. Esta comprobación mide si el criterio conserva su primer puesto al año siguiente. Se pudieron evaluar '+folds.length+' de '+s.eligibleYears+' años. Se excluyen años sin puntuación válida para todas las series. No se simulan cambios de producto.</p>'+
  table(['Año','Primera antes del año','Puesto obtenido'],folds.map(y=>[y.year,nm(y.k),y.place+' / '+result.length]))+'</details>'+
  '<details><summary>Clases y alternativas de MyInvestor</summary>'+
  '<p>La muestra local identifica una referencia por exposición. Solo AXA y Vanguard aportan VL de la misma clase durante toda la muestra. Los otros datos comparan exposiciones y no prueban una réplica ni la contratación en una cuenta.</p>'+
@@ -7166,7 +7166,7 @@ function moduloAlternativas(ctx){
  '<p>R68, Motor Estratégico 2.0 y Backtest VIX aportan precios ajustados de Yahoo Finance y VL de Financial Times. Se convierte cada serie de EE. UU. con el '+link('https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip','cambio del BCE')+' en la última fecha común del mes. El riesgo de dólar permanece. Los cierres pueden ser asíncronos. Se aplica Pearson y se define la cola como el peor 10 % de meses redondeado hacia arriba. El filtro por cola puntúa la mezcla con pesos constantes y sin costes externos.</p>'+
  '<p>La simulación aplica a los cotizados la '+link('https://myinvestor.es/inversion/broker/','tarifa ETF de MyInvestor')+' del 0,12 % con mínimo de 1 € y máximo de 25 €, más un 0,10 % supuesto por sentido y un 0,30 % si la ficha cotiza en USD. La misma tarifa para el ETC es hipotética. Los fondos se modelan por importe y sin comisión externa. Las reservas pendientes y el ingreso final permanecen en caja. No se simulan retrasos operativos.</p>'+
  '<p>Se resta una liquidación final hipotética según la '+link('https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-ayuda-presentacion/irpf-2025/8-cumplimentacion-irpf/8_4-cuota-integra/8_4_4-gravamen-base-liquidable-ahorro.html','escala de ahorro AEAT 2025')+' del 19 al 30 % sobre ganancia nominal consolidada, sin crédito por pérdidas. Los euros se deflactan con el '+link('https://ec.europa.eu/eurostat/databrowser/view/prc_hicp_minr/default/table','IPCA español')+' hasta el inicio de cada ventana. Se supone reinversión sin pagos fiscales intermedios. El reparto, la retención extranjera y la fiscalidad del ETC pueden cambiar el resultado. No se presupone diferimiento al cambiar de producto. '+link('https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-practicos/irpf-2025/c11-ganancias-perdidas-patrimoniales/determinacion-importe-ganancias-perdidas-patrimon-especificas/transmisiones-reembolsos-acciones-iic/regimen-especial-diferimiento-tributacion.html','Régimen de diferimiento de la AEAT')+'.</p>'+
- '<p>El universo se eligió entre series con historia suficiente, lo que introduce sesgo de supervivencia. La comparación múltiple y el uso previo de las mismas fechas limitan su interpretación. No se acredita ventaja a riesgo igual, protección ni disponibilidad histórica en MyInvestor. El control de 30 % requiere revisión y el de 35 % revisión manual por estrés. Ninguno ordena vender.</p></details>';
+ '<p data-xp-copy="exp" style="display:none!important">El universo se eligió entre series con historia suficiente, lo que introduce sesgo de supervivencia. La comparación múltiple y el uso previo de las mismas fechas limitan su interpretación. No se acredita ventaja a riesgo igual, protección ni disponibilidad histórica en MyInvestor. El control de 30 % requiere revisión y el de 35 % revisión manual por estrés. Ninguno ordena vender.</p></details>';
 }
 
 
@@ -7176,8 +7176,8 @@ function sensibilidad81(c){
  return `<details><summary>Prueba adicional · El orden de los meses y el riesgo de pérdida</summary>
  <p><b>Escenario fijo e independiente de los selectores.</b> Del cierre de octubre de 2011 al de octubre de 2026 se reservaron en simulación para AXA el 5 % de los 10.000 € iniciales y de cada aportación de 200 €. El monetario se había seleccionado por correlación antes de la ventana de prueba. Se midió el cambio en euros reales tras IRPF respecto a cada referencia.</p>
  <div class="scroll"><table><thead><tr><th>Referencia</th><th>Sin reserva</th><th>Con AXA</th><th>Diferencia</th></tr></thead><tbody>${dx.historico.map((r,j)=>'<tr><td>'+(j?'Dinámica por aportaciones':'Pasiva 64/8/8/20')+'</td><td>'+eur(r.euros[0])+'</td><td>'+eur(r.euros[1])+'</td><td>'+eur(r.delta)+'</td></tr>').join('')}</tbody></table></div>
- <p>La variante dinámica se aproxima al criterio de aportaciones de S70. Primero se cubre el déficit en bonos según el objetivo anterior. El siguiente objetivo usa el suelo del 70 %, el multiplicador 8/3 y la inflación con dos meses de retraso. Se escala por separado la parte sin reserva. Se omiten mínimos, céntimos y plazos de liquidación. No se ejecuta P1.</p>
- <p>Reordenamos los meses por bloques de 6, 12 y 24 meses, manteniendo juntos todos los activos y el IPCA. En cada caso se generan 4.000 recorridos emparejados. Las últimas columnas cuentan cruces de déficit antes y después de introducir la reserva.</p>
+ <p data-xp-copy="exp" style="display:none!important">La variante dinámica se aproxima al criterio de aportaciones de S70. Primero se cubre el déficit en bonos según el objetivo anterior. El siguiente objetivo usa el suelo del 70 %, el multiplicador 8/3 y la inflación con dos meses de retraso. Se escala por separado la parte sin reserva. Se omiten mínimos, céntimos y plazos de liquidación. No se ejecuta P1.</p>
+ <p data-xp-copy="exp" style="display:none!important">Reordenamos los meses por bloques de 6, 12 y 24 meses, manteniendo juntos todos los activos y el IPCA. En cada caso se generan 4.000 recorridos emparejados. Las últimas columnas cuentan cruces de déficit antes y después de introducir la reserva.</p>
  <div class="scroll"><table><thead><tr><th>Base · bloque</th><th>Percentil 5</th><th>Mediana</th><th>Percentil 95</th><th>Mejora</th><th>Alerta 30 %</th><th>Estrés 35 %</th></tr></thead><tbody>${table}</tbody></table></div>
  <p class="warn">Se reutilizan los mismos 180 meses, sin la crisis de 2008 y con un crecimiento de la bolsa favorable en este periodo. Los recuentos describen estas simulaciones. No miden probabilidades futuras ni garantizan control de pérdidas.</p></details>`;
 }
@@ -7206,7 +7206,7 @@ function vista83(i,h){
  text+=more('BCE · dólares por euro · '+f.BCE.fecha+stale(f.BCE.fecha,5),rows(['Fecha','USD'],Object.entries(f.BCE.usdEUR).sort().reverse()));
  }
  text+=more('Documentos y fuentes · abrir en otra pestaña',Object.entries(u).map(([k,url])=>'<p><a target="_blank" rel="noopener noreferrer" href="'+e(url)+'">'+e(k.startsWith('K')?'KID '+k.slice(1):f[k]?.nombre||k)+'</a> · '+(f[k]?e(f[k].fecha+stale(f[k].fecha,k.startsWith('K')?365:k==='BCE'?5:62)):'Sin PDF verificado')+'</p>').join(''));
- return '<div style="border-left:3px solid #228778;padding-left:12px;overflow-wrap:anywhere;min-width:0"><details id="panel83"><summary>Fuentes R84 · '+e(r83.hoy)+' · '+['Catálogo','Series y costes','Emisores y cruces','Series y costes'][i]+'</summary><p>Consulta independiente. Los análisis históricos mantienen sus fechas y supuestos. La renovación externa requiere generar una nueva copia.</p>'+text+'</details><small>'+e(blocked?'Catálogo histórico. ':'')+e(r83.alertas.join(' · '))+'</small></div>'
+ return '<div style="border-left:3px solid #228778;padding-left:12px;overflow-wrap:anywhere;min-width:0"><details id="panel83"><summary>Fuentes R84 · '+e(r83.hoy)+' · '+['Catálogo','Series y costes','Emisores y cruces','Series y costes'][i]+'</summary><p data-xp-copy="exp" style="display:none!important">Consulta independiente. Los análisis históricos mantienen sus fechas y supuestos. La renovación externa requiere generar una nueva copia.</p>'+text+'</details><small>'+e(blocked?'Catálogo histórico. ':'')+e(r83.alertas.join(' · '))+'</small></div>'
 }
 function activar83(){
  body81.addEventListener('click',ev=>{
@@ -7254,7 +7254,7 @@ function patrimonio81(ctx){
  const palette=['#17786c','#58af99','#bba15b','#698cb0','#9e6d9c','#4f8493','#b76d54','#806548'];
  const groups=Array.from(new Set(p.map(x=>x.group))).map(g=>[g,p.filter(x=>x.group===g).reduce((a,x)=>a+x.value,0)]);
  return `<details id="detalle81"><summary>Posiciones y fechas · ${p.length} líneas · ${eur(total)}</summary>
- <p class="note">Se utiliza el último valor de cada línea de la copia abierta. El desglose se concilia con Inicio. Las cifras pueden proceder de días diferentes. El capital vivo de un préstamo no mide su valor de mercado.</p>
+ <p class="note" data-xp-copy="exp" style="display:none!important">Se utiliza el último valor de cada línea de la copia abierta. El desglose se concilia con Inicio. Las cifras pueden proceder de días diferentes. El capital vivo de un préstamo no mide su valor de mercado.</p>
  <div class="bar" aria-hidden="true">${groups.map(([g,v],i)=>`<i style="width:${100*v/total}%;background:${palette[i%8]}"></i>`).join('')}</div><div class="legend">${groups.map(([g,v],i)=>`<span><i style="background:${palette[i%8]}"></i>${esc(g)} ${pct(v/total,1)}</span>`).join('')}</div>
  <div class="scroll"><table><thead><tr><th>Posición</th><th>Cartera</th><th>Valor</th><th>Peso</th><th>Fecha o criterio</th></tr></thead><tbody>
  ${p.map(x=>`<tr><td>${esc(x.name)}<br><small>${esc(x.isin)}</small></td><td>${esc(x.group)}</td><td>${eur(x.value)}</td><td>${pct(x.value/total)}</td><td>${x.type==='loan'?'Capital vivo':x.type==='cash'?'Pendiente o en tránsito':x.date?esc(x.date):'Sin VL · ver registro'}</td></tr>`).join('')}
@@ -7262,11 +7262,11 @@ function patrimonio81(ctx){
 }
 function pie81(ctx,clave){
  const own=estado81.imports[clave];
- const fuente=clave==='candidatos'?`<p>El panel común de 310 rendimientos mensuales en euros abarca enero de 2001 a octubre de 2026. La bolsa usa los tres índices MSCI netos de X05/R73 y el IPCA español mide el poder adquisitivo. En bonos se aplica la reconstrucción LEGATREH cubierta en euros con coste del 0,15 % hasta diciembre de 2014 y después el VL de Vanguard IE00B18GC888, sin volver a restar su comisión. Los meses reconstruidos pueden alterar crisis y correlaciones. Se usa solo la intersección con cada estudio.</p>`:'';
+ const fuente=clave==='candidatos'?`<p data-xp-copy="exp" style="display:none!important">El panel común de 310 rendimientos mensuales en euros abarca enero de 2001 a octubre de 2026. La bolsa usa los tres índices MSCI netos de X05/R73 y el IPCA español mide el poder adquisitivo. En bonos se aplica la reconstrucción LEGATREH cubierta en euros con coste del 0,15 % hasta diciembre de 2014 y después el VL de Vanguard IE00B18GC888, sin volver a restar su comisión. Los meses reconstruidos pueden alterar crisis y correlaciones. Se usa solo la intersección con cada estudio.</p>`:'';
  return `<footer>${patrimonio81(ctx)}
  <details><summary>Fiscalidad, inflación y límites de riesgo</summary>${fuente}
- <p>En los ensayos con liquidación total se aplica sobre la ganancia nominal positiva una escala conjunta constante del ahorro del 19, 21, 23, 27 y 30 %, con umbrales de 6.000, 50.000, 200.000 y 300.000 €. Se parte de una base externa nula salvo indicación expresa. No se anticipan compensaciones ni se descuenta dos veces una retención. La inflación se aplica después del impuesto terminal.</p>
- <p>El traspaso entre fondos exige comprobar la ruta concreta, el registro, la comercializadora y los demás requisitos del artículo 94. El dinero no debe quedar a disposición del titular. No se presupone diferimiento para ETF, ETC ni ventas. La escala es un escenario en territorio común. Las otras rentas y la normativa futura pueden cambiar el resultado.</p>
+ <p data-xp-copy="exp" style="display:none!important">En los ensayos con liquidación total se aplica sobre la ganancia nominal positiva una escala conjunta constante del ahorro del 19, 21, 23, 27 y 30 %, con umbrales de 6.000, 50.000, 200.000 y 300.000 €. Se parte de una base externa nula salvo indicación expresa. No se anticipan compensaciones ni se descuenta dos veces una retención. La inflación se aplica después del impuesto terminal.</p>
+ <p data-xp-copy="exp" style="display:none!important">El traspaso entre fondos exige comprobar la ruta concreta, el registro, la comercializadora y los demás requisitos del artículo 94. El dinero no debe quedar a disposición del titular. No se presupone diferimiento para ETF, ETC ni ventas. La escala es un escenario en territorio común. Las otras rentas y la normativa futura pueden cambiar el resultado.</p>
  <p>En S70 el 30 % de déficit frente a las aportaciones actualizadas por inflación es una alerta y el 35 % exige revisión personal. Una caída desde máximos y una pérdida simulada instantánea miden riesgos distintos. El suelo del 70 % no garantiza el capital. No hay venta automática.</p>
  <p class="note"><a href="https://www.boe.es/eli/es/l/2006/11/28/35/con/20261002" target="_blank" rel="noopener noreferrer">Ley 35/2006, artículos 66, 76 y 94</a> · <a href="https://ec.europa.eu/eurostat/databrowser/product/view/prc_hicp_minr" target="_blank" rel="noopener noreferrer">Eurostat · IPCA</a> · Maestro R80, pp. 149–172</p></details>
  <details id="actualizar81"><summary>Actualizar los datos de este análisis</summary>
@@ -8005,18 +8005,18 @@ setup87();
  <p class="p1next88"><b>Primera valoración pendiente.</b> El 15/12 es la primera fecha posible. Faltan los valores liquidativos de los cuatro fondos para calcular las participaciones. Aún no hay rentabilidad.</p>
  <details>
   <summary>Ver reparto inicial y método</summary>
-  <p>Ambas carteras parten del valor del Núcleo del 10/12, redondeado al céntimo. Comparten calendario, costes y aportaciones. El capital virtual queda fuera de tu patrimonio.</p>
+  <p data-xp-copy="exp" style="display:none!important">Ambas carteras parten del valor del Núcleo del 10/12, redondeado al céntimo. Comparten calendario, costes y aportaciones. El capital virtual queda fuera de tu patrimonio.</p>
   <table><thead><tr><th scope="col">Destino</th><th scope="col">Objetivo</th><th scope="col">Por cartera</th></tr></thead><tbody><tr><th scope="row">Bolsa desarrollada</th><td>64 %</td><td>2.029,92&nbsp;€</td></tr><tr><th scope="row">Emergentes</th><td>8 %</td><td>253,74&nbsp;€</td></tr><tr><th scope="row">Pequeñas empresas</th><td>8 %</td><td>253,74&nbsp;€</td></tr><tr><th scope="row">Bonos globales</th><td>20 %</td><td>634,35&nbsp;€</td></tr><tr><th scope="row">Efectivo</th><td>—</td><td>0,01&nbsp;€</td></tr></tbody></table>
-  <p>Con las próximas aportaciones, S70 ajustará el reparto al riesgo. La pasiva repetirá los porcentajes de la tabla. P1 excluye ventas y traspasos.</p>
+  <p data-xp-copy="exp" style="display:none!important">Con las próximas aportaciones, S70 ajustará el reparto al riesgo. La pasiva repetirá los porcentajes de la tabla. P1 excluye ventas y traspasos.</p>
   <p>La simulación presupone gastos explícitos de 0 € y mínimos de 1 € en cada fondo Vanguard. Estas condiciones están pendientes de verificación para tu cuenta.</p>
-  <p>La valoración usará la primera sesión común admisible desde el 15/12. Si algún fondo tarda en publicar su valor, se conserva la fecha a la espera del dato oficial.</p>
-  <p class="small">El protocolo original v1.0 sigue congelado. Los datos que anotes en esta app solo actualizan tu cartera y las simulaciones locales.</p>
+  <p data-xp-copy="exp" style="display:none!important">La valoración usará la primera sesión común admisible desde el 15/12. Si algún fondo tarda en publicar su valor, se conserva la fecha a la espera del dato oficial.</p>
+  <p class="small" data-xp-copy="exp" style="display:none!important">El protocolo original v1.0 sigue congelado. Los datos que anotes en esta app solo actualizan tu cartera y las simulaciones locales.</p>
  </details>
  <details>
   <summary>Historial previo del Núcleo · 7–10 dic.</summary>
   <p>Estos valores corresponden a tus participaciones reales. La última columna muestra el valor del Núcleo en cada fecha, según la copia del 13/12/2026.</p>
   <table><thead><tr><th scope="col">Fecha del VL</th><th scope="col">Registro completo</th><th scope="col">Núcleo</th></tr></thead><tbody><tr><th scope="row">07/12</th><td>08/12</td><td>3.193,69&nbsp;€</td></tr><tr><th scope="row">08/12</th><td>10/12</td><td>3.200,10&nbsp;€</td></tr><tr><th scope="row">09/12</th><td>10/12</td><td>3.198,52&nbsp;€</td></tr><tr><th scope="row">10/12</th><td>11/12</td><td>3.171,76&nbsp;€</td></tr></tbody></table>
-  <p class="small">El periodo anterior al 14/12 queda fuera de la comparación prospectiva.</p>
+  <p class="small" data-xp-copy="exp" style="display:none!important">El periodo anterior al 14/12 queda fuera de la comparación prospectiva.</p>
  </details>
  <details id="p1reader88">
   <summary>Consultar otro informe de P1</summary>
@@ -8024,7 +8024,7 @@ setup87();
   <input id="p1file88" type="file" accept=".json,application/json" aria-label="Elegir informe JSON de P1 personal">
   <p class="small" role="status" id="p1msg88"></p>
   <div id="p1result88" hidden></div>
-  <p class="small">El visor comprueba el formato y la ficha inicial. Verifica los originales en el diario antes de utilizar las cifras.</p>
+  <p class="small" data-xp-copy="exp" style="display:none!important">El visor comprueba el formato y la ficha inicial. Verifica los originales en el diario antes de utilizar las cifras.</p>
   <small>SHA-256 del informe inicial <code>db8ec4735ece473811072d6cdc28d7dc5b1bb4c2c2792cef035ba2282b7b2160</code></small>
  </details>
 </article>
@@ -8295,7 +8295,7 @@ const cardOf=h=>h&&h.closest('.card');
 // 1 · Recomendar (Invertir): el plan del mes, visible y primero.
 const inv=id('inversion'),planCard=id('pT').closest('.card'),oCard=id('oCard'),review=id('review87'),more=id('more87'),contrib=id('contrib87'),pend=id('pendC');
 const diary=[...id('plan87').children].find(x=>x.tagName==='DETAILS');
-const head=el('div',null,'mpSectionHead');head.innerHTML='<span class="mpKicker">Este mes</span><h2>Qué invertir y dónde</h2><p>El motor S70 reparte el dinero nuevo entre los cuatro fondos del Núcleo. Tú das la orden en MyInvestor y aquí apuntas lo ejecutado.</p><div id="pay105"></div>';
+const head=el('div',null,'mpSectionHead');head.innerHTML='<span class="mpKicker">Este mes</span><h2>Qué invertir y dónde</h2><p data-xp-copy="exp" style="display:none!important">El motor S70 reparte el dinero nuevo entre los cuatro fondos del Núcleo. Tú das la orden en MyInvestor y aquí apuntas lo ejecutado.</p><div id="pay105"></div>';
 inv.prepend(head);
 head.after(planCard);
 planCard.after(oCard);
@@ -8303,8 +8303,8 @@ if(pend)oCard.after(pend);
 mark(id('pT').parentElement.querySelector('h2')||id('pT'),'use','Resultado del motor');
 // Qué usa el motor (comprobado en el código: candidato75 → S70.calcular + exactitud80.paraPlan + reparto75; Maestro pp. 149–150).
 const motor=el('div',null,'card');motor.id='motor91';
-motor.innerHTML='<h2>Qué usa el motor para decidir <span class="tag91 use">Usado por el motor</span></h2><p class="note91">Solo estos datos cambian la recomendación. Comprobado en el código de la app y en el Maestro (pp. 149–150).</p><div id="motor91T"></div>'+
-'<details class="more91" style="margin-top:10px"><summary>Lo que NO cambia la recomendación <span class="tag91 info">Solo informativo</span></summary><p class="note91">Patrimonio total y otras carteras (robos de MyInvestor y Revolut, Robeco, Urbanitae, plan de pensiones), proyección y «¿se cumple?», todas las estrategias de Sombra (P1, TF10, suelo móvil, Europa 10/20 %, SAT-1…), frontera de Markowitz, indicadores de riesgo, regiones y empresas, noticias, el análisis de «Actualizar» (mercados, satélite, fondos, riesgo, alternativas, estudios) y el Laboratorio. El Maestro (p. 150) lo fija así: «En app solo S70. Frontera, P2-H, TPS1, MIGO, MIVE, rotaciones, varianza y Satélite no pueden cambiar esta recomendación». Satélite real al 0 %.</p></details>';
+motor.innerHTML='<h2>Qué usa el motor para decidir <span class="tag91 use">Usado por el motor</span></h2><p class="note91" data-xp-copy="exp" style="display:none!important">Solo estos datos cambian la recomendación. Comprobado en el código de la app y en el Maestro (pp. 149–150).</p><div id="motor91T"></div>'+
+'<details class="more91" style="margin-top:10px"><summary>Lo que NO cambia la recomendación <span class="tag91 info">Solo informativo</span></summary><p class="note91" data-xp-copy="exp" style="display:none!important">Patrimonio total y otras carteras (robos de MyInvestor y Revolut, Robeco, Urbanitae, plan de pensiones), proyección y «¿se cumple?», todas las estrategias de Sombra (P1, TF10, suelo móvil, Europa 10/20 %, SAT-1…), frontera de Markowitz, indicadores de riesgo, regiones y empresas, noticias, el análisis de «Actualizar» (mercados, satélite, fondos, riesgo, alternativas, estudios) y el Laboratorio. El Maestro (p. 150) lo fija así: «En app solo S70. Frontera, P2-H, TPS1, MIGO, MIVE, rotaciones, varianza y Satélite no pueden cambiar esta recomendación». Satélite real al 0 %.</p></details>';
 (pend||oCard).after(motor);
 // El análisis de «Actualizar» pasa a «Ver más», rotulado como informativo.
 contrib.hidden=true;
@@ -8646,7 +8646,7 @@ function pinta(a){const box=$('pz94R'),firma=firmaAnalisis94(),turno=++TURNO;
    (a.dec==='esperar'&&a.tact>0?'<li class="pzt"><span>Parte táctica en pausa <small>máx. '+REG.ESPERA_MAX+' meses, luego a bonos</small></span><b>'+E(a.tact)+'</b></li>':'');
   const cb=cab99(a);
   f.innerHTML='<span class="k94">Recomendación final</span><h2>'+h(cb.t)+'</h2>'+(cb.s?'<p class="sen99"><span>Señal del mercado</span><b>'+h(cb.s)+'</b></p>':'')+(window.mp101?window.mp101.caja():'')+'<p>'+h(a.motivo)+'</p>'+
-   (a.T===0&&a.dec!=='revisar'&&a.dec!=='seguir'?'<p class="small ok99">La señal no cambia tu compra: es solo informativa y se guarda para medir si acierta.</p>':'')+
+   (a.T===0&&a.dec!=='revisar'&&a.dec!=='seguir'?'<p class="small ok99" data-xp-copy="exp" style="display:none!important">La señal no cambia tu compra: es solo informativa y se guarda para medir si acierta.</p>':'')+
    '<ul class="pzl">'+lin+'</ul><p class="small">'+h(modoTxt(a.T))+' Datos de mercado hasta '+h(mesN(a.datos))+' (Curvo) y tus VL diarios. Reglas '+h(a.reglas)+'.</p>'+
    '<div class="pzbtn"><button type="button" id="pz94G">Guardar esta decisión</button><button type="button" class="sec" id="pz94S">Registrar la parte S70 ('+E(a.T===0?a.importe:a.s70)+')</button></div><p class="small" id="pz94M" role="status"></p>';
   box.append(f);(document.querySelector('#nom105[data-ready]')||f).scrollIntoView({behavior:'smooth',block:'start'});
@@ -8668,7 +8668,7 @@ const sec=$('inversion'),card=document.createElement('div');card.className='card
 card.innerHTML='<span class="k94">Análisis · solo aconseja</span><h2>¿Merece la pena hacer otra cosa?</h2>'+
  '<label class="amt91" for="pz94A"><span>Cantidad a invertir</span><input id="pz94A" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej.: 2000"> €</label>'+
  '<p class="small" id="pz94Modo"></p><button type="button" id="pz94B" class="vqgo">Siguiente: analizar</button><p class="small" id="pz94E" role="status"></p><div id="pz94R"></div>'+
- '<details class="pzd"><summary>Reglas del análisis (PIENSA v1.0)</summary><ol class="small"><li>Si World está por debajo de su media de 10 meses y cae en 3 meses → señal de <b>prudencia</b>: la parte S70 se invierte igual y solo la parte táctica (hoy 0 %) espera, máx. 2 meses.</li><li>Si el colchón sobre el suelo es menor del 10 % → <b>seguir</b> con S70.</li><li>Si Europa es la región más fuerte (media de 6 y 12 meses), al menos 3 puntos por delante de World y en tendencia → <b>introducir Europa</b>.</li><li>Si Emergentes o Small-Cap cumplen lo mismo → <b>sobreponderar</b> ese fondo.</li><li>Si no → <b>seguir como estaba</b>.</li></ol><p class="small">Las reglas son fijas: la app no inventa. Cada decisión queda guardada con su fecha y su motivo para poder compararla después con S70.</p></details>'+
+ '<details class="pzd"><summary>Reglas del análisis (PIENSA v1.0)</summary><ol class="small"><li>Si World está por debajo de su media de 10 meses y cae en 3 meses → señal de <b>prudencia</b>: la parte S70 se invierte igual y solo la parte táctica (hoy 0 %) espera, máx. 2 meses.</li><li>Si el colchón sobre el suelo es menor del 10 % → <b>seguir</b> con S70.</li><li>Si Europa es la región más fuerte (media de 6 y 12 meses), al menos 3 puntos por delante de World y en tendencia → <b>introducir Europa</b>.</li><li>Si Emergentes o Small-Cap cumplen lo mismo → <b>sobreponderar</b> ese fondo.</li><li>Si no → <b>seguir como estaba</b>.</li></ol><p class="small" data-xp-copy="exp" style="display:none!important">Las reglas son fijas: la app no inventa. Cada decisión queda guardada con su fecha y su motivo para poder compararla después con S70.</p></details>'+
  '<details class="pzd"><summary>Decisiones guardadas</summary><div id="pz94H"></div></details>';
 const head=sec.querySelector('.mpSectionHead');(head||sec.firstElementChild).after(card);
 if(head){head.querySelector('h2').textContent='Tu nómina del 28';const p=head.querySelector('p');if(p)p.textContent='Lo que vas a invertir con la nómina este mes y dónde. S70 decide el reparto.'}
@@ -8748,7 +8748,7 @@ const AD98={D:{"desde":"1985-02","hasta":"2026-11","s":{"W":[0.039103,0.036856,-
   $('ad98F').textContent='Datos de mercado hasta '+mesN(AD98.D.hasta)+' (Curvo Backtest, oro hasta el mes anterior). Se renuevan con cada relevo.'}
  setTimeout(()=>{const sec=$('inversion');if(!sec||$('ad98'))return;const card=document.createElement('div');card.className='card';card.id='ad98';
   card.innerHTML='<span class="k94">Productos nuevos · regla AD-1 · solo propone</span><h2>¿Hay algo que mejoraría tu cartera?</h2>'+
-   '<p class="small">Cada mes la app prueba qué pasaría si tu cartera tuviera un 10 % de la bolsa en cada candidato, en lugar de ese 10 % en el World. Solo lo propone si mejora la cartera total durante 10 años, sin subir el riesgo, de forma constante y 12 meses seguidos.</p>'+
+   '<p class="small" data-xp-copy="exp" style="display:none!important">Cada mes la app prueba qué pasaría si tu cartera tuviera un 10 % de la bolsa en cada candidato, en lugar de ese 10 % en el World. Solo lo propone si mejora la cartera total durante 10 años, sin subir el riesgo, de forma constante y 12 meses seguidos.</p>'+
    '<div id="ad98T"></div><p id="ad98R"></p><p class="small" id="ad98F"></p>'+
    '<details class="pzd"><summary>Reglas AD-1 (fijas)</summary><ol class="small">'+
    '<li><b>Mejora:</b> en los últimos 120 meses, la cartera con el candidato rinde al menos 0,30 puntos al año más que sin él.</li>'+
@@ -8758,7 +8758,7 @@ const AD98={D:{"desde":"1985-02","hasta":"2026-11","s":{"W":[0.039103,0.036856,-
    '<li><b>Sombra:</b> todo lo anterior, 12 meses seguidos. Entonces la app lo propone.</li>'+
    '<li><b>Entrada:</b> solo con tu aprobación, 10 % de la bolsa a costa del World, solo con aportaciones nuevas (sin vender ni traspasar). Máximo 2 productos.</li>'+
    '<li><b>Salida:</b> si durante 12 meses seguidos resta 0,30 puntos al año o más, se deja de comprar (lo comprado se queda).</li></ol>'+
-   '<p class="small">Probada con el histórico 2001–2026 y 1995–2026 (expediente X08-A, Maestro p. 224): con regiones no habría metido nada y habría quedado igual que S70; una versión que solo mira la rentabilidad de 5 años habría perdido 0,06–0,09 puntos al año. Pasado no garantiza futuro.</p></details>';
+   '<p class="small" data-xp-copy="exp" style="display:none!important">Probada con el histórico 2001–2026 y 1995–2026 (expediente X08-A, Maestro p. 224): con regiones no habría metido nada y habría quedado igual que S70; una versión que solo mira la rentabilidad de 5 años habría perdido 0,06–0,09 puntos al año. Pasado no garantiza futuro.</p></details>';
   const pz=$('pz94');(pz||sec.querySelector('.mpSectionHead')||sec.firstElementChild).after(card);pinta()},700);
  window.mp98ad1=AD98;window.mp98pinta=pinta})();
 
@@ -8905,7 +8905,7 @@ document.addEventListener('visibilitychange',revisar);
 // Arranque: informe guardado en el móvil, luego el publicado (si es más nuevo).
 (async()=>{const g=leeGuardado();if(g){const v=await valida(g.informe);if(v.ok)ACT={r:g.informe,v,origen:'guardado en este móvil'};inyectaAD1()}
  setTimeout(()=>{const sec=$('mas'),ref=$('dCard');if(!sec||$('inf101'))return;const c=document.createElement('div');c.className='card';c.id='inf101';
-  c.innerHTML='<h2>Informe de mercado</h2><p class="small">Cada lunes Claude publica un informe con el estado de la bolsa, el VIX y fondos candidatos. Si lo tienes y está al día, Invertir lo usa para la señal y AD-1 para los candidatos. Nunca cambia el reparto S70.</p><div id="inf101E"></div><div id="inf101T"></div>'+
+  c.innerHTML='<h2>Informe de mercado</h2><p class="small" data-xp-copy="exp" style="display:none!important">Cada lunes Claude publica un informe con el estado de la bolsa, el VIX y fondos candidatos. Si lo tienes y está al día, Invertir lo usa para la señal y AD-1 para los candidatos. Nunca cambia el reparto S70.</p><div id="inf101E"></div><div id="inf101T"></div>'+
    '<p><button type="button" id="inf101B">Buscar informe nuevo</button> <label class="btnF">Importar informe<input type="file" id="inf101F" accept=".json,application/json,text/plain,*/*" style="position:absolute;width:1px;height:1px;opacity:0"></label> <button type="button" class="sec" id="inf101X">Borrar informe</button></p><p class="small" id="inf101M" role="status"></p>';
   (ref||sec.lastElementChild).after(c);pintaMas();
   $('inf101B').onclick=()=>{msg('Buscando…');buscar(true)};
@@ -9673,7 +9673,7 @@ function deliveryLine(parent,r,today){
 let sigL='';
 function mountL(panel){
  let p=id('liquidacionesXP');if(p)return p;
- p=el('details');p.id='liquidacionesXP';p.className='card';p.innerHTML='<summary>Seguimiento de compras</summary><p class="small">Fechas orientativas. Al marcar la orden como enviada se anota la hora de ese momento; si la enviaste antes, corrige la hora en «Órdenes». Al anotar las participaciones, desaparecerá su aviso. El VL futuro en euros no se conoce de antemano.</p><div data-liq-current></div><button type="button" class="sec" data-liq-calendar hidden>Guardar avisos en Calendario</button><p class="small" data-liq-note></p><details data-liq-history><summary>Historial y ajuste de plazos</summary><div data-liq-archive></div><p class="small" data-liq-learn></p><p class="small">Las fechas solo se ajustan tras al menos tres llegadas confirmadas por fondo (mediana, máximo dos días hábiles de corrección). Registrar tarde no demuestra que llegara tarde. Los festivos bancarios y de las gestoras pueden causar variaciones. Los registros se guardan en este navegador y viajan en tu copia de seguridad; no se envían a terceros.</p></details>';
+ p=el('details');p.id='liquidacionesXP';p.className='card';p.innerHTML='<summary>Seguimiento de compras</summary><p class="small" data-xp-copy="exp" style="display:none!important">Fechas orientativas. Al marcar la orden como enviada se anota la hora de ese momento; si la enviaste antes, corrige la hora en «Órdenes». Al anotar las participaciones, desaparecerá su aviso. El VL futuro en euros no se conoce de antemano.</p><div data-liq-current></div><button type="button" class="sec" data-liq-calendar hidden>Guardar avisos en Calendario</button><p class="small" data-liq-note></p><details data-liq-history><summary>Historial y ajuste de plazos</summary><div data-liq-archive></div><p class="small" data-liq-learn></p><p class="small" data-xp-copy="exp" style="display:none!important">Las fechas solo se ajustan tras al menos tres llegadas confirmadas por fondo (mediana, máximo dos días hábiles de corrección). Registrar tarde no demuestra que llegara tarde. Los festivos bancarios y de las gestoras pueden causar variaciones. Los registros se guardan en este navegador y viajan en tu copia de seguridad; no se envían a terceros.</p></details>';
  panel.before(p);
  p.addEventListener('change',e=>{const x=e.target.closest('[data-liq-actual]');if(!x)return;const d=loadL(),r=d[x.dataset.liqActual],t=nowMadrid().fecha;if(!r||!r.observed)return;if(!x.value){r.realArrival=null;r.verifiedAt=null}else if(dateOK(r,x.value,t)){r.realArrival=x.value;r.verifiedAt=t}else{x.value=r.realArrival||'';return}r.modLlegada=Date.now();saveL(d);sigL='';paint()});
  p.addEventListener('click',e=>{let b=e.target.closest('[data-liq-confirm],[data-liq-absent]');if(!b)return;const d=loadL(),r=d[b.dataset.liqConfirm||b.dataset.liqAbsent],t=nowMadrid().fecha;if(!r)return;if(b.dataset.liqConfirm&&r.observed&&dateOK(r,r.observed,t)){r.realArrival=r.observed;r.verifiedAt=t;r.modLlegada=Date.now()}else if(b.dataset.liqAbsent&&!r.observed){r.lastNotSeen=t}else return;saveL(d);sigL='';paint()});
@@ -9725,7 +9725,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 #fondo:has(#xp177) #fSel button[aria-pressed=true]{order:-2}
 body.priv #xp177{pointer-events:none}
 #cS70:has(#xp177) #cTr{font-size:13px;margin:6px 0 0!important}
-body .legacy177{display:none!important}body #xp177{padding:16px!important;background:white!important;order:-5;min-width:0;margin:0 0 12px}body #inicio>#xp177{margin:0}body.priv #xp177{visibility:hidden!important}body #xp177.zoom177{position:fixed!important;z-index:99998!important;inset:0!important;transform:none!important;padding:0!important;margin:0}body:has(.zoom177) nav{display:none!important}#cS70:has(#xp177) #tabNota:empty{display:none}#inicio:has(#xp177) .mpIntro{display:none!important}</style><script src="./canal-candidato.js?v=1"></script><script src="./xp-channel-visual.js?v=2"></script><script src="./xp-core-index.js?v=1"></script><script src="./xp-entry-bank.js?v=1"></script><script src="./xp-channel-cache.js?v=1"></script><script src="./xp-entry.js?v=3"></script><script src="./xp-entry-geometry.js?v=1"></script><script src="./xp-entry-c12.js?v=1"></script><script src="./xp-entry-c18.js?v=112"></script><script src="./xp-ciclos.js?v=2"></script><script src="./xp-entry-c18-view.js?v=116"></script><script src="./xp-coordinador15.js?v=112"></script><script src="./xp-mapa15-view.js?v=112"></script><script src="./xp-nomina.js?v=121s10"></script><script src="./xp-entry-ui.js?v=5"></script><script>(()=>{
+body .legacy177{display:none!important}body #xp177{padding:16px!important;background:white!important;order:-5;min-width:0;margin:0 0 12px}body #inicio>#xp177{margin:0}body.priv #xp177{visibility:hidden!important}body #xp177.zoom177{position:fixed!important;z-index:99998!important;inset:0!important;transform:none!important;padding:0!important;margin:0}body:has(.zoom177) nav{display:none!important}#cS70:has(#xp177) #tabNota:empty{display:none}#inicio:has(#xp177) .mpIntro{display:none!important}</style><script src="./canal-candidato.js?v=1"></script><script src="./xp-channel-visual.js?v=2"></script><script src="./xp-core-index.js?v=1"></script><script src="./xp-entry-bank.js?v=1"></script><script src="./xp-channel-cache.js?v=1"></script><script src="./xp-entry.js?v=3"></script><script src="./xp-entry-geometry.js?v=1"></script><script src="./xp-entry-c12.js?v=1"></script><script src="./xp-entry-c18.js?v=112"></script><script src="./xp-ciclos.js?v=3"></script><script src="./xp-entry-c18-view.js?v=117"></script><script src="./xp-coordinador15.js?v=112"></script><script src="./xp-mapa15-view.js?v=112"></script><script src="./xp-nomina.js?v=122s10"></script><script src="./xp-entry-ui.js?v=5"></script><script>(()=>{
 'use strict'
 function giros177(input){
  const [sets,vix,coef]=input, names=['World','EM','Small','Bond'],day=d=>Date.parse(d)/86400000,iso=t=>new Date(t*86400000).toISOString().slice(0,10)
@@ -10640,7 +10640,7 @@ body #xp177.zoom177.night180{background:#181a1d!important}
 #home114.xp-pro-only193 :is(#homeRecovery142,#homeStats147,#homeRecVisualSummary,#home28Tabs,#home28Info){display:none!important}
 #home114.xp-pro-only193 #xpBack193{background:var(--band);border:1px solid var(--line);border-radius:8px;color:var(--acc);padding:7px 12px;font-weight:650;min-height:36px}
 #inicio>#home114:not(.xp-pro-only193) #home114Modes :is(#homeSatelliteToggle,#homeVixToggle,#homeRecVisualToggle){display:none!important}
-</style><link rel="stylesheet" href="./xp-nomina.css?v=115"><script src="./xp-graham.js?v=115.1"></script><script src="./xp-kalman115.js?v=120s10"></script><script src="./xp-filtro115.js?v=115"></script><script src="./xp-brain118.js?v=118"></script><script src="./xp-precio119p.js?v=119p"></script><script src="./xp-revision118.js?v=120s10"></script><script src="./xp-selector120.js?v=120s10"></script><script src="./xp-plan115.js?v=120s10"></script><script src="./xp-envios.js?v=120s10ui1"></script><style id="xp-external-ui6">
+</style><link rel="stylesheet" href="./xp-nomina.css?v=115"><script src="./xp-graham.js?v=115.2"></script><script src="./xp-kalman115.js?v=120s10"></script><script src="./xp-filtro115.js?v=115"></script><script src="./xp-brain118.js?v=118"></script><script src="./xp-precio119p.js?v=119p"></script><script src="./xp-revision118.js?v=120s10"></script><script src="./xp-selector120.js?v=120s10"></script><script src="./xp-plan115.js?v=120s10"></script><script src="./xp-envios.js?v=120s10ui1"></script><style id="xp-external-ui6">
 #carteraTipo:not([hidden]){display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
 #carteraTipo label{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;font-weight:600}
 #carteraTipo select{max-width:100%;min-width:0;padding:8px 10px}
@@ -10668,6 +10668,10 @@ body #xp177.zoom177.night180{background:#181a1d!important}
 #satRegister{width:100%;margin-top:8px}#oFundSummary .chartFrame:has(#gEvoO){display:none}
 #oFundTable>p.small,#oInvC>p.small{display:none}
 body.priv .rSheet{visibility:hidden!important}body.priv #rAccount .rKpi,body.priv #rAccount .rRegister{filter:blur(9px);pointer-events:none}
+
+/* UI10: presentación compacta; estados, alertas y controles intactos. */
+.tag91.use,.tag91.info,#dModo,#rFromPrices,#oInvC>p.small,#oFundTable>p.small{display:none!important}
+[data-xp-copy="exp"]{display:none!important}
 </style><script>
 (()=>{const reg=document.getElementById('satRegister'),inv=document.getElementById('oInvC'),edit=document.getElementById('oFundEditor');if(!reg||!inv||!edit||typeof HTMLDialogElement==='undefined')return;
 const d=document.createElement('dialog');d.className='rSheet';d.innerHTML='<div class="rSheetHead"><h2>Registrar movimiento</h2><button type="button" class="sec" aria-label="Cerrar">×</button></div><div class="rTabs" role="group" aria-label="Tipo de registro"><button type="button" data-tab="compras">Compras</button><button type="button" data-tab="fondos">Fondos</button><button type="button" data-tab="vl">VL</button></div><div class="rSheetBody"></div>';

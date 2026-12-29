@@ -177,7 +177,7 @@ const template=`
 #sc112 .small{overflow-wrap:anywhere}
 </style>
 <summary>Tres escenarios del Núcleo · experimental</summary>
-<p class="small">Simulación independiente a pesos fijos. Sin cambios en S70 ni en tus referencias. Los resultados pueden superar ambas líneas exteriores.</p>
+<p class="small">Simulación · Pesos fijos · No garantizada</p>
 <div id="sxSaved" hidden>
 <div class="sxRow"><select id="sxVersion" aria-label="Versión guardada"></select><select id="sxH" aria-label="Horizonte"><option value="12">1 año</option><option value="36">3 años</option><option value="60" selected>5 años</option><option value="120">10 años</option></select><select id="sxMode" aria-label="Medida"><option value="q">Rentabilidad</option><option value="eur">Patrimonio en €</option></select></div>
 <div class="sxGraph" id="sxGraph"></div><p class="small" id="sxInfo"></p>
@@ -185,7 +185,7 @@ const template=`
 <details><summary>Supuestos y versiones</summary><div class="small" id="sxMethod"></div></details></div>
 <div class="sxRow"><label>Aportación prevista al cierre de mes (€) <input id="sxFlow" type="text" inputmode="decimal" autocomplete="off" value="0" style="width:95px"></label><button id="sxNew" type="button">Guardar nueva versión</button></div>
 <p id="sxStatus" role="status" aria-live="polite" class="small"></p>
-<details><summary>Copia privada</summary><p class="small">Solo en este navegador. La copia contiene participaciones y valoraciones. Exporta cada versión antes de cambiar de dispositivo.</p><div class="sxRow"><button type="button" id="sxExport" disabled>Exportar versión</button><input id="sxImport" type="file" accept=".json,application/json" aria-label="Importar versión"></div></details>`;
+<details><summary>Copia privada</summary><p class="small" data-xp-copy="exp" style="display:none!important">Solo en este navegador. La copia contiene participaciones y valoraciones. Exporta cada versión antes de cambiar de dispositivo.</p><div class="sxRow"><button type="button" id="sxExport" disabled>Exportar versión</button><input id="sxImport" type="file" accept=".json,application/json" aria-label="Importar versión"></div></details>`;
 const pct=v=>(100*(v-1)).toLocaleString('es-ES',{maximumFractionDigits:2})+' %',money=x=>x.toLocaleString('es-ES',{maximumFractionDigits:0})+' €';
 function render(root,a,x,series,others){
  const el=id=>root.querySelector('#sx'+id),h=+el('H').value,mode=el('Mode').value,eur=mode==='eur';
