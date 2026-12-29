@@ -1,5 +1,5 @@
-# XP-NEURAL-01 · Shadow (experimental)
-A compact TFT-inspired temporal neural network, not an implementation claiming to reproduce every component of the canonical TFT. Independent of Brain, Kalman, S70/VIX and all order/portfolio calculations. No LLM, server inference or investment action.
+# XP-NEURAL-01 · pestaña Neural (experimental)
+A compact TFT-inspired temporal neural network, not an implementation claiming to reproduce every component of the canonical TFT. Independent of Brain, Kalman, S70/VIX and all order/portfolio calculations. No LLM, server inference or investment action. UI23 places the same experiment in a dedicated Neural tab; the journal and model remain unchanged.
 
 - Shared model for the four funds, using 8 causal VL-derived features plus fund identity; 24 observation sequence whose rolling features look back up to 60 closes. Daily log returns and realized volatility normalized using training-only statistics. Trainable variable selection, 12-unit LSTM, 2 temporal attention heads, gated readout, 15 x 3 quantile outputs (10%, 50%, 90%).
 - Train on EUR equivalent series 2004–2014, validation 2015–2017, 2018–2021 historical test; exact-class series 2025–2026 separately held out. No data 2022–2024. The 15 horizons are published NAV closes from the last observed NAV, not dates of order submission.
