@@ -23,6 +23,13 @@
      "revisada": "2026-12-29",
      "tipo": "hecho",
      "dato": "la demanda mundial de electricidad crecerá más del 3,5 % al año hasta 2030; la inversión anual en redes debe subir un 50 % (06/02/2026)."
+    },
+    {
+     "editor": "Agencia Internacional de la Energía",
+     "url": "https://www.iea.org/reports/key-questions-on-energy-and-ai/executive-summary",
+     "revisada": "2026-12-29",
+     "tipo": "hecho",
+     "dato": "los centros de datos pasarán de consumir 485 TWh en 2025 a unos 950 en 2030."
     }
    ],
    "meses": [
@@ -216,7 +223,9 @@
     "fecha": "2026-12-28",
     "exceso": 0.14,
     "rel": 1.00598
-   }
+   },
+   "tesis": "Los centros de datos, la industria y la electrificación necesitan más redes y generación.",
+   "riesgo": "Tipos altos, regulación y retrasos en las obras."
   },
   {
    "id": "ciber",
@@ -237,6 +246,13 @@
      "revisada": "2026-12-29",
      "tipo": "hecho",
      "dato": "prevé que el gasto en proteger la IA suba un 68,7 % en 2027, hasta casi 4.800 millones de dólares (26/08/2026)."
+    },
+    {
+     "editor": "ENISA / Unión Europea",
+     "url": "https://digital-skills-jobs.europa.eu/en/learning-space/resources/enisa-threat-landscape-2026",
+     "revisada": "2026-12-29",
+     "tipo": "hecho",
+     "dato": "analizó 8.257 incidentes de 2025."
     }
    ],
    "meses": [
@@ -430,7 +446,9 @@
     "fecha": "2026-12-28",
     "exceso": 100.18,
     "rel": 1.17169
-   }
+   },
+   "tesis": "Proteger datos, redes e identidades exige un gasto que se repite cada año.",
+   "riesgo": "Pocas empresas, muy tecnológicas y con precios exigentes. Ya ha subido mucho."
   },
   {
    "id": "agua",
@@ -451,6 +469,13 @@
      "revisada": "2026-12-29",
      "tipo": "dinero",
      "dato": "diez bancos de desarrollo aprobaron 24.600 millones de dólares para agua en 2025, un 26 % más (11/12/2026)."
+    },
+    {
+     "editor": "Banco Mundial",
+     "url": "https://www.worldbank.org/en/news/press-release/2026/04/15/world-bank-group-launches-initiative-to-improve-water-security-for-1-billion-people",
+     "revisada": "2026-12-29",
+     "tipo": "hecho",
+     "dato": "lanza una iniciativa para dar agua más segura a 1.000 millones de personas antes de 2030 (15/04/2026)."
     }
    ],
    "meses": [
@@ -644,7 +669,9 @@
     "fecha": "2026-12-28",
     "exceso": -6.52,
     "rel": 0.97769
-   }
+   },
+   "tesis": "Reutilizar, tratar y ahorrar agua recibe inversión para responder a la escasez.",
+   "riesgo": "Financiar obras no garantiza beneficios a las empresas cotizadas."
   },
   {
    "id": "defensa",
@@ -813,7 +840,9 @@
     "fecha": "2026-12-28",
     "exceso": 16.6,
     "rel": 1.1191
-   }
+   },
+   "tesis": "Europa aumenta su gasto en defensa y en equipos.",
+   "riesgo": "Depende de decisiones políticas y de presupuestos públicos."
   },
   {
    "id": "nuclear",
@@ -1007,7 +1036,9 @@
     "fecha": "2026-12-28",
     "exceso": -38.63,
     "rel": 1.02176
-   }
+   },
+   "tesis": "La demanda de electricidad estable impulsa nuevos reactores y uranio.",
+   "riesgo": "Obras largas y caras, y precio del uranio muy variable."
   },
   {
    "id": "cobre",
@@ -1221,7 +1252,9 @@
     "fecha": "2026-12-28",
     "exceso": -27.26,
     "rel": 0.95829
-   }
+   },
+   "tesis": "La electrificación necesita más cobre y abrir minas lleva años.",
+   "riesgo": "Hoy se prevé que sobre cobre. El beneficio de las mineras depende de su precio."
   },
   {
    "id": "alimentos",
@@ -1435,7 +1468,9 @@
     "fecha": "2026-12-28",
     "exceso": -4.48,
     "rel": 0.96991
-   }
+   },
+   "tesis": "Producir más alimentos exige maquinaria, semillas y fertilizantes.",
+   "riesgo": "Depende de las cosechas y del precio de las materias primas."
   }
  ],
  "sombra": []
