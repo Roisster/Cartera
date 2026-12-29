@@ -99,9 +99,9 @@ function calendario(rows,clock,stamp){
   const texto='Envío de '+nombres[r.i]
   out.push('BEGIN:VEVENT','UID:ejecucion-'+fondos[r.i].isin+'-'+fmt(r.target)+'@xperity.local','DTSTAMP:'+stamp,
    'DTSTART;TZID=Europe/Madrid:'+fmt(r.fecha)+'T'+hora(m).replace(':','')+'00','DURATION:PT1M',
-   'SUMMARY:xPerity · '+texto+' antes de las '+hora(r.corte),
+   'SUMMARY:newraality · '+texto+' antes de las '+hora(r.corte),
    'DESCRIPTION:'+(r.via&&valida(r.price)?'VL estimado '+r.price+'. ':'')+'Ejecución estimada '+r.target+'. '+(r.provisional?'Plazo provisional. ':'')+'Revisa la señal antes de decidir.',
-   'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:'+texto+' en xPerity','END:VALARM','END:VEVENT')
+   'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:'+texto+' en newraality','END:VALARM','END:VEVENT')
  }
  // RFC 5545, plegado por octetos sin partir caracteres españoles.
  return out.concat('END:VCALENDAR','').map(line=>{
@@ -227,7 +227,7 @@ document.head.append(style)
 const diag=document.createElement('dialog')
 diag.id='av114dialog'
 diag.setAttribute('aria-labelledby','av114title')
-diag.innerHTML=`<div class="av114hdr"><div><small>xPerity &nbsp; / &nbsp; Avisos de envío</small><h2 id="av114title">Cuándo enviar</h2></div><button id="av114exit" type="button" aria-label="Cerrar" autofocus>×</button></div>
+diag.innerHTML=`<div class="av114hdr"><div><small>newraality &nbsp; / &nbsp; Avisos de envío</small><h2 id="av114title">Cuándo enviar</h2></div><button id="av114exit" type="button" aria-label="Cerrar" autofocus>×</button></div>
 <div class="av114pad"><div class="av114tabs" role="group" aria-label="Origen del objetivo"><button type="button" id="av114plan" hidden>Mi plan</button><button id="av114auto" type="button">Por fondo</button><button id="av114core" type="button">Núcleo</button><button id="av114demo" type="button">Simular fecha</button></div>
 <div id="av114picker" hidden><label for="av114date" id="av114fechaLabel">Fecha del mínimo</label><div class="av114pickline"><div class="av114field"><input id="av114date" type="date" min="2026-12-01" max="2027-12-31"><span aria-hidden="true" id="av114dateDisplay"></span></div><button type="button" id="av114example">Probar viernes</button></div>
 <div id="av114tipo" role="group" aria-label="Tipo de cálculo"><button id="av114atras" type="button">Cuándo enviar</button><button id="av114ida" type="button">Si envío ese día</button></div>
@@ -469,7 +469,7 @@ id('av114calendar').onclick=()=>{
  if(!content)return
  const link=document.createElement('a')
  link.href=URL.createObjectURL(new Blob([content],{type:'text/calendar;charset=utf-8'}))
- link.download='xPerity-avisos-'+clock.fecha+'.ics'
+ link.download='newraality-avisos-'+clock.fecha+'.ics'
  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
 }
 // Un cambio de sesión o de corte debe actualizar también Inicio y el modal ya abierto.
