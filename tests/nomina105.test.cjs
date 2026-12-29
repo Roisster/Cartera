@@ -31,3 +31,17 @@ test('VL por fondo, cierres y calendario agotado',()=>{
  a.equal(nav(3,cal.first,2,open),'2026-12-28')
  a.equal(nav(3,cal.first,2,()=>null),null)
 })
+test('La vista de nómina muestra las iniciales reales de lunes a domingo y la fecha de cobro correcta',()=>{
+ const fs=require('node:fs'),vm=require('node:vm');
+ const source=fs.readFileSync(require.resolve('../xp-nomina.js'),'utf8');
+ const blank=()=>({dataset:{},innerHTML:'',value:'',toggleAttribute(){},removeAttribute(){},querySelector(){return null},querySelectorAll(){return []}});
+ const ids={pay105:blank(),pz94:blank(),pz94R:blank(),nom105:blank(),pz94A:blank()};
+ let today='2027-01-15';const context={console,setTimeout(){},clearTimeout(){},setInterval(){},localStorage:{getItem(){return null}},document:{getElementById:id=>ids[id]||null,addEventListener(){}},addEventListener(){},XpCortesVL:{nowMadrid:()=>({fecha:today,min:540})},XpOrdenX11:{sesion}};
+ vm.runInNewContext(source,context);
+ for(let y=2025;y<=2027;y++)for(let m=1;m<=12;m++){
+  const mon=`${y}-${String(m).padStart(2,'0')}`;today=mon+'-15';context.XpNomina.render115();const h=ids.pay105.innerHTML;
+  const cells=[...h.matchAll(/<span class="([^"]*)"><small>([^<]+)<\/small><b>(\d+)<\/b><\/span>/g)];a.equal(cells.length,7,mon);
+  for(const [,cl,letter,day] of cells){const d=`${mon}-${day}`,full=new Date(d+'T12:00Z').toLocaleDateString('es-ES',{weekday:'long',timeZone:'UTC'}),expected=full==='miércoles'?'X':full[0].toUpperCase();a.equal(letter,expected,d);if(d===payday(mon))a.equal(cl,'pay',d);else if(['sábado','domingo'].includes(full)&&day!=='28')a.equal(cl,'off',d)}
+  if(mon==='2027-01'){a.deepEqual(cells.map(x=>x[2]),['S','D','L','M','X','J','V']);a.match(h,/jueves, 28 de enero/i);a.equal(cells[5][1],'pay')}
+ }
+})

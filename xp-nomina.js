@@ -98,7 +98,7 @@ function showCalendar(a){
  let str='';
  for(let i=23;i<=29;i++){
   const d=a.m+'-'+i,w=new Date(d+'T12:00Z').getUTCDay();
-  str+='<span class="'+(a.paid===d?'pay':d.endsWith('28')?'moved':w===0||w===6?'off':'')+'"><small>'+'DLXJVSD'[w]+'</small><b>'+i+'</b></span>';
+  str+='<span class="'+(a.paid===d?'pay':d.endsWith('28')?'moved':w===0||w===6?'off':'')+'"><small>'+'DLMXJVS'[w]+'</small><b>'+i+'</b></span>';
  }
  return '<div class="xpMonth"><div class="xpBetween"><b>'+date(a.paid,{month:'long',year:'numeric'})+'</b><span>Cuenta del Núcleo</span></div><div class="xpWeek">'+str+'</div><div class="xpBetween"><span>Cobro'+(a.paid.endsWith('28')?'':' adelantado')+'</span><strong>'+caption(a.paid)+'</strong></div>'+(a.first!==a.paid?'<div class="xpBetween"><span>Primera sesión</span><strong>'+short(a.first)+'</strong></div>':'')+'</div>';
 }
