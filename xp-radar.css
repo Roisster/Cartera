@@ -17,10 +17,6 @@
 .radar-flow span{border:1px solid var(--line);border-radius:8px;padding:7px 4px;flex:1;text-align:center;min-width:0}
 .radar-flow .active{background:var(--okBg,var(--band));color:var(--ok);border-color:var(--ok)}
 .radar-flow i{font-style:normal;color:var(--ink2)}
-.radar-method{font-size:12px;color:var(--ink2);margin:7px 0 16px}
-.radar-method summary{font-weight:700;color:var(--ink);cursor:pointer}
-.radar-method li{margin:5px 0}
-.radar-method p{margin:7px 0;line-height:1.45}
 @media(max-width:620px){
  body:not(.nm110) nav>a{min-width:0;gap:1px;padding:6px 0;flex:1}
  body:not(.nm110) nav>a .mpNavText{font-size:clamp(7.5px,2vw,10px)!important;letter-spacing:-.02em;white-space:nowrap}
