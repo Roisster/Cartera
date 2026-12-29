@@ -23,7 +23,8 @@ function validate(r,now=new Date()){
  }
  return r;
 }
-function gates(f){return [true,true,Number.isFinite(f.valuation),Number.isFinite(f.overlap),Number.isFinite(f.netExcess)]}
+// Schema 1 verifies discovery and catalogue identity only. Numerical presence alone is not a passed investment test.
+function gates(f){return [true,true,false,false,false]}
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pct=x=>x==null?'N/D':x.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' %';
 const fmt=x=>new Date(x).toLocaleString('es-ES',{timeZone:'Europe/Madrid',dateStyle:'short',timeStyle:'short'});
@@ -32,9 +33,11 @@ function html(r,mode,now=new Date()){
  const count=r.topics.reduce((n,x)=>n+x.funds.length,0);
  return '<div class="radar-meta"><span class="radar-badge '+(stale?'old':'')+'">'+(stale?'Informe antiguo':mode==='online'?'Informe recibido': 'Último informe incluido')+'</span><span>'+esc(fmt(r.generated))+'</span></div>'+
  '<div class="radar-overview"><div><strong>'+r.topics.length+'</strong><span>Temas detectados</span></div><div><strong>'+count+'</strong><span>Fondos en estudio</span></div><div><strong>0</strong><span>Validados</span></div></div>'+
+ '<div class="radar-flow" aria-label="Proceso de incorporación al Satélite"><span class="active">RADAR</span><i>›</i><span>Validación</span><i>›</i><span>Cuarentena</span><i>›</i><span>Satélite</span></div>'+
+ '<details class="radar-method"><summary>Criterios de validación</summary><ol><li>Problema acreditado con fuentes independientes.</li><li>ISIN, catálogo y mandato de inversión verificados; exposición efectiva por posiciones, pendiente si falta cartera.</li><li>Valoración fundamental frente a historia y sector.</li><li>Solapamiento con Núcleo y Satélite con posiciones verificadas.</li><li>Ventaja económica contrastada fuera de muestra: coste, riesgo, fiscalidad y plazos reales. Prueba de 5, 10 y 15 % (sin cambiar la asignación real).</li></ol><p>Solo un candidato con pruebas completas pasa a seguimiento en Cuarentena. Tras suficiente evidencia prospectiva, se propone una incorporación al Satélite, nunca una orden automática.</p><p>Los informes actuales son de descubrimiento: ningún fondo tiene validación cuantitativa completa.</p></details>'+
  (r.topics.length?'':'<p class="radar-empty">Sin nuevas oportunidades verificadas.</p>')+
  r.topics.map(x=>'<article class="radar-topic"><div class="radar-theme"><span>'+esc(x.sector)+'</span><h3>'+esc(x.title)+'</h3></div><div class="radar-signal"><b>'+esc(x.signal)+'</b><small>'+esc(x.signalLabel)+'</small></div><p class="radar-thesis">'+esc(x.thesis)+'</p>'+
- x.funds.map(f=>{let g=gates(f);return '<div class="radar-fund"><div class="radar-fund-top"><b>'+esc(f.name)+'</b><span>En estudio</span></div><div class="radar-isin">'+esc(f.isin)+' · '+esc(f.type)+' · '+esc(f.currency)+'</div><div class="radar-row"><span>Gastos corrientes <b>'+pct(f.ter)+'</b></span><span>Extra vs World <b>+'+pct(f.ter-.06)+'</b></span><span>Catálogo <b>Verificado '+esc(f.catalogueDate.slice(8)+'/'+f.catalogueDate.slice(5,7))+'</b></span></div><div class="radar-meter" aria-label="'+g.filter(Boolean).length+' de 5 comprobaciones">'+g.map(k=>'<i class="'+(k?'done':'')+'"></i>').join('')+'</div><div class="radar-checks"><span>Valoración <b>'+ (f.valuation===null?'N/D':esc(f.valuation))+'</b></span><span>Solapamiento <b>'+pct(f.overlap)+'</b></span><span>Δ Núcleo <b>'+pct(f.netExcess)+'</b></span></div><small>'+esc(f.match)+'</small> <a href="'+esc(f.doc)+'" target="_blank" rel="noopener noreferrer">Ficha ›</a></div>'}).join('')+
+ x.funds.map(f=>{let g=gates(f);return '<div class="radar-fund"><div class="radar-fund-top"><b>'+esc(f.name)+'</b><span>En estudio</span></div><div class="radar-isin">'+esc(f.isin)+' · '+esc(f.type)+' · '+esc(f.currency)+'</div><div class="radar-row"><span>Gastos corrientes <b>'+pct(f.ter)+'</b></span><span>Extra vs World <b>+'+pct(f.ter-.06)+'</b></span><span>Catálogo <b>Verificado '+esc(f.catalogueDate.slice(8)+'/'+f.catalogueDate.slice(5,7))+'</b></span></div><div class="radar-meter" aria-label="'+g.filter(Boolean).length+' de 5 filtros superados en descubrimiento">'+g.map(k=>'<i class="'+(k?'done':'')+'"></i>').join('')+'</div><div class="radar-checks"><span>Valoración <b>'+ (f.valuation===null?'N/D':esc(f.valuation))+'</b></span><span>Solapamiento <b>'+pct(f.overlap)+'</b></span><span>Δ Núcleo <b>'+pct(f.netExcess)+'</b></span></div><small>'+esc(f.match)+' · Posiciones por contrastar</small> <a href="'+esc(f.doc)+'" target="_blank" rel="noopener noreferrer">Ficha ›</a></div>'}).join('')+
  '<details class="radar-evidence"><summary>Fuentes y riesgos</summary><p>'+esc(x.counter)+'</p>'+x.evidence.map(e=>'<a href="'+esc(e.url)+'" target="_blank" rel="noopener noreferrer">'+esc(e.publisher)+' · consulta '+esc(e.date)+'</a><p>'+esc(e.fact)+'</p>').join('')+'</details></article>').join('')+
  '<div class="radar-footer">Selección experimental · sin órdenes ni cambios en S70/VIX.</div>';
 }
@@ -56,8 +59,5 @@ async function refresh(force=false){
 const api={validate,html,gates,isin};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else{host.XPRadar=api;host.document.addEventListener('DOMContentLoaded',()=>{
- const sh=host.document.getElementById('shadow'),template=host.document.getElementById('radar-template');
- if(sh&&template&&!host.document.getElementById('xp-radar')){const node=template.content.cloneNode(true),test=host.document.getElementById('test94'),head=sh.querySelector(':scope > .mpSectionHead');
-  if(test?.parentElement===sh)test.after(node);else if(head)head.after(node);else sh.prepend(node)}
- host.document.getElementById('radar-update')?.addEventListener('click',()=>refresh(true));refresh(true)});host.document.addEventListener('visibilitychange',()=>{if(!host.document.hidden)refresh()});host.addEventListener('hashchange',()=>{if(host.location.hash==='#shadow')refresh()});}
+ host.document.getElementById('radar-update')?.addEventListener('click',()=>refresh(true));refresh(true)});host.document.addEventListener('visibilitychange',()=>{if(!host.document.hidden)refresh()});host.addEventListener('hashchange',()=>{if(host.location.hash==='#radar')refresh()});}
 })(typeof window==='undefined'?globalThis:window);

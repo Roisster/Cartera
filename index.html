@@ -546,7 +546,7 @@ body.priv .expoBars{filter:blur(7px);user-select:none;pointer-events:none}
 .riskFroMini{grid-column:1/-1;display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap;font-size:11px;color:var(--ink2)}
 body.priv :is(.riskCompare,.riskFroCompare,.riskFroFig){filter:blur(8px);pointer-events:none;user-select:none}
 </style>
-<link rel="stylesheet" href="./xp-radar.css?v=1"><script defer src="./xp-radar.js?v=2"></script></head>
+<link rel="stylesheet" href="./xp-radar.css?v=2"><script defer src="./xp-radar.js?v=3"></script></head>
 <body>
 <p id="mpAbrirNavegador" class="card" role="status">Abre el archivo HTML descargado en un navegador que ejecute JavaScript para cargar la copia local. Si ves este mensaje en una vista previa, descarga el archivo y ábrelo en el navegador.</p>
 <script type="application/json" id="xpDefault">{
@@ -1310,6 +1310,10 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
  <div class="mpSectionHead"><span class="mpKicker">Cada día</span><h2>Precios</h2></div>
 </section>
 
+<section id="radar" aria-label="RADAR">
+ <div id="xp-radar" aria-label="XP-RADAR"><div class="radar-head"><div><span class="radar-kicker">LABORATORIO GLOBAL</span><h2>XP-RADAR</h2></div><button id="radar-update" type="button">Actualizar</button></div><span id="radar-status" role="status"></span><div id="radar-content">Cargando informe…</div></div>
+</section>
+
 <section id="mas" aria-label="Más">
  <div class="mpSectionHead"><span class="mpKicker">Más</span><h2>Tus datos y herramientas</h2><p data-xp-copy="exp" style="display:none!important">Lo que no necesitas a diario.</p></div>
  <div class="card" id="cop94">
@@ -1410,7 +1414,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
  </div>
 </section>
 </div>
-<nav aria-label="Secciones"><div class="mpRailHead x109" aria-label="xPerity"><button type="button" class="xpHomeLink" aria-label="Ir a Inicio"><span class="xw109"><i>x</i>Per<span class="id109">ı</span>ty</span></button></div><a href="#inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg><span class="mpNavText">Inicio</span></a><a href="#cartera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v13H3z M9 7V4h6v3 M3 12c6 4 12 4 18 0"/></svg><span class="mpNavText">Carteras</span></a><a href="#precios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/></svg><span class="mpNavText">Precios</span></a><a href="#inversion"><svg class="xpInvestOrbit" viewBox="0 0 48 48" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="24" cy="24" r="15" stroke-width="2.8"/><circle cx="34.6" cy="13.4" r="2.7" fill="currentColor" stroke="none"/><path d="M4 19V5 M4 19h16 M8 14l4-4 3 2 5-6 M16 6h4v4" transform="translate(12 12)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="mpNavText">INVERTIR</span></a><a href="#cuarentena"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4M17 3v4M3 10h18M10 14v4M14 14v4"/></svg><span class="mpNavText">Cuarentena</span></a><a href="#shadow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="mpNavText">Shadow</span></a><a href="#mas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><span class="mpNavText">Más</span></a><div class="mpRailFoot">R104 · Versión móvil<br>Sin conexión bancaria</div></nav>
+<nav aria-label="Secciones"><div class="mpRailHead x109" aria-label="xPerity"><button type="button" class="xpHomeLink" aria-label="Ir a Inicio"><span class="xw109"><i>x</i>Per<span class="id109">ı</span>ty</span></button></div><a href="#inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg><span class="mpNavText">Inicio</span></a><a href="#cartera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v13H3z M9 7V4h6v3 M3 12c6 4 12 4 18 0"/></svg><span class="mpNavText">Carteras</span></a><a href="#precios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/></svg><span class="mpNavText">Precios</span></a><a href="#inversion"><svg class="xpInvestOrbit" viewBox="0 0 48 48" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="24" cy="24" r="15" stroke-width="2.8"/><circle cx="34.6" cy="13.4" r="2.7" fill="currentColor" stroke="none"/><path d="M4 19V5 M4 19h16 M8 14l4-4 3 2 5-6 M16 6h4v4" transform="translate(12 12)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="mpNavText">INVERTIR</span></a><a href="#cuarentena"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4M17 3v4M3 10h18M10 14v4M14 14v4"/></svg><span class="mpNavText">Cuarentena</span></a><a href="#shadow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="mpNavText">Shadow</span></a><a href="#radar" aria-label="RADAR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 19 5"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg><span class="mpNavText">Radar</span></a><a href="#mas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><span class="mpNavText">Más</span></a><div class="mpRailFoot">R104 · Versión móvil<br>Sin conexión bancaria</div></nav>
 
 <script>
 // Réplica mensual de motor_r34.py (8bf75a92…): alloc, target, route_flow y reajuste con prioridad switch y mínimo de 1 € en Vanguard.
@@ -9054,7 +9058,7 @@ setTimeout(()=>{const c=$('pz94'),sec=$('inversion');if(!c||!sec)return;
 (function sh993(n){const $=x=>document.getElementById(x),sh=$('shadow'),mas=$('mas'),t=$('test94');
  if(!sh||!mas||!t||!$('p1box88')){if(n<30)setTimeout(()=>sh993(n+1),200);return}
  const hd=sh.querySelector('.mpSectionHead');if(hd){const h=hd.querySelector('h2');if(h)h.textContent='Shadow';const p=hd.querySelector('p');if(p)p.textContent='Las estrategias en sombra que estamos siguiendo, con tus mismos VL y aportaciones. No mueven dinero: el dinero real sigue S70.'}
-  [...sh.children].forEach(c=>{if(c===hd||c===t||c.id==='p1box88'||c.id==='xp-radar'||c.classList.contains('oculto99')||/^(Comparar todas las estrategias|Simulaciones locales)/.test(c.querySelector('summary')?.textContent||''))return;mas.append(c)});
+  [...sh.children].forEach(c=>{if(c===hd||c===t||c.id==='p1box88'||c.classList.contains('oculto99')||/^(Comparar todas las estrategias|Simulaciones locales)/.test(c.querySelector('summary')?.textContent||''))return;mas.append(c)});
  mas.querySelectorAll('.mas94 a[href="#shadow"]').forEach(a=>{const c=a.closest('.card');if(c)c.hidden=true});
 })(0);
 </script>
@@ -10821,8 +10825,7 @@ body.priv #test94 :is(.shlabMetrics,.shlabRow>span,.shlabComposition){filter:blu
 .shlabPending{font-weight:650;color:var(--acc)}
 .shlabTrialNote{display:block}
 </style>
-<template id="radar-template"> <div id="xp-radar" aria-label="XP-RADAR"><div class="radar-head"><div><span class="radar-kicker">LABORATORIO GLOBAL</span><h2>XP-RADAR</h2></div><button id="radar-update" type="button">Actualizar</button></div><span id="radar-status" role="status"></span><div id="radar-content">Cargando informe…</div></div>
-</template>
+
 </body>
 </html>
 
