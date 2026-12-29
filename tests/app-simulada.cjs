@@ -1,5 +1,6 @@
 // Carga el código principal de index.html en Node con una pantalla simulada, para probar la app entera sin navegador.
 // Uso: const app=await cargar({datos,hoy}); app.t('expresión dentro de la app'); await app.carga('texto de otro bloque'). Los datos son siempre inventados.
+// await app.completa() ejecuta después, en su orden, todos los <script> que siguen al código principal y lanza «load», como al abrir la app.
 // INDEX=/ruta/index.html permite pasar la misma prueba a otra versión de la app.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const raiz=process.env.INDEX?path.dirname(path.resolve(process.env.INDEX)):path.join(__dirname,'..');
@@ -15,15 +16,17 @@ function elemento(tag='div',id=''){
  const el=new Proxy(base,{get(o,k){if(k in o||typeof k==='symbol')return o[k];if(['tBodies','tFoot','tHead'].includes(k))return nietos[k]??=k==='tBodies'?[elemento('tbody')]:elemento(k);
    if(['firstChild','lastChild','firstElementChild','parentElement','parentNode','previousElementSibling','nextElementSibling'].includes(k))return nietos[k]??=elemento();return undefined},set(o,k,v){o[k]=v;return true}});
  return el}
-async function cargar({datos={},hoy='2026-12-22T09:00:00Z',XpIpca}={}){
- const html=fs.readFileSync(process.env.INDEX||path.join(raiz,'index.html'),'utf8'),ids={},guardado={};
+const textos=new Map(),leido=f=>{if(!textos.has(f))textos.set(f,fs.readFileSync(f,'utf8'));return textos.get(f)},compilados=new Map();
+// «almacen»: lo que ya había en el almacenamiento del navegador (las claves de otra apertura).
+async function cargar({datos={},hoy='2026-12-22T09:00:00Z',XpIpca,almacen={}}={}){
+ const html=leido(process.env.INDEX||path.join(raiz,'index.html')),ids={},guardado={...almacen};
  const $=id=>ids[id]??=elemento('div',id);
  $('copiaRecuperacion').textContent='{}';
  const T0=Date.parse(hoy),R0=Date.now();class Fecha extends Date{constructor(...a){if(a.length)super(...a);else super(Fecha.now())}static now(){return T0+Date.now()-R0}}
  const LSK='motorPatrimonial.personal.R89';if(Object.keys(datos).length)guardado[LSK]=JSON.stringify(datos);
- let vivos=0; // esperas de la app sin cumplir
+ let aparte=false;const vivos=new Set(); // esperas del código principal sin cumplir; las de los bloques posteriores corren aparte, porque algunas se repiten sin fin
  const eventos=new EventTarget();
- const g={console:{...console,error(){}},setTimeout:(f,ms)=>{if(ms>300)return 0;vivos++;return setTimeout(()=>{vivos--;f()},ms)},clearTimeout,queueMicrotask,setInterval:()=>0,structuredClone,URL,URLSearchParams,AbortController,Blob:class{},File:class{},Intl,Date:Fecha,performance:{now:()=>0},
+ const g={console:{...console,error(){}},setTimeout:(f,ms)=>{if(ms>300)return 0;if(aparte)return setTimeout(()=>{aparte=true;try{f()}finally{aparte=false}},ms).unref();const t=setTimeout(()=>{vivos.delete(t);f()},ms);vivos.add(t);return t},clearTimeout:t=>{vivos.delete(t);clearTimeout(t)},queueMicrotask,setInterval:()=>0,structuredClone,URL,URLSearchParams,AbortController,Blob:class{},File:class{},Intl,Date:Fecha,performance:{now:()=>0},
   localStorage:{getItem:k=>guardado[k]??null,setItem:(k,v)=>{guardado[k]=String(v)},removeItem:k=>{delete guardado[k]},key:i=>Object.keys(guardado)[i]??null,get length(){return Object.keys(guardado).length}},
   navigator:{},location:{hash:'',search:'',origin:'',href:''},history:{replaceState(){}},matchMedia:()=>({matches:false,addEventListener(){}}),requestAnimationFrame:()=>0,fetch:async()=>{throw Error('sin red')},addEventListener:eventos.addEventListener.bind(eventos),removeEventListener:eventos.removeEventListener.bind(eventos),dispatchEvent:eventos.dispatchEvent.bind(eventos),confirm:()=>true,scrollTo(){},innerWidth:390,
   CustomEvent,Event,MutationObserver:class{observe(){}},ResizeObserver:class{observe(){}},getComputedStyle:()=>({getPropertyValue:()=>''})};
@@ -39,10 +42,16 @@ async function cargar({datos={},hoy='2026-12-22T09:00:00Z',XpIpca}={}){
  const ancla='const $=id=>document.getElementById(id);\nconst esc=',src=html.slice(ini,fin);if(src.split(ancla).length!==2)throw Error('Ha cambiado el inicio del código principal');
  vm.runInContext(src.replace(ancla,()=>'globalThis.__t=s=>eval(s);\n'+ancla),g,{filename:'index.html'});
  // Espera a que la app termine lo que dejó pendiente, sin depender de lo rápido que vaya el equipo.
- const espera=async(ms=5)=>{do{await new Promise(r=>setTimeout(r,ms))}while(vivos>0)};await espera();
+ const espera=async(ms=5)=>{do{await new Promise(r=>setTimeout(r,ms))}while(vivos.size)};await espera();
  // Ejecuta además otro bloque <script> de index.html, el que contiene «texto» (por ejemplo, el del análisis o el del informe de mercado).
  const carga=async texto=>{const b=[...html.matchAll(/<script(?![^>]*(?:src=|json))[^>]*>([\s\S]*?)<\/script>/g)].filter(x=>x[1].includes(texto));if(b.length!==1)throw Error('No hay un único bloque con: '+texto);vm.runInContext(b[0][1],g,{filename:'index.html'});await espera()};
- return{$,espera,carga,g,t:s=>g.__t(s),datos:()=>JSON.parse(guardado[LSK]||'{}'),async importa(x){const t=JSON.stringify(x);g.__txt=t;for(let i=0;i<2;i++){await g.__t("importarTexto(__txt,'la copia')");await espera()}},
+ // La pantalla simulada no puede dibujar algunos bloques: el fallo se guarda en «fallos» y se sigue, como hace el navegador.
+ const completa=async()=>{const fallos=[];
+  for(const m of html.slice(fin+9).matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)){if(/json/.test(m[1]))continue;const src=/src="\.\/([\w-]+\.js)/.exec(m[1])?.[1],k=src||'bloque '+(fin+9+m.index);
+   try{if(!compilados.has(k))compilados.set(k,new vm.Script(src?leido(path.join(raiz,src)):m[2],{filename:src||'index.html'}));aparte=true;compilados.get(k).runInContext(g)}catch(e){fallos.push(k+': '+e.message)}finally{aparte=false}
+   await new Promise(r=>setImmediate(r))}
+  g.dispatchEvent(new Event('load'));await new Promise(r=>setTimeout(r,5));return fallos};
+ return{$,espera,carga,completa,g,t:s=>g.__t(s),datos:()=>JSON.parse(guardado[LSK]||'{}'),async importa(x){const t=JSON.stringify(x);g.__txt=t;for(let i=0;i<2;i++){await g.__t("importarTexto(__txt,'la copia')");await espera()}},
   async escribe(id,texto){const el=$(id);el.value='';for(const c of texto){el.value+=c;await el.emite('input',{inputType:'insertText',data:c})}}}}
 // Cartera inventada: 100 participaciones de cada fondo a 10 € el día del plan (4.000 € aportados) y los VL que se pidan.
 function cartera({vl={},meses={},mov=[],creado=1,extra={}}={}){const f=(d,v)=>({fecha:d,vl:v,propios:[0,1,2,3],otros:{},ts:1});
