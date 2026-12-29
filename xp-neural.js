@@ -38,94 +38,240 @@ function infer(model,X,fund){
 }
 function forecast(model,series,fund,today){let a=features(model,series,today);if(!a)return null;const t=infer(model,a.X,fund),points=t.pred.map((q,i)=>q.map(x=>a.base*Math.exp(x*a.scale*Math.sqrt(i+1))));
  if(points.some(q=>!q.every(valid)))return null;return {...a,...t,points,fund}}
-const STORE='xpneural01.forecasts.v1';
+// Mediana por fondo y horizonte del cambio normalizado (log VL / volatilidad / raíz de h) en los orígenes de entrenamiento 2004–2014.
+// Referencia fija «subida típica»: no se ajusta con datos posteriores.
+const DRIFT=[[.1059,.1503,.19405,.18682,.18895,.23618,.25477,.258,.27035,.28654,.29657,.30299,.30047,.31455,.3162],[.10832,.13695,.17268,.17921,.21224,.26537,.25928,.28563,.30216,.29843,.31954,.32876,.32954,.35971,.3687],[.11536,.17195,.21094,.20181,.21525,.23574,.24981,.25983,.29871,.30502,.31098,.29252,.30744,.31577,.31887],[0,.27452,.29739,.35285,.37557,.43065,.44036,.48694,.50847,.54487,.55739,.57931,.61859,.63792,.66641]];
+const drift=(fund,base,scale)=>DRIFT[fund].map((d,h)=>base*Math.exp(d*scale*Math.sqrt(h+1)));
+// La versión congelada se obtiene del mismo estado interno con los pesos de salida originales.
+function frozen(model,r){const p=model.weights,raw=mul(r.embedding,p.o,p.ob);return Array.from({length:model.N},(_,h)=>r.base*Math.exp(raw[3*h]*r.scale*Math.sqrt(h+1)))}
+const STORE='xpneural01.forecasts.v1',ARCHIVE='xpneural01.archive.v1',LEARN='xpneural01.learning.v2',CLOSED='xpneural01.closed.v1';
+const GRACE=20;      // cierres durante los que el aprendizaje se puede rehacer si se corrige o añade un VL
+const MAX_ARCHIVE=1040; // unas 13 meses de emisiones terminadas con detalle; las anteriores quedan en totales por mes
+const DAY=864e5,iso=t=>new Date(t).toISOString().slice(0,10),isDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&iso(Date.parse(d))===d;
+const isMap=x=>!!x&&typeof x==='object'&&!Array.isArray(x),working=d=>![0,6].includes(new Date(d).getUTCDay()),clone=x=>JSON.parse(JSON.stringify(x));
+const node=typeof module==='object'&&module.exports;
+const sha=t=>(node?require('./rec-fondos.js'):globalThis.XpRecFondos).sha256(t);
+const calendar=()=>node?require('./calendario-orden.js'):globalThis.XpOrdenX11;
+const seal=r=>{const {seal:_,...x}=r;return sha(JSON.stringify(x))};
+const sig=(v,n)=>Number(v.toPrecision(n));
+// ---- Días sin VL. Contrastado con los cierres de 2025–2026 de cada fondo. Solo se consulta cuando falta el VL.
+const yearClosed=new Map();
+function holidays(fund,y){
+ const k=fund+'|'+y;if(yearClosed.has(k))return yearClosed.get(k);
+ const s=new Set(calendar().festivos(y)),at=(m,d)=>iso(Date.UTC(y,m-1,d)),wd=(m,w,n)=>{const f=new Date(Date.UTC(y,m-1,1)).getUTCDay();return at(m,1+(w-f+7)%7+7*(n-1))},last=(m,w)=>{const e=new Date(Date.UTC(y,m,0));return at(m,e.getUTCDate()-(e.getUTCDay()-w+7)%7)};
+ const observed=(m,d)=>{const w=new Date(Date.UTC(y,m-1,d)).getUTCDay();return at(m,w===6?d-1:w===0?d+1:d)};
+ if(fund<2)for(const d of [at(12,24),at(12,31),wd(5,1,1),last(5,1),last(8,1),observed(6,19)])s.add(d);
+ if(fund===0)for(const d of [wd(1,1,3),wd(2,1,3),observed(7,4),wd(9,1,1),wd(11,4,4)])s.add(d);
+ yearClosed.set(k,s);return s
+}
+const readClosed=store=>{try{const x=JSON.parse(store.getItem(CLOSED)||'{}');return isMap(x)?x:{}}catch(_){return {}}};
+function setClosed(store,fund,date,on=true){
+ if(![0,1,2,3].includes(fund)||!isDate(date))return false;
+ const x=readClosed(store),s=new Set(Array.isArray(x[fund])?x[fund]:[]);on?s.add(date):s.delete(date);x[fund]=[...s].sort();
+ try{store.setItem(CLOSED,JSON.stringify(x));return true}catch(_){return false}
+}
+const noClose=(fund,date,closed)=>!working(date)||holidays(fund,+date.slice(0,4)).has(date)||!!closed[fund]?.includes?.(date);
+const clean=(series,today)=>[...new Map(series||[])].filter(q=>isDate(q[0])&&q[0]<today&&working(q[0])&&valid(q[1])).sort((a,b)=>a[0].localeCompare(b[0]));
+// Resultados de una emisión, cada uno con la fecha de su cierre. Si entre dos cierres falta un VL esperado, se para ahí:
+// sin él no se sabe qué horizonte corresponde a los siguientes.
+function outcomes(r,ss,closed,N=15){
+ const ix=ss.findIndex(q=>q[0]===r.origin);
+ if(ix<0)return {rows:[],problem:'origin'};
+ if(Math.abs(ss[ix][1]-r.base)>1e-8)return {rows:[],problem:'base',now:ss[ix][1]};
+ const rows=[];let prev=r.origin;
+ for(let h=0;h<N&&ix+h+1<ss.length;h++){
+  const [date,v]=ss[ix+h+1];
+  for(let t=Date.parse(prev)+DAY;t<Date.parse(date);t+=DAY)if(!noClose(r.fund,iso(t),closed))return {rows,missing:iso(t)};
+  // El cierre del día de emisión, o anterior, nunca cuenta como pronóstico.
+  if(date>r.issued)rows.push({h,date,v});prev=date
+ }
+ return {rows,done:ix+N<ss.length,last:prev}
+}
+// ---- Registro sellado
+function validRecord(r,key){return isMap(r)&&typeof r.model==='string'&&[0,1,2,3].includes(r.fund)&&isDate(r.origin)&&isDate(r.issued)&&r.origin<r.issued&&valid(r.base)&&valid(r.scale)&&
+ Number.isInteger(r.version)&&Array.isArray(r.embedding)&&r.embedding.length===36&&r.embedding.every(Number.isFinite)&&Array.isArray(r.points)&&r.points.length===15&&r.points.every(q=>Array.isArray(q)&&q.length===3&&q.every(valid))&&(key===undefined||key===r.model+'|'+r.fund+'|'+r.origin)}
+const emptyArchive=()=>({schema:1,e:{},m:{}});
+// Emisión terminada: cambios logarítmicos en millonésimas (bajo, central, alto y central congelado de cada horizonte).
+function compact(model,r){const u=v=>Math.round(1e6*Math.log(v/r.base)),z=frozen(model,r);
+ const a=[r.issued,r.version,r.base,r.scale,r.points.flatMap((q,h)=>[...q.map(u),u(z[h])]),r.seal.slice(0,16)];return [...a,archiveSeal(r.model+'|'+r.fund+'|'+r.origin,a)]}
+const archiveSeal=(key,a)=>sha(key+JSON.stringify(a.slice(0,6))).slice(0,24);
+const validArchive=(key,a)=>Array.isArray(a)&&a.length===7&&isDate(a[0])&&Number.isInteger(a[1])&&valid(a[2])&&valid(a[3])&&Array.isArray(a[4])&&a[4].length===60&&a[4].every(Number.isInteger)&&/^[^|]+\|[0-3]\|\d{4}-\d{2}-\d{2}$/.test(key)&&key.slice(-10)<a[0]&&a[6]===archiveSeal(key,a);
+const expand=(key,a)=>{const [model,fund,origin]=key.split('|'),v=x=>a[2]*Math.exp(x/1e6);return {model,fund:+fund,origin,issued:a[0],version:a[1],base:a[2],scale:a[3],points:Array.from({length:15},(_,h)=>a[4].slice(4*h,4*h+3).map(v)),frozen:Array.from({length:15},(_,h)=>v(a[4][4*h+3])),archived:true}};
+const validMonth=x=>isMap(x)&&['n','inside','net','frozen','flat','drift'].every(k=>Number.isFinite(x[k])&&x[k]>=0)&&x.inside<=x.n;
+let cache={};
+// Una huella ya comprobada no se recalcula mientras el contenido de esa emisión sea el mismo.
+const checked=new Map(),once=(k,r,f)=>{const t=JSON.stringify(r);if(checked.get(k)===t)return true;const ok=f();if(ok)checked.set(k,t);else checked.delete(k);return ok};
+// Lee y comprueba las huellas una sola vez por contenido. No modifica nada.
+function read(store){
+ const a=store.getItem(STORE)||'{}',b=store.getItem(ARCHIVE)||'';if(cache.a===a&&cache.b===b)return cache.x;
+ const ledger=JSON.parse(a),archive=b?JSON.parse(b):null;if(!isMap(ledger)||archive&&(!isMap(archive.e)||!isMap(archive.m)))throw Error('Registro neuronal ilegible');
+ const good={},old={},altered=[];
+ for(const [k,r] of Object.entries(ledger)){if(validRecord(r,k)&&(!archive&&r.seal===undefined||once(k,r,()=>r.seal===seal(r))))good[k]=r;else altered.push(k)}
+ for(const [k,r] of Object.entries(archive?.e||{})){if(!once('a'+k,r,()=>validArchive(k,r)))altered.push(k);else if(!ledger[k])old[k]=r}
+ const x={ledger,archive,good,old,altered};cache={a,b,x};return x
+}
+function write(store,changes){
+ const done=[];
+ try{for(const [k,v] of changes){const before=store.getItem(k);done.push([k,before]);v===null?store.removeItem(k):store.setItem(k,v);if(store.getItem(k)!==v)throw Error()}return true}
+ catch(_){for(const [k,v] of done.reverse())try{v===null?store.removeItem(k):store.setItem(k,v)}catch(e){}return false}
+}
+// Primera vez con esta versión: las emisiones ya registradas se conservan tal cual y solo se les añade la huella.
+// Después, una emisión sin huella se considera alterada.
+function prepare(store,today){
+ const x=read(store);if(x.archive)return x;
+ const ledger={};for(const [k,r] of Object.entries(x.ledger)){ledger[k]=r;if(x.good[k]&&!r.seal){const s={...r,sealed:today};ledger[k]={...s,seal:seal(s)}}}
+ const a=JSON.stringify(ledger);
+ return write(store,[...(a==='{}'?[]:[[STORE,a]]),[ARCHIVE,JSON.stringify(emptyArchive())]])?read(store):x
+}
 function issue(store,model,f,today,now=Date.now()){
  if(!f||!Array.isArray(f.points)||f.origin>=today||!valid(f.base))return null;
- try{const ledger=JSON.parse(store.getItem(STORE)||'{}');const key=model.name+'|'+f.fund+'|'+f.origin;
- if(ledger[key])return ledger[key];const record={model:model.name,version:model.version||0,fund:f.fund,origin:f.origin,issued:today,ts:now,base:f.base,scale:f.scale,embedding:f.embedding,points:f.points};ledger[key]=record;
- store.setItem(STORE,JSON.stringify(ledger));return record}catch(_){return null}
+ try{const x=prepare(store,today),key=model.name+'|'+f.fund+'|'+f.origin;
+ if(x.ledger[key])return x.good[key]||null;
+ if(x.archive?.e[key])return null;
+ const record={model:model.name,version:model.version||0,fund:f.fund,origin:f.origin,issued:today,ts:now,base:f.base,scale:f.scale,embedding:f.embedding.map(v=>sig(v,8)),points:f.points.map(q=>q.map(v=>sig(v,9)))};record.seal=seal(record);
+ return write(store,[[STORE,JSON.stringify({...x.ledger,[key]:record})]])?record:null}catch(_){return null}
 }
+const zero=()=>({n:0,inside:0,net:0,frozen:0,flat:0,drift:0});
+function score(model,r,rows,out=zero()){
+ const z=r.frozen||frozen(model,r),d=drift(r.fund,r.base,r.scale),e=(v,p)=>100*Math.abs(Math.log(v/p));
+ for(const {h,v} of rows){const [lo,mid,hi]=r.points[h];out.n++;out.inside+=+(v>=lo&&v<=hi);out.net+=e(v,mid);out.frozen+=e(v,z[h]);out.flat+=e(v,r.base);out.drift+=e(v,d[h])}
+ return out
+}
+// «model» es siempre el modelo original: de él salen los pesos congelados.
 function summary(store,model,fund,series,today){
- try{const ledger=JSON.parse(store.getItem(STORE)||'{}');let n=0,inside=0,err=0,base=0;
- const ss=[...new Map(series)].filter(q=>q[0]<today&&valid(q[1])).sort((a,b)=>a[0].localeCompare(b[0]));
- for(const r of Object.values(ledger)){
-  if(r.fund!==fund||r.model!==model.name||r.issued<r.origin)continue;const ix=ss.findIndex(q=>q[0]===r.origin);if(ix<0)continue;
-  // Only test later exact 15 session close observations; exclude prices dated before/during issue.
-  if(Math.abs(ss[ix][1]-r.base)>1e-8)continue;
-  for(let i=0;i<r.points.length&&ix+i+1<ss.length;i++){
-   const [date,v]=ss[ix+i+1];if(date<=r.issued)continue;
-   const [lo,mid,hi]=r.points[i];if(![lo,mid,hi].every(valid))continue;n++;inside+=+(v>=lo&&v<=hi);err+=Math.abs(Math.log(v/mid));base+=Math.abs(Math.log(v/r.base));
-  }
- }return {n,coverage:n?inside/n:null,mae:n?100*err/n:null,baseline:n?100*base/n:null}}catch(_){return {n:0,coverage:null,mae:null,baseline:null}}
+ const none={n:0,coverage:null,mae:null,frozen:null,baseline:null,drift:null,void:[],altered:0,missing:null,count:0};
+ try{const x=read(store),ss=clean(series,today),closed=readClosed(store),t=zero();let missing=null,count=0;const bad=[];
+ const all=[...Object.values(x.good),...Object.entries(x.old).map(([k,a])=>expand(k,a))].filter(r=>r.fund===fund&&r.model===model.name);
+ for(const r of all){count++;
+  const q=outcomes(r,ss,closed,model.N);
+  if(q.problem){bad.push({origin:r.origin,issued:r.issued,base:r.base,now:q.now??null});continue}
+  if(q.missing&&(!missing||q.missing<missing))missing=q.missing;
+  score(model,r,q.rows,t)
+ }
+ for(const [k,m] of Object.entries(x.archive?.m||{}))if(k.startsWith(model.name+'|'+fund+'|')&&validMonth(m))for(const j in t)t[j]+=m[j];
+ const g=v=>t.n?v/t.n:null;
+ return {n:t.n,coverage:g(t.inside),mae:g(t.net),frozen:g(t.frozen),baseline:g(t.flat),drift:g(t.drift),void:bad,altered:x.altered.filter(k=>k.split('|')[1]===String(fund)).length,missing,count}
+ }catch(_){return none}
 }
-// Incremental training is prospective and local. The encoder stays fixed;
-// only the quantile head learns from previously registered and now matured forecasts.
-// No replay rows, calendar estimates, or unobserved values can train.
-const LEARN='xpneural01.learning.v1';
+// ---- Aprendizaje. El codificador no cambia; solo la salida, con emisiones registradas cuyo cierre ya se conoce.
+// Cada resultado se identifica por emisión y fecha de cierre. Los últimos GRACE cierres se recalculan siempre desde
+// un punto consolidado: añadir o corregir un VL rehace esos pasos en vez de sumarlos otra vez.
+function validState(st,base){const w=base.weights,near=(v,b)=>Number.isFinite(v)&&Math.abs(v-b)<=.15+1e-9;
+ return isMap(st)&&st.schema===2&&st.model===base.name&&Number.isInteger(st.version)&&st.version>=0&&Number.isInteger(st.samples)&&(st.date===null||isDate(st.date))&&(st.last===null||isDate(st.last))&&Array.isArray(st.delta)&&st.delta.length===base.N&&st.delta.every(Number.isFinite)&&Number.isFinite(st.lastDelta)&&isMap(st.vl)&&
+ st.o?.length===w.o.length&&st.o.every((a,i)=>a?.length===w.ob.length&&a.every((v,j)=>near(v,w.o[i][j])))&&st.ob?.length===w.ob.length&&st.ob.every((v,j)=>near(v,w.ob[j]))&&st.seal===seal(st)}
+function step(st,w,batch,N){
+ const shape=w.o.length,dim=w.ob.length,go=Array.from({length:shape},()=>Array(dim).fill(0)),gb=Array(dim).fill(0),count=Array(N).fill(0);
+ for(const e of batch){
+  const j=3*e.h,u=e.r.embedding,raw=Array.from({length:3},(_,k)=>u.reduce((a,v,i)=>a+v*st.o[i][j+k],st.ob[j+k])),p=[raw[0]-sp(raw[1]),raw[0],raw[0]+sp(raw[2])];
+  const q=[.1,.5,.9],dp=p.map((v,k)=>(e.y>v?-q[k]:1-q[k])/3),g=[sum3(dp),-dp[0]*sigmoid(raw[1]),dp[2]*sigmoid(raw[2])];
+  for(let k=0;k<3;k++){gb[j+k]+=g[k];for(let i=0;i<shape;i++)go[i][j+k]+=u[i]*g[k]}
+  count[e.h]++
+ }
+ st.delta=Array(N).fill(0);st.lastDelta=0;
+ for(let j=0;j<dim;j++){const h=Math.floor(j/3);if(!count[h])continue;
+  const b0=st.ob[j];st.ob[j]=clamp(b0-.001*(gb[j]/count[h]+.05*(b0-w.ob[j])),w.ob[j]-.15,w.ob[j]+.15);let change=Math.abs(st.ob[j]-b0);
+  for(let i=0;i<shape;i++){const old=st.o[i][j];st.o[i][j]=clamp(old-.001*(go[i][j]/count[h]+.05*(old-w.o[i][j])),w.o[i][j]-.15,w.o[i][j]+.15);change+=Math.abs(st.o[i][j]-old)}
+  st.delta[h]+=change;st.lastDelta+=change
+ }
+ st.version++;st.last=batch[0].date;st.samples+=batch.length
+}
 function learn(store,base,series,today){
- const w=base.weights,shape=w.o.length,dim=w.ob.length;
- let st;try{st=JSON.parse(store.getItem(LEARN)||'null')}catch(_){}
- const empty=()=>({model:base.name,version:0,o:w.o.map(a=>a.slice()),ob:w.ob.slice(),seen:{},last:null,samples:0,delta:Array(base.N).fill(0),lastDelta:0});
- if(!st||st.model!==base.name||st.o?.length!==shape||st.ob?.length!==dim||!st.o.every(a=>a.length===dim&&a.every(Number.isFinite))||!st.ob.every(Number.isFinite)||!st.seen)st=empty();
- const original=st,adapted=(v,ok=true)=>({...base,version:v.version,weights:{...w,o:v.o,ob:v.ob},learning:{version:v.version,last:v.last,samples:v.samples,delta:v.delta,lastDelta:v.lastDelta,ok}});
- let ledger;try{ledger=JSON.parse(store.getItem(STORE)||'{}')}catch(_){return adapted(st,false)}
- const ss=series.map(a=>[...new Map(a)].filter(q=>q[0]<today&&valid(q[1])).sort((a,b)=>a[0].localeCompare(b[0])));
- const maps=ss.map(a=>new Map(a.map((q,i)=>[q[0],i])));let events=[];
- for(const [key,r] of Object.entries(ledger)){
-  if(r.model!==base.name||!Number.isInteger(r.fund)||r.fund<0||r.fund>=4||!valid(r.scale)||!valid(r.base)||!Array.isArray(r.embedding)||r.embedding.length!==shape||!r.embedding.every(Number.isFinite))continue;
-  const ix=maps[r.fund].get(r.origin),a=ss[r.fund];if(ix===undefined||Math.abs(a[ix][1]-r.base)>1e-8)continue;
-  const bits=st.seen[key]||0;
-  for(let h=0;h<base.N&&ix+h+1<a.length;h++){
-   const [date,actual]=a[ix+h+1];if(date<=r.issued||(bits&(1<<h)))continue;
-   const y=Math.log(actual/r.base)/(r.scale*Math.sqrt(h+1));if(!Number.isFinite(y))continue;
-   events.push({key,r,h,date,y:Math.max(-8,Math.min(8,y))});
-  }
+ const w=base.weights,empty=()=>({schema:2,model:base.name,date:null,version:0,samples:0,last:null,delta:Array(base.N).fill(0),lastDelta:0,vl:{},o:w.o.map(a=>a.slice()),ob:w.ob.slice()});
+ const adapted=(v,x)=>({...base,version:v.version,weights:{...w,o:v.o,ob:v.ob},learning:{version:v.version,last:v.last,samples:v.samples,delta:v.delta,lastDelta:v.lastDelta,ok:true,reset:false,late:[],...x}});
+ let ck,reset=false,x;
+ try{const t=store.getItem(LEARN);ck=t?JSON.parse(t):empty();if(t&&!validState(ck,base)){ck=empty();reset=true}}catch(_){ck=empty();reset=true}
+ try{x=prepare(store,today)}catch(_){return adapted(ck,{ok:false,reset})}
+ const ss=series.map(a=>clean(a,today)),maps=ss.map(a=>new Map(a)),closed=readClosed(store),days=[...new Set(ss.flatMap(a=>a.map(q=>q[0])))].sort(),cut=days.at(-1-GRACE)||null;
+ const late=Object.entries(ck.vl).filter(([d,v])=>Array.isArray(v)&&v.some((z,i)=>z!=null&&maps[i]?.get(d)!==z)).map(q=>q[0]);
+ const by=new Map(),res=new Map();
+ for(const [key,r] of Object.entries(x.good)){
+  if(r.model!==base.name)continue;const q=outcomes(r,ss[r.fund],closed,base.N);res.set(key,q);
+  for(const {h,date,v} of q.rows){if(ck.date&&date<=ck.date)continue;
+   const y=Math.log(v/r.base)/(r.scale*Math.sqrt(h+1));if(!Number.isFinite(y))continue;
+   if(!by.has(date))by.set(date,[]);by.get(date).push({key,r,h,date,v,y:clamp(y,-8,8)})}
  }
- if(!events.length)return adapted(st);
- // Batch each published closing date in chronological order; one update/day if multiple funds mature.
- events.sort((a,b)=>a.date.localeCompare(b.date)||a.key.localeCompare(b.key)||a.h-b.h);
- st={...st,o:st.o.map(a=>a.slice()),ob:st.ob.slice(),seen:{...st.seen},delta:Array(base.N).fill(0),lastDelta:0};
- for(const date of [...new Set(events.map(e=>e.date))]){
-  const batch=events.filter(e=>e.date===date),go=Array.from({length:shape},()=>Array(dim).fill(0)),gb=Array(dim).fill(0),count=Array(base.N).fill(0);
-  for(const e of batch){
-   const j=3*e.h,u=e.r.embedding,raw=Array.from({length:3},(_,k)=>u.reduce((a,v,i)=>a+v*st.o[i][j+k],st.ob[j+k])),p=[raw[0]-sp(raw[1]),raw[0],raw[0]+sp(raw[2])];
-   const q=[.1,.5,.9],dp=p.map((v,k)=>(e.y>v?-q[k]:1-q[k])/3);
-   const g=[sum3(dp),-dp[0]*sigmoid(raw[1]),dp[2]*sigmoid(raw[2])];
-   for(let k=0;k<3;k++){gb[j+k]+=g[k];for(let i=0;i<shape;i++)go[i][j+k]+=u[i]*g[k]}
-   count[e.h]++;st.seen[e.key]=(st.seen[e.key]||0)|(1<<e.h);
-  }
-  for(let j=0;j<dim;j++){const h=Math.floor(j/3);if(!count[h])continue;
-   const b0=st.ob[j];st.ob[j]=clamp(b0-.001*(gb[j]/count[h]+.05*(b0-w.ob[j])),w.ob[j]-.15,w.ob[j]+.15);let change=Math.abs(st.ob[j]-b0);
-   for(let i=0;i<shape;i++){const old=st.o[i][j];st.o[i][j]=clamp(old-.001*(go[i][j]/count[h]+.05*(old-w.o[i][j])),w.o[i][j]-.15,w.o[i][j]+.15);change+=Math.abs(st.o[i][j]-old)}
-   st.delta[h]+=change;st.lastDelta+=change
-  }
-  st.version++;st.last=date;st.samples+=batch.length;
+ const st=clone(ck);let next=ck;
+ const advance=cut&&Object.keys(x.good).length&&(!ck.date||cut>ck.date);
+ const freeze=()=>{next=clone(st);next.date=cut;for(const d of Object.keys(next.vl).sort().slice(0,-60))delete next.vl[d]};
+ let frozenYet=!advance;
+ for(const date of [...by.keys()].sort()){
+  if(!frozenYet&&date>cut){freeze();frozenYet=true}
+  const batch=by.get(date).sort((a,b)=>a.key<b.key?-1:a.key>b.key?1:a.h-b.h);step(st,w,batch,base.N);
+  if(!frozenYet){const v=[null,null,null,null];for(const e of batch)v[e.r.fund]=e.v;st.vl[date]=v}
  }
- try{store.setItem(LEARN,JSON.stringify(st));return adapted(st)}catch(_){return adapted(original,false)}
+ if(!frozenYet)freeze();
+ let ok=true;
+ if(advance){const {seal:_,...n}=next;n.seal=seal(n);ok=tidy(store,base,x,n,res,ss,closed)}
+ return adapted(st,{ok,reset,late})
+}
+// Archiva las emisiones terminadas y consolidadas. Todo o nada: si no cabe, se queda como estaba.
+function tidy(store,base,x,state,res,ss,closed){
+ if(!x.archive)return write(store,[[LEARN,JSON.stringify(state)]]);
+ const ledger={...x.ledger},a={schema:1,e:{...x.archive.e},m:{...x.archive.m}};let moved=0;
+ for(const [k,r] of Object.entries(x.good)){
+  if(r.model!==base.name)continue;const q=res.get(k),gone=(Date.parse(state.date)-Date.parse(r.origin))/DAY>=35;
+  if(!(q?.done&&q.last<=state.date)&&!gone)continue;
+  if(!a.e[k])a.e[k]=compact(base,r);delete ledger[k];moved++
+ }
+ const keys=Object.keys(a.e).filter(k=>once('a'+k,a.e[k],()=>validArchive(k,a.e[k]))).sort((p,q)=>p.slice(-10).localeCompare(q.slice(-10))||p.localeCompare(q));
+ for(const k of keys.slice(0,Math.max(0,keys.length-MAX_ARCHIVE))){
+  const r=expand(k,a.e[k]),id=r.model+'|'+r.fund+'|'+r.origin.slice(0,7),t=a.m[id]&&validMonth(a.m[id])?{...a.m[id]}:zero(),q=outcomes(r,ss[r.fund],closed,base.N);
+  score(base,r,q.rows,t);for(const j in t)t[j]=sig(t[j],10);a.m[id]=t;delete a.e[k];moved++
+ }
+ return write(store,[[LEARN,JSON.stringify(state)],...(moved?[[ARCHIVE,JSON.stringify(a)],[STORE,JSON.stringify(ledger)]]:[])])
+}
+// ---- Copia de seguridad
+const BACKUP='xp-neural-copia/1';
+function backup(store){
+ try{const x=read(store),t=store.getItem(LEARN);return {formato:BACKUP,emisiones:x.ledger,archivo:x.archive||emptyArchive(),aprendizaje:t?JSON.parse(t):null,sin_vl:readClosed(store)}}catch(_){return null}
+}
+// Une una copia con lo que hay en el dispositivo. Nunca borra emisiones; si las dos tienen la misma, vale la emitida antes.
+function restore(store,base,c,today){
+ const r={added:0,rejected:0,learning:false,ok:true};if(c==null)return null;
+ if(!isMap(c)||c.formato!==BACKUP||!isMap(c.emisiones)||!isMap(c.archivo?.e)||!isMap(c.archivo?.m))return {...r,ok:false};
+ try{
+  const x=prepare(store,today),ledger={...x.ledger},a=clone(x.archive||emptyArchive()),has=k=>Object.hasOwn(ledger,k)||Object.hasOwn(a.e,k),months=new Set([...Object.keys(ledger),...Object.keys(a.e)].map(k=>k.slice(0,-3)).concat(Object.keys(a.m)));
+  const sealedCopy=c.archivo.schema===1&&Object.values(c.emisiones).every(q=>q?.seal);
+  for(const [k,q] of Object.entries(c.emisiones)){
+   if(k==='__proto__'||!sealedCopy||!validRecord(q,k)||q.model!==base.name||q.issued>today||q.seal!==seal(q)){r.rejected++;continue}
+   if(Object.hasOwn(a.e,k)||x.good[k]&&x.good[k].ts<=q.ts)continue;ledger[k]=q;r.added++
+  }
+  for(const [k,q] of Object.entries(c.archivo.e)){
+   if(!validArchive(k,q)||!k.startsWith(base.name+'|')||q[0]>today){r.rejected++;continue}
+   if(!has(k)){a.e[k]=q;r.added++}
+  }
+  for(const [k,q] of Object.entries(c.archivo.m)){if(!/^[^|]+\|[0-3]\|\d{4}-\d{2}$/.test(k)||!k.startsWith(base.name+'|')||!validMonth(q)){r.rejected++;continue}if(!months.has(k)){a.m[k]=q;r.added++}}
+  const changes=[];
+  // Los pesos de dos dispositivos no se pueden sumar: solo se toma el aprendizaje de la copia si aquí aún no hay nada consolidado.
+  let mine=null;try{mine=JSON.parse(store.getItem(LEARN)||'null')}catch(_){}
+  if(validState(c.aprendizaje,base)&&c.aprendizaje.version>0&&(!mine||!validState(mine,base)||!mine.version)){changes.push([LEARN,JSON.stringify(c.aprendizaje)]);r.learning=true}
+  const days=readClosed(store);for(const f of [0,1,2,3])if(Array.isArray(c.sin_vl?.[f]))days[f]=[...new Set([...(days[f]||[]),...c.sin_vl[f].filter(isDate)])].sort();
+  changes.push([ARCHIVE,JSON.stringify(a)],[STORE,JSON.stringify(ledger)]);if(Object.keys(days).length)changes.push([CLOSED,JSON.stringify(days)]);
+  if(!write(store,changes))return {...r,added:0,learning:false,ok:false};
+ }catch(_){return {...r,added:0,learning:false,ok:false}}
+ return r
 }
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),sum3=a=>a[0]+a[1]+a[2];
-const REPLAY_START='2026-12-07', REPLAY_CUTOFF='2026-12-29';
+const REPLAY_START='2026-12-07', REPLAY_CUTOFF='2026-12-29', REPLAY_H=1;
 function daily(model,store,fund,series,today){
- const ss=[...new Map(series)].filter(q=>q[0]<today&&valid(q[1])).sort((a,b)=>a[0].localeCompare(b[0]));
- let ledger={};try{ledger=JSON.parse(store.getItem(STORE)||'{}')}catch(_){}
- const recorded=Object.values(ledger).filter(r=>r.model===model.name&&r.fund===fund&&r.issued>=REPLAY_CUTOFF&&r.origin<r.issued);
- const ix=new Map(ss.map((q,i)=>[q[0],i]));
+ const ss=clean(series,today),closed=readClosed(store),live=new Map();
+ try{const x=read(store);
+  for(const r of [...Object.values(x.good),...Object.entries(x.old).map(([k,a])=>({...expand(k,a),ts:0}))]){
+   if(r.model!==model.name||r.fund!==fund||r.issued<REPLAY_CUTOFF)continue;
+   for(const {h,date} of outcomes(r,ss,closed,model.N).rows){const b=live.get(date);if(!b||r.origin>b.r.origin)live.set(date,{r,h})}
+  }}catch(_){}
  return ss.flatMap(([date,actual],i)=>{
   if(date<REPLAY_START)return [];
+  const row=(q,h,f,d,kind)=>({date,actual,pred:q?.[1]??null,lo:q?.[0]??null,hi:q?.[2]??null,h:q?h+1:null,frozen:f??null,drift:d??null,kind});
   if(date<REPLAY_CUTOFF){
-   // Historical reconstruction: only closing values strictly earlier than the target.
-   // Not a contemporaneously issued prediction and no claim about historical NAV publication hour.
-   const f=forecast(model,ss.slice(0,i),fund,date);
-   return [{date,actual,pred:f?.points[0]?.[1]??null,lo:f?.points[0]?.[0]??null,hi:f?.points[0]?.[2]??null,kind:'replay'}]
+   // Reconstrucción a +2 cierres, el mismo horizonte que tiene normalmente la primera emisión puntuable:
+   // se emite el cierre anterior al objetivo y solo conoce los VL previos a ese día.
+   const f=i>REPLAY_H?forecast(model,ss.slice(0,i-REPLAY_H),fund,ss[i-1][0]):null,q=f?.points[REPLAY_H];
+   return [row(q,REPLAY_H,q?.[1],f&&drift(fund,f.base,f.scale)[REPLAY_H],'replay')]
   }
-  let best=null;
-  for(const r of recorded){
-   const j=ix.get(r.origin),h=i-j-1;
-   if(j===undefined||date<=r.issued||h<0||h>=r.points.length||Math.abs(ss[j][1]-r.base)>1e-8)continue;
-   if(!best||r.ts>best.r.ts)best={r,h};
-  }
-  const q=best?.r.points[best.h];return [{date,actual,pred:q?.[1]??null,lo:q?.[0]??null,hi:q?.[2]??null,kind:'live'}]
+  const b=live.get(date);if(!b)return [row(null,0,null,null,'live')];
+  return [row(b.r.points[b.h],b.h,(b.r.frozen||frozen(model,b.r))[b.h],drift(fund,b.r.base,b.r.scale)[b.h],'live')]
  });
 }
-return {features,infer,forecast,issue,summary,daily,learn,STORE,LEARN};
+return {features,infer,forecast,issue,summary,daily,learn,frozen,drift,outcomes,noClose,setClosed,readClosed,backup,restore,seal,STORE,ARCHIVE,LEARN,CLOSED,GRACE,MAX_ARCHIVE,DRIFT};
 });

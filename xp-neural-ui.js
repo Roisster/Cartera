@@ -2,6 +2,12 @@
 (function(host){
 'use strict';
 let selected=0;
+// Evaluación final 2025–26 (1.287 orígenes) frente a la subida típica: error de esta y ventaja de la red con su intervalo del 95 %. Maestro p. 302.
+const FINAL=[[1.4775,-.0024,-.0188,.0149],[2.9626,.0257,-.0278,.0792],[1.4262,-.0323,-.0840,.0063],[.4459,.0086,-.0005,.0183]];
+const signed=x=>{const v=Math.round(x*100)/100||0;return (v>0?'+':'')+v.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).replace('-','−')};
+// Ancho real de la tarjeta: los textos de los gráficos se ven a su tamaño, sin encoger en el móvil.
+let WIDE=340;
+const measure=root=>{const w=root.clientWidth>120?root.clientWidth-34:(host.innerWidth||390)-70;WIDE=Math.round(Math.max(230,Math.min(720,w)))};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>Number(v).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:4})+' €';
 const pct=v=>v==null?'—':Number(v).toLocaleString('es-ES',{maximumFractionDigits:2})+' %';
@@ -15,74 +21,101 @@ function brain(model,f){
  const B=Array.from({length:H},(_,j)=>Array.from({length:C},(_,k)=>sum(f.mem.map(r=>Math.abs(r[j]*p.a[j][k])))/f.mem.length));
  const E=Array.from({length:C},(_,j)=>Array.from({length:N},(_,k)=>sum(Array.from({length:H},(_,i)=>Math.abs(u[H+j*H+i]*p.o[H+j*H+i][3*k])))));
  const D=Array.from({length:H},(_,j)=>Array.from({length:N},(_,k)=>Math.abs(u[j]*p.o[j][3*k])));
- const X=[38,149,260,371],Y=[pos(F,42,255),pos(H,39,259),[92,205],pos(N,34,264)],col=['Selección','Memoria','Atención','Salida'];
- let s='<svg class="xn-brain" viewBox="0 0 420 300" role="img" aria-label="Actividad interna real de XP-NEURAL">';
+ const W=WIDE,step=27,bottom=34+step*(N-1),height=bottom+24,X=[62,62+(W-108)/3,62+2*(W-108)/3,W-46],Y=[pos(F,44,bottom-10),pos(H,38,bottom-4),[height*.36,height*.68],pos(N,34,bottom)],col=['Selección','Memoria','Atención','Salida'];
+ let s='<svg class="xn-brain" viewBox="0 0 '+W+' '+height+'" role="img" aria-label="Actividad interna real de XP-NEURAL">';
  col.forEach((c,j)=>s+='<text x="'+X[j]+'" y="17" text-anchor="middle" class="xn-label">'+c+'</text>');
  function links(mat,a,b,color,threshold=.07,dash=false){let max=Math.max(1e-12,...mat.flat());for(let i=0;i<mat.length;i++)for(let j=0;j<mat[i].length;j++){let v=mat[i][j]/max;if(v<=threshold)continue;s+='<line x1="'+X[a]+'" y1="'+Y[a][i]+'" x2="'+X[b]+'" y2="'+Y[b][j]+'" stroke="'+color+'" stroke-width="'+(.25+2*v).toFixed(2)+'" opacity="'+(.07+.6*v).toFixed(2)+'" '+(dash?'stroke-dasharray="3 4"':'')+'/>'}}
  links(D,1,3,'var(--xn-blue)',.6,true);links(A,0,1,'var(--xn-teal)');links(B,1,2,'var(--xn-teal)');links(E,2,3,'var(--xn-gold)');
- const node=(a,i,r,c,opacity,label)=>'<circle cx="'+X[a]+'" cy="'+Y[a][i]+'" r="'+r.toFixed(2)+'" fill="'+c+'" opacity="'+opacity.toFixed(2)+'" stroke="var(--xn-muted)" stroke-width=".55" data-node="'+esc(label)+'" tabindex="0" role="button" aria-label="'+esc(label)+'"><title>'+esc(label)+'</title></circle>';
+ const node=(a,i,r,c,opacity,label)=>'<circle cx="'+X[a]+'" cy="'+Y[a][i]+'" r="'+Math.min(12,r).toFixed(2)+'" fill="'+c+'" opacity="'+opacity.toFixed(2)+'" stroke="var(--xn-muted)" stroke-width=".55" pointer-events="none"/><circle class="xn-hit" cx="'+X[a]+'" cy="'+Y[a][i]+'" r="13" data-node="'+esc(label)+'" tabindex="0" role="button" aria-label="'+esc(label)+'"><title>'+esc(label)+'</title></circle>';
  const short=['1s','5s','15s','30s','60s','Vol20','Vol60','Máx60'];
- for(let i=0;i<F;i++){s+=node(0,i,3+20*v[i],'var(--xn-teal)',.45+Math.min(.55,3*v[i]),model.features[i]+' · '+pct(v[i]*100));s+='<text x="24" y="'+(Y[0][i]+3)+'" text-anchor="end" class="xn-small">'+short[i]+'</text>'}
+ for(let i=0;i<F;i++){s+=node(0,i,3+20*v[i],'var(--xn-teal)',.45+Math.min(.55,3*v[i]),model.features[i]+' · '+pct(v[i]*100));s+='<text x="46" y="'+(Y[0][i]+4)+'" text-anchor="end" class="xn-small">'+short[i]+'</text>'}
  for(let i=0;i<H;i++)s+=node(1,i,3+5*Math.abs(h[i]),h[i]>=0?'var(--xn-teal)':'var(--xn-gold)',.48+.5*Math.abs(h[i]),'Memoria '+(i+1)+' · '+h[i].toFixed(3));
  for(let i=0;i<C;i++)s+=node(2,i,8+10*sum(ctx.slice(i*H,(i+1)*H).map(Math.abs))/H,'var(--xn-teal)',.95,'Atención '+(i+1)+' · máximo peso '+pct(Math.max(...f.att.map(r=>r[i]))*100));
- for(let i=0;i<N;i++){const a=f.pred[i][1];s+=node(3,i,3+Math.min(3,Math.abs(a)*4),a>=0?'var(--xn-gold)':'var(--xn-teal)',.92,'Horizonte +'+(i+1)+' · '+money(f.points[i][1]));if(i===0||i===4||i===9||i===14)s+='<text x="385" y="'+(Y[3][i]+3)+'" class="xn-small">+'+(i+1)+'</text>'}
+ for(let i=0;i<N;i++){const a=f.pred[i][1];s+=node(3,i,3+Math.min(3,Math.abs(a)*4),a>=0?'var(--xn-gold)':'var(--xn-teal)',.92,'Horizonte +'+(i+1)+' · '+money(f.points[i][1]));s+='<text x="'+(X[3]+17)+'" y="'+(Y[3][i]+4)+'" class="xn-small">+'+(i+1)+'</text>'}
  return s+'</svg>';
 }
-function graph(f,points=f.points){
- const past=f.recent.map(q=>q[1]),n=past.length,all=past.concat(points.flat()),lo=Math.min(...all),hi=Math.max(...all),pad=Math.max((hi-lo)*.08,f.base*.001),min=lo-pad,max=hi+pad;
- const X=i=>7+i*345/(n+points.length-1),Y=v=>14+(max-v)*162/(max-min),fmt=x=>x.toFixed(2);
- const path=(arr,start)=>arr.map((v,i)=>(i?'L':'M')+fmt(X(start+i))+' '+fmt(Y(v))).join(' ');
- const lower=[f.base,...points.map(q=>q[0])],upper=[f.base,...points.map(q=>q[2])],mid=[f.base,...points.map(q=>q[1])];
- let s='<svg viewBox="0 0 420 208" role="img" aria-label="Valores liquidativos conocidos y pronóstico probabilístico para quince cierres">';
- for(let j=0;j<4;j++){let v=min+(max-min)*j/3,y=Y(v);s+='<path d="M7 '+y+'H353" stroke="var(--xn-border)" fill="none"/><text x="359" y="'+(y+3)+'" class="xn-small">'+esc(v.toLocaleString('es-ES',{maximumFractionDigits:2}))+'</text>'}
+const swatch=(c,dash)=>'<svg class="xn-swatch" viewBox="0 0 22 8" aria-hidden="true"><path d="M1 4H21" stroke="'+c+'" stroke-width="2.6" fill="none"'+(dash?' stroke-dasharray="'+dash+'"':'')+'/></svg>';
+const legend=a=>'<div class="xn-legend">'+a.map(([t,c,d])=>'<span>'+swatch(c,d)+esc(t)+'</span>').join('')+'</div>';
+const REAL=['Real','var(--xn-ink)'],NET='var(--xn-gold)',FROZEN='var(--xn-teal)',TYPICAL='var(--xn-blue)';
+// Marco común de los dos gráficos: escala de precios a la derecha y textos a tamaño real.
+function frame(min,max,label){
+ const W=WIDE,right=W-52,Y=v=>14+(max-v)*172/(max-min);let s='<svg viewBox="0 0 '+W+' 214" role="img" aria-label="'+esc(label)+'">';
+ for(let j=0;j<4;j++){const v=min+(max-min)*j/3,y=Y(v);s+='<path d="M6 '+y.toFixed(1)+'H'+right+'" stroke="var(--xn-border)" fill="none"/><text x="'+(right+5)+'" y="'+(y+4).toFixed(1)+'" class="xn-small">'+esc(v.toLocaleString('es-ES',{maximumFractionDigits:max>=100?0:2}))+'</text>'}
+ return {s,Y,right}
+}
+const bounds=(a,b)=>{const lo=Math.min(...a),hi=Math.max(...a),pad=Math.max((hi-lo)*.08,b*.001);return [lo-pad,hi+pad]};
+function graph(f,points,frozen,drift){
+ const past=f.recent.map(q=>q[1]),n=past.length,[min,max]=bounds(past.concat(points.flat(),frozen,drift),f.base),{s:head,Y,right}=frame(min,max,'Valores liquidativos conocidos y pronóstico para quince cierres: red, versión congelada y subida típica');
+ const X=i=>6+i*(right-6)/(n+points.length-1),fmt=x=>x.toFixed(2),path=(arr,start)=>arr.map((v,i)=>(i?'L':'M')+fmt(X(start+i))+' '+fmt(Y(v))).join(' '),at=a=>path([f.base,...a],n-1);
+ const lower=[f.base,...points.map(q=>q[0])],upper=[f.base,...points.map(q=>q[2])],line=(d,c,w,dash)=>'<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+w+'"'+(dash?' stroke-dasharray="'+dash+'"':'')+'/>';
  const poly=upper.map((v,i)=>fmt(X(n-1+i))+','+fmt(Y(v))).concat(lower.map((v,i)=>fmt(X(n-1+i))+','+fmt(Y(v))).reverse()).join(' ');
- s+='<polygon points="'+poly+'" fill="var(--xn-gold)" opacity=".18"/><path d="'+path(upper,n-1)+'" stroke="var(--xn-gold)" stroke-dasharray="3 4" fill="none" opacity=".65"/><path d="'+path(lower,n-1)+'" stroke="var(--xn-gold)" stroke-dasharray="3 4" fill="none" opacity=".65"/>';
- s+='<path d="'+path(past,0)+'" fill="none" stroke="var(--xn-ink)" stroke-width="2.4" stroke-linecap="round"/><path d="'+path(mid,n-1)+'" fill="none" stroke="var(--xn-gold)" stroke-width="2.5"/><path d="M'+X(n-1)+' 10V180" stroke="var(--xn-muted)" stroke-dasharray="3 4"/>';
- s+='<text x="7" y="199" class="xn-small">'+esc(dd(f.recent[0][0]))+'</text><text x="'+X(n-1)+'" y="199" text-anchor="middle" class="xn-small">'+esc(dd(f.origin))+'</text><text x="352" y="199" text-anchor="end" class="xn-small">+15 cierres</text>';
- return s+'</svg>';
+ let s=head+'<polygon points="'+poly+'" fill="var(--xn-gold)" opacity=".18"/>'+line('M'+fmt(X(n-1))+' 10V190','var(--xn-muted)',1,'3 4')+
+  line(path(past,0),'var(--xn-ink)',2.4)+line(at(points.map(q=>q[1])),NET,3)+line(at(frozen),FROZEN,1.8,'6 4')+line(at(drift),TYPICAL,2,'2 4');
+ s+='<text x="6" y="207" class="xn-small">'+esc(dd(f.recent[0][0]))+'</text><text x="'+fmt(X(n-1))+'" y="207" text-anchor="middle" class="xn-small">'+esc(dd(f.origin))+'</text><text x="'+right+'" y="207" text-anchor="end" class="xn-small">+15 cierres</text>';
+ return s+'</svg>'+legend([['VL conocido','var(--xn-ink)'],['Red, con banda del 80 %',NET],['Congelada',FROZEN,'6 4'],['Subida típica 2004–14',TYPICAL,'2 4']]);
+}
+// Mismo pronóstico en cifras, a 5, 10 y 15 cierres.
+function compare(base,points,frozen,drift){
+ const row=(n,a)=>'<tr><th scope="row">'+n+'</th>'+[4,9,14].map(h=>'<td>'+signed(100*(a(h)/base-1))+' %</td>').join('')+'</tr>';
+ return '<table class="xn-table"><thead><tr><th scope="col">Cambio previsto</th><th scope="col">+5</th><th scope="col">+10</th><th scope="col">+15</th></tr></thead><tbody>'+row('Red que aprende',h=>points[h][1])+row('Red congelada',h=>frozen[h])+row('Subida típica',h=>drift[h])+row('Sin cambio',()=>base)+'</tbody></table>';
 }
 function dailyGraph(rows){
  if(!rows.length)return '<p class="xn-warning">Sin cierres desde el 07/12</p>';
- const numbers=rows.flatMap(r=>[r.actual,r.pred]).filter(Number.isFinite),min0=Math.min(...numbers),max0=Math.max(...numbers),extra=Math.max((max0-min0)*.10,max0*.001),min=min0-extra,max=max0+extra;
- const X=i=>7+345*i/Math.max(1,rows.length-1),Y=v=>14+(max-v)*162/(max-min),fmt=x=>x.toFixed(2);
- let svg='<svg viewBox="0 0 420 208" role="img" aria-label="VL real y VL previsto diariamente desde 7 diciembre de 2026">';
- for(let j=0;j<4;j++){let v=min+(max-min)*j/3,y=Y(v);svg+='<path d="M7 '+y+'H353" stroke="var(--xn-border)" fill="none"/><text x="359" y="'+(y+3)+'" class="xn-small">'+esc(v.toLocaleString('es-ES',{maximumFractionDigits:2}))+'</text>'}
+ const numbers=rows.flatMap(r=>[r.actual,r.pred,r.drift]).filter(Number.isFinite),[min,max]=bounds(numbers,Math.max(...numbers)),{s:head,Y,right}=frame(min,max,'VL real y VL previsto desde el 7 de diciembre de 2026');
+ const X=i=>6+(right-6)*i/Math.max(1,rows.length-1),fmt=x=>x.toFixed(2);
  function path(filter,val){let d='',active=false;rows.forEach((r,i)=>{if(!filter(r)||!Number.isFinite(val(r))){active=false;return}d+=(active?'L':'M')+fmt(X(i))+' '+fmt(Y(val(r)))+' ';active=true});return d}
- svg+='<path d="'+path(()=>true,r=>r.actual)+'" fill="none" stroke="var(--xn-ink)" stroke-width="2.3" stroke-linecap="round"/>'+
- '<path d="'+path(r=>r.kind==='replay',r=>r.pred)+'" fill="none" stroke="var(--xn-gold)" stroke-width="2" stroke-dasharray="4 3"/>'+
- '<path d="'+path(r=>r.kind==='live',r=>r.pred)+'" fill="none" stroke="var(--xn-gold)" stroke-width="2.3"/>';
- rows.forEach((r,i)=>{if(Number.isFinite(r.pred))svg+='<circle cx="'+X(i)+'" cy="'+Y(r.pred)+'" r="2" fill="var(--xn-gold)"><title>'+esc(r.date+' · '+money(r.pred)+' · real '+money(r.actual))+'</title></circle>';if(i===0||i===rows.length-1||i===Math.floor(rows.length/2))svg+='<text x="'+X(i)+'" y="199" text-anchor="'+(i===0?'start':i===rows.length-1?'end':'middle')+'" class="xn-small">'+dd(r.date)+'</text>'});
- return svg+'</svg><div class="xn-legend"><span>━ Real</span><span>┄ Reconstruido</span><span>━ Emitido</span></div>';
+ let svg=head+'<path d="'+path(()=>true,r=>r.actual)+'" fill="none" stroke="var(--xn-ink)" stroke-width="2.3" stroke-linecap="round"/>'+
+ '<path d="'+path(()=>true,r=>r.drift)+'" fill="none" stroke="var(--xn-blue)" stroke-width="1.8" stroke-dasharray="2 4"/>'+
+ '<path d="'+path(r=>r.kind==='replay',r=>r.pred)+'" fill="none" stroke="var(--xn-gold)" stroke-width="2" stroke-dasharray="5 3"/>'+
+ '<path d="'+path(r=>r.kind==='live',r=>r.pred)+'" fill="none" stroke="var(--xn-gold)" stroke-width="2.6"/>';
+ rows.forEach((r,i)=>{if(Number.isFinite(r.pred))svg+='<circle cx="'+fmt(X(i))+'" cy="'+fmt(Y(r.pred))+'" r="2.4" fill="var(--xn-gold)"><title>'+esc(dd(r.date)+' · a +'+r.h+' cierres · previsto '+money(r.pred)+' · real '+money(r.actual))+'</title></circle>';if(i===0||i===rows.length-1||i===Math.floor(rows.length/2))svg+='<text x="'+fmt(X(i))+'" y="207" text-anchor="'+(i===0?'start':i===rows.length-1?'end':'middle')+'" class="xn-small">'+dd(r.date)+'</text>'});
+ const live=rows.filter(r=>r.kind==='live'&&r.h),hs=[...new Set(live.map(r=>r.h))].sort((a,b)=>a-b);
+ return svg+'</svg>'+legend([REAL,['Reconstruido (a +2)',NET,'5 3'],['Emitido'+(hs.length?' (a '+hs.map(h=>'+'+h).join(', ')+')':''),NET],['Subida típica',TYPICAL,'2 4']])+(live.length?'<small>Último emitido: '+dd(live.at(-1).date)+', a +'+live.at(-1).h+' cierres, desde el VL previo a su emisión.</small>':'');
 }
 function heat(model,f){
- const x=f.mem.flat(),a=f.att.flat(),max=Math.max(...a),sz=10;let s='<svg viewBox="0 0 250 155" role="img" aria-label="Estados de doce neuronas por veinticuatro sesiones y atención de dos cabezas">';
- for(let i=0;i<model.H;i++)for(let t=0;t<model.T;t++){const v=f.mem[t][i];s+='<rect x="'+(t*sz)+'" y="'+(i*9)+'" width="9" height="8" rx="1" fill="'+(v>=0?'var(--xn-teal)':'var(--xn-gold)')+'" opacity="'+(.08+.92*Math.abs(v))+'"><title>Memoria '+(i+1)+' · '+f.dates[t]+' · '+v.toFixed(3)+'</title></rect>'}
- for(let i=0;i<model.C;i++)for(let t=0;t<model.T;t++){const v=f.att[t][i];s+='<rect x="'+t*sz+'" y="'+(116+i*9)+'" width="9" height="8" rx="1" fill="var(--xn-teal)" opacity="'+(.08+.92*v/max)+'"><title>Atención '+(i+1)+' · '+f.dates[t]+' · '+pct(v*100)+'</title></rect>'}
- return s+'<text x="0" y="149" class="xn-small">−23</text><text x="240" y="149" text-anchor="end" class="xn-small">Último VL</text></svg>';
+ const a=f.att.flat(),max=Math.max(...a),sz=WIDE/model.T,wd=(sz-1).toFixed(2);let s='<svg viewBox="0 0 '+WIDE+' 190" role="img" aria-label="Estados de doce neuronas por veinticuatro sesiones y atención de dos cabezas">';
+ for(let i=0;i<model.H;i++)for(let t=0;t<model.T;t++){const v=f.mem[t][i];s+='<rect x="'+(t*sz)+'" y="'+(i*11)+'" width="'+wd+'" height="10" rx="1" fill="'+(v>=0?'var(--xn-teal)':'var(--xn-gold)')+'" opacity="'+(.08+.92*Math.abs(v))+'"><title>Memoria '+(i+1)+' · '+f.dates[t]+' · '+v.toFixed(3)+'</title></rect>'}
+ for(let i=0;i<model.C;i++)for(let t=0;t<model.T;t++){const v=f.att[t][i];s+='<rect x="'+t*sz+'" y="'+(140+i*13)+'" width="'+wd+'" height="12" rx="1" fill="var(--xn-teal)" opacity="'+(.08+.92*v/max)+'"><title>Atención '+(i+1)+' · '+f.dates[t]+' · '+pct(v*100)+'</title></rect>'}
+ return s+'<text x="0" y="183" class="xn-small">−23 cierres</text><text x="'+WIDE+'" y="183" text-anchor="end" class="xn-small">Último VL</text></svg>';
 }
 function mount(root,provide){
  if(!root||!host.XPNeuralModel||!host.XPNeural)return;let base=host.XPNeuralModel,X=host.XPNeural,inp=provide();if(!inp?.series||!inp.today)return;
- const model=X.learn(host.localStorage,base,inp.series,inp.today);
- const fs=inp.series.map((s,i)=>X.forecast(model,s,i,inp.today));const recs=fs.map(f=>X.issue(host.localStorage,model,f,inp.today)); // Issue all four; selection never influences registration.
- const f=fs[selected],r=recs[selected],score=X.summary(host.localStorage,model,selected,inp.series[selected],inp.today);
+ measure(root);const store=host.localStorage,model=X.learn(store,base,inp.series,inp.today);
+ const fs=inp.series.map((s,i)=>X.forecast(model,s,i,inp.today));const recs=fs.map(f=>X.issue(store,model,f,inp.today)); // Issue all four; selection never influences registration.
+ const f=fs[selected],r=recs[selected],score=X.summary(store,base,selected,inp.series[selected],inp.today),L=model.learning;
  const audit=model.audit.find(x=>x.period==='real'&&x.fund===model.funds[selected]);
  let html='<div class="xn-head"><div><div class="xn-kicker">TFT · EXPERIMENTAL</div><h2>XP-NEURAL</h2></div><b class="xn-state">'+(f&&r?'Activo':f?'Sin registro':'Sin datos')+'</b></div><div class="xn-funds">'+model.funds.map((n,i)=>'<button type="button" data-xn-fund="'+i+'" aria-pressed="'+(i===selected)+'">'+esc(n)+'</button>').join('')+'</div>';
+ // Avisos: ninguna emisión deja de contar en silencio.
+ const warn=t=>html+='<div class="xn-warning" role="status">'+t+'</div>',closed=X.readClosed(store)[selected]||[];
+ if(score.missing)warn('Falta el VL del '+dd(score.missing)+'. Los cierres siguientes no puntúan ni enseñan hasta tenerlo. Añádelo en Precios o confirma que el fondo no publicó. <button type="button" class="xn-action" data-xn-closed="'+score.missing+'">Ese día no hubo VL</button>');
+ for(const v of score.void.slice(-3))warn('Emisión del '+dd(v.issued)+' anulada: '+(v.now?'el VL del '+dd(v.origin)+' pasó de '+money(v.base)+' a '+money(v.now):'ya no está el VL del '+dd(v.origin))+'. Se conserva, pero no puntúa ni enseña.');
+ if(score.void.length>3)warn('Hay '+(score.void.length-3)+' emisiones anuladas más por el mismo motivo.');
+ if(score.altered)warn(score.altered+(score.altered===1?' emisión no coincide':' emisiones no coinciden')+' con su huella. Se conserva sin puntuar ni enseñar.');
+ if(L.late.length)warn('VL corregido cuando su aprendizaje ya era definitivo: '+L.late.map(dd).join(', ')+'. Esos pasos no se rehacen.');
+ if(L.reset)warn('El aprendizaje guardado no coincide con su huella. Se parte de la versión congelada.');
+ if(!L.ok||f&&!r&&!score.altered)warn('No se ha podido guardar el registro. Revisa el espacio del navegador. Tu cartera no depende de él.');
  if(f){
-  const changed=r&&JSON.stringify(r.points)!==JSON.stringify(f.points);
-  html+='<div class="xn-origin"><div><small>Último VL · '+dd(f.origin)+'</small><strong>'+money(f.base)+'</strong></div><div><small>Emisión</small><b>'+(r?dd(r.issued)+' · v'+(r.version||0):'—')+'</b></div></div>'+
+  // Solo cuenta como cambio una diferencia real, no el redondeo con que se guarda.
+  const changed=!!r&&r.points.some((q,h)=>q.some((v,k)=>Math.abs(v/f.points[h][k]-1)>1e-7)),shown=changed||!r?f.points:r.points,z=X.frozen(base,f),d=X.drift(selected,f.base,f.scale);
+  html+='<div class="xn-origin"><div><small>Último VL · '+dd(f.origin)+'</small><strong>'+money(f.base)+'</strong></div><div><small>Emisión</small><b>'+(r?dd(r.issued)+' · v'+r.version:'—')+'</b></div></div>'+
   (changed?'<div class="xn-warning">Vista recalculada · emisión original conservada</div>':'')+
-  '<div class="xn-panel"><h3>Pronóstico · 15 cierres</h3>'+graph(f,changed?f.points:(r?.points||f.points))+'<div class="xn-legend"><span>━ VL conocido</span> <span>━ Central · banda 80 %</span></div></div>'+
+  '<div class="xn-panel"><h3>Pronóstico · 15 cierres</h3>'+graph(f,shown,z,d)+compare(f.base,shown,z,d)+(L.version?'':'<small>La red aún no ha aprendido nada: coincide con la congelada.</small>')+'</div>'+
   '<div class="xn-panel"><h3>Cerebro</h3>'+brain(model,f)+'<div class="xn-nodeinfo" aria-live="polite">Activaciones reales · toca una neurona</div><div class="xn-heat"><div><small>Memoria · atención</small>'+heat(model,f)+'</div><div><small>Selección de variables</small>'+
   f.vs.at(-1).map((v,i)=>({v,label:model.features[i]})).sort((a,b)=>b.v-a.v).slice(0,4).map(q=>'<div class="xn-vrow"><span>'+esc(q.label)+'</span><b>'+pct(q.v*100)+'</b><i style="width:'+Math.min(100,q.v*100)+'%"></i></div>').join('')+'</div></div></div>';
  }else html+='<div class="xn-warning">Histórico insuficiente o desactualizado</div>';
- const daily=X.daily(base,host.localStorage,selected,inp.series[selected],inp.today);
+ const daily=X.daily(base,store,selected,inp.series[selected],inp.today);
  html+='<div class="xn-panel"><h3>VL previsto frente al real</h3><small>Desde 07/12/2026</small>'+dailyGraph(daily)+'</div>';
- const L=model.learning,ds=L.delta||[],mx=Math.max(...ds,1e-12);
- html+='<div class="xn-panel"><h3>Aprendizaje diario · v'+L.version+'</h3><div class="xn-kpis"><div><small>Cierre aprendido</small><strong>'+(L.last?dd(L.last):'—')+'</strong></div><div><small>Resultados usados</small><strong>'+L.samples+'</strong></div><div><small>Δ pesos</small><strong>'+L.lastDelta.toFixed(3)+'</strong></div></div><div class="xn-learning" aria-label="Cambios por horizonte de salida">'+ds.map((v,i)=>'<div><i style="height:'+(v?Math.max(3,100*v/mx):0)+'%"></i><small>'+(i+1)+'</small></div>').join('')+'</div><small>'+(L.ok?'Ajuste de las conexiones de salida':'Registro de aprendizaje no disponible')+'</small></div>';
- html+='<div class="xn-panel"><h3>Seguimiento real</h3><div class="xn-kpis"><div><small>Resultados</small><strong>'+score.n+'</strong></div><div><small>Error red</small><strong>'+pct(score.mae)+'</strong></div><div><small>Dentro banda</small><strong>'+pct(score.coverage==null?null:score.coverage*100)+'</strong></div></div><small>Referencia sin cambio · '+pct(score.baseline)+'</small></div>';
- if(audit)html+='<div class="xn-panel"><h3>Validación · 2025–26</h3><div class="xn-kpis"><div><small>Error red</small><strong>'+pct(audit.mae)+'</strong></div><div><small>Sin cambio</small><strong>'+pct(audit.benchmark)+'</strong></div><div><small>Dentro banda</small><strong>'+pct(audit.coverage*100)+'</strong></div></div></div>';
+ const ds=L.delta||[],mx=Math.max(...ds,1e-12);
+ html+='<div class="xn-panel"><h3>Aprendizaje diario · v'+L.version+'</h3><div class="xn-kpis"><div><small>Cierre aprendido</small><strong>'+(L.last?dd(L.last):'—')+'</strong></div><div><small>Resultados usados</small><strong>'+L.samples+'</strong></div><div><small>Δ pesos</small><strong>'+L.lastDelta.toFixed(3).replace('.',',')+'</strong></div></div><div class="xn-learning" aria-label="Cambios del último cierre por horizonte de salida">'+ds.map((v,i)=>'<div><i style="height:'+(v?Math.max(3,100*v/mx):0)+'%"></i><small>'+(i+1)+'</small></div>').join('')+'</div><small>Cambio del último cierre, por horizonte. En días laborables +1 queda vacío: su cierre es el del día de la emisión o anterior y no vale como pronóstico.</small></div>';
+ const errors=(a)=>'<table class="xn-table"><tbody>'+a.map(([n,v])=>'<tr><th scope="row">'+n+'</th><td>'+pct(v)+'</td></tr>').join('')+'</tbody></table>';
+ html+='<div class="xn-panel"><h3>Seguimiento real</h3><div class="xn-kpis"><div><small>Emisiones</small><strong>'+score.count+'</strong></div><div><small>Resultados</small><strong>'+score.n+'</strong></div><div><small>Dentro de banda</small><strong>'+pct(score.coverage==null?null:score.coverage*100)+'</strong></div></div><small>Error medio, menos es mejor</small>'+errors([['Red que aprende',score.mae],['Red congelada',score.frozen],['Subida típica 2004–14',score.drift],['Sin cambio',score.baseline]])+(closed.length?'<small>Días confirmados sin VL: '+closed.map(d=>dd(d)+' <button type="button" class="xn-action" data-xn-open="'+esc(d)+'" aria-label="Deshacer el '+dd(d)+'">Deshacer</button>').join(' ')+'</small>':'')+'</div>';
+ if(audit){const [typical,gain,lo,hi]=FINAL[selected],verdict=(a,b)=>a>0?'gana la red':b<0?'pierde la red':'no demuestra diferencia';
+  html+='<div class="xn-panel"><h3>Evaluación final · 2025–26</h3><small>Red congelada. La validación fue 2015–2017.</small>'+errors([['Red congelada',audit.mae],['Subida típica 2004–14',typical],['Sin cambio',audit.benchmark]])+
+  '<small>Ventaja frente a la subida típica: '+signed(gain)+' puntos, intervalo del 95 % de '+signed(lo)+' a '+signed(hi)+': '+verdict(lo,hi)+'. Frente a no cambiar: '+signed(audit.gain)+', de '+signed(audit.ci95[0])+' a '+signed(audit.ci95[1])+': '+verdict(...audit.ci95)+'. Dentro de banda: '+pct(audit.coverage*100)+'.</small></div>'}
  root.innerHTML=html;root.classList.add('xpneural');
- root.onclick=e=>{const b=e.target.closest('[data-xn-fund]');if(b){selected=+b.dataset.xnFund;mount(root,provide);return}const node=e.target.closest('[data-node]');if(node)root.querySelector('.xn-nodeinfo').textContent=node.dataset.node};
+ root.onclick=e=>{const b=e.target.closest('[data-xn-fund]');if(b){selected=+b.dataset.xnFund;mount(root,provide);return}
+  const no=e.target.closest('[data-xn-closed]'),yes=e.target.closest('[data-xn-open]');if(no||yes){X.setClosed(store,selected,no?no.dataset.xnClosed:yes.dataset.xnOpen,!!no);mount(root,provide);return}
+  const node=e.target.closest('[data-node]');if(node)root.querySelector('.xn-nodeinfo').textContent=node.dataset.node};
  root.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset.node){e.preventDefault();root.querySelector('.xn-nodeinfo').textContent=e.target.dataset.node}};
 }
 host.XPNeuralUI={mount};
