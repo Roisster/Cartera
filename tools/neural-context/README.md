@@ -3,3 +3,4 @@ La app no carga nada de esta carpeta. Programas de la comparación por bloques (
 Resultado: ningún bloque predice lo que ocurre después de la noche de emisión. Mercado y macro solo estiman mejor el VL del día ya cerrado y aún sin publicar. La red de la app no cambia.
 Orden: news.py y alfred3.sh (descargas), datos.py B y A, causal.py, red.py, ev.py, sucesos.py, nowcast.py, sencilla.py. eventos.py y red_e.py son la prueba de sorpresas monetarias.
 Los datos no se guardan aquí: FRED/ALFRED, BCE, French y GDELT se descargan de su origen; 2022–2024 no se lee.
+ev_e.py mide la prueba de sorpresas; vol.py contrasta dirección, cuantiles y volatilidad con las redes de ChatGPT (necesita sus cuantiles, que se obtienen al ejecutar su train.py).
