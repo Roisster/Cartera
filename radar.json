@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generated": "2026-12-29T13:55:00Z",
-  "edition": "RADAR-002",
+  "generated": "2026-12-29T18:51:18Z",
+  "edition": "RADAR-003",
   "topics": [
     {
       "id": "redes",
@@ -23,6 +23,12 @@
           "date": "2026-12-29",
           "url": "https://www.iea.org/reports/electricity-mid-year-update-2026/executive-summary",
           "fact": "Las necesidades de centros de datos, industria y electrificación sostienen la demanda de redes."
+        },
+        {
+          "publisher": "Departamento de Energía de EE. UU.",
+          "date": "2026-12-29",
+          "url": "https://www.energy.gov/oe/articles/does-office-electricity-publishes-2026-draft-national-transmission-needs-study",
+          "fact": "El borrador nacional de julio de 2026 identifica mayor necesidad de transmisión para atender centros de datos, nueva industria y otras cargas."
         }
       ],
       "funds": [
@@ -45,8 +51,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2026-12-29T13:55:00Z",
-        "expiresAt": "2027-01-28T13:55:00Z"
+        "reviewedAt": "2026-12-29T18:51:18Z",
+        "expiresAt": "2027-01-28T18:51:18Z"
       }
     },
     {
@@ -69,6 +75,12 @@
           "date": "2026-12-29",
           "url": "https://www.weforum.org/stories/cybersecurity/5-cybersecurity-trends-that-defined-2026",
           "fact": "El balance de 2026 identifica la IA y el riesgo geopolítico como factores importantes de seguridad."
+        },
+        {
+          "publisher": "Verizon DBIR",
+          "date": "2026-12-29",
+          "url": "https://www.verizon.com/about/news/breach-industry-wide-dbir-finds",
+          "fact": "El estudio de 2026, basado en datos del año anterior, identifica una participación creciente de terceros en las brechas de seguridad."
         }
       ],
       "funds": [
@@ -91,8 +103,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2026-12-29T13:55:00Z",
-        "expiresAt": "2027-01-28T13:55:00Z"
+        "reviewedAt": "2026-12-29T18:51:18Z",
+        "expiresAt": "2027-01-28T18:51:18Z"
       }
     },
     {
@@ -115,6 +127,12 @@
           "date": "2026-12-29",
           "url": "https://www.worldbank.org/en/news/press-release/2026/04/15/world-bank-group-launches-initiative-to-improve-water-security-for-1-billion-people",
           "fact": "La iniciativa busca acceso hídrico más seguro para mil millones de personas antes de 2030."
+        },
+        {
+          "publisher": "OCDE",
+          "date": "2026-12-29",
+          "url": "https://www.oecd.org/en/publications/financing-water-security_7cf3f5bd-en.html",
+          "fact": "El informe de 2026 documenta déficits de renovación hídrica y advierte que tarifas insuficientes y financiación mal estructurada amenazan la viabilidad de proyectos."
         }
       ],
       "funds": [
@@ -137,8 +155,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2026-12-29T13:55:00Z",
-        "expiresAt": "2027-01-28T13:55:00Z"
+        "reviewedAt": "2026-12-29T18:51:18Z",
+        "expiresAt": "2027-01-28T18:51:18Z"
       }
     }
   ],
@@ -150,7 +168,7 @@
       "minEur": 1,
       "catalogueDate": "2026-12-29",
       "fundReturn1y": 17.3,
-      "indexReturn1y": 17.0,
+      "indexReturn1y": 17,
       "asOf": "2026-11-30",
       "benchmark": "FTSE Global Core Infrastructure 50/50 Net",
       "source": "https://www.firstsentierinvestors.com/uploadedFiles/Content/UploadedLiterature/auto/EMEA/pdffundfactsheets/IE00BYSJTY39-First-Sentier-Global-Listed-Infrastructure-Fund-I-EUR-en-gb.pdf",
