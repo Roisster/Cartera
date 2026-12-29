@@ -68,5 +68,9 @@ test('RADAR: perfil cuantitativo completo solo propone revisión; evidencia tard
  const n=new Date('2027-01-02T14:00:00Z'),struct={type:'structural',observedAt:'2027-01-01T11:00:00Z',reviewedAt:'2027-01-02T13:54:00Z',expiresAt:'2027-01-31T11:00:00Z'};assert(E.check(f,e,struct,n).ready);
  const m={type:'tactical',observedAt:'2027-01-02T11:00:00Z',reviewedAt:'2027-01-02T13:54:00Z',expiresAt:'2027-01-04T11:00:00Z'};
  assert(!E.check(f,e,m,n).ready);
+ // Even a pre-sealed passport cannot activate a tactic before the applied NAV is verified.
+ e.assessment.sealedAt='2027-01-02T10:00:00Z';assert(!E.check(f,e,m,n).ready);
+ e.execution={kind:'applied-vl-confirmed',verifiedAt:'2027-01-02T13:00:00Z',earliestVlAt:'2027-01-05T00:00:00Z',source:e.source};assert(!E.check(f,e,m,n).ready);
+ e.execution.earliestVlAt='2027-01-03T20:00:00Z';assert(E.check(f,e,m,n).ready);
  assert(!E.check(f,e,m,new Date('2027-01-05')).ready);
 });

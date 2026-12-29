@@ -20,6 +20,10 @@ function validEntry(e,generated,isin){
  if(e.usaPct!==null){
   if(!num(e.usaPct,0,100)||!isDay(e.usaAsOf)||e.usaAsOf>e.screenedAt||!safeUrl(e.source)||e.usaAsOf!==e.asOf)return false;
  }else if(e.usaAsOf!==null)return false;
+ // Applied-NAV date is a separate current check; execution time is not inferred from generic settlement lag.
+ if(e.execution!==undefined&&e.execution!==null){
+  const n=e.execution;if(!n||n.kind!=='applied-vl-confirmed' || !isUtc(n.verifiedAt)||!isUtc(n.earliestVlAt)||Date.parse(n.verifiedAt)>Date.parse(generated)||Date.parse(n.earliestVlAt)<Date.parse(n.verifiedAt)||!safeUrl(n.source))return false;
+ }
  // Optional evidence passport. Never infer a passed test from unlabelled scalar values.
  if(e.assessment!==undefined){
   const a=e.assessment;
@@ -64,8 +68,10 @@ function check(f,e,m,now=new Date(),context=null){
  }
  const chosen=mixResults.filter(x=>x.months>=24&&x.delta>0&&x.worst>=x.worstBase-1e-10).sort((a,b)=>a.w-b.w)[0]||null;
  const presealed=!!(a&&m&&Date.parse(a.sealedAt)<=+now&&(m.type!=='tactical'||Date.parse(a.sealedAt)<=Date.parse(m.observedAt)));
- const review=!!(expiry.state==='active'&&freshCatalogue&&comparable&&valuationOK&&overlapOK&&chosen&&presealed);
- if(review){state='candidate';label='Candidata a revisión'}
+ const vl=e?.execution;
+ const timingOK=m?.type!=='tactical'||!!(vl&&vl.kind==='applied-vl-confirmed'&&Date.parse(vl.verifiedAt)>=Date.parse(m.observedAt)&&Date.parse(vl.verifiedAt)<=+now&&+now-Date.parse(vl.verifiedAt)<=24*HOUR&&Date.parse(vl.earliestVlAt)>=+now&&Date.parse(vl.earliestVlAt)<Date.parse(m.expiresAt));
+ const review=!!(expiry.state==='active'&&freshCatalogue&&comparable&&valuationOK&&overlapOK&&chosen&&presealed&&timingOK);
+ if(review){state='candidate';label='Candidata a revisión'}else if(expiry.state==='active'&&m?.type==='tactical'&&!timingOK){state='pending';label='Plazo por confirmar'}
  // A model overlap is not complete actual portfolio exposure.
  // The app never writes positions, sets allocation or approves a trade.
 

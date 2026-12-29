@@ -76,26 +76,52 @@ test('Shadow S10 · nómina fijada una sola vez, cierres incompletos, integridad
  assert.throws(()=>X.replay({...saved,plans:[{...cycle,amount:1}]}),/cambió/);
  assert.throws(()=>X.replay({...saved,history:history.map((v,i)=>i===0?v.filter(([d])=>d!==days[1]):v)}),/Falta el VL/);
  assert.throws(()=>X.replay({...saved,today:days[3]}),/cambió/);
+ assert.throws(()=>X.replay({...r,seed:{...seed,marks:[1,1,1,2]}}),/VL de partida/);
  const start=X.replay({...r,today:days[0]});
  const early=X.replay({...saved,stored:start.next,today:days[3]});
  near(early.rows[1].transit,70);near(early.rows[2].balance,1000);
  assert.throws(()=>X.replay({...r,plans:[cycle,cycle]}),/incompatibles/);
 });
 test('Shadow S10 · aislamiento de la aplicación, interfaz y rutas offline',async()=>{
- const app=await cargar({datos:cartera({vl:{'2026-12-07':[10,10,10,10],'2026-12-23':[11,10,9,10]}}),hoy:'2026-12-29T10:00:00Z'});
+ const data=cartera({vl:{'2026-12-07':[10,10,10,10],'2026-12-23':[11,10,9,10],'2026-12-24':[20,20,20,20]}});
+ data.vl['2026-12-24'].provisional=true;
+ const app=await cargar({datos:data,hoy:'2026-12-29T10:00:00Z'});
  const before=app.datos(),snapshot=app.t('JSON.stringify([SM,RR,NOW])');
- const ls=app.g.localStorage;ls.setItem('xp.115.fecha.2027-01','protegida');
+ const ls=app.g.localStorage;ls.setItem('xp.115.fecha.2027-01','protegida');ls.setItem('xp.shadow.s10.v1.1','legacy-cached');
  app.g.XpNomina={payday:m=>m+'-28'};app.g.XPPlan115={};app.g.XpCortesVL={};
  app.t('renderTest94()');await app.espera();
  const ui=app.$('shadowS10').innerHTML;
  assert.match(ui,/XP-BRAIN v120-S10/);assert.match(ui,/Saldo común del/);
- for(const price of ['332.910,97','376.630,40','377.102,60'])assert(ui.includes(price));
+ for(const price of ['332.910,97','376.630,40','377.102,60'])assert(!ui.includes(price),'No backtests in prospective UI');
  assert.equal(app.t('JSON.stringify([SM,RR,NOW])'),snapshot);
  assert.deepEqual(app.datos(),before);
- assert.equal(ls.getItem('xp.115.fecha.2027-01'),'protegida');
- assert.equal(JSON.parse(ls.getItem('xp.shadow.s10.v1.1')).seed.day,'2026-12-23');
+ assert.equal(ls.getItem('xp.115.fecha.2027-01'),'protegida');assert.equal(ls.getItem('xp.shadow.s10.v1.1'),'legacy-cached');
+ assert.equal(JSON.parse(ls.getItem('xp.shadow.s10.v2.1')).seed.day,'2026-12-23');
+ assert.deepEqual(JSON.parse(ls.getItem('xp.shadow.s10.v2.1')).seed.marks,[11,10,9,10]);
+ assert.equal(app.t('shadowS10Inputs().readActual(JSON.parse(localStorage.getItem("xp.shadow.s10.v2.1")).seed,"2026-12-23",0,[])'),4000);
+ assert.equal(app.t('shadowS10Inputs().readActual(JSON.parse(localStorage.getItem("xp.shadow.s10.v2.1")).seed,"2026-12-23",100,[])'),null);
  for(const f of ['sw.js','index.html']){
   const text=fs.readFileSync(path.join(__dirname,'..',f),'utf8');
-  for(const ext of ['css','js'])assert(text.includes('./xp-shadow-s10.'+ext+'?v=1'));
+  assert(text.includes('./xp-shadow-s10.css?v=1'));assert(text.includes('./xp-shadow-s10.js?v=2'));
  }
+});
+
+test('Shadow S10 · no calcula señales retrospectivas ni modifica el registro sellado',async()=>{
+ const app=await cargar({datos:cartera({vl:{'2026-12-07':[10,10,10,10],'2026-12-23':[11,10,9,10]}}),hoy:'2027-01-29T10:00:00Z'});
+ const ls=app.g.localStorage;
+ app.g.XpNomina={payday:m=>m+'-28',calendar:()=>({first:'2027-01-28',limit:'2027-02-26',days:['2027-01-28']})};
+ app.g.XPPlan115={};app.g.XpCortesVL={nowMadrid:()=>({fecha:'2027-01-29',min:660}),open:()=>true};
+ app.t('renderTest94()');await app.espera();
+ const cache=ls.getItem('xp.shadow.s10.v2.1');assert(cache);
+ const ctx=app.t('shadowS10Inputs()');
+ ctx.sm.push({mes:'2027-02',creado:20270128,guardado:'2027-01-28',aportacion:200,ipca:100,x9:{mesVix:'2026-12',regla:'X09-A-MES-v1',vix:18}});
+ assert.throws(()=>app.g.XPShadowS10.live(ctx,()=>{}),/No se fijó la señal antes del corte/);
+ assert.equal(ls.getItem('xp.shadow.s10.v2.1'),cache,'Sin escritura ni reconstrucción posterior');
+});
+
+test('Shadow S10 · déficit frente a aportaciones reales en cierres comunes, sin nóminas nuevas',()=>{
+ const seed={day:"2026-12-01",units:[100,0,0,0],base:10,ipca:100,w:.8,marks:[10,10,10,10]};
+ const history=[0,1,2,3].map(i=>[["2026-12-01",10],["2026-12-02",i===0?8:10],["2026-12-03",i===0?9:10]]);
+ const x=X.replay({seed,history,today:"2026-12-03",plans:[],stored:{},make(){assert.fail('sin nómina')}});
+ for(const r of x.rows){near(r.balance,900);near(r.deficit,-.1);near(r.worstDeficit,-.2)}
 });

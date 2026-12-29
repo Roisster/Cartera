@@ -119,10 +119,19 @@ function replay({seed,history,today,plans,make,stored}){
  const common=[...quotes[0].keys()].filter(d=>d>=seed.day&&quotes.every(q=>q.has(d))).sort();
  const last=common.at(-1),price=(i,d)=>quotes[i].get(d);
  ok(last&&common[0]===seed.day,'Falta el cierre común de partida');
- const start=dot(seed.units,quotes.map(q=>q.get(seed.day)));
+ const seedMarks=quotes.map(q=>q.get(seed.day));
+ if(seed.marks)ok(vector(seed.marks)&&seed.marks.every((v,i)=>v===seedMarks[i]),'Cambió un VL de partida. Se conserva el registro.');
+ const start=dot(seed.units,seedMarks);
  ok(positive(start),'Sin saldo de partida');
  let states=arms.map(()=>init(seed)),added=0,previous=seed.day;
- const cycles=[],next={};
+ const cycles=[],next={},worst=arms.map(()=>null);
+ let trackedFrom=seed.day,ipFor=seed.ipca;
+ const track=(ss,d,ip)=>{
+  if(!positive(ip))return;
+  const marks=quotes.map(q=>q.get(d));
+  ss.forEach((s,i)=>{const def=value(s,marks)/(s.base*ip)-1;
+   if(Number.isFinite(def))worst[i]=worst[i]===null?def:Math.min(worst[i],def)});
+ };
  for(const plan of plans){
   const {first,limit,amount,ip,vix,stamp}=plan;
   if(first>today)break;
@@ -135,10 +144,14 @@ function replay({seed,history,today,plans,make,stored}){
   ok(batch.plans?.length===3&&batch.plans.every((p,i)=>p.gap===arms[i]&&p.first===first&&p.limit===limit&&p.amount===amount),'Registro de Shadow no válido');
   next[first]=batch;
   ok(last>=first||limit>today,'Falta el cierre del ciclo anterior');
-  // No valorar un cierre inexistente. Los planes se pueden fijar antes de recibir su primer VL.
+  // Observe common closes only, with the frozen portfolio and the IPCA known for each cycle.
+  for(const d of common)if(d>=trackedFrom&&d<first)track(states,d,ipFor);
   if(last>=first){
-   states=states.map((s,i)=>settle(s,batch.plans[i],last,price));added+=amount/100;
-  }
+   const initial=states;
+   for(const d of common)if(d>=first&&d<limit)track(initial.map((s,i)=>settle(s,batch.plans[i],d,price)),d,ip);
+   states=initial.map((s,i)=>settle(s,batch.plans[i],last,price));added+=amount/100;
+   ipFor=ip;trackedFrom=limit;
+  }else trackedFrom=first;
   // Los VL ejecutados se leen a posteriori. No se incluyen en el objeto congelado.
   const observed=(i,d)=>d<=last?price(i,d):null;
   cycles.push({...batch,plans:batch.plans.map(p=>({...p,
@@ -149,8 +162,9 @@ function replay({seed,history,today,plans,make,stored}){
   if(limit<=today&&last<limit&&batch.plans.some(p=>p.buys.some(b=>b.nav>last)||p.pairs.some(t=>t.buy>last)))
    throw Error('Cierres pendientes del ciclo anterior');
  }
+ for(const d of common)if(d>=trackedFrom)track(states,d,ipFor);
  const finalMarks=quotes.map(q=>q.get(last));
- const rows=states.map((s,i)=>({...s,gap:arms[i],balance:value(s,finalMarks),equity:dot(s.units.slice(0,3),finalMarks)}));
+ const rows=states.map((s,i)=>({...s,gap:arms[i],balance:value(s,finalMarks),invested:dot(s.units,finalMarks),equity:dot(s.units.slice(0,3),finalMarks),deficit:positive(ipFor)?value(s,finalMarks)/(s.base*ipFor)-1:null,worstDeficit:worst[i]}));
  for(const row of rows){
   ok(positive(row.balance));row.profit=row.balance-start-added;row.delta=row.balance-rows[0].balance;
  }
@@ -158,7 +172,7 @@ function replay({seed,history,today,plans,make,stored}){
 }
 api.replay=replay;
 if(!host?.document)return;
-const tag='xp.shadow.s10.v1.';
+const tag='xp.shadow.s10.v2.';
 let engine=null,preparing=null,bad=false,request=0,openDetails=new Set();
 // Use a separate Kalman bank on cold starts. Loading a bank in the live plan
 // would call its refresh and could pin a real date. Here there is no planner UI.
@@ -227,19 +241,27 @@ function makeBatch(raw,states,r,price,redraw){
 }
 function monthBefore(m){return shift(m+'-01',-1).slice(0,7)}
 function live(context,redraw){
- const {sm,today,media,readSeed,manual}=context;
+ const {sm,today,media,confirmedHistory,readSeed,readActual,manual}=context;
  ok(sm.length,'Sin planes del Núcleo. La comparación comienza con un saldo conciliado.');
  ok(host.XpNomina&&host.XPPlan115&&host.XpCortesVL&&host.XPEntryInput101,'Cargando el calendario…');
  const raw=host.XPEntryInput101();
  ok(raw?.history&&raw.history.length===4,'Faltan cierres del Núcleo');
+ const history=typeof confirmedHistory==='function'?confirmedHistory(raw.history):raw.history;
  const id=JSON.stringify([sm[0].mes,sm[0].creado,sm[0].partInicio,sm[0].base]);
  const key=tag+String(sm[0].creado||sm[0].mes);
  const store=host.localStorage,txt=store.getItem(key),cache=txt?JSON.parse(txt):null;
  if(cache)ok(cache.id===id,'Cambió la cartera de partida. Se conserva el registro anterior.');
- const seed=cache?.seed||readSeed(raw.history);
+ let seed=cache?.seed||readSeed(history);
  ok(seed,'A la espera de un cierre común con los cuatro fondos conciliados.');
  const base=sm.findIndex(m=>m.mes===seed.month&&m.creado===seed.created);
  ok(base>=0,'Falta el plan inicial de Shadow');
+ if(!seed.marks){
+  ok(!Object.keys(cache?.cycles||{}).length,'Registro anterior sin VL de partida congelados. Comparación prospectiva en pausa.');
+  const verified=readSeed(history);
+  ok(verified&&verified.month===seed.month&&verified.created===seed.created&&verified.day===seed.day&&verified.units.every((u,i)=>u===seed.units[i]),'Inicio anterior pendiente de verificar');
+  seed=verified;
+  store.setItem(key,JSON.stringify({id,seed,cycles:{}}));
+ }
  ok(!manual.some(d=>d>seed.day&&d<=today),'Movimiento externo tras el inicio. Comparación en pausa para no mezclar flujos.');
  const plans=[];
  for(const m of sm.slice(base+1)){
@@ -259,14 +281,19 @@ function live(context,redraw){
  }
  const stored=cache?.cycles||{};
  ok(Object.keys(stored).every(k=>plans.some(p=>p.first===k)),'Falta un plan de la serie ya fijada');
+ ok(!Object.values(stored).some(b=>b.late),'Registro anterior contiene reconstrucciones. No se mezcla con seguimiento prospectivo.');
+ ok(!plans.some(p=>p.late&&!stored[p.first]),'No se fijó la señal antes del corte. Comparación en pausa, sin reconstrucción.');
  // All three schedules commit together. Never persist an incomplete decision.
- const result=replay({seed,history:raw.history,today,plans,stored,make:(states,p,price)=>{
+ const result=replay({seed,history,today,plans,stored,make:(states,p,price)=>{
+  const clock=host.XpCortesVL.nowMadrid();ok(clock.fecha===p.first&&clock.min<540,'Ya pasó el corte; no se reconstruye la señal.');
   const batch=makeBatch(raw,states,p,price,redraw);
-  const next={...stored,[p.first]:{stamp:JSON.stringify([p.stamp,p.amount,p.ip,p.vix,p.limit]),seen:today,late:p.late,plans:batch}};
+  const done=host.XpCortesVL.nowMadrid();ok(done.fecha===p.first&&done.min<540,'El cálculo terminó después del corte.');
+  const next={...stored,[p.first]:{stamp:JSON.stringify([p.stamp,p.amount,p.ip,p.vix,p.limit]),seen:today,seenAt:Date.now(),late:false,plans:batch}};
   store.setItem(key,JSON.stringify({id,seed,cycles:next}));Object.assign(stored,next);
   return batch;
  }});
  if(!cache&&!plans.length)store.setItem(key,JSON.stringify({id,seed,cycles:{}}));
+ try{result.actual=typeof readActual==='function'?readActual(seed,result.last,result.added,plans):null}catch(_){result.actual=null}
  const lastMonth=sm[base+plans.length].mes;
  result.upcoming=host.XpNomina.payday(lastMonth);
  return result;
@@ -276,23 +303,19 @@ function section(id,title,content,initial=false){
  const show=openDetails.has(id)||initial&&!openDetails.has('-'+id);
  return `<details data-xs10="${id}"${show?' open':''}><summary>${title}</summary>${content}</details>`;
 }
-function table(rows,history=false){
+function table(rows){
  const num=(x,g)=>x==null?'—':g?'<b class="'+(x>.005?'pos':x<-.005?'neg':'')+'">'+signed(x)+'</b>':'Base';
  const head='<div class="xs10line xs10head"><span>Estrategia</span><span>Patrimonio</span><span>Δ vs. S70/VIX</span></div>';
  return head+rows.map(row=>{
-  const g=row.gap,v=history?row.final:row.balance,delta=history?v-study[0].final:row.delta;
-  return `<div class="xs10line" data-xs10-gap="${g}"><span><strong>${label(g)}</strong><small>${g?g+' sesiones':'Control'}</small></span><strong>${v==null?'—':euro(v)}</strong><span>${num(delta,g)}</span></div>`
+  const g=row.gap,v=row.balance,delta=row.delta;
+  const risk=Number.isFinite(row.deficit)?'<small class="'+(row.deficit<=-.30?'neg':'')+'">Déficit '+pct(row.deficit)+'</small>':'';
+  return `<div class="xs10line" data-xs10-gap="${g}"><span><strong>${label(g)}</strong><small>${g?g+' sesiones':'Control'}</small>${risk}</span><strong>${v==null?'—':euro(v)}</strong><span>${num(delta,g)}</span></div>`
  }).join('');
-}
-function historyUI(show){
- const notes=study.map(row=>`<p><b>${label(row.gap)}</b> · Neto al liquidar ${euro(row.net)} · TIR ${pct(row.tir)} · RV media ${pct(row.rv)} · Volatilidad ${pct(row.vol)} · Peor déficit real ${pct(row.low)} · Cruces de −30 % y −35 % · ${row.c30} y 0${row.gap?' · '+row.n+' traspasos ('+row.sw+' switches) por '+euro(row.turn)+' · '+row.miss+' omitidos':''}</p>`).join('');
- return section('study','Histórico con S10 · 2004–2021',`<p>Series equivalentes · 215 nóminas de 600 € · 129.000 € aportados. Simulación independiente con el selector S10 reconstruido.</p>${table(study,true)}
- <p>TR 8 supera a TR 5 en ${euro(study[2].final-study[1].final)}. Ambas variantes mantuvieron más renta variable que el control.</p>
- ${section('risk','Riesgo y liquidación simulada',notes+'<p>Déficit frente a aportaciones con IPCA. Diferimiento y liquidación fiscal hipotéticos. Sin costes adicionales ni ajustes antidilución.</p>')}
- <p><b>VL reales · 27/02–22/12/2026</b><br>10 nóminas de 600 € · ${euro(6261.158158531834)} en los tres casos. Ningún traspaso activado.</p>`,show);
 }
 function detailsUI(x){
  const positions=x.rows.map(r=>`<p><b>${label(r.gap)}</b> · Bolsa ${pct(r.equity/r.balance)} · Resultado ${signed(r.profit)}<br>
+ Invertido ${euro(r.invested)} · Δ Núcleo real ${positive(x.actual)?signed(r.balance-x.actual):'N/D'}<br>
+ Peor déficit real ${Number.isFinite(r.worstDeficit)?pct(r.worstDeficit):'—'}<br>
  Caja ${euro(r.cash)} (reservada ${euro(r.pending)}) · En tránsito ${euro(r.transit)}<br>
  ${r.n} traspasos con VL de entrada · ${r.switches} switches · ${euro(r.volume)} reembolsados · ${r.omitted} omitidos</p>`).join('');
  const log=x.cycles.slice().reverse().map(b=>{
@@ -322,11 +345,10 @@ function render(x,error){
   if(late)status+=' '+late+' con reconstrucción posterior al corte.';
  }
  return `<div role="region" class="xs10" aria-label="Traspasos selectivos"><div class="xs10title"><h3>Traspasos selectivos</h3><span>Simulación</span></div>
- <p>XP-BRAIN v120-S10 en las tres carteras</p>
+ <p>XP-BRAIN v120-S10 · plazos de traspaso estimados</p>
  <div class="xs10private"><p class="xs10status" role="status">${status}</p>
- ${table(rows)}${active?detailsUI(x):''}</div>
- ${historyUI(!active)}
- ${section('policy','Reglas y plazos supuestos','<p>Control S70/VIX sin traspasos. Mismo saldo inicial, nóminas e IPCA. Cada cartera aplica S10 sobre su propio reparto con los cierres previos disponibles. La comparación es virtual y se guarda en este dispositivo.</p><p>Primero se aporta. Si algún fondo se desvía más de 5 pp del objetivo previo, se simulan traspasos. VIX medio del mes anterior superior a 30 y colchón de al menos 10 % bloquean los traspasos y destinan la aportación a bolsa. Por debajo del 10 % manda S70. En ambos casos se evita aplazar la compra.</p><p>Se supone envío antes del corte y reembolso una apertura después de la admisión. Solo Small Cap ↔ Global Bond admite switch, simulado con ambos VL el mismo día. El resto, incluidos los dos iShares entre sí, pasa 5 u 8 aperturas de destino fuera del mercado. Registro tras 2 aperturas para iShares y 1 para Vanguard. Se evita solapar fondos y se omiten pares que no terminan antes de otra nómina.</p><p>Los saldos incluyen la caja y el dinero en tránsito, sin liquidación fiscal ni gastos añadidos. Se exigen VL exactos. Una reconstrucción posterior al corte se identifica aparte. Las fechas son hipótesis y no generan órdenes.</p>')}
+ ${table(rows)}${x?'<p><b>Núcleo real · mismo periodo</b> '+(positive(x.actual)?euro(x.actual)+' · Δ control '+signed(x.actual-x.rows[0].balance):'N/D · flujos no conciliados')+'</p>':''}${x?detailsUI(x):''}</div>
+
  </div>`;
 }
 let current;
