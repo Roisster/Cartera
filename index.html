@@ -610,8 +610,8 @@ body.priv :is(.riskCompare,.riskFroCompare,.riskFroFig){filter:blur(8px);pointer
 }
 </script>
 <script src="./movimientos.js?v=14"></script>
-<script src="./nucleo-datos.js?v=6"></script>
-<script src="./xp-precios.js?v=3"></script>
+<script src="./nucleo-datos.js?v=7"></script>
+<script src="./xp-precios.js?v=4"></script>
 <script src="./xp-exposicion.js?v=1"></script>
 <script src="./proyeccion.js?v=14"></script>
 <script src="./escenarios.js?v=7"></script>
@@ -625,7 +625,7 @@ body.priv :is(.riskCompare,.riskFroCompare,.riskFroFig){filter:blur(8px);pointer
 <script src="./calendario-orden.js?v=5"></script>
 <script src="./rec-aportacion.js?v=4"></script>
 <script src="./ipca-oficial.js?v=2"></script>
-<script src="./xpc.js?v=4"></script>
+<script src="./xpc.js?v=5"></script>
 <script src="./espera2.js?v=1"></script>
 <script>
 /* XP-REC visual experimental · modelo B — exclusivamente observación. */
@@ -1740,7 +1740,7 @@ function normVL(){const docs=Object.values(RAW).sort((x,y)=>x.fecha<y.fecha?-1:1
   const vl=[0,1,2,3].map(i=>propios(v).includes(i)&&+v.vl[i]>0?+v.vl[i]:null);
   return {...v,vl,...(duplicateVL.has(v.fecha)?{duplicateConflict:true}:{})};
  });
- VL=VLD.filter(d=>XpFlows.coreClose(d)&&weekday95(d.fecha)&&d.fecha<=hoyM());EUD.deRAW(RAW);VIXD.deRAW(RAW);if(typeof E2!=='undefined')E2.deVL(VL.filter(v=>!v.duplicateConflict&&[0,1,2,3].every(i=>propios(v).includes(i))))}
+ VL=VLD.filter(d=>XpFlows.coreClose(d)&&weekday95(d.fecha)&&d.fecha<=hoyM());EUD.deRAW(RAW);VIXD.deRAW(RAW);if(typeof XPC!=='undefined')XPC.actualizar?.(Object.values(RAW).filter(d=>!duplicateVL.has(d.fecha)),hoyM());if(typeof E2!=='undefined')E2.deVL(VL.filter(v=>!v.duplicateConflict&&[0,1,2,3].every(i=>propios(v).includes(i))))}
 
 // ── Participaciones (regla: un precio nunca cambia participaciones) ─────
 // partInicio = participaciones al abrir el plan. mov[orden] = [{i fondo, s +1 entra/−1 sale, f fecha, eur, u participaciones escritas por ti, ts}].
@@ -3220,7 +3220,7 @@ function euCel(r,L,V0){const c=x=>x==null?'<td>—</td>':`<td class="${cl(x)}">$
  const u=EUD.en(L.fecha),i=u?EUD.c.indexOf(u):-1,rD=i>0&&EUD.fac(L.fecha,L.fecha)!=null?u.v/EUD.c[i-1].v-1:null,f=(a)=>{const x=EUD.fac(a,L.fecha);return x==null?null:x-1};
  return c(rD)+c(f(fechaDe(r)))+c(V0?f(V0.fecha):null)}
 // Aviso de caducidad de la serie de crédito: siempre a la vista y sin esperar a que un plan la necesite.
-function xpcCad(){const u=XPC.ultimaFecha(),c=XPC.caduca();return hoyM()>c?` ATENCIÓN: la serie de crédito (BAA10Y) acaba el ${fd(u)} y está caducada desde el ${fd(c)}. Renuévala con el relevo antes de fiarte de esta estrategia.`:` Serie de crédito (BAA10Y) hasta el ${fd(u)}: hay que renovarla antes del ${fd(c)}.`}
+function xpcCad(){const u=XPC.ultimaFecha(),c=XPC.caduca();return hoyM()>c?` ATENCIÓN: la serie de crédito (BAA10Y) acaba el ${fd(u)} y está caducada desde el ${fd(c)}. Actualiza los datos.`:` Serie de crédito (BAA10Y) hasta el ${fd(u)}: válida hasta el ${fd(c)}.`}
 function xpcTxt(x){const o=x.o,c=x.cred,pc1=v=>(v*100).toLocaleString('es-ES',{maximumFractionDigits:1})+' %';if(!o)return'';if(x.sinNivel)return' Sin niveles de la cesta para tu primer mes: hasta renovar el relevo, hace lo mismo que «Comprar con miedo».';
  const cr=c&&c.C!=null?`crédito ${c.n} de 20 días sobre su percentil 90 (${c.p90.toLocaleString('es-ES')} %; último dato ${fd(c.ult)})${c.viejo?' · serie BAA10Y vieja: renovar con el relevo':''}`:'crédito sin dato (N/D): no vende';
  return ` Último plan (${o.mes}): caída de la cesta ${pc1(o.caida)} (señal desde 15 %), ${o.nivel<o.media?'por debajo':'por encima'} de su media de 10 meses; ${cr}. `+(o.venta?'VENDE la mitad de la bolsa a bonos.':o.vuelta?'Vuelve el lote a bolsa.':o.bloqueada?'Señal de bolsa bloqueada por el crédito.':o.nd?'Señal de bolsa sin dato de crédito: no vende.':x.activo?'Lote en bonos, esperando la vuelta.':'Sin señal.')+(o.F?' Caída ≥ 20 %: aportación a bolsa.':'')+` Ventas: ${x.ventas.filter(v=>v.tipo==='venta').length} · señales bloqueadas: ${x.bloq}.`}
@@ -4287,12 +4287,14 @@ function localDb(semilla){
   }),completar110:(report,signal)=>actualizar(datos=>{
    signal.throwIfAborted();
    if(!persistente)throw Error('Sesión temporal');
-   const cambios=XpPrecios110.merge(datos,report,(d,f,i,v)=>i===4?cambiarVIX103(d,f,v,null):cambiarDato({c:'s70',f:String(i)},f,v,null,d));
+   const cambios=XpPrecios110.merge(datos,report.filter(a=>!a.extra),(d,f,i,v)=>i===4?cambiarVIX103(d,f,v,null):cambiarDato({c:'s70',f:String(i)},f,v,null,d));
+   const extras=XpPrecios110.mergeAdditional(datos,report.filter(a=>a.extra),hoyM(),(d,f,id,v,x)=>x?cambiarDato(x,f,v,null,d):id==='IE00BDRK7L36'?cambiarEU97(d,f,v,null):cambiarUS(d,f,v,null));
+   for(const f of extras)cambios.add(f);
    const subset={};
    for(const f of cambios)subset[f]=datos.vl[f];
    XpNucleo.validarCopia({vl:subset,s70meses:{}},hoyM());
    return cambios.size>0;
-  },undefined,false,{soloPrecios111:true,motivo:'antes de actualizar VL y VIX',verificar:()=>signal.throwIfAborted()}),
+  },undefined,false,{soloPrecios111:true,motivo:'antes de actualizar precios públicos y crédito',verificar:()=>signal.throwIfAborted()}),
   guardarPrecio:(f,original,nuevo)=>actualizar(datos=>{
    if(JSON.stringify(datos.vl[f])!==JSON.stringify(original))throw new Error('El registro cambió. Revisa el dato actualizado y vuelve a guardar.');
    datos.vl[f]=nuevo;
@@ -4605,7 +4607,7 @@ function renderVQ94(){const box=$('vq94L');if(!box)return;const cambia=fechaAlDi
  box.innerHTML=L.map(x=>{const k=x.c+'|'+x.f,saldo=esSaldo(x),ya=datoPropio(x,RAW[VQF]),u=x.c==='s70'?OWN[+x.f].at(-1):x.ult;
   const sub=ya!=null?'<small class="vqok">✓ Guardado: '+esc(fv(ya))+'</small>':'<small>Último: '+(u?esc(fv(u.vl))+' · '+esc(fd(u.fecha)):'sin dato')+'</small>';
   return '<div class="vqr" data-k="'+esc(k)+'"><label for="vq_'+esc(k)+'"><b>'+esc(x.nombre)+'</b>'+(saldo?' <span class="vqs">saldo</span>':'')+sub+'<small class="vqerr" hidden></small></label>'+
-   '<input id="vq_'+esc(k)+'" data-k="'+esc(k)+'" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="'+(ya!=null?'Cambiar':u?esc(String(u.vl).replace('.',',')):'Ej.: 12,34')+'"></div>'}).join('')+filaEU97()+filaUS()+filaVIX103();
+   '<input id="vq_'+esc(k)+'" data-k="'+esc(k)+'" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="'+(ya!=null?'Cambiar':u?esc(String(u.vl).replace('.',',')):'Ej.: 12,34')+'"></div>'}).join('')+filaEU97()+filaUS()+filaVIX103()+filaCredito110();
  box.querySelectorAll('input[data-k]').forEach(i=>{if(prev[i.dataset.k])i.value=prev[i.dataset.k]});
  cuenta94();if(cambia)avisoDia94()}
 // R97 · VL del fondo Europa (IE00BDRK7L36) para las sombras EU10/EU20. No es un fondo tuyo: no cambia participaciones, carteras ni S70.
@@ -4626,6 +4628,12 @@ function filaVIX103(){const d=RAW[VQF],ya=d&&+d.vix>0?+d.vix:null,u=VIXD.ult();
  const sub=ya!=null?'<small class="vqok">✓ Guardado: '+esc(nfV103(ya,2))+'</small>':'<small>Último: '+(u?esc(nfV103(u.v,2))+' · '+esc(fd(u.f)):'sin dato')+'</small>';
  return '<div class="vqr" data-k="vix|VIX"><label for="vq_vix"><b>VIX (cierre del día)</b> <span class="vqs">regla miedo</span>'+sub+'<small data-xp-copy="exp" style="display:none!important">Se usa el mes natural anterior completo. Si faltan sesiones, la app intenta completarlas con cierres Cboe; sin media completa no activa la regla.</small><small class="vqerr" hidden></small></label>'+
   '<input id="vq_vix" data-k="vix|VIX" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="'+(ya!=null?'Cambiar':u?esc(String(u.v).replace('.',',')):'Ej.: 18,45')+'"></div>'}
+function filaCredito110(){
+ if(typeof XPC==='undefined')return '';
+ const u=XPC.ultimoDato?.();if(!u)return '';
+ const vigente=hoyM()<=XPC.caduca();
+ return '<div class="credit110" style="border-top:1px solid var(--line);padding:10px 0;display:flex;align-items:center;justify-content:space-between;gap:12px"><div><b>Crédito · BAA10Y</b><div class="small">'+esc(fd(u.f))+' · FRED</div></div><div style="text-align:right"><b>'+esc(nfV103(u.v))+' %</b><div class="small '+(vigente?'':'warn')+'">'+(vigente?'Vigente':'Caducado')+'</div></div></div>';
+}
 function cambiarVIX103(documento,fecha,nuevo,anterior){const d=structuredClone(documento||{fecha}),registro=new Date().toISOString();
  d.revisiones=[...(d.revisiones||[]),{cartera:'mercado',fondo:'VIX',tipo:'Cierre VIX (regla X09-A)',anterior,nuevo,registro}];
  d.ts=Date.parse(registro);d.apuntado={...d.apuntado,vix:hoyM()};d.vix=nuevo;return d}
@@ -4770,13 +4778,39 @@ function tramo99(d0,L){const nb=S70.BRAZOS.length,g=Array(nb).fill(0),f=Array(nb
 // S70 is an idealized simulation without the monthly mean VIX rule, not the live policy.
 const SHLAB99=[
  {title:'Controles',ids:['S70A','P80'],sub:['CPPI · sin VIX','80/20 · rebalanceo simulado']},
- {title:'Candidatos en estudio',ids:['TF10','ESP2'],sub:['Tendencia · traspasos estimados','Defensa · traspasos estimados']},
+ {title:'Candidatos en estudio',ids:['TF10','ESP2','XPC'],sub:['Tendencia · traspasos estimados','Defensa · traspasos estimados','Versión anterior · en contraste']},
  {title:'Archivo · riesgo y asignación',ids:['S70','S65','S70M','P50','P65','B89','B80'],sub:['CPPI histórico · sin VIX','Suelo 65 %','Suelo móvil','50 % bolsa','65 % bolsa','89 % bolsa','Bandas 80/20']},
  {title:'Archivo · diversificación',ids:['SAT1','EU10','EU20'],sub:['Factores','Europa 10 % · serie aproximada','Europa 20 % · serie aproximada']},
- {title:'Archivo · señales',ids:['X9A','XPC'],sub:['VIX · último cierre mensual','Crédito · ejecución estimada']}
+ {title:'Archivo · señales',ids:['X9A'],sub:['VIX · último cierre mensual']}
 ];
 const SHLAB_NAMES99={S70:'CPPI histórico',S70A:'S70 sin VIX',P80:'80/20 fijo',TF10:'Tendencia TF10',ESP2:'Espera 2',S65:'Suelo 65 %',S70M:'Suelo móvil',P50:'Fija 50 %',P65:'Fija 65 %',B89:'Fija 89 %',B80:'Bandas 80/20',SAT1:'Satélite SAT-1',EU10:'Europa 10 %',EU20:'Europa 20 %',X9A:'VIX cierre mensual',XPC:'XP-CRÉDITO'};
+// XP-FRONTERA-01; 29/12/2026. Historical panel, not the live Shadow reference.
+// Source: XP-FRONTERA-01-resultados.csv (sample=global), own closed-loop S70 control.
+// 215 monthly contributions, 600 EUR each. Proxy return panel; ending 31/12/2021.
+// No live simulation is currently implemented for these experimental operating modes.
+const SHLAB_FRONTIER99=Object.freeze({
+ reference:Object.freeze({final:331923.74814978853,deficit:-0.34585744200843227}),
+ variants:Object.freeze([
+  Object.freeze({id:'TR-base-5',name:'Traspasos selectivos',lag:'5 sesiones',final:380427.90196575364,extra:48504.15381596511,deficit:-0.2901740984544904,netExtra:35408.03228565457,rebMonths:24,ops:73}),
+  Object.freeze({id:'TR-base-8',name:'Traspasos selectivos',lag:'8 sesiones',final:373795.02321546257,extra:41871.27506567404,deficit:-0.2847403972198499,netExtra:30566.030797942076,rebMonths:24,ops:73}),
+  Object.freeze({id:'VENTA-base-3',name:'Venta y recompra',lag:'3 sesiones',final:374693.52733021555,extra:42769.779180427024,deficit:-0.2904712846445321,netExtra:32060.916494446574,rebMonths:29,ops:88}),
+  Object.freeze({id:'E2-TR-5',name:'Espera 2 · traspasos',lag:'5 sesiones',final:370503.51,extra:38579.76,deficit:-0.2513,netExtra:28163.22,study:'Contraste crédito · contracíclica'}),
+  Object.freeze({id:'E2-VENTA-5',name:'Espera 2 · ventas',lag:'5 sesiones',final:364301.57,extra:32377.82,deficit:-0.2627,netExtra:25142.16,study:'Contraste crédito · contracíclica'}),
+  Object.freeze({id:'XPC-TR-5',name:'XP-CRÉDITO · traspasos',lag:'5 sesiones',final:358723.41,extra:26799.66,deficit:-0.2907,netExtra:19563.75,study:'Contraste crédito · contracíclica'}),
+  Object.freeze({id:'XPC-VENTA-5',name:'XP-CRÉDITO · ventas',lag:'5 sesiones',final:322359.58,extra:-9564.17,deficit:-0.2953,netExtra:9194.91,study:'Contraste crédito · contracíclica'})
+ ])
+});
 let SHLABarchive99=false;
+function shlabFrontier99(){
+ const h=SHLAB_FRONTIER99;
+ return '<aside class="shlabFrontier" aria-label="Operativas experimentales"><h3 class="shlabGroup">Operativas en investigación</h3>'+
+ '<div class="shlabTrialsStatus"><span>Seguimiento prospectivo</span><strong>N/D</strong></div>'+
+ '<div class="shlabHistoryHead"><b>Backtest 2004–2021</b><small>XP-FRONTERA-01 + contraste XP-CRÉDITO · 215 nóminas · 129.000 €</small><small>Series equivalentes · 28/01/2004–31/12/2021</small></div>'+
+ '<div class="shlabBase"><span>Control del backtest · S70/VIX</span><b>'+esc(e2(h.reference.final))+'</b><small>Peor déficit real '+esc(shlabPct99(h.reference.deficit))+'</small></div>'+
+ '<div class="shlabFrontRows">'+h.variants.map(x=>'<article data-shlab-trial="'+x.id+'" class="shlabTrial"><div class="shlabTrialTitle"><b>'+esc(x.name)+'</b><small>'+esc(x.lag)+' de desfase supuesto'+(x.study?' · '+esc(x.study):'')+'</small></div><div class="shlabTrialNumbers"><div><small>Mejora histórica</small><strong class="'+cl(x.extra)+'">'+esc(shlabEur99(x.extra))+'</strong></div><div><small>Peor déficit real</small><strong>'+esc(shlabPct99(x.deficit))+'</strong></div></div><div class="shlabTrialExtra"><span>Final '+esc(e2(x.final))+'</span><span>Mejora tras liquidar '+esc(shlabEur99(x.netExtra))+'</span></div></article>').join('')+'</div>'+
+ '<div class="shlabTrialsFoot"><span>Muestra 2026: 0 activaciones (27/02–22/12); crédito N/D.</span><span class="shlabPending">Pendiente de validación</span></div>'+
+ '<small class="shlabTrialNote">Déficit frente a aportaciones con IPCA. Traspasos con diferimiento fiscal; ventas con impuestos simulados. Plazos pendientes de confirmar. XP-CRÉDITO: FRED revisado; sin vintages históricos completos.</small></aside>';
+}
 function shlabPct99(x){return Number.isFinite(x)?fp(x*100):'N/D'}
 function shlabEur99(x){return Number.isFinite(x)?dif(x):'N/D'}
 function shlabComposition99(i){
@@ -4818,8 +4852,8 @@ function renderTest94(){
  '<div class="shlabReal"><div class="shlabRealHead"><button type="button" class="shlabToggle" data-shlab-detail="-1" aria-expanded="'+(T99D===-1)+'"'+(real?'':' disabled')+'>Núcleo real</button><span>Dinero real</span></div><div class="shlabMetrics"><div><small>Rentabilidad</small><strong>'+val(real?rR:null,shlabPct99)+'</strong></div><div><small>Beneficio del periodo</small><strong>'+val(real?gR:null,shlabEur99)+'</strong></div></div>'+(real&&T99D===-1?shlabComposition99(-1):'')+'</div>'+
  '<div class="shlabStatus"><span class="shlabDot"></span><div><b>S70/VIX · referencia pendiente</b><small>Sin comparación oficial ni cambio validado</small></div><strong>N/D</strong></div>'+
  '<div class="shlabNote">Δ € frente al CPPI histórico simulado (sin VIX), en esas mismas fechas. Sin ranking oficial.</div>'+
- SHLAB99.slice(0,2).map(group).join('')+
- '<details id="shlabArchive99"'+(SHLABarchive99?' open':'')+'><summary>Archivo de estrategias <small>12</small></summary>'+SHLAB99.slice(2).map(group).join('')+'</details>';
+ SHLAB99.slice(0,2).map(group).join('')+shlabFrontier99()+
+ '<details id="shlabArchive99"'+(SHLABarchive99?' open':'')+'><summary>Archivo de estrategias <small>'+SHLAB99.slice(2).reduce((n,g)=>n+g.ids.length,0)+'</small></summary>'+SHLAB99.slice(2).map(group).join('')+'</details>';
  const archive=$('shlabArchive99');if(archive)archive.ontoggle=()=>{SHLABarchive99=archive.open};
  try{p1_99()}catch(e){console.error('p1',e)}
 }
@@ -5942,7 +5976,7 @@ async function cargar111(signal){
  if(S70.ISIN.join()!==XpPrecios110.keys.slice(0,4).join())throw Error('Clases distintas');
  const payload=await XpPrecios110.download(signal);
  signal.throwIfAborted();
- const report=XpPrecios110.parse(payload,hoyM(),f=>XpOrdenX11.sesionVix(f));
+ const report=XpPrecios110.parse(payload,hoyM(),f=>XpOrdenX11.sesionVix(f)).concat(XpPrecios110.parseAdditional(payload,hoyM()));
  window.XPPlan115?.recibir(payload,report);
  if(!report.some(a=>a.rows.length))throw Error('Sin cierres válidos');
  await db.completar110(report,signal);
@@ -10769,6 +10803,23 @@ body.priv #test94 :is(.shlabMetrics,.shlabRow>span,.shlabComposition){filter:blu
 #shlabArchive99 summary{cursor:pointer;min-height:36px;font-size:14px;font-weight:650}
 #shlabArchive99 summary small{font-size:11px;color:var(--ink2);margin-left:5px}
 @media(min-width:650px){.shlabRow{font-size:14px}.shlabRow b{font-size:15px}.shlabCols{font-size:12px}}
+
+/* XP-FRONTERA-01: separate historical research from the short common live panel. */
+.shlabFrontier{display:block!important;border-top:1px solid var(--line);margin-top:22px;padding-top:1px}
+#test94 .shlabFrontier .shlabGroup{margin:18px 0 7px}
+.shlabTrialsStatus{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--ink2);border-bottom:1px solid var(--line);padding-bottom:10px}
+.shlabHistoryHead{margin:12px 0 8px;display:grid;gap:2px}.shlabHistoryHead b{font-size:14px}.shlabHistoryHead small,.shlabBase small,.shlabTrialNote{font-size:11px;color:var(--ink2);line-height:1.35}
+.shlabBase{display:grid;grid-template-columns:1fr auto;gap:3px 8px;padding:10px;background:var(--band);border:1px solid var(--line);border-radius:8px;font-size:12px;align-items:center}
+.shlabBase b{font-variant-numeric:tabular-nums;white-space:nowrap}.shlabBase small{grid-column:1/-1}
+.shlabTrial{border-bottom:1px solid var(--line);padding:11px 0;min-width:0}
+.shlabTrialTitle{display:flex;align-items:baseline;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;font-size:13px}.shlabTrialTitle small{font-size:11px;color:var(--ink2)}
+.shlabTrialNumbers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px;font-variant-numeric:tabular-nums}
+.shlabTrialNumbers small{display:block;color:var(--ink2);font-size:10px}
+.shlabTrialNumbers strong{display:block;font-size:clamp(15px,4.4vw,20px);overflow-wrap:anywhere;letter-spacing:-.03em}
+.shlabTrialExtra{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 8px;color:var(--ink2);font-size:10.5px;margin-top:4px}
+.shlabTrialsFoot{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:6px;margin:12px 0 8px;font-size:11px;color:var(--ink2)}
+.shlabPending{font-weight:650;color:var(--acc)}
+.shlabTrialNote{display:block}
 </style>
 </body>
 </html>

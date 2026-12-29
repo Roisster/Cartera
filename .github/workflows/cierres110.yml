@@ -29,7 +29,7 @@ jobs:
           else
             test "$?" = 2
           fi
-      - name: Comprobar los cinco históricos
+      - name: Comprobar VL, VIX y crédito públicos
         run: python tools/cierres110.py
       - name: Publicar solo precios públicos en rama de datos
         run: |

@@ -29,12 +29,98 @@ function parse(payload,today,session){
   return info;
  });
 }
+// Series adicionales, independientes de los cinco datos del motor. El crédito
+// tiene fecha de observación y primera disponibilidad. Robeco no se descarga
+// desde distribuidores que prohíben redistribuir; sus VL locales se conservan.
+const extraKeys=['IE00BDRK7L36','IE000N4ZYX28','BAA10Y'];
+const extraSpec={
+ IE00BDRK7L36:{name:'Europa',provider:'BlackRock',product:'287906',field:'euVL',limits:[5,100],currency:'EUR'},
+ IE000N4ZYX28:{name:'S&P 500',provider:'BlackRock',product:'345272',field:'usVL',limits:[3,100],currency:'EUR'},
+ BAA10Y:{name:'Crédito',provider:'FRED',field:'baa10y',limits:[.001,30],currency:'PERCENT'}
+};
+function realDate(f){return typeof f==='string'&&/^\d{4}-\d\d-\d\d$/.test(f)&&Number.isFinite(Date.parse(f))&&new Date(f).toISOString().slice(0,10)===f}
+function parseAdditional(payload,today){
+ const ms=Date.parse(payload?.generated);
+ if(payload?.schema!==110||!Number.isFinite(ms)||ms>Date.now()+600000||!payload.series)throw Error('Archivo de mercado no válido');
+ return extraKeys.map(id=>{
+  const spec=extraSpec[id],credit=id==='BAA10Y',src=credit?payload.credit110:payload.series[id];
+  const info={id,i:-1,name:spec.name,provider:spec.provider,field:spec.field,rows:[],added:0,skipped:0,conflict:0,dates:[],ok:false,extra:true};
+  try{
+   const url=new URL(src.source);
+   if(url.protocol!=='https:'||src.currency!==spec.currency)throw Error('fuente');
+   if(credit){
+    if(url.hostname!=='fred.stlouisfed.org'||!(url.pathname==='/graph/fredgraph.csv'&&url.searchParams.get('id')==='BAA10Y'||['/data/BAA10Y','/data/BAA10Y.txt'].includes(url.pathname)))throw Error('fuente crédito');
+    if(!src.available||typeof src.available!=='object')throw Error('disponibilidad');
+   }else if(url.hostname!=='www.blackrock.com'||!url.pathname.split('/').includes(spec.product))throw Error('clase');
+   let last=null;
+   for(const [f,v] of Object.entries(src.values).sort(([a],[b])=>a.localeCompare(b))){
+    if(!validDate(f)||!Number.isFinite(v)||v<spec.limits[0]||v>spec.limits[1]||f>today||f>payload.generated.slice(0,10))throw Error('dato');
+    if(f<(credit?'2026-12-19':'2026-12-01'))continue;
+    if(credit){
+     const a=src.available[f];if(!realDate(a)||a<f||a>today||a>payload.generated.slice(0,10))throw Error('fecha de disponibilidad');
+     info.rows.push([f,v,a]);
+    }else{
+     if(last&&(v/last>1.25||v/last<.8))throw Error('salto');
+     info.rows.push([f,v]);last=v;
+    }
+   }
+   info.ok=src.ok===true&&!!info.rows.length;
+  }catch{info.rows=[]}
+  return info;
+ });
+}
+// No modifica participaciones, carteras, planes ni precios confirmados.
+// Las nuevas series públicas se guardan por fecha e ISIN; los saldos privados
+// (robos, cuentas, proyectos) jamás son objetivos de este adaptador.
+function mergeAdditional(data,report,today,adapter){
+ const blocked=new Set(Object.entries(data.vl).filter(([id,r])=>id!==r.fecha).flatMap(([id,r])=>[id,r.fecha]));
+ const changed=new Set();
+ for(const a of report){
+  if(!a.extra||!Object.hasOwn(extraSpec,a.id))continue;
+  const credit=a.id==='BAA10Y',field=extraSpec[a.id].field;
+  for(const [f,v,seen] of a.rows){
+   if(blocked.has(f)||data.s70?.borrados?.lista?.['vl/'+f]){a.skipped++;continue}
+   let doc=data.vl[f];
+   const tomb=(target,cartera)=>doc?.revisiones?.some(r=>r.nuevo==null&&r.fondo===target&&(!cartera||r.cartera===cartera));
+   if(doc?.[field]!=null){
+    if(Math.abs(doc[field]-v)>(credit ? .000001 : .0005)+1e-10){a.conflict++;a.dates.push(f)}
+   }else if(!tomb(a.id)){
+    let next;
+    if(credit){
+     // No reconstruct past Shadow decisions with a datum first received today.
+     next=structuredClone(doc||{fecha:f});next.baa10y=v;next.baa10yDisponible=today;
+     next.revisiones=[...(next.revisiones||[]),{cartera:'mercado',fondo:'BAA10Y',tipo:'Crédito FRED',anterior:null,nuevo:v,registro:new Date().toISOString(),disponibleServidor:seen}];
+     next.ts=Date.now();
+    }else next=adapter(doc,f,a.id,v,null);
+    const rev=next.revisiones.at(-1);rev.fuente=a.provider;rev.serie=a.id;rev.automatico=true;
+    data.vl[f]=doc=next;changed.add(f);a.added++;
+   }else a.skipped++;
+   // Optional holding of either public candidate. Match only exact ISIN and
+   // own-management fund; never use a fund quote as a roboadvisor balance.
+   if(!credit)for(const cartera of Object.values(data.carteras||{})){
+    if(cartera.tipo==='Roboadvisor'||cartera.tipo==='Cuenta remunerada'||cartera.tipo==='Plan de pensiones · solo seguimiento')continue;
+    for(const fund of cartera.fondos||[]){
+     if(fund.alt||String(fund.isin||'').trim().toUpperCase()!==a.id||typeof fund.id!=='string')continue;
+     if(doc?.otros?.[fund.id]!=null){
+      if(Math.abs(doc.otros[fund.id]-v)>.0005+1e-10){a.conflict++;a.dates.push(f)}
+      continue;
+     }
+     if(doc?.otrosEur?.[fund.id]!=null||tomb(fund.id,cartera.id)){a.skipped++;continue}
+     const next=adapter(doc,f,a.id,v,{c:cartera.id,f:fund.id});
+     const rev=next.revisiones.at(-1);rev.fuente=a.provider;rev.serie=a.id;rev.automatico=true;
+     data.vl[f]=doc=next;changed.add(f);a.added++;
+    }
+   }
+  }
+ }
+ return changed;
+}
 // Marcar como propia solo una observación publicada. Nunca arrastrar un precio al día siguiente.
 function merge(data,report,adapter){
  const blocked=new Set(Object.entries(data.vl).filter(([id,r])=>id!==r.fecha).flatMap(([id,r])=>[id,r.fecha]));
  const modified=new Set();
  for(const a of report){
-  const i=a.i;
+  const i=a.i;if(a.extra||!Number.isInteger(i)||i<0||i>4)continue;
   for(const [f,v] of a.rows){
    const doc=data.vl[f];
    if(blocked.has(f)||data.s70?.borrados?.lista?.['vl/'+f]){a.skipped++;continue}
@@ -74,11 +160,11 @@ function show(root,report,stamp){
  const total=report.reduce((s,x)=>s+x.added,0);
  const age=(Date.now()-Date.parse(stamp))/36e5;
  if(age>24){status(root,'warning','Datos del servidor atrasados');return}
- if(report.some(x=>!x.ok)){status(root,'warning','Actualización incompleta');return}
+ if(report.some(x=>!x.ok)){const pending=report.filter(x=>!x.ok&&x.extra).map(x=>x.name).join(', ');status(root,'warning',pending?'Actualización parcial · '+pending:'Actualización incompleta');return}
  if(report.some(x=>x.conflict||x.skipped)){status(root,'warning','Revisar datos · registros conservados');return}
- status(root,'success',total?'Actualizado · '+total+' precios nuevos':'Sin precios nuevos');
+ status(root,'success',total?'Actualizado · '+total+(report.some(x=>x.extra&&x.added)?' datos nuevos':' precios nuevos'):'Sin precios nuevos');
 }
-const api={parse,merge,download,show,keys};
+const api={parse,merge,parseAdditional,mergeAdditional,download,show,keys,extraKeys};
 if(typeof module!=='undefined')module.exports=api;else host.XpPrecios110=api;
 })(globalThis);
 
@@ -89,7 +175,7 @@ if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()
  let busy=false;
  const panels=['inicio','inversion','precios'].map(id=>{
   const card=document.createElement('div');card.className='live110';
-  card.innerHTML='<div class="head110"><div role="status" aria-live="polite"></div><button type="button" aria-label="Actualizar valores liquidativos y VIX">Actualizar</button></div>';
+  card.innerHTML='<div class="head110"><div role="status" aria-live="polite"></div><button type="button" aria-label="Actualizar precios, VIX y crédito">Actualizar</button></div>';
   document.getElementById(id).prepend(card);
   const btn=card.querySelector('button'),out=card.querySelector('[role=status]');
   btn.id='actualizar110-'+id;
