@@ -4552,7 +4552,7 @@ function unirSeguimiento(local,archivo,elegidos){
 }
 function exportar(){const col=MODO==='local'&&LDB?LDB.todo():{s70:Object.assign({config:CFG},MUD?{participaciones:MUD}:{}),s70meses:Object.fromEntries(SM.map(m=>[m.mes,m])),vl:JSON.parse(JSON.stringify(RAW)),carteras:Object.fromEntries(CARTS.map(c=>[c.id,c])),proyecciones:Object.fromEntries(PYS.map(p=>[p.fecha,p]))};
  return{formato:'motor-patrimonial-datos',version_formato:1,exportado:new Date().toISOString(),origen:MODO==='local'?'app en modo local (almacenamiento del navegador)':'base de datos del artefacto Motor Patrimonial (claude.ai)',
-  app_version:'R150',version_web:111,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,neural:window.XPNeural?.backup(homeRecStorage()||{getItem:()=>null})??null,
+  app_version:'R150',version_web:111,fondos:FONDOS,colecciones:col,seguimiento:seguimientoXP(),escenarios:escenarios89(),predicciones_xprec:XpRecFondos.leer(homeRecStorage()||{getItem:()=>null}),predicciones_xprec_agregado:window.XpRecVisual?.agRead(homeRecStorage())??null,predicciones_xprec_aportacion:window.XpRec28?.read(homeRecStorage())??null,neural:window.XPNeural?.backup(homeRecStorage()||{getItem:()=>null},hoyM())??null,
   calculado:{nota:'Calculado por la app al exportar (S70.calcular, sin cambios). Informativo: no se importa.',meses:RR.map(r=>({mes:r.mes,fecha:r.fecha,W:r.W,B:r.B,def:r.def,peor:r.peor,wt:r.wt,rv:r.rv,alerta:r.alerta,sombra:r.sombra.map(s=>({n:s.n,W:s.W,def:s.def,peor:s.peor,c30:s.c30,c35:s.c35}))})),
    ahora:NOW?{fecha:hoyM(),fecha_posiciones:hoyM(),fecha_ultimo_vl:referenciasS70(hoyM())?.fecha||null,fechas_vl:preciosPorFondoS70(hoyM()).map(x=>x?.fecha||null),fecha_valoracion_comun:VL.at(-1)?.fecha||null,aviso_valoracion:avisoCierreActual(),coste_inicial_pendiente:faltaCosteInicial(),sin_cierre_posterior:preciosPorFondoS70(hoyM()).map((x,i)=>SM.some(m=>Object.values(m.mov||{}).flat().some(r=>r.i===i&&r.f>(x?.fecha||'')))||MU.some(m=>m.fecha>(x?.fecha||'')&&m.d.some(([k])=>k===i))),valores:NOW.v,participaciones:NOW.un,invertido_fondo:NOW.co,invertido:NOW.inv,pnl:NOW.pnl,pendiente:NOW.pend,transito:NOW.tran,sin_ejecutar:NOW.sinEj,W:NOW.W,B:NOW.B,def:NOW.def,wt:NOW.wt}:null,
    otras_carteras:CARTS.map(c=>{const x=valCart(c);return{id:c.id,nombre:c.nombre,valor:x.V,invertido:x.I,pnl:x.pnl}}),
@@ -4609,11 +4609,12 @@ async function importarTexto(t,origen,usarArchivo=null){if(MODO!=='local'||!LDB)
   await LDB.reemplazar(fin,espera,{escenarios,antesEsc,seguimiento:seg.fin,antesSeg,motivo:'antes de importar'});
  }catch(err){$('dMsg').textContent='No se ha completado la importación. '+err.message;return}
  // Los pronósticos Neural van aparte: si fallan, los datos de la cartera ya están importados.
- let avisoNeural='';
+ let avisoNeural='',neuralEntero=true;
  if(x.neural&&window.XPNeural&&window.XPNeuralModel&&homeRecStorage()){const n=XPNeural.restore(homeRecStorage(),XPNeuralModel,x.neural,hoyM());
-  avisoNeural=!n?.ok?' Los pronósticos Neural de la copia no se han podido guardar; los de este móvil siguen igual.':(n.added?' Pronósticos Neural añadidos: '+n.added+'.':'')+(n.rejected?' Pronósticos Neural rechazados porque su huella no coincide: '+n.rejected+'.':'')}
+  neuralEntero=!!n?.ok&&!n.rejected;
+  avisoNeural=!n?.ok?' Los pronósticos Neural de la copia no se han podido guardar; los de este móvil siguen igual.':(n.added?' Pronósticos Neural añadidos: '+n.added+'.':'')+(n.rejected?' Pronósticos Neural rechazados por no llevar una huella válida: '+n.rejected+'. El resto se ha importado, pero este archivo no vale como copia de seguridad.':'')}
  const igual=XpNucleo.iguales,dudas=(vacio?[]:u.conflictos.concat(u.borrados)).concat(seg.conflictos);
- const cubre=origen!=='el respaldo integrado'&&!dudas.length&&igual(seg.fin,seguimiento)&&igual(escenarios89(),x.escenarios||{})&&COLS.every(k=>Object.keys(fin[k]||{}).every(id=>Object.hasOwn(c[k]||{},id)&&igual(c[k][id],fin[k][id])));
+ const cubre=neuralEntero&&origen!=='el respaldo integrado'&&!dudas.length&&igual(seg.fin,seguimiento)&&igual(escenarios89(),x.escenarios||{})&&COLS.every(k=>Object.keys(fin[k]||{}).every(id=>Object.hasOwn(c[k]||{},id)&&igual(c[k][id],fin[k][id])));
  try{
   if(cubre){localStorage.setItem('motorPatrimonial.copia94',String(Date.now()));localStorage.setItem('motorPatrimonial.copia94.imp','1')}
   else{localStorage.removeItem('motorPatrimonial.copia94');localStorage.removeItem('motorPatrimonial.copia94.imp')}

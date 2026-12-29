@@ -88,8 +88,12 @@ function mount(root,provide){
  // Avisos: ninguna emisión deja de contar en silencio.
  const warn=t=>html+='<div class="xn-warning" role="status">'+t+'</div>',closed=X.readClosed(store)[selected]||[];
  if(score.missing)warn('Falta el VL del '+dd(score.missing)+'. Los cierres siguientes no puntúan ni enseñan hasta tenerlo. Añádelo en Precios o confirma que el fondo no publicó. <button type="button" class="xn-action" data-xn-closed="'+score.missing+'">Ese día no hubo VL</button>');
- for(const v of score.void.slice(-3))warn('Emisión del '+dd(v.issued)+' anulada: '+(v.now?'el VL del '+dd(v.origin)+' pasó de '+money(v.base)+' a '+money(v.now):'ya no está el VL del '+dd(v.origin))+'. Se conserva, pero no puntúa ni enseña.');
- if(score.void.length>3)warn('Hay '+(score.void.length-3)+' emisiones anuladas más por el mismo motivo.');
+ // Un VL corregido puede afectar a muchas emisiones: las que solo lo usaron como entrada van en un aviso.
+ const input=score.void.filter(v=>v.why==='input').map(v=>v.issued).sort(),other=score.void.filter(v=>v.why!=='input');
+ if(input.length)warn((input.length===1?'Emisión del '+dd(input[0])+' anulada':input.length+' emisiones anuladas, del '+dd(input[0])+' al '+dd(input.at(-1)))+': después cambió algún VL con el que se calcul'+(input.length===1?'ó. Se conserva, pero no puntúa ni enseña.':'aron. Se conservan, pero no puntúan ni enseñan.'));
+ for(const v of other.slice(-3))warn('Emisión del '+dd(v.issued)+' anulada: '+(v.now?'el VL del '+dd(v.origin)+' pasó de '+money(v.base)+' a '+money(v.now):'ya no está el VL del '+dd(v.origin))+'. Se conserva, pero no puntúa ni enseña.');
+ if(other.length>3)warn('Hay '+(other.length-3)+' emisiones anuladas más por el mismo motivo.');
+ if(L.fixed&&score.void.some(v=>v.issued<L.fixed))warn('Lo que las emisiones anuladas enseñaran hasta el '+dd(L.fixed)+' ya es definitivo y no se rehace.');
  if(score.altered)warn(score.altered+(score.altered===1?' emisión no coincide':' emisiones no coinciden')+' con su huella. Se conserva sin puntuar ni enseñar.');
  if(L.late.length)warn('VL corregido cuando su aprendizaje ya era definitivo: '+L.late.map(dd).join(', ')+'. Esos pasos no se rehacen.');
  if(L.reset)warn('El aprendizaje guardado no coincide con su huella. Se parte de la versión congelada.');
