@@ -27,5 +27,5 @@ test('UI10: todas las versiones modificadas están en HTML y service worker',()=
   const re=new RegExp(f.replace('.','\\.')+'\\?v=([\\w.]+)','g');
   const a=[...html.matchAll(re)].map(m=>m[1]),b=[...sw.matchAll(re)].map(m=>m[1]);assert.ok(a.length&&b.length,f);assert.equal(new Set([...a,...b]).size,1,f);
  }
- assert.match(sw,/v120-s10-ui10/);
+ assert.match(sw,/v120-s10-ui(?:1[0-9]|[2-9][0-9]+)\b/);
 });

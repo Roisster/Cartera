@@ -4766,18 +4766,69 @@ function tramo99(d0,L){const nb=S70.BRAZOS.length,g=Array(nb).fill(0),f=Array(nb
    gR+=e0-s0-eurN-entradasEn(k,D0.fecha,D1.fecha).reduce((s,x)=>s+x.eur,0);let c=ejecutadoEn(k,D0);const dias={};for(const x of nuevos.concat(entradasEn(k,D0.fecha,D1.fecha)))dias[x.f]=(dias[x.f]||0)+x.eur;
    for(const f of Object.keys(dias).sort()){const v=ejecutadoEn(k,{...vlEn(f),fecha:f});if(!(v>0)){okR=false;return}if(c>0)fR*=(v-dias[f])/c;c=v}
    if(c>0)fR*=ejecutadoEn(k,D1)/c;else okR=false}catch(_){okR=false}});return{g,r:f.map(x=>x-1),gR,rR:fR-1,okR}}
-function renderTest94(){const box=$('test94T');if(!box)return;if(!NOW||!RR.length||!VL.length){box.innerHTML='<p class="small">Faltan datos: importa tu copia en Más → Tus datos.</p>';return}
- const L=VL[VL.length-1],I=inicio99();if(!I||!unEn(I.fecha)){box.textContent=avisoBaseNucleo();return}const b=I,{g,r,gR,rR,okR}=tramo99(b,L),i0=S70.BRAZOS.findIndex(x=>x[0]==='S70');
- const F=S70.BRAZOS.map(([n],i)=>({j:i,n:NOMB94[n]||n,r:r[i],g:g[i]-g[i0],ofi:i===i0,e2:RR[RR.length-1].sombra[i].e2})).filter(x=>RR.at(-1).sombra[x.j].W!=null).concat(okR?[{j:-1,n:'Tu Núcleo real',r:rR,g:gR-g[i0],real:true}]:[]).sort((x,y)=>y.g-x.g||y.r-x.r);
- const pr=x=>(x>=0?'+':'−')+Math.abs(x*100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' %',ini=fd(I.fecha).slice(0,5);
- const h=$('test94')&&$('test94').querySelector('h2');if(h)h.textContent='Estrategias en seguimiento';const kk=$('test94').querySelector('.k94');if(kk)kk.textContent='Shadow · en tiempo real';
- box.innerHTML=
- (b.fecha===L.fecha?'<p class="small">Aún no hay VL posterior al '+esc(fd(b.fecha))+'.</p>':'<p class="small">Del VL del '+esc(fd(b.fecha))+' al del '+esc(fd(L.fecha))+' · Entrada común '+esc(ini)+'.</p>')+
- '<table class="t94"><tr><th>Estrategia</th><th>Desde '+esc(ini)+'</th><th>Frente a S70</th></tr>'+F.map(x=>'<tr data-j99="'+x.j+'"'+(x.ofi?' class="ofi"':x.real?' class="real102"':'')+'><td><button type="button" class="lnk">'+esc(x.n)+'</button>'+(x.e2?esp2Cnt(x.e2):'')+'</td><td>'+esc(pr(x.r))+'</td><td class="'+(x.ofi?'':x.g>=0?'pos':'neg')+'">'+(x.ofi?'referencia':(x.g>=0?'+':'−')+esc(e2(Math.abs(x.g)).replace('−','')))+'</td></tr>'+(T99D===x.j?'<tr class="sdet"><td colspan="3">'+detBrazo(x.j)+'</td></tr>':'')).join('')+'</table>'+
- '<p class="small" data-xp-copy="exp" style="display:none!important">Todas reciben tus mismas aportaciones; la diferencia en € no las cuenta. S70 aquí es el modelo; «Tu Núcleo real» es tu dinero (compras reales, con sus fechas y precios de ejecución). Pocas semanas no bastan para cambiar de estrategia.</p>';
- try{p1_99()}catch(e){console.error('p1',e)}}
+// Shadow LAB: UI only. Keep the sealed arms and P1 calculations unchanged.
+// S70 is an idealized simulation without the monthly mean VIX rule, not the live policy.
+const SHLAB99=[
+ {title:'Controles',ids:['S70A','P80'],sub:['CPPI · sin VIX','80/20 · rebalanceo simulado']},
+ {title:'Candidatos en estudio',ids:['TF10','ESP2'],sub:['Tendencia · traspasos estimados','Defensa · traspasos estimados']},
+ {title:'Archivo · riesgo y asignación',ids:['S70','S65','S70M','P50','P65','B89','B80'],sub:['CPPI histórico · sin VIX','Suelo 65 %','Suelo móvil','50 % bolsa','65 % bolsa','89 % bolsa','Bandas 80/20']},
+ {title:'Archivo · diversificación',ids:['SAT1','EU10','EU20'],sub:['Factores','Europa 10 % · serie aproximada','Europa 20 % · serie aproximada']},
+ {title:'Archivo · señales',ids:['X9A','XPC'],sub:['VIX · último cierre mensual','Crédito · ejecución estimada']}
+];
+const SHLAB_NAMES99={S70:'CPPI histórico',S70A:'S70 sin VIX',P80:'80/20 fijo',TF10:'Tendencia TF10',ESP2:'Espera 2',S65:'Suelo 65 %',S70M:'Suelo móvil',P50:'Fija 50 %',P65:'Fija 65 %',B89:'Fija 89 %',B80:'Bandas 80/20',SAT1:'Satélite SAT-1',EU10:'Europa 10 %',EU20:'Europa 20 %',X9A:'VIX cierre mensual',XPC:'XP-CRÉDITO'};
+let SHLABarchive99=false;
+function shlabPct99(x){return Number.isFinite(x)?fp(x*100):'N/D'}
+function shlabEur99(x){return Number.isFinite(x)?dif(x):'N/D'}
+function shlabComposition99(i){
+ try{
+  // Reuse the existing composition renderer, not its explanatory copy or mixed-horizon returns.
+  const body=detBrazo(i).match(/<tbody>([\s\S]*?)<\/tbody>/)?.[1];
+  if(!body)return '';
+  const rows=[...body.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map(row=>{
+   const cells=[...row[1].matchAll(/<td(?:\s[^>]*)?>([\s\S]*?)<\/td>/g)];
+   return cells.length>=2?'<div class="shlabHolding"><div>'+cells[0][1]+'</div><div>'+cells[1][1]+'</div></div>':'';
+  }).join('');
+  return rows?'<div class="shlabComposition"><small>Composición actual · último VL por fondo</small>'+rows+'</div>':'';
+ }catch(_){return ''}
+}
+function renderTest94(){
+ const box=$('test94T');if(!box)return;
+ const previousArchive=$('shlabArchive99');if(previousArchive&&typeof previousArchive.open==='boolean'&&previousArchive.isConnected)SHLABarchive99=previousArchive.open;
+ const h=$('test94')?.querySelector('h2');if(h)h.textContent='Laboratorio de estrategias';
+ const kk=$('test94')?.querySelector('.k94');if(kk)kk.textContent='Shadow';
+ let result=null,period='Sin cierres comunes';
+ if(NOW&&RR.length&&VL.length){
+  const L=VL.at(-1),I=inicio99();
+  if(I&&unEn(I.fecha)&&L.fecha>I.fecha){result=tramo99(I,L);period=fd(I.fecha)+' – '+fd(L.fecha)}
+ }
+ const {g=[],r=[],gR=null,rR=null,okR=false}=result||{};
+ const i0=S70.BRAZOS.findIndex(x=>x[0]==='S70');
+ const arm=i=>RR.at(-1)?.sombra[i];
+ const valid=i=>!!result&&arm(i)?.W!=null&&!(arm(i).tf&&arm(i).tf.lvl==null)&&!arm(i).e2?.err&&Number.isFinite(g[i])&&Number.isFinite(r[i]);
+ const real=okR&&Number.isFinite(rR)&&Number.isFinite(gR);
+ const val=(v,formatter)=>'<span class="'+(Number.isFinite(v)?cl(v):'')+'">'+esc(formatter(v))+'</span>';
+ function group(section){
+  return '<h3 class="shlabGroup">'+esc(section.title)+'</h3><div class="shlabCols" aria-hidden="true"><span>Estrategia</span><span>Rent.</span><span>Δ € CPPI</span></div><div class="shlabRows">'+section.ids.map((id,k)=>{
+   const i=S70.BRAZOS.findIndex(x=>x[0]===id),ok=valid(i),delta=ok&&valid(i0)?g[i]-g[i0]:null;
+   const expanded=T99D===i,signals=id==='ESP2'&&arm(i)?.e2&&!arm(i).e2.err?esp2Cnt(arm(i).e2):'';
+   return '<div class="shlabRow" data-shadow-arm="'+esc(id)+'"><div><button type="button" class="shlabToggle" data-shlab-detail="'+i+'" aria-expanded="'+expanded+'"'+(ok?'':' disabled')+'>'+esc(SHLAB_NAMES99[id])+'</button><small>'+esc(section.sub[k])+'</small>'+signals+'</div>'+val(ok?r[i]:null,shlabPct99)+val(delta,shlabEur99)+'</div>'+(expanded&&ok?shlabComposition99(i):'')
+  }).join('')+'</div>';
+ }
+ box.innerHTML='<div class="shlabPeriod"><span>Periodo común</span><b>'+esc(period)+'</b></div>'+
+ '<div class="shlabReal"><div class="shlabRealHead"><button type="button" class="shlabToggle" data-shlab-detail="-1" aria-expanded="'+(T99D===-1)+'"'+(real?'':' disabled')+'>Núcleo real</button><span>Dinero real</span></div><div class="shlabMetrics"><div><small>Rentabilidad</small><strong>'+val(real?rR:null,shlabPct99)+'</strong></div><div><small>Beneficio del periodo</small><strong>'+val(real?gR:null,shlabEur99)+'</strong></div></div>'+(real&&T99D===-1?shlabComposition99(-1):'')+'</div>'+
+ '<div class="shlabStatus"><span class="shlabDot"></span><div><b>S70/VIX · referencia pendiente</b><small>Sin comparación oficial ni cambio validado</small></div><strong>N/D</strong></div>'+
+ '<div class="shlabNote">Δ € frente al CPPI histórico simulado (sin VIX), en esas mismas fechas. Sin ranking oficial.</div>'+
+ SHLAB99.slice(0,2).map(group).join('')+
+ '<details id="shlabArchive99"'+(SHLABarchive99?' open':'')+'><summary>Archivo de estrategias <small>12</small></summary>'+SHLAB99.slice(2).map(group).join('')+'</details>';
+ const archive=$('shlabArchive99');if(archive)archive.ontoggle=()=>{SHLABarchive99=archive.open};
+ try{p1_99()}catch(e){console.error('p1',e)}
+}
 document.addEventListener('click',e=>{
- const r=e.target.closest('#test94 tr[data-j99]');if(r){const j=+r.dataset.j99;T99D=T99D===j?null:j;renderTest94()}});
+ const button=e.target.closest?.('[data-shlab-detail]');if(!button||button.disabled)return;
+ const i=+button.dataset.shlabDetail;T99D=T99D===i?null:i;renderTest94();
+ // Restore focus after rebuilding the display.
+ const next=$('test94T')?.querySelector('[data-shlab-detail="'+i+'"]');next?.focus?.({preventScroll:true});
+});
 // R99 · P1 personal v2.0: valoración con tus VL. Compras del 14/12 (céntimos) al primer VL desde el 15/12; S70 y pasiva tienen el mismo reparto hasta la próxima aportación.
 const P1C99=[202992,25374,25374,63435];
 // Después, las dos reciben cada aportación registrada del Núcleo con las reglas selladas de P1 (ejecutor R80.1, METODO.md): S70 reparte con el objetivo
@@ -10680,6 +10731,45 @@ const vl=document.createElement('div');vl.dataset.satPanel='vl';body.append(vl);
 const show=k=>{for(const panel of [inv,edit,vl]){panel.hidden=panel.dataset.satPanel!==k;panel.style.display=panel.hidden?'none':''}d.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===k)));if(k==='vl'){vl.innerHTML='';for(const a of document.querySelectorAll('#oTab a[data-fc]')){const b=document.createElement('button');b.type='button';b.className='sec';b.style.cssText='display:block;width:100%;margin:8px 0';b.textContent=a.textContent;b.onclick=()=>{d.close();a.click()};vl.append(b)}}};
 window.openSatelliteSheet=k=>{show(k);if(!d.open)d.showModal()};reg.onclick=()=>window.openSatelliteSheet('compras');d.querySelector('.rSheetHead button').onclick=()=>d.close();d.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>show(b.dataset.tab));d.addEventListener('close',()=>{for(const p of [inv,edit,vl])p.style.display='';inv.hidden=edit.hidden=false});window.addEventListener('hashchange',()=>{if(d.open)d.close()});
 })();
-</script></body>
+</script>
+<style data-shadow-lab>
+#shadow #p1box88,#shadow>.mpSectionHead p,#shadow>.mpSectionHead .mpKicker,#test94>.k94{display:none!important}
+#test94{padding:clamp(14px,3.8vw,22px)}
+#test94 h2{margin-bottom:14px}
+.shlabPeriod,.shlabRealHead,.shlabStatus,#shlabArchive99 summary{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.shlabPeriod{font-size:12px;color:var(--ink2);margin-bottom:12px;flex-wrap:wrap}
+.shlabPeriod b{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:550}
+.shlabReal{padding:15px 13px;background:var(--band);border:1px solid var(--line);border-radius:11px}
+.shlabRealHead{font-size:15px}.shlabRealHead span{font-size:11px;color:var(--ink2)}
+.shlabMetrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.shlabMetrics small,.shlabRealHead+small{font-size:11px;color:var(--ink2)}
+.shlabMetrics strong{display:block;font-size:clamp(19px,5vw,25px);font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.03em}
+.shlabStatus{justify-content:flex-start;padding:12px 0;border-bottom:1px solid var(--line);margin-top:5px;font-size:13px}
+.shlabStatus div{flex:1;min-width:0}.shlabStatus small{display:block;font-size:11px;color:var(--ink2);line-height:1.35}
+.shlabStatus>strong{font-size:12px;color:var(--ink2)}.shlabDot{width:9px;height:9px;border-radius:50%;background:#c5a75a;flex:none}
+.shlabNote{font-size:11.5px;line-height:1.4;color:var(--ink2);margin-top:10px}
+#test94 .shlabGroup{font-size:15px;margin:21px 0 8px;line-height:1.3}
+.shlabCols,.shlabRow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr) minmax(0,.95fr);align-items:center;gap:6px;padding:8px 0}
+.shlabCols{font-size:10px;color:var(--ink2);border-bottom:1px solid var(--line)}
+.shlabCols span:not(:first-child),.shlabRow>span{text-align:right}
+.shlabRow{min-height:44px;border-bottom:1px solid var(--line);font-size:12px;font-variant-numeric:tabular-nums}
+.shlabRow b,.shlabRow .shlabToggle{font-size:13px;overflow-wrap:anywhere;line-height:1.25}
+#test94 .shlabToggle{appearance:none;display:inline-block;background:transparent;color:inherit;box-shadow:none;border:0;text-align:left;padding:0;white-space:normal;font:inherit;font-weight:650;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+#test94 .shlabToggle:disabled{text-decoration:none;cursor:default;opacity:1}
+.shlabHolding{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:12px}
+.shlabHolding:last-child{border:0}.shlabHolding>div:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.shlabComposition{background:var(--bg);border-radius:8px;padding:9px 10px;margin:6px 0}
+.shlabComposition>small{font-size:11px;color:var(--ink2)}.shlabComposition .small{font-size:10px;color:var(--ink2)}
+#test94 .shlabRow .esp2{font-size:10px;display:flex;flex-wrap:wrap;gap:3px}
+.shlabRow small{display:block;color:var(--ink2);font-size:10.5px;line-height:1.25;margin-top:2px}
+.shlabRow>span{overflow-wrap:anywhere;letter-spacing:-.025em}
+body.priv #test94 :is(.shlabMetrics,.shlabRow>span,.shlabComposition){filter:blur(8px);pointer-events:none;user-select:none}
+#test94 .neg{color:var(--bad)}#test94 .pos{color:var(--ok)}
+#shlabArchive99{margin-top:19px;border-top:1px solid var(--line);padding-top:12px}
+#shlabArchive99 summary{cursor:pointer;min-height:36px;font-size:14px;font-weight:650}
+#shlabArchive99 summary small{font-size:11px;color:var(--ink2);margin-left:5px}
+@media(min-width:650px){.shlabRow{font-size:14px}.shlabRow b{font-size:15px}.shlabCols{font-size:12px}}
+</style>
+</body>
 </html>
 
