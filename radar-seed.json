@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generated": "2026-12-29T13:19:00Z",
-  "edition": "RADAR-001",
+  "generated": "2026-12-29T13:55:00Z",
+  "edition": "RADAR-002",
   "topics": [
     {
       "id": "redes",
@@ -41,7 +41,13 @@
           "netExcess": null,
           "gate": "watch"
         }
-      ]
+      ],
+      "signalMeta": {
+        "type": "structural",
+        "observedAt": "2026-12-29T13:19:00Z",
+        "reviewedAt": "2026-12-29T13:55:00Z",
+        "expiresAt": "2027-01-28T13:55:00Z"
+      }
     },
     {
       "id": "ciber",
@@ -81,7 +87,13 @@
           "netExcess": null,
           "gate": "watch"
         }
-      ]
+      ],
+      "signalMeta": {
+        "type": "structural",
+        "observedAt": "2026-12-29T13:19:00Z",
+        "reviewedAt": "2026-12-29T13:55:00Z",
+        "expiresAt": "2027-01-28T13:55:00Z"
+      }
     },
     {
       "id": "agua",
@@ -121,7 +133,63 @@
           "netExcess": null,
           "gate": "watch"
         }
-      ]
+      ],
+      "signalMeta": {
+        "type": "structural",
+        "observedAt": "2026-12-29T13:19:00Z",
+        "reviewedAt": "2026-12-29T13:55:00Z",
+        "expiresAt": "2027-01-28T13:55:00Z"
+      }
+    }
+  ],
+  "registry": [
+    {
+      "isin": "IE00BYSJTY39",
+      "name": "First Sentier Global Listed Infrastructure I EUR Acc",
+      "screenedAt": "2026-12-29",
+      "minEur": 1,
+      "catalogueDate": "2026-12-29",
+      "fundReturn1y": 17.3,
+      "indexReturn1y": 17.0,
+      "asOf": "2026-11-30",
+      "benchmark": "FTSE Global Core Infrastructure 50/50 Net",
+      "source": "https://www.firstsentierinvestors.com/uploadedFiles/Content/UploadedLiterature/auto/EMEA/pdffundfactsheets/IE00BYSJTY39-First-Sentier-Global-Listed-Infrastructure-Fund-I-EUR-en-gb.pdf",
+      "usaPct": 58.3,
+      "usaAsOf": "2026-11-30",
+      "risk": 4,
+      "fullPositions": false
+    },
+    {
+      "isin": "LU2286300988",
+      "name": "Allianz Cyber Security AT EUR Acc",
+      "screenedAt": "2026-12-29",
+      "minEur": 1,
+      "catalogueDate": "2026-12-29",
+      "fundReturn1y": 37.5,
+      "indexReturn1y": 56.15,
+      "asOf": "2026-09-30",
+      "benchmark": "ISE Cyber Security UCITS Total Return Net EUR",
+      "source": "https://www.servicios.deutsche-bank.es/documentacionfondos/getDocumento?codCont=NA&codDoc=LU2286300988&codSus=FGES&idioma=ES",
+      "usaPct": 94.48,
+      "usaAsOf": "2026-09-30",
+      "risk": 5,
+      "fullPositions": false
+    },
+    {
+      "isin": "LU2146190835",
+      "name": "Robeco Sustainable Water D EUR",
+      "screenedAt": "2026-12-29",
+      "minEur": 0,
+      "catalogueDate": "2026-12-29",
+      "fundReturn1y": 6.95,
+      "indexReturn1y": 19.45,
+      "asOf": "2026-09-30",
+      "benchmark": "MSCI ACWI Net Return EUR",
+      "source": "https://www.robeco.com/es-es/productos/fondos/isin-lu2146190835/robeco-sustainable-water-d-eur?tab=overview",
+      "usaPct": null,
+      "usaAsOf": null,
+      "risk": 4,
+      "fullPositions": false
     }
   ]
 }
