@@ -3,7 +3,7 @@ const fs=require('node:fs');
 test('XP-NEURAL: pestaña Neural usa la red, grafica desde 7/12 y no toca los registros oficiales',async()=>{
  const days=Array.from({length:150},(_,i)=>new Date(Date.UTC(2026,7,i+1)).toISOString().slice(0,10)).filter(d=>d<'2026-12-29'&&![0,6].includes(new Date(d).getUTCDay()));
  const vl=Object.fromEntries(days.map((day,i)=>[day,[10,20,400,98].map((v,j)=>v*Math.exp(.0003*i+.005*Math.sin(i+j)))]));
- const a=await cargar({datos:cartera({vl}),hoy:'2026-12-29T17:00:00Z'});
+ const a=await cargar({datos:cartera({vl}),hoy:'2026-12-29T17:00:00Z'});await a.completa();
  const original=JSON.stringify(a.datos());
  a.t('renderNeuralPage()');const node=a.$('xpNeuralPage');
  assert.match(node.innerHTML,/XP-NEURAL/);assert.match(node.innerHTML,/Cerebro/);assert.match(node.innerHTML,/VL previsto frente al real/);assert.match(node.innerHTML,/Desde 07\/12\/2026/);assert.match(node.innerHTML,/Aprendizaje diario · v0/);

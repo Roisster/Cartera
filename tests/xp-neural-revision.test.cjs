@@ -35,8 +35,8 @@ test('fallo 2 · solo se rechaza la emisión sin huella, no toda la copia',()=>{
  const z=almacen(),q=X.restore(z,M,copiar(X.backup(viejo,D[151])),D[151]);assert.deepEqual([q.added,q.rejected],[4,0]);
 });
 test('fallo 2 · la app no llama copia de seguridad a un archivo con pronósticos rechazados',async()=>{
- const datos=datosApp(),a=await cargar({datos,hoy:'2026-12-29T17:00:00Z'});a.t('renderNeuralPage()');const x=copiar(a.t('exportar()')),y=copiar(x);delete Object.values(y.neural.emisiones)[0].seal;
- const importa=async z=>{const b=await cargar({datos,hoy:'2026-12-29T18:00:00Z'});await b.importa(z);return {texto:b.$('dMsg').textContent,marca:b.g.localStorage.getItem('motorPatrimonial.copia94'),n:+/Neural añadidos: (\d+)/.exec(b.$('dMsg').textContent)?.[1],datos:b.datos()}};
+ const datos=datosApp(),a=await cargar({datos,hoy:'2026-12-29T17:00:00Z'});await a.completa();a.t('renderNeuralPage()');const x=copiar(a.t('exportar()')),y=copiar(x);delete Object.values(y.neural.emisiones)[0].seal;
+ const importa=async z=>{const b=await cargar({datos,hoy:'2026-12-29T18:00:00Z'});await b.completa();await b.importa(z);return {texto:b.$('dMsg').textContent,marca:b.g.localStorage.getItem('motorPatrimonial.copia94'),n:+/Neural añadidos: (\d+)/.exec(b.$('dMsg').textContent)?.[1],datos:b.datos()}};
  const bien=await importa(x),mal=await importa(y);
  assert.match(bien.texto,/ya es tu copia de seguridad/);assert.ok(bien.marca);assert.equal(bien.n,4);
  assert.doesNotMatch(mal.texto,/ya es tu copia de seguridad/);assert.match(mal.texto,/rechazados por no llevar una huella válida: 1\./);assert.equal(mal.marca,null);assert.equal(mal.n,3);
@@ -72,7 +72,7 @@ test('fallo 4 · si se corrige un VL que sirvió de entrada, la emisión se cons
  assert.ok(resumen(a,D[150],corregida)[0].void.some(x=>x.origin===D[101]&&x.why==='input'));
 });
 test('fallo 4 · la pestaña Neural avisa de las emisiones anuladas por un VL de entrada corregido',async()=>{
- const datos=datosApp(),a=await cargar({datos,hoy:'2026-12-29T17:00:00Z'});a.t('renderNeuralPage()');const x=copiar(a.t('exportar()'));
- const otros=copiar(datos);otros.vl['2026-12-10'].vl[0]*=1.05;const b=await cargar({datos:otros,hoy:'2026-12-29T17:30:00Z'});b.g.localStorage.setItem(X.STORE,JSON.stringify(x.neural.emisiones));b.g.localStorage.setItem(X.ARCHIVE,JSON.stringify(x.neural.archivo));b.t('renderNeuralPage()');
+ const datos=datosApp(),a=await cargar({datos,hoy:'2026-12-29T17:00:00Z'});await a.completa();a.t('renderNeuralPage()');const x=copiar(a.t('exportar()'));
+ const otros=copiar(datos);otros.vl['2026-12-10'].vl[0]*=1.05;const b=await cargar({datos:otros,hoy:'2026-12-29T17:30:00Z'});await b.completa();b.g.localStorage.setItem(X.STORE,JSON.stringify(x.neural.emisiones));b.g.localStorage.setItem(X.ARCHIVE,JSON.stringify(x.neural.archivo));b.t('renderNeuralPage()');
  assert.doesNotMatch(a.$('xpNeuralPage').innerHTML,/anulada/);assert.match(b.$('xpNeuralPage').innerHTML,/Emisión del 29\/12 anulada: después cambió algún VL con el que se calculó/);
 });

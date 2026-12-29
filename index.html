@@ -629,9 +629,9 @@ body.priv :is(.riskCompare,.riskFroCompare,.riskFroFig){filter:blur(8px);pointer
 <link rel="stylesheet" href="./xp-shadow-s10.css?v=1">
 <script src="./xp-shadow-s10.js?v=3"></script>
 <link rel="stylesheet" href="./xp-neural.css?v=2">
-<script src="./xp-neural.js?v=2"></script>
+<script src="./xp-neural.js?v=3"></script>
 <script src="./xp-neural-model.js?v=1"></script>
-<script src="./xp-neural-ui.js?v=3"></script>
+<script src="./xp-neural-ui.js?v=4"></script>
 <script src="./espera2.js?v=1"></script>
 <script>
 /* XP-REC visual experimental · modelo B — exclusivamente observación. */
@@ -4933,9 +4933,12 @@ function shadowS10Inputs(){
 
   }};
 }
+// Neural no calcula, aprende ni archiva hasta tener el histórico incluido en la app y los VL anotados por el titular.
+let vlLeidos=false;
 function neuralPageInputs(){
+ if(!window.XPCierres105||!vlLeidos)return null;
  const today=hoyM(),own=(OWN||[[],[],[],[]]).map(a=>a.filter(q=>q.fecha<today&&!duplicateVL.has(q.fecha)).map(q=>[q.fecha,q.vl]));
- const series=(window.XPCierres105?window.XPCierres105(own,today):own).map(a=>a.filter(q=>q[0]<today&&!duplicateVL.has(q[0])));
+ const series=window.XPCierres105(own,today).map(a=>a.filter(q=>q[0]<today&&!duplicateVL.has(q[0])));
  return {today,series};
 }
 function renderNeuralPage(){try{window.XPNeuralUI?.mount($('xpNeuralPage'),neuralPageInputs)}catch(e){console.error('XP-NEURAL',e)}}
@@ -5949,7 +5952,7 @@ renderVForm();renderU();
  $('upd').textContent='Modo local';
  db.doc('s70/config').onSnapshot(s=>{clearTimeout(tm);CFG=s.exists?JSON.parse(JSON.stringify(s.data())):{};render()},()=>{});
  db.doc('s70/participaciones').onSnapshot(s=>{MUD=s.exists?JSON.parse(JSON.stringify(s.data())):null;MU=(MUD&&Array.isArray(MUD.lista)?MUD.lista:[]).filter(fechaManualOk).slice().sort((a,b)=>a.fecha<b.fecha?-1:a.fecha>b.fecha?1:(a.ts||0)-(b.ts||0));render()},()=>{});
- db.collection('vl').onSnapshot(q=>{RAW={};duplicateVL.clear();const seen=new Map();q.docs.forEach(d=>{const x=d.data();if(!x||!x.fecha)return;const old=seen.get(x.fecha);if(old&&JSON.stringify(old.value)!==JSON.stringify(x))duplicateVL.add(x.fecha);if(!old||d.id===x.fecha){seen.set(x.fecha,{value:x,id:d.id});RAW[x.fecha]=x}});normVL();render()},()=>{});
+ db.collection('vl').onSnapshot(q=>{RAW={};duplicateVL.clear();const seen=new Map();q.docs.forEach(d=>{const x=d.data();if(!x||!x.fecha)return;const old=seen.get(x.fecha);if(old&&JSON.stringify(old.value)!==JSON.stringify(x))duplicateVL.add(x.fecha);if(!old||d.id===x.fecha){seen.set(x.fecha,{value:x,id:d.id});RAW[x.fecha]=x}});normVL();vlLeidos=true;render()},()=>{});
  db.collection('proyecciones').onSnapshot(q=>{PYS=q.docs.map(d=>d.data()).filter(p=>p&&p.fecha).sort((a,b)=>a.fecha<b.fecha?-1:1);render()},()=>{});
  db.collection('carteras').onSnapshot(q=>{CARTS=q.docs.map(d=>d.data()).filter(c=>c&&c.id).sort((a,b)=>(a.creado||0)-(b.creado||0));render()},()=>{});
  db.collection('movimientos').onSnapshot(()=>{render()});

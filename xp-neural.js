@@ -98,6 +98,23 @@ function outcomes(r,ss,closed,N=15){
 }
 // ¿Han cambiado los VL con que se calculó la emisión? Compara la huella de sus 84 cierres de entrada. Las emisiones de la
 // versión anterior no la llevan: se recalcula el estado interno (el codificador nunca cambia) y se compara con el guardado.
+// Si no coincide, se prueba a quitar VL que pudieron añadirse después: uno cualquiera de sus entradas, o hasta tres de los
+// últimos 20 cierres. Solo vale una coincidencia exacta; un VL corregido no la da.
+const LATE=20;
+function legacy(model,fund,ss,i,r){
+ const size=60+model.T;if(i===undefined||Math.abs(ss[i][1]-r.base)>1e-8)return null;
+ const take=skip=>{const a=[];for(let j=i;j>=0&&a.length<size;j--)if(!skip.includes(j))a.push(ss[j]);return a.reverse()};
+ const scale=a=>{const p=a.slice(-21).map(q=>Math.log(q[1]));return Math.max(sd(p.slice(1).map((v,j)=>v-p[j])),.0005)};
+ const fit=skip=>{const a=take(skip);if(a.length<size||Math.abs(scale(a)/r.scale-1)>=1e-6)return null;
+  const f=features(model,a,r.issued);return f&&infer(model,f.X,fund).embedding.every((v,j)=>Math.abs(v-r.embedding[j])<1e-6)?[f.inputs,f.gaps]:null};
+ const all=fit([]);if(all)return all;
+ const days=[];for(let j=i-1;j>=0&&j>i-size-1;j--)if(working(ss[j][0]))days.push(j);
+ for(const j of days){const z=fit([j]);if(z)return z}
+ const near=days.filter(j=>j>=i-LATE);
+ for(let a=0;a<near.length;a++)for(let b=a+1;b<near.length;b++){const z=fit([near[a],near[b]]);if(z)return z}
+ for(let a=0;a<near.length;a++)for(let b=a+1;b<near.length;b++)for(let c=b+1;c<near.length;c++){const z=fit([near[a],near[b],near[c]]);if(z)return z}
+ return null
+}
 const seen=new Map();
 function inputCheck(model,fund,series){
  const ss=closes(series),t=JSON.stringify(ss);let c=seen.get(fund);
@@ -105,15 +122,21 @@ function inputCheck(model,fund,series){
  const size=60+model.T,upto=(i,gaps)=>{const end=Date.parse(ss[i][0]),skip=new Set(gaps.map(k=>iso(end-k*DAY)));return ss.slice(Math.max(0,i+1-size-gaps.length),i+1).filter(q=>!skip.has(q[0])).slice(-size)};
  const print=r=>{const i=c.ix.get(r.origin);if(i===undefined)return '';const k=i+'|'+r.gaps;if(!c.prints.has(k))c.prints.set(k,inputPrint(upto(i,r.gaps)));return c.prints.get(k)};
  const same=r=>{
-  if(r.inputs!==undefined)return r.inputs!==''&&r.inputs===print(r);
-  const k=JSON.stringify([r.origin,r.issued,r.scale,r.embedding]);if(c.old.has(k))return c.old.get(k);
-  const i=c.ix.get(r.origin),f=i===undefined?null:features(model,ss.slice(0,i+1),r.issued);
-  const ok=!!f&&Math.abs(f.scale/r.scale-1)<1e-6&&infer(model,f.X,fund).embedding.every((v,j)=>Math.abs(v-r.embedding[j])<1e-6);
-  c.old.set(k,ok);return ok
+  if(r.inputs!==undefined)return r.inputs===print(r);
+  return !!of(r)
  };
- // Huella y huecos de una emisión antigua que todavía coincide, para poder comprobarla cuando esté archivada.
- const of=r=>{if(r.inputs!==undefined)return [r.inputs,r.gaps];if(!same(r))return ['',[]];const a=upto(c.ix.get(r.origin),[]);return [inputPrint(a),inputGaps(a)]};
+ // Huella y huecos de las entradas. En una emisión antigua, null mientras los VL actuales no expliquen su cálculo.
+ const of=r=>{if(r.inputs!==undefined)return [r.inputs,r.gaps];
+  const k=JSON.stringify([r.origin,r.issued,r.scale,r.embedding]);if(!c.old.has(k))c.old.set(k,legacy(model,fund,ss,c.ix.get(r.origin),r));return c.old.get(k)};
  return {same,of}
+}
+// Primera apertura con esta versión: cada emisión antigua guarda la huella y los huecos de sus entradas. Desde entonces se
+// comprueba como las nuevas. Las que no coincidan se quedan sin ellos y se vuelven a mirar cuando cambie algún VL.
+function stamp(store,base,x,checks){
+ if(!x.archive)return x;const ledger={...x.ledger};let n=0;
+ for(const [k,r] of Object.entries(x.good)){if(r.model!==base.name||r.inputs!==undefined)continue;const z=checks[r.fund].of(r);if(!z)continue;
+  const {seal:_,...s}=r;s.inputs=z[0];s.gaps=z[1];ledger[k]={...s,seal:seal(s)};n++}
+ return n&&write(store,[[STORE,JSON.stringify(ledger)]])?read(store):x
 }
 // Resultados que cuentan: ninguno si después se corrigió o quitó un VL de entrada.
 function results(r,ss,closed,N,check){const q=outcomes(r,ss,closed,N);return q.problem||check.same(r)?q:{rows:[],problem:'input'}}
@@ -126,7 +149,7 @@ const emptyArchive=()=>({schema:1,e:{},m:{}});
 function compact(model,r,check){const u=v=>Math.round(1e6*Math.log(v/r.base)),z=frozen(model,r);
  const a=[r.issued,r.version,r.base,r.scale,r.points.flatMap((q,h)=>[...q.map(u),u(z[h])]),r.seal.slice(0,16),...check.of(r)];return [...a,archiveSeal(r.model+'|'+r.fund+'|'+r.origin,a)]}
 const archiveSeal=(key,a)=>sha(key+JSON.stringify(a.slice(0,8))).slice(0,24);
-const validArchive=(key,a)=>Array.isArray(a)&&a.length===9&&/^([0-9a-f]{16})?$/.test(a[6])&&validGaps(a[7])&&isDate(a[0])&&Number.isInteger(a[1])&&valid(a[2])&&valid(a[3])&&Array.isArray(a[4])&&a[4].length===60&&a[4].every(Number.isInteger)&&/^[^|]+\|[0-3]\|\d{4}-\d{2}-\d{2}$/.test(key)&&key.slice(-10)<a[0]&&a[8]===archiveSeal(key,a);
+const validArchive=(key,a)=>Array.isArray(a)&&a.length===9&&/^[0-9a-f]{16}$/.test(a[6])&&validGaps(a[7])&&isDate(a[0])&&Number.isInteger(a[1])&&valid(a[2])&&valid(a[3])&&Array.isArray(a[4])&&a[4].length===60&&a[4].every(Number.isInteger)&&/^[^|]+\|[0-3]\|\d{4}-\d{2}-\d{2}$/.test(key)&&key.slice(-10)<a[0]&&a[8]===archiveSeal(key,a);
 const expand=(key,a)=>{const [model,fund,origin]=key.split('|'),v=x=>a[2]*Math.exp(x/1e6);return {model,fund:+fund,origin,issued:a[0],version:a[1],base:a[2],scale:a[3],inputs:a[6],gaps:a[7],points:Array.from({length:15},(_,h)=>a[4].slice(4*h,4*h+3).map(v)),frozen:Array.from({length:15},(_,h)=>v(a[4][4*h+3])),archived:true}};
 // Total de un mes. «d»: días de origen de las emisiones que ya suma, para no volver a sumarlas al importar una copia.
 const validMonth=x=>isMap(x)&&['n','inside','net','frozen','flat','drift'].every(k=>Number.isFinite(x[k])&&x[k]>=0)&&x.inside<=x.n&&Array.isArray(x.d)&&x.d.every(v=>Number.isInteger(v)&&v>0&&v<32)&&new Set(x.d).size===x.d.length;
@@ -214,6 +237,7 @@ function learn(store,base,series,today){
  try{const t=store.getItem(LEARN);ck=t?JSON.parse(t):empty();if(t&&!validState(ck,base)){ck=empty();reset=true}}catch(_){ck=empty();reset=true}
  try{x=prepare(store,today)}catch(_){return adapted(ck,{ok:false,reset})}
  const ss=series.map(a=>clean(a,today)),maps=ss.map(a=>new Map(a)),closed=readClosed(store),days=[...new Set(ss.flatMap(a=>a.map(q=>q[0])))].sort(),cut=days.at(-1-GRACE)||null,checks=series.map((a,f)=>inputCheck(base,f,a));
+ x=stamp(store,base,x,checks);
  const late=Object.entries(ck.vl).filter(([d,v])=>Array.isArray(v)&&v.some((z,i)=>z!=null&&maps[i]?.get(d)!==z)).map(q=>q[0]);
  const by=new Map(),res=new Map();
  for(const [key,r] of Object.entries(x.good)){
@@ -243,6 +267,8 @@ function tidy(store,base,x,state,res,ss,closed,checks){
  for(const [k,r] of Object.entries(x.good)){
   if(r.model!==base.name)continue;const q=res.get(k),gone=(Date.parse(state.date)-Date.parse(r.origin))/DAY>=35;
   if(!(q?.done&&q.last<=state.date)&&!gone)continue;
+  // Una emisión antigua cuyos VL no coinciden espera en el registro: si se restauran, vuelve a contar.
+  if(!checks[r.fund].of(r))continue;
   if(!a.e[k])a.e[k]=compact(base,r,checks[r.fund]);delete ledger[k];moved++
  }
  const keys=Object.keys(a.e).filter(k=>once('a'+k,a.e[k],()=>validArchive(k,a.e[k]))).sort((p,q)=>p.slice(-10).localeCompare(q.slice(-10))||p.localeCompare(q));

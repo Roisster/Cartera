@@ -82,14 +82,14 @@ test('5 · emisiones, archivo y aprendizaje viajan en la copia de seguridad',()=
 });
 test('5 · la app exporta e importa los pronósticos sin mezclarlos con la cartera',async()=>{
  const dd=dias('2026-08-03',106).filter(d=>d<'2026-12-29'),vl=Object.fromEntries(dd.map((d,i)=>[d,[10,20,400,98].map((v,j)=>v*Math.exp(.0003*i+.005*Math.sin(i+j)))]));
- const datos=cartera({vl}),a=await cargar({datos,hoy:'2026-12-29T17:00:00Z'});a.t('renderNeuralPage()');const x=JSON.parse(JSON.stringify(a.t('exportar()')));
+ const datos=cartera({vl}),a=await cargar({datos,hoy:'2026-12-29T17:00:00Z'});await a.completa();a.t('renderNeuralPage()');const x=JSON.parse(JSON.stringify(a.t('exportar()')));
  assert.equal(Object.keys(x.neural.emisiones).length,4);
- const b=await cargar({datos,hoy:'2026-12-29T18:00:00Z'});await b.importa(x);
+ const b=await cargar({datos,hoy:'2026-12-29T18:00:00Z'});await b.completa();await b.importa(x);
  assert.deepEqual(JSON.parse(b.g.localStorage.getItem(X.STORE)),x.neural.emisiones);assert.deepEqual(b.datos(),a.datos());
 });
 test('6 · la evaluación 2025–26 no se llama validación y enseña intervalo, congelada y subida típica',async()=>{
  const dd=dias('2026-08-03',106).filter(d=>d<'2026-12-29'),vl=Object.fromEntries(dd.map((d,i)=>[d,[10,20,400,98].map((v,j)=>v*Math.exp(.0003*i+.005*Math.sin(i+j)))]));
- const a=await cargar({datos:cartera({vl}),hoy:'2026-12-29T17:00:00Z'});a.t('renderNeuralPage()');const h=a.$('xpNeuralPage').innerHTML;
+ const a=await cargar({datos:cartera({vl}),hoy:'2026-12-29T17:00:00Z'});await a.completa();a.t('renderNeuralPage()');const h=a.$('xpNeuralPage').innerHTML;
  assert.doesNotMatch(h,/Validación · 2025/);assert.match(h,/Evaluación final · 2025–26/);assert.match(h,/La validación fue 2015–2017/);
  assert.match(h,/intervalo del 95 % de −0,02 a \+0,01: no demuestra diferencia/);assert.match(h,/−0,10 a \+0,20: no demuestra diferencia/);
  for(const t of ['Red que aprende','Red congelada','Subida típica 2004–14','Sin cambio'])assert.ok(h.includes(t),t);
@@ -110,22 +110,22 @@ test('8 y 9 · leyenda con el color de cada línea, textos de 11 px o más y zon
  const css=fs.readFileSync(path.join(__dirname,'..','xp-neural.css'),'utf8'),ui=fs.readFileSync(path.join(__dirname,'..','xp-neural-ui.js'),'utf8');
  assert.doesNotMatch(css,/xn-legend span:nth-child/);for(const [,n] of css.matchAll(/font-size:(?:clamp\()?(\d+)px/g))assert.ok(+n>=11,n+' px');
  const dd=dias('2026-08-03',106).filter(d=>d<'2026-12-29'),vl=Object.fromEntries(dd.map((d,i)=>[d,[10,20,400,98].map((v,j)=>v*Math.exp(.0003*i+.005*Math.sin(i+j)))]));
- const a=await cargar({datos:cartera({vl}),hoy:'2026-12-29T17:00:00Z'});a.t('renderNeuralPage()');const h=a.$('xpNeuralPage').innerHTML;
+ const a=await cargar({datos:cartera({vl}),hoy:'2026-12-29T17:00:00Z'});await a.completa();a.t('renderNeuralPage()');const h=a.$('xpNeuralPage').innerHTML;
  const color=t=>new RegExp('stroke="var\\((--xn-\\w+)\\)"[^>]*/></svg>'+t).exec(h)?.[1];
  assert.equal(color('Real'),'--xn-ink');assert.equal(color('Emitido'),'--xn-gold');assert.match(ui,/r\.kind==='live',r=>r\.pred\)\+'" fill="none" stroke="var\(--xn-gold\)"/);
  const p=[...h.matchAll(/class="xn-hit" cx="([\d.]+)" cy="([\d.]+)" r="(\d+)"/g)].map(q=>q.slice(1).map(Number));assert.equal(p.length,37);
  for(let i=0;i<p.length;i++)for(let j=0;j<i;j++)if(p[i][0]===p[j][0]&&p[i][0]>300)assert.ok(Math.abs(p[i][1]-p[j][1])>=26);
  assert.ok(p.every(q=>q[2]>=12));
 });
-test('las emisiones ya registradas por la versión anterior se conservan sin cambios y solo ganan la huella',()=>{
+test('las emisiones ya registradas por la versión anterior se conservan sin cambios y solo ganan la huella y los huecos de sus entradas',()=>{
  const st=almacen(),i=150,viejas={};for(const f of [0,1,2,3]){const q=X.forecast(M,hasta(D[i+1])[f],f,D[i+1]);viejas[M.name+'|'+f+'|'+q.origin]={model:M.name,version:0,fund:f,origin:q.origin,issued:D[i+1],ts:7,base:q.base,scale:q.scale,embedding:q.embedding,points:q.points}}
  st.v[X.STORE]=JSON.stringify(viejas);st.v['xpneural01.learning.v1']='{"anterior":true}';const m=X.learn(st,M,hasta(D[i+5]),D[i+5]);
- for(const [k,r] of Object.entries(libro(st))){const {seal,sealed,...x}=r;assert.deepEqual(x,viejas[k]);assert.equal(sealed,D[i+5]);assert.equal(seal,X.seal(r))}
+ for(const [k,r] of Object.entries(libro(st))){const {seal,sealed,inputs,gaps,...x}=r,q=X.forecast(M,hasta(D[i+1])[r.fund],r.fund,D[i+1]);assert.deepEqual(x,viejas[k]);assert.deepEqual([inputs,gaps],[q.inputs,q.gaps]);assert.equal(sealed,D[i+5]);assert.equal(seal,X.seal(r))}
  assert.equal(Object.keys(libro(st)).length,4);assert.equal(m.learning.samples,12);assert.equal(st.v['xpneural01.learning.v1'],'{"anterior":true}');
 });
 test('S70/VIX, órdenes, traspasos y datos personales son iguales con y sin XP-NEURAL',async()=>{
  const dd=dias('2026-08-03',106).filter(d=>d<'2026-12-29'),vl=Object.fromEntries(dd.map((d,i)=>[d,[10,20,400,98].map((v,j)=>v*Math.exp(.0003*i+.005*Math.sin(i+j)))]));
- const corre=async activo=>{const a=await cargar({datos:cartera({vl}),hoy:'2026-12-29T17:00:00Z'});if(!activo){a.g.XPNeuralUI=null;for(const k of [X.STORE,X.ARCHIVE,X.LEARN])a.g.localStorage.removeItem(k)}
+ const corre=async activo=>{const a=await cargar({datos:cartera({vl}),hoy:'2026-12-29T17:00:00Z'});await a.completa();if(!activo){a.g.XPNeuralUI=null;for(const k of [X.STORE,X.ARCHIVE,X.LEARN])a.g.localStorage.removeItem(k)}
   const antes=JSON.stringify(a.datos());a.t('render()');assert.equal(JSON.stringify(a.datos()),antes);
   await registra(a,1000,100.3);a.t('render()');await a.espera();assert.ok(a.datos().s70meses['2027-01'],'hay un plan con órdenes');
   const claves=Object.keys(a.datos()).length,x=JSON.parse(JSON.stringify(a.t('exportar()')));assert.equal(x.neural?Object.keys(x.neural.emisiones).length>0:false,activo);

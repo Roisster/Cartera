@@ -79,7 +79,8 @@ function heat(model,f){
  return s+'<text x="0" y="183" class="xn-small">−23 cierres</text><text x="'+WIDE+'" y="183" text-anchor="end" class="xn-small">Último VL</text></svg>';
 }
 function mount(root,provide){
- if(!root||!host.XPNeuralModel||!host.XPNeural)return;let base=host.XPNeuralModel,X=host.XPNeural,inp=provide();if(!inp?.series||!inp.today)return;
+ if(!root||!host.XPNeuralModel||!host.XPNeural)return;let base=host.XPNeuralModel,X=host.XPNeural,inp=provide();
+ if(!inp?.series||!inp.today){if(!root.innerHTML.trim()){root.classList.add('xpneural');root.innerHTML='<div class="xn-warning" role="status">Falta cargar el histórico de VL. Neural no calcula, aprende ni guarda nada hasta tenerlo completo.</div>'}return}
  measure(root);const store=host.localStorage,model=X.learn(store,base,inp.series,inp.today);
  const fs=inp.series.map((s,i)=>X.forecast(model,s,i,inp.today));const recs=fs.map(f=>X.issue(store,model,f,inp.today)); // Issue all four; selection never influences registration.
  const f=fs[selected],r=recs[selected],score=X.summary(store,base,selected,inp.series[selected],inp.today),L=model.learning;
