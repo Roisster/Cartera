@@ -546,7 +546,7 @@ body.priv .expoBars{filter:blur(7px);user-select:none;pointer-events:none}
 .riskFroMini{grid-column:1/-1;display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap;font-size:11px;color:var(--ink2)}
 body.priv :is(.riskCompare,.riskFroCompare,.riskFroFig){filter:blur(8px);pointer-events:none;user-select:none}
 </style>
-</head>
+<link rel="stylesheet" href="./xp-radar.css?v=1"><script defer src="./xp-radar.js?v=1"></script></head>
 <body>
 <p id="mpAbrirNavegador" class="card" role="status">Abre el archivo HTML descargado en un navegador que ejecute JavaScript para cargar la copia local. Si ves este mensaje en una vista previa, descarga el archivo y ábrelo en el navegador.</p>
 <script type="application/json" id="xpDefault">{
@@ -1239,6 +1239,8 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
 </section>
 
 <section id="shadow" aria-label="Carteras en sombra">
+ <div id="xp-radar" aria-label="XP-RADAR"><div class="radar-head"><div><span class="radar-kicker">LABORATORIO GLOBAL</span><h2>XP-RADAR</h2></div><button id="radar-update" type="button">Actualizar</button></div><span id="radar-status" role="status"></span><div id="radar-content">Cargando informe…</div></div>
+
  <div class="mpSectionHead"><span class="mpKicker">Simulación</span><h2>Carteras en sombra</h2><p data-xp-copy="exp" style="display:none!important">Compara estrategias sin asignarles dinero real.</p></div>
  <div class="card">
   <h2>Simulaciones locales frente a S70</h2>
@@ -4777,8 +4779,8 @@ function tramo99(d0,L){const nb=S70.BRAZOS.length,g=Array(nb).fill(0),f=Array(nb
 // Shadow LAB: UI only. Keep the sealed arms and P1 calculations unchanged.
 // S70 is an idealized simulation without the monthly mean VIX rule, not the live policy.
 const SHLAB99=[
+ {title:'Candidatos principales',ids:['XPC','ESP2','TF10'],sub:['Crédito · versión en contraste','Defensa · traspasos estimados','Tendencia · traspasos estimados']},
  {title:'Controles',ids:['S70A','P80'],sub:['CPPI · sin VIX','80/20 · rebalanceo simulado']},
- {title:'Candidatos en estudio',ids:['TF10','ESP2','XPC'],sub:['Tendencia · traspasos estimados','Defensa · traspasos estimados','Versión anterior · en contraste']},
  {title:'Archivo · riesgo y asignación',ids:['S70','S65','S70M','P50','P65','B89','B80'],sub:['CPPI histórico · sin VIX','Suelo 65 %','Suelo móvil','50 % bolsa','65 % bolsa','89 % bolsa','Bandas 80/20']},
  {title:'Archivo · diversificación',ids:['SAT1','EU10','EU20'],sub:['Factores','Europa 10 % · serie aproximada','Europa 20 % · serie aproximada']},
  {title:'Archivo · señales',ids:['X9A'],sub:['VIX · último cierre mensual']}
@@ -4836,22 +4838,21 @@ function renderTest94(){
   if(I&&unEn(I.fecha)&&L.fecha>I.fecha){result=tramo99(I,L);period=fd(I.fecha)+' – '+fd(L.fecha)}
  }
  const {g=[],r=[],gR=null,rR=null,okR=false}=result||{};
- const i0=S70.BRAZOS.findIndex(x=>x[0]==='S70');
  const arm=i=>RR.at(-1)?.sombra[i];
  const valid=i=>!!result&&arm(i)?.W!=null&&!(arm(i).tf&&arm(i).tf.lvl==null)&&!arm(i).e2?.err&&Number.isFinite(g[i])&&Number.isFinite(r[i]);
  const real=okR&&Number.isFinite(rR)&&Number.isFinite(gR);
+ const pp=x=>Number.isFinite(x)?fp(x*100).replace(' %',' pp'):'N/D';
  const val=(v,formatter)=>'<span class="'+(Number.isFinite(v)?cl(v):'')+'">'+esc(formatter(v))+'</span>';
  function group(section){
-  return '<h3 class="shlabGroup">'+esc(section.title)+'</h3><div class="shlabCols" aria-hidden="true"><span>Estrategia</span><span>Rent.</span><span>Δ € CPPI</span></div><div class="shlabRows">'+section.ids.map((id,k)=>{
-   const i=S70.BRAZOS.findIndex(x=>x[0]===id),ok=valid(i),delta=ok&&valid(i0)?g[i]-g[i0]:null;
+  return '<h3 class="shlabGroup">'+esc(section.title)+'</h3><div class="shlabCols" aria-hidden="true"><span>Estrategia</span><span>Rent.</span><span>Δ pp Núcleo</span></div><div class="shlabRows">'+section.ids.map((id,k)=>{
+   const i=S70.BRAZOS.findIndex(x=>x[0]===id),ok=valid(i),delta=ok&&real?r[i]-rR:null;
    const expanded=T99D===i,signals=id==='ESP2'&&arm(i)?.e2&&!arm(i).e2.err?esp2Cnt(arm(i).e2):'';
-   return '<div class="shlabRow" data-shadow-arm="'+esc(id)+'"><div><button type="button" class="shlabToggle" data-shlab-detail="'+i+'" aria-expanded="'+expanded+'"'+(ok?'':' disabled')+'>'+esc(SHLAB_NAMES99[id])+'</button><small>'+esc(section.sub[k])+'</small>'+signals+'</div>'+val(ok?r[i]:null,shlabPct99)+val(delta,shlabEur99)+'</div>'+(expanded&&ok?shlabComposition99(i):'')
+   return '<div class="shlabRow" data-shadow-arm="'+esc(id)+'"><div><button type="button" class="shlabToggle" data-shlab-detail="'+i+'" aria-expanded="'+expanded+'"'+(ok?'':' disabled')+'>'+esc(SHLAB_NAMES99[id])+'</button><small>'+esc(section.sub[k])+'</small>'+signals+'</div>'+val(ok?r[i]:null,shlabPct99)+val(delta,pp)+'</div>'+(expanded&&ok?shlabComposition99(i):'')
   }).join('')+'</div>';
  }
  box.innerHTML='<div class="shlabPeriod"><span>Periodo común</span><b>'+esc(period)+'</b></div>'+
- '<div class="shlabReal"><div class="shlabRealHead"><button type="button" class="shlabToggle" data-shlab-detail="-1" aria-expanded="'+(T99D===-1)+'"'+(real?'':' disabled')+'>Núcleo real</button><span>Dinero real</span></div><div class="shlabMetrics"><div><small>Rentabilidad</small><strong>'+val(real?rR:null,shlabPct99)+'</strong></div><div><small>Beneficio del periodo</small><strong>'+val(real?gR:null,shlabEur99)+'</strong></div></div>'+(real&&T99D===-1?shlabComposition99(-1):'')+'</div>'+
- '<div class="shlabStatus"><span class="shlabDot"></span><div><b>S70/VIX · referencia pendiente</b><small>Sin comparación oficial ni cambio validado</small></div><strong>N/D</strong></div>'+
- '<div class="shlabNote">Δ € frente al CPPI histórico simulado (sin VIX), en esas mismas fechas. Sin ranking oficial.</div>'+
+ '<div class="shlabReal"><div class="shlabRealHead"><button type="button" class="shlabToggle" data-shlab-detail="-1" aria-expanded="'+(T99D===-1)+'"'+(real?'':' disabled')+'>Núcleo real</button><span>Referencia · S70/VIX real</span></div><div class="shlabMetrics"><div><small>Rentabilidad</small><strong>'+val(real?rR:null,shlabPct99)+'</strong></div><div><small>Beneficio del periodo</small><strong>'+val(real?gR:null,shlabEur99)+'</strong></div></div>'+(real&&T99D===-1?shlabComposition99(-1):'')+'</div>'+
+ '<div class="shlabNote">Δ en puntos porcentuales frente al Núcleo real. Simulaciones con el mismo periodo; no son ejecuciones reales.</div>'+
  SHLAB99.slice(0,2).map(group).join('')+shlabFrontier99()+
  '<details id="shlabArchive99"'+(SHLABarchive99?' open':'')+'><summary>Archivo de estrategias <small>'+SHLAB99.slice(2).reduce((n,g)=>n+g.ids.length,0)+'</small></summary>'+SHLAB99.slice(2).map(group).join('')+'</details>';
  const archive=$('shlabArchive99');if(archive)archive.ontoggle=()=>{SHLABarchive99=archive.open};
