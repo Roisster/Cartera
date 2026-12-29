@@ -512,7 +512,7 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download,pre
  $('xpReset').onclick=()=>{try{editing='';const t=append(state.a.c,{});redraw();status(t,'xpFeedback')}catch(e){status(e.message,'xpFeedback')}};
  $('xpRefresh').onclick=async()=>{
   const b=$('xpRefresh'),controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
-  b.disabled=true;proposal=null;$('xpProposed').hidden=true;status('Consultando el catálogo publicado de xPerity…');
+  b.disabled=true;proposal=null;$('xpProposed').hidden=true;status('Consultando el catálogo publicado de newraality…');
   try{
    const url=new URL('consenso-eur.json',location.href);
    const r=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:controller.signal});
@@ -522,7 +522,7 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download,pre
    check(c.revision>=prior.revision&&c.verified>=prior.verified,'El catálogo recibido es anterior al guardado.');
    if(c.revision===prior.revision){
     check(canonical(c)===canonical(prior),'La revisión publicada cambió sin versión nueva.');
-    status('Sin revisiones nuevas en xPerity. Última verificación de fuentes el '+fd(prior.verified)+'.');return;
+    status('Sin revisiones nuevas en newraality. Última verificación de fuentes el '+fd(prior.verified)+'.');return;
    }
    const next=consensus(c),prev=consensus(prior);
    proposal={c,raw:cur.raw,key:cur.key,cat:read(catKey)};
@@ -550,7 +550,7 @@ function init({$,esc,fd,fp,eur,e2,today,history,get,fallback,redraw,download,pre
    const entries=cur.p.demo?[]:cur.entries;
    check(entries.length||months.length,'Fija una referencia de cartera o carga una referencia mensual antes de exportar.');
    const doc=await archive(entries,months,today(),scope);
-   const ok=await download('xPerity_Referencias_'+(scope==='nucleo'?'Nucleo_':'')+today()+'.json',JSON.stringify(doc,null,2),'application/json');
+   const ok=await download('newraality_Referencias_'+(scope==='nucleo'?'Nucleo_':'')+today()+'.json',JSON.stringify(doc,null,2),'application/json');
    status(ok?'Copia privada preparada. Consérvala con tus datos.':'No se pudo descargar la copia.','xpFileStatus');
   }catch(err){status(err.message,'xpFileStatus')}
  };

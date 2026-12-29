@@ -1,12 +1,12 @@
 {
- "name": "xPerity",
- "short_name": "xPerity",
+ "name": "newraality",
+ "short_name": "newraality",
  "lang": "es",
  "start_url": "./#inicio",
  "scope": "./",
  "display": "standalone",
- "background_color": "#0b0b0b",
- "theme_color": "#0b0b0b",
+ "background_color": "#101416",
+ "theme_color": "#101416",
  "icons": [
   {
    "src": "icon-192.png",
