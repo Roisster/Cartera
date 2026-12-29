@@ -1,0 +1,13 @@
+corregido A 2025-10-15 filas 463 últimas emisiones ['2025-10-15'] PASA
+corregido A 2026-06-17 filas 1040 últimas emisiones ['2026-06-17'] PASA
+corregido A 2019-01-15 filas 1040 últimas emisiones ['2019-01-15'] PASA
+corregido A 2019-06-12 filas 1040 últimas emisiones ['2019-06-12'] PASA
+corregido A 2020-03-16 filas 1040 últimas emisiones ['2020-03-16'] PASA
+corregido B 2025-10-15 filas 459 últimas emisiones ['2025-10-15'] PASA
+corregido B 2019-01-15 filas 1040 últimas emisiones ['2019-01-15'] PASA
+corregido B 2026-06-17 filas 1040 últimas emisiones ['2026-06-17'] PASA
+corregido B 2019-06-12 filas 1040 últimas emisiones ['2019-06-12'] PASA
+corregido B 2020-03-16 filas 1040 últimas emisiones ['2020-03-16'] PASA
+corregido B 2013-10-15 filas 1040 últimas emisiones ['2013-10-15'] PASA
+corregido A 2013-10-15 filas 1040 últimas emisiones ['2013-10-15'] PASA
+sorpresas Fed/BCE: filas 53183 PASA (solo acontecimientos anteriores al día de emisión)

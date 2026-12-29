@@ -1,4 +1,7 @@
-"""X36: une VL y contexto por fecha de DISPONIBILIDAD. 2022–2024 no se lee."""
+"""X36: une VL y contexto por fecha de DISPONIBILIDAD. 2022–2024 no se lee.
+Corregido el 29/12/2026 (hallazgo de ChatGPT): los anuncios FUTUROS se sacaban de sus fechas efectivas en ALFRED; ya no entran.
+No hay calendario oficial archivado por fecha: de las cinco sesiones previstas solo se da el calendario civil.
+Anuncios: solo los ya publicados hasta `hasta` (N en el corte B, D−1 en el corte A)."""
 import json,csv,io,zipfile,glob,datetime as dt,numpy as np,sys,pathlib,functools
 sys.path.insert(0,str(pathlib.Path(__file__).parent))
 from carga import mercado,fred
@@ -27,7 +30,7 @@ class Macro:
         s.r=vint(k);s.pub=sorted({a[2] for a in s.r});s.c={}
         p={}
         for o,v,a,b in sorted(s.r,key=lambda x:x[2]):p.setdefault(o,a)
-        ini=s.pub[0];s.primera={}  # día de publicación -> periodo que se publica por primera vez
+        ini=s.pub[0] if s.pub else '';s.primera={}  # día de publicación -> periodo que se publica por primera vez
         for o,a in p.items():
             if a>ini:s.primera[a]=max(o,s.primera.get(a,''))
     def vista(s,d):
@@ -50,11 +53,10 @@ dl=lambda v:np.diff(np.log(v));df=lambda v:np.diff(v)
 MS={'CPIAUCSL':('inf',dl,1),'CPILFESL':('inf',dl,1),'PCEPILFE':('inf',dl,1),'PAYEMS':('act',df,1),'INDPRO':('act',dl,1),'RSAFS':('act',dl,1),'UNRATE':('lab',df,-1),'ICSA':('lab',dl,-1),'CP0000EZ19M086NEST':('eur',dl,1)}
 @functools.cache
 def macros():return {k:Macro(k) for k in MS}
-CIERRE=[('2013-10-01','2013-11-30'),('2018-12-22','2019-02-28'),('2025-10-01','2025-12-31')]
 @functools.cache
 def eventos():
     M=macros();G=Macro('GDPC1');e={'fomc':set(FOMC),'ipc':set(M['CPIAUCSL'].primera),'empleo':set(M['PAYEMS'].primera),'pib_pce':set(M['PCEPILFE'].primera)|set(G.primera),'ventas':set(M['RSAFS'].primera)}
-    return {k:{d for d in v if k=='fomc' or not any(a<=d<=b for a,b in CIERRE)} for k,v in e.items()}
+    return e
 EV=['fomc','ipc','empleo','pib_pce','ventas']
 # ---------- calendario
 def pascua(y):
@@ -73,13 +75,17 @@ def siguientes(d,n=5):
     return r
 def posmes(x):
     k=lambda s:sum(habil(x+s*j*D1) for j in range(1,12) if (x+s*j*D1).month==x.month);return k(-1),k(1)
+def anuncio(d,hasta):
+    """¿hubo ese anuncio el día d? Nunca responde por una fecha posterior a `hasta`"""
+    E=eventos();return [d<=hasta and d in E[k] for k in EV]
 @functools.cache
-def cal(d,ev=True):
-    x=F_(d);a,b=posmes(x);nav=x.month==12 and x.day>=20 or x.month==1 and x.day<=3;E=eventos()
-    return [x.weekday()==0,x.weekday()==4,a==0,a in(1,2),b==0,b in(1,2),nav,(x+D1 in fest((x+D1).year)[1]) or (x-D1 in fest((x-D1).year)[1])]+[d in E[k] for k in EV]
+def cal(d):
+    """calendario civil: se calcula solo con la fecha"""
+    x=F_(d);a,b=posmes(x);nav=x.month==12 and x.day>=20 or x.month==1 and x.day<=3
+    return [x.weekday()==0,x.weekday()==4,a==0,a in(1,2),b==0,b in(1,2),nav,(x+D1 in fest((x+D1).year)[1]) or (x-D1 in fest((x-D1).year)[1])]
 CN=['lunes','viernes','primer día mes','días 2-3 mes','último día mes','penúltimos mes','Navidad','junto a festivo']+EV
-def calpaso(d):
-    x=F_(d);w=2*np.pi*x.timetuple().tm_yday/365.25;a,b=posmes(x);return [float(v) for v in cal(d)]+[np.sin(w),np.cos(w),min(b,10)/10,x.month in(3,6,9,12) and b<3]
+def calpaso(d,hasta):
+    x=F_(d);w=2*np.pi*x.timetuple().tm_yday/365.25;a,b=posmes(x);return [float(v) for v in cal(d)+anuncio(d,hasta)]+[np.sin(w),np.cos(w),min(b,10)/10,x.month in(3,6,9,12) and b<3]
 CNP=CN+['seno año','coseno año','días a fin de mes','fin de trimestre']
 # ---------- mercado y macro
 MN=['EE. UU.','Nasdaq','Nikkei','VIX','10 años','2 años','EUR/USD','EUR/JPY','EUR/KRW','EUR/GBP','Baa−10 años']
@@ -138,13 +144,13 @@ def crudo(ds,corte):
         x=s[1] or s[0];R.append((bool(s[1]),sum(q[2] for q in x),sum(q[3] for q in x)) if x else None)
     return R
 def bloqueN(ds,corte,f):
-    r=REG[f];C=crudo(ds,corte);n=len(ds);S=np.full((n,2*K+2),np.nan);v=np.zeros(n);E=eventos()
+    r=REG[f];C=crudo(ds,corte);n=len(ds);S=np.full((n,2*K+2),np.nan);v=np.zeros(n)
     for i,c in enumerate(C):
         if c:
             m,a=c[1][r],c[2][:,r];v[i]=1+c[0];S[i,:K]=np.log((a[:K,0]+.5)/(m+50));S[i,K:2*K+1]=np.where(a[:,0]>4,a[:,1]/np.maximum(a[:,0],1),np.nan);S[i,2*K+1]=a[K,2]/max(a[K,0],1)
     k,e=epu();ep=np.full(n,np.nan)
     for i,d in enumerate(ds):
-        q=d if corte=='B' else mas(d,-1);j=np.searchsorted(k,q,side='right')-1
+        q=mas(d,-1 if corte=='B' else -2);j=np.searchsorted(k,q,side='right')-1
         if j>=0 and (F_(q)-F_(k[j])).days<=5:ep[i]=np.log(e[j][1]+10)
     S=np.c_[S,ep];X=np.zeros((n,2*K+5));cob=np.zeros(n)
     for i in range(30,n):
@@ -155,7 +161,7 @@ def bloqueN(ds,corte,f):
         for j in range(S.shape[1]):
             q=S[h,j];q=q[np.isfinite(q)]
             if len(q)>=20 and np.isfinite(S[i,j]):z[j]=np.clip((S[i,j]-q.mean())/max(q.std(),1e-3),-5,5)
-        cob[i]=1;pro=any(ds[i] in E[a] or ds[i-1] in E[a] for a in EV);X[i,:2*K+3]=z;m=z[:K].max();X[i,2*K+3]=m*(m>2.5)*(not pro);X[i,2*K+4]=1
+        cob[i]=1;h1=ds[i] if corte=='B' else mas(ds[i],-1);pro=any(anuncio(ds[i],h1)+anuncio(ds[i-1],h1));X[i,:2*K+3]=z;m=z[:K].max();X[i,2*K+3]=m*(m>2.5)*(not pro);X[i,2*K+4]=1
     return X
 NN=['intensidad '+x for x in TEMAS]+['tono '+x for x in TEMAS]+['tono económico','muy negativas','incertidumbre prensa','choque no programado','con noticias']
 # ---------- precio
@@ -166,19 +172,24 @@ def precio(lp):
         v=max(np.std(r[i-19:i+1]),.0005);sc[i]=v;w=lp[i-59:i+1];a=max(0,i-199);m200=(cs[i+1]-cs[a])/(i+1-a);m50=(cs[i+1]-cs[i-49])/50;j=max(0,i-120);s=lambda k:np.std(r[max(1,i-k+1):i+1])
         X[i]=[r[i]/v,(lp[i]-lp[i-5])/v/5**.5,(lp[i]-lp[i-15])/v/15**.5,(lp[i]-lp[i-30])/v/30**.5,(lp[i]-lp[i-60])/v/60**.5,np.log(v),np.log(max(s(60),.0005)),(lp[i]-w.max())/v,(lp[i]-lp[i-10])/v/10**.5,(lp[i]-lp[j])/v/(i-j)**.5,np.log(max(s(10),.0003)/v),(lp[i]-w.min())/v,(lp[i]-m200)/v/200**.5,(59-w.argmax())/60,np.log(v/max(s(120),.0005)),float(m50>m200)]
     return X,sc
+def tramo(ds,lp,corte,f,g):
+    """todas las entradas de un tramo; en el corte B el VL de la última fecha puede ser nan (aún no se conoce)"""
+    P,sc=precio(lp);j0=next(i for i,d in enumerate(ds) if d>='2003-06-01') if g==0 else 0;ds2=ds[j0:]
+    M=np.zeros((len(ds),27));M[j0:]=bloqueM(ds2,corte);N=np.zeros((len(ds),2*K+5));N[j0:]=bloqueN(ds2,corte,f)
+    C=np.array([calpaso(d,d if corte=='B' else mas(d,-1)) for d in ds],float);return P,sc,C,M,N
+def fila(z,ds,i,corte):
+    """entradas de la emisión con último VL en ds[i]: 24 pasos y calendario civil de las 5 sesiones previstas"""
+    P,sc,C,M,N=z;e=1 if corte=='B' else 0;a=np.arange(i+e-T+1,i+e+1)
+    return np.concatenate([P[a-e],C[a],M[a],N[a]],1).astype(np.float32),np.array([cal(str(x)) for x in siguientes(ds[i+e])],np.float32),sc[i]
 def construye(corte):
-    R=[];H=5
+    R=[];H=5;e=1 if corte=='B' else 0
     for f,tr in enumerate(fondos()):
         for g,s in enumerate(tr):
-            ds=[a for a,_ in s];lp=np.array([b for _,b in s]);P,sc=precio(lp)
-            j0=next(i for i,d in enumerate(ds) if d>='2003-06-01') if g==0 else 0;ds2=ds[j0:];
-            M=np.zeros((len(ds),27));M[j0:]=bloqueM(ds2,corte);N=np.zeros((len(ds),2*K+5));N[j0:]=bloqueN(ds2,corte,f);C=np.array([calpaso(d) for d in ds],float)
-            b=corte=='B';e=1 if b else 0        # sesión de emisión respecto al último VL
+            ds=[a for a,_ in s];lp=np.array([b for _,b in s]);z=tramo(ds,lp,corte,f,g)
             for i in range(83,len(ds)-H-1):
                 if ds[i]<'2004-01-01':continue
-                a=np.arange(i+e-T+1,i+e+1);X=np.concatenate([P[a-e],C[a],M[a],N[a]],1).astype(np.float32)
-                fut=np.array([cal(str(x)) for x in siguientes(ds[i+e])],np.float32);y=lp[i+e:i+e+6]-lp[i]
-                R.append((f,g,ds[i],ds[i+e],ds[i+e+5],sc[i],X,fut,y.astype(np.float32),lp[i+e]-lp[i+e-5]))
+                X,fut,sc=fila(z,ds,i,corte);y=lp[i+e:i+e+6]-lp[i]
+                R.append((f,g,ds[i],ds[i+e],ds[i+e+5],sc,X,fut,y.astype(np.float32),lp[i+e]-lp[i+e-5]))
     np.savez(W/f'ctx/filas_{corte}.npz',f=[r[0] for r in R],g=[r[1] for r in R],D=[r[2] for r in R],Nn=[r[3] for r in R],fin=[r[4] for r in R],sc=[r[5] for r in R],X=np.stack([r[6] for r in R]),fut=np.stack([r[7] for r in R]),y=np.stack([r[8] for r in R]),prev=[r[9] for r in R])
     print(corte,len(R),R[0][2],R[-1][2],np.stack([r[6] for r in R[::50]]).shape)
 if __name__=='__main__':construye(sys.argv[1])

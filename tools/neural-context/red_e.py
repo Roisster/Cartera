@@ -27,7 +27,7 @@ class Red(nn.Module):
         super().__init__();s.F,s.H,s.C=F,H,C;s.vs=nn.Linear(F,F);nn.init.normal_(s.vs.weight,0,.05);nn.init.zeros_(s.vs.bias);s.l=nn.LSTM(F+4,H,batch_first=True);s.a=nn.Linear(H,C,bias=False);s.g=nn.Linear(H*(C+1),H*(C+1));s.dr=nn.Dropout(.2);s.o=nn.Linear(H*(C+1),18);nn.init.normal_(s.o.weight,0,.02)
         with torch.no_grad():s.o.bias[:]=torch.tensor([0.]*6+[.9]*12)
         s.s=nn.Parameter(torch.zeros(4,F,6));s.dt=nn.Parameter(torch.zeros(4,6));s.fut=fut
-        if fut:s.c1=nn.Linear(13,8);s.c2=nn.Parameter(torch.zeros(4,8))
+        if fut:s.c1=nn.Linear(8,8);s.c2=nn.Parameter(torch.zeros(4,8))
     def forward(s,X,I,K,det=False):
         e=nn.functional.one_hot(I,4).float();v=torch.softmax(s.vs(X),2);x=torch.cat([X*v*s.F,e[:,None].expand(-1,X.shape[1],-1)],2);M,_=s.l(x);A=torch.softmax(s.a(M)/s.H**.5,1);c=torch.einsum('btc,bth->bch',A,M).flatten(1);u=torch.cat([M[:,-1],c],1);u=u*torch.sigmoid(s.g(u));r=s.o(s.dr(u))
         m=r[:,:6]+s.dt[I]+torch.einsum('bf,bfh->bh',s.dr(X[:,-1]),s.s[I])        # [estimación de N, movimiento posterior a 1..5]

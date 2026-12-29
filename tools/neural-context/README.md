@@ -5,3 +5,7 @@ Orden: news.py y alfred3.sh (descargas), datos.py B y A, causal.py, red.py, ev.p
 Los datos no se guardan aquí: FRED/ALFRED, BCE, French y GDELT se descargan de su origen; 2022–2024 no se lee.
 ev_e.py mide la prueba de sorpresas; vol.py contrasta dirección, cuantiles y volatilidad con las redes de ChatGPT (necesita sus cuantiles, que se obtienen al ejecutar su train.py).
 calib.py: calibración por fondo y sesión, referencia EWMA y actualización diaria de las bandas (metricas_K.csv).
+
+**Leer antes CORRECCION.md:** los anuncios futuros se retiraron el 29/12/2026 y las cifras de O+C, TODOS, TODOS-N y TODOS+E ya no valen.
+fuga.py mide el efecto con las filas antiguas (carpeta v1); garch.py contrasta EWMA y GARCH y exporta los modelos del registro; causal.txt es la salida de la prueba de causalidad.
+registro/: registro prospectivo sellado, en borrador y sin activar. Reglas en PROTOCOLO_REGISTRO.md; pruebas con `python -m unittest prueba_registro`.
