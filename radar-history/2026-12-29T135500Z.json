@@ -1,0 +1,195 @@
+{
+  "schema": 1,
+  "generated": "2026-12-29T13:55:00Z",
+  "edition": "RADAR-002",
+  "topics": [
+    {
+      "id": "redes",
+      "title": "Cuello de botella eléctrico",
+      "sector": "Redes eléctricas e infraestructura",
+      "signal": "485 → 950 TWh",
+      "signalLabel": "Consumo de centros de datos · 2025 real / 2030 previsto",
+      "thesis": "Más capacidad digital requiere redes, transformadores y generación. El gasto puede beneficiar a operadores y proveedores.",
+      "counter": "Tipos altos, regulación, retrasos y exposición indirecta del fondo.",
+      "evidence": [
+        {
+          "publisher": "IEA",
+          "date": "2026-12-29",
+          "url": "https://www.iea.org/reports/key-questions-on-energy-and-ai/executive-summary",
+          "fact": "La proyección central casi duplica el consumo eléctrico de centros de datos entre 2025 y 2030."
+        },
+        {
+          "publisher": "IEA",
+          "date": "2026-12-29",
+          "url": "https://www.iea.org/reports/electricity-mid-year-update-2026/executive-summary",
+          "fact": "Las necesidades de centros de datos, industria y electrificación sostienen la demanda de redes."
+        }
+      ],
+      "funds": [
+        {
+          "isin": "IE00BYSJTY39",
+          "name": "First Sentier Global Listed Infrastructure I EUR Acc",
+          "currency": "EUR",
+          "type": "Fondo",
+          "ter": 1.59,
+          "feeDate": "2026-11-30",
+          "catalogueDate": "2026-12-29",
+          "match": "Parcial: también transportes y otros activos",
+          "doc": "https://www.firstsentierinvestors.com/uploadedFiles/Content/UploadedLiterature/auto/EMEA/pdffundfactsheets/IE00BYSJTY39-First-Sentier-Global-Listed-Infrastructure-Fund-I-EUR-en-gb.pdf",
+          "valuation": null,
+          "overlap": null,
+          "netExcess": null,
+          "gate": "watch"
+        }
+      ],
+      "signalMeta": {
+        "type": "structural",
+        "observedAt": "2026-12-29T13:19:00Z",
+        "reviewedAt": "2026-12-29T13:55:00Z",
+        "expiresAt": "2027-01-28T13:55:00Z"
+      }
+    },
+    {
+      "id": "ciber",
+      "title": "Ciberataques y seguridad digital",
+      "sector": "Ciberseguridad",
+      "signal": "8.257",
+      "signalLabel": "Incidentes analizados por ENISA en 2025",
+      "thesis": "La protección de datos, redes e identidades puede captar presupuestos de seguridad recurrentes.",
+      "counter": "Concentración tecnológica, valoraciones exigentes y competencia.",
+      "evidence": [
+        {
+          "publisher": "ENISA / UE",
+          "date": "2026-12-29",
+          "url": "https://digital-skills-jobs.europa.eu/en/learning-space/resources/enisa-threat-landscape-2026",
+          "fact": "El informe analiza 8.257 incidentes de 2025; el ransomware y la intervención de IA son riesgos relevantes."
+        },
+        {
+          "publisher": "World Economic Forum",
+          "date": "2026-12-29",
+          "url": "https://www.weforum.org/stories/cybersecurity/5-cybersecurity-trends-that-defined-2026",
+          "fact": "El balance de 2026 identifica la IA y el riesgo geopolítico como factores importantes de seguridad."
+        }
+      ],
+      "funds": [
+        {
+          "isin": "LU2286300988",
+          "name": "Allianz Cyber Security AT EUR Acc",
+          "currency": "EUR",
+          "type": "Fondo",
+          "ter": 2.1,
+          "feeDate": "2026-05-11",
+          "catalogueDate": "2026-12-29",
+          "match": "Directa: temática de seguridad digital",
+          "doc": "https://unicaja.webfg.com/pdfdownload/dfi/LU2286300988/dfi_priip_2026-05-11.pdf",
+          "valuation": null,
+          "overlap": null,
+          "netExcess": null,
+          "gate": "watch"
+        }
+      ],
+      "signalMeta": {
+        "type": "structural",
+        "observedAt": "2026-12-29T13:19:00Z",
+        "reviewedAt": "2026-12-29T13:55:00Z",
+        "expiresAt": "2027-01-28T13:55:00Z"
+      }
+    },
+    {
+      "id": "agua",
+      "title": "Escasez y gestión del agua",
+      "sector": "Tratamiento, eficiencia e infraestructuras hídricas",
+      "signal": "+26 %",
+      "signalLabel": "Financiación multilateral de agua · 2025 frente a 2024",
+      "thesis": "Reutilización, tratamiento y eficiencia hídrica reciben inversión para responder a la escasez.",
+      "counter": "La financiación de obras no garantiza beneficios de empresas cotizadas.",
+      "evidence": [
+        {
+          "publisher": "Banco Mundial",
+          "date": "2026-12-29",
+          "url": "https://www.worldbank.org/en/news/press-release/2026/12/09/world-bank-group-and-partners-mobilize-investments-expand-water-security-and-jobs",
+          "fact": "Los bancos multilaterales aprobaron 24.600 millones USD en 2025, un 26 % más que en 2024."
+        },
+        {
+          "publisher": "Banco Mundial / Water Forward",
+          "date": "2026-12-29",
+          "url": "https://www.worldbank.org/en/news/press-release/2026/04/15/world-bank-group-launches-initiative-to-improve-water-security-for-1-billion-people",
+          "fact": "La iniciativa busca acceso hídrico más seguro para mil millones de personas antes de 2030."
+        }
+      ],
+      "funds": [
+        {
+          "isin": "LU2146190835",
+          "name": "Robeco Sustainable Water D EUR",
+          "currency": "EUR",
+          "type": "Fondo",
+          "ter": 1.71,
+          "feeDate": "2026-10-31",
+          "catalogueDate": "2026-12-29",
+          "match": "Directa: soluciones para agua",
+          "doc": "https://www.robeco.com/es-es/productos/fondos/isin-lu2146190835/robeco-sustainable-water-d-eur",
+          "valuation": null,
+          "overlap": null,
+          "netExcess": null,
+          "gate": "watch"
+        }
+      ],
+      "signalMeta": {
+        "type": "structural",
+        "observedAt": "2026-12-29T13:19:00Z",
+        "reviewedAt": "2026-12-29T13:55:00Z",
+        "expiresAt": "2027-01-28T13:55:00Z"
+      }
+    }
+  ],
+  "registry": [
+    {
+      "isin": "IE00BYSJTY39",
+      "name": "First Sentier Global Listed Infrastructure I EUR Acc",
+      "screenedAt": "2026-12-29",
+      "minEur": 1,
+      "catalogueDate": "2026-12-29",
+      "fundReturn1y": 17.3,
+      "indexReturn1y": 17.0,
+      "asOf": "2026-11-30",
+      "benchmark": "FTSE Global Core Infrastructure 50/50 Net",
+      "source": "https://www.firstsentierinvestors.com/uploadedFiles/Content/UploadedLiterature/auto/EMEA/pdffundfactsheets/IE00BYSJTY39-First-Sentier-Global-Listed-Infrastructure-Fund-I-EUR-en-gb.pdf",
+      "usaPct": 58.3,
+      "usaAsOf": "2026-11-30",
+      "risk": 4,
+      "fullPositions": false
+    },
+    {
+      "isin": "LU2286300988",
+      "name": "Allianz Cyber Security AT EUR Acc",
+      "screenedAt": "2026-12-29",
+      "minEur": 1,
+      "catalogueDate": "2026-12-29",
+      "fundReturn1y": 37.5,
+      "indexReturn1y": 56.15,
+      "asOf": "2026-09-30",
+      "benchmark": "ISE Cyber Security UCITS Total Return Net EUR",
+      "source": "https://www.servicios.deutsche-bank.es/documentacionfondos/getDocumento?codCont=NA&codDoc=LU2286300988&codSus=FGES&idioma=ES",
+      "usaPct": 94.48,
+      "usaAsOf": "2026-09-30",
+      "risk": 5,
+      "fullPositions": false
+    },
+    {
+      "isin": "LU2146190835",
+      "name": "Robeco Sustainable Water D EUR",
+      "screenedAt": "2026-12-29",
+      "minEur": 0,
+      "catalogueDate": "2026-12-29",
+      "fundReturn1y": 6.95,
+      "indexReturn1y": 19.45,
+      "asOf": "2026-09-30",
+      "benchmark": "MSCI ACWI Net Return EUR",
+      "source": "https://www.robeco.com/es-es/productos/fondos/isin-lu2146190835/robeco-sustainable-water-d-eur?tab=overview",
+      "usaPct": null,
+      "usaAsOf": null,
+      "risk": 4,
+      "fullPositions": false
+    }
+  ]
+}
