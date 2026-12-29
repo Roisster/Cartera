@@ -614,7 +614,7 @@ body.priv :is(.riskCompare,.riskFroCompare,.riskFroFig){filter:blur(8px);pointer
 <script src="./xp-precios.js?v=4"></script>
 <script src="./xp-exposicion.js?v=1"></script>
 <script src="./proyeccion.js?v=14"></script>
-<script src="./escenarios.js?v=7"></script>
+<script src="./escenarios.js?v=8"></script>
 <script src="./aporte-satelite.js?v=2"></script>
 <script src="./cuarentena.js?v=11"></script>
 <script src="./urbanitae-pagos.js?v=2"></script>
@@ -5986,24 +5986,24 @@ function actualVisible194(a,rows,now){
 // R194 · Las referencias originales se muestran en el mismo SVG. No se
 // recalculan ni guardan escenarios, ni se toma un escenario del Núcleo por total.
 window.XPHomeProjection194=async function(model,years){
- const selectedCore=model==='scen';
- const F=(selectedCore?serieEuros():homeSeries142(false)).filter(q=>q.W>0&&q.B>0&&weekday95(q.f)&&q.f<=hoyM()&&!q.noClose&&!q.ext&&!q.estimated&&!Object.values(q.byAccount||{}).some(a=>a.estimated)&&(!NOW?.f||q.f<=NOW.f));
- const actual=F.map(q=>({f:q.f,eur:q.W-q.B,pct:100*(q.W-q.B)/q.B}));
- const label=selectedCore?'XP-SCEN · Núcleo':'XP-PRO · Patrimonio';
- const nd=message=>({label,actual,curve:[],message});
- if(F.length<2)return nd('N/D · faltan cierres conciliados.');
+ const selectedCore=model==='scen',label=selectedCore?'XP-SCEN · Núcleo':'XP-PRO · Patrimonio';
  if(selectedCore){
+  const nd=message=>({label,actual:[],curve:[],message,performance:true});
   let doc;
   try{doc=await window.XpScenarios.latestVerified(localStorage,window.XpHorizons,hoyM())}catch{}
-  if(!doc)return nd('N/D · no hay una versión XP-SCEN verificada guardada. No se emite una nueva automáticamente.');
-  const anchor=F.find(q=>q.f===doc.origin);
-  if(!anchor||!window.XpScenarios.validAnchor(doc,scenarioSnapshot112(),window.XpQuarantine?.nucleoSeries))return nd('N/D · el ancla histórica de XP-SCEN no está conciliada. Se conserva la versión.');
-  const curve=doc.points.slice(0,years*12+1).map((q,i)=>{
-   const B=anchor.B+i*doc.flow,euro=k=>q.eur[k]-B;
-   return {f:q.d,lo:euro(0),mid:euro(2),hi:euro(4),l33:euro(1),h67:euro(3),B};
-  });
-  return {label,actual,curve,monthly:doc.flow,origin:doc.origin,message:'Referencia congelada '+fd(doc.origin)+' · solo Núcleo · P10/P33/P50/P67/P90 · '+(doc.flow>0?e2(doc.flow)+' al mes, supuesto original.':'sin nuevas aportaciones.')};
+  if(!doc)return nd('N/D · no hay una versión XP-SCEN verificada guardada.');
+  // El seguimiento usa los cuantiles q (índice sin flujos) y los cierres
+  // conciliados de las posiciones históricas. No depende del PNL ni de doc.flow.
+  try{
+   const snapshot=scenarioSnapshot112(),series=window.XpQuarantine?.nucleoSeries;
+   if(typeof series!=='function')return nd('N/D · histórico del Núcleo no disponible.');
+   return {label,...window.XpScenarios.performanceView(doc,snapshot,series,years*12)};
+  }catch{return nd('N/D · no se puede conciliar el seguimiento XP-SCEN.')}
  }
+ const F=homeSeries142(false).filter(q=>q.W>0&&q.B>0&&weekday95(q.f)&&q.f<=hoyM()&&!q.noClose&&!q.ext&&!q.estimated&&!Object.values(q.byAccount||{}).some(a=>a.estimated)&&(!NOW?.f||q.f<=NOW.f));
+ const actual=F.map(q=>({f:q.f,eur:q.W-q.B,pct:100*(q.W-q.B)/q.B}));
+ const nd=message=>({label,actual,curve:[],message});
+ if(F.length<2)return nd('N/D · faltan cierres conciliados.');
  try{
   const layer=homeXpApp?.show('twr');
   if(!layer||layer.demo)return nd('N/D · no hay una referencia de patrimonio completo utilizable.');
@@ -10724,16 +10724,16 @@ function renderProjection194(){
 
   $('figure').textContent=sg(percent?last.pct:last.eur)+(percent?f(last.pct,2)+' %':eur(last.eur,2));$('diff').textContent=percent?sg(last.eur)+eur(last.eur,2)+' · resultado':sg(last.pct)+f(last.pct,2)+' % · retorno';
   $('diff').style.color=last.eur>=0?(night?'#4ade80':'#15803d'):(night?'#ff8a80':'#b42318');
-  $('day').textContent='Último cierre común · '+day(last.f)+(Number.isFinite(p.monthly)?' · Escenario '+(p.monthly>0?eur(p.monthly,0)+'/mes':'sin aportaciones'):'');
+  $('day').textContent=p.performance?'Base '+day(p.origin)+' · Cierre '+day(last.f)+(percent?' · Rentabilidad '+fmt(last.pct):' · '+fmt(last.eur)+' eq. base'):'Último cierre común · '+day(last.f)+(Number.isFinite(p.monthly)?' · Escenario '+(p.monthly>0?eur(p.monthly,0)+'/mes':'sin aportaciones'):'');
  }else{$('figure').textContent='N/D';$('diff').textContent='Sin cierres conciliados';$('day').textContent=''}
  const final=curve.at(-1),start=actual[0]?.f||rows[0],finish=final?.f||actual.at(-1)?.f||rows.at(-1);
  out+='<text x="'+left+'" y="'+(H-10)+'" font-size="11" fill="'+ink+'">'+day(start)+' '+start.slice(0,4)+'</text><text x="'+right+'" y="'+(H-10)+'" text-anchor="end" font-size="11" fill="'+ink+'">'+day(finish)+' '+finish.slice(0,4)+'</text>';
  plot.setAttribute('viewBox','0 0 '+W+' '+H);plot.innerHTML=out;
  $('nh').textContent=p.label;
  // En el gráfico quedan las bandas y sus niveles; no repetirlos en un párrafo.
- $('projectionNote194').hidden=!!final;
- $('projectionNote194').textContent=final?'':p.message;
- if(final)plot.setAttribute('aria-label','XP-SCEN · proyección del Núcleo. Mediana '+fmt(metric(final,'mid'))+'; P10 '+fmt(metric(final,'lo'))+'; P90 '+fmt(metric(final,'hi'))+'. '+p.message);
+ $('projectionNote194').hidden=!!final&&!p.pending;
+ $('projectionNote194').textContent=p.pending?'Pendiente de conciliar':final?'':p.message;
+ if(final)plot.setAttribute('aria-label','XP-SCEN · proyección del Núcleo. Mediana '+fmt(metric(final,'mid'))+'; P10 '+fmt(metric(final,'lo'))+'; P90 '+fmt(metric(final,'hi'))+'. '+(p.performance?'Rentabilidad desde el ancla, sin nuevas aportaciones. ':'')+p.message);
 }
 async function loadProjection194(){
  const seq=++projectionSeq194;
@@ -10772,7 +10772,7 @@ new ResizeObserver(()=>{if(a&&slot.isConnected)render()}).observe(plot)
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&slot.classList.contains('zoom177'))full()})
 window.addEventListener('hashchange',()=>setTimeout(sync,80))
 document.addEventListener('click',()=>setTimeout(sync,120))
-window.addEventListener('xp177refresh',()=>requestAnimationFrame(sync))
+window.addEventListener('xp177refresh',()=>requestAnimationFrame(()=>{const seq=projectionSeq194;sync();if(projectionOpen193&&seq===projectionSeq194)loadProjection194()}))
 setTimeout(sync,350)
 })()
 </script><style id="xp-entry-report-theme">

@@ -100,7 +100,7 @@ async function verify(doc,xp,today){
  return doc;
 }
 function track(a,x,series){
- const rows=[],missing=reason=>({rows,reason,state:'blocked',anchorValid:false});
+ const rows=[],missing=reason=>({rows,daily:[],reason,state:'blocked',anchorValid:false});
  if(!same(a.isin,x.isin)||!same(a.ter,x.ter))return missing('Ha cambiado el mandato o el coste.');
  const original=(x.confirmedQuotes||x.quotes).find(z=>z.fecha===a.origin);
  if(!original)return missing('Faltan los cuatro VL propios del ancla '+a.origin+'.');
@@ -120,11 +120,28 @@ function track(a,x,series){
   rows.push({d:p.d,v,wealth,...classify(v,p.q)});
  }
  const last=t.rows.at(-1),first=sesionPrevia(a.points[1].d);
- if(x.today>sesionPrevia(a.points.at(-1).d))return {rows,reason:'Horizonte terminado.',state:'ended',anchorValid:true,last,first};
- if(!rows.length&&!t.note)return {rows,reason:'Primer cierre mensual previsto el '+first+'.',state:'waiting',anchorValid:true,last,first};
+ if(x.today>sesionPrevia(a.points.at(-1).d))return {rows,daily:t.rows,reason:'Horizonte terminado.',state:'ended',anchorValid:true,last,first};
+ if(!rows.length&&!t.note)return {rows,daily:t.rows,reason:'Primer cierre mensual previsto el '+first+'.',state:'waiting',anchorValid:true,last,first};
  const fin=rows.at(-1)?.d,confirmado=x.confirmedQuotes?.some(q=>q.fecha===fin);
  const falta=fin&&!prices.has(fin)?(confirmado?'Órdenes o participaciones sin conciliar el ':'Falta el cierre completo del ')+fin+'.':'Falta la conciliación del cierre mensual.';
- return {rows,reason:t.note||(!pos(rows.at(-1)?.v)?falta:''),state:'tracking',anchorValid:true,last,first};
+ return {rows,daily:t.rows,reason:t.note||(!pos(rows.at(-1)?.v)?falta:''),state:'tracking',anchorValid:true,last,first};
+}
+// Comparación del mismo índice de rentabilidad. q ya está archivado sin
+// aportaciones; ni se reemite ni se cambia el documento, ni su SHA-256.
+// Equivalente en euros sobre la base congelada: no es el patrimonio de hoy.
+function performanceView(a,x,series,months){
+ const t=track(a,x,series),fail=message=>({actual:[],curve:[],message,origin:a.origin,created:a.created,performance:true});
+ if(!t.anchorValid||!pos(a.base)||!Number.isInteger(months)||months<1||months>=a.points.length)return fail(t.reason||'N/D · Ancla no conciliada.');
+ const end=sesionPrevia(a.points[months].d),B=a.base;
+ const curve=a.points.slice(0,months+1).map((p,i)=>{
+  const euro=k=>B*(p.q[k]-1);
+  return {f:i?sesionPrevia(p.d):a.origin,lo:euro(0),l33:euro(1),mid:euro(2),h67:euro(3),hi:euro(4),B};
+ });
+ const actual=t.daily.filter(r=>r.date>=a.origin&&r.date<=end&&pos(r.value)).map(r=>({f:r.date,eur:B*(r.value-1),pct:100*(r.value-1)}));
+ const last=actual.at(-1);
+ const pending=last?.f<end&&t.daily.at(-1)?.date===last?.f&&x.confirmedQuotes?.some(q=>q.fecha>last.f&&q.fecha<=end);
+ return {actual,curve,origin:a.origin,created:a.created,performance:true,base:B,
+   message:pending?'Seguimiento pendiente de conciliar.':'',pending:!!pending};
 }
 // Las versiones congeladas son inmutables. La escritura se hará con el
 // resto de la copia, solo después de comprobar todos los documentos.
@@ -179,7 +196,7 @@ const template=`
 <summary>Tres escenarios del Núcleo · experimental</summary>
 <p class="small">Simulación · Pesos fijos · No garantizada</p>
 <div id="sxSaved" hidden>
-<div class="sxRow"><select id="sxVersion" aria-label="Versión guardada"></select><select id="sxH" aria-label="Horizonte"><option value="12">1 año</option><option value="36">3 años</option><option value="60" selected>5 años</option><option value="120">10 años</option></select><select id="sxMode" aria-label="Medida"><option value="q">Rentabilidad</option><option value="eur">Patrimonio en €</option></select></div>
+<div class="sxRow"><select id="sxVersion" aria-label="Versión guardada"></select><select id="sxH" aria-label="Horizonte"><option value="12">1 año</option><option value="36">3 años</option><option value="60" selected>5 años</option><option value="120">10 años</option></select><select id="sxMode" aria-label="Medida"><option value="q">Rentabilidad</option><option value="eur">Valor base en €</option></select></div>
 <div class="sxGraph" id="sxGraph"></div><p class="small" id="sxInfo"></p>
 <details><summary>Cierres y evolución real</summary><div id="sxLog"></div></details>
 <details><summary>Supuestos y versiones</summary><div class="small" id="sxMethod"></div></details></div>
@@ -189,28 +206,34 @@ const template=`
 const pct=v=>(100*(v-1)).toLocaleString('es-ES',{maximumFractionDigits:2})+' %',money=x=>x.toLocaleString('es-ES',{maximumFractionDigits:0})+' €';
 function render(root,a,x,series,others){
  const el=id=>root.querySelector('#sx'+id),h=+el('H').value,mode=el('Mode').value,eur=mode==='eur';
- const f=eur?money:pct,p=a.points.slice(0,h+1),t=track(a,x,series),end=p.at(-1),q=end[mode];
- const obs=t.rows.slice(0,h),values=obs.map(r=>eur?r.wealth:r.v),x0=eur?a.base:1;
- const all=[x0,...p.flatMap(d=>d[mode]),...values.filter(pos)],lo=Math.min(...all),hi=Math.max(...all);
+ const f=eur?money:pct,p=a.points.slice(0,h+1),t=track(a,x,series),end=p.at(-1);
+ const metric=v=>eur?a.base*v:v,q=end.q.map(metric);
+ const obs=t.rows.slice(0,h),values=obs.map(r=>r.v),x0=metric(1);
+ const days=p.map((v,i)=>i?sesionPrevia(v.d):a.origin),endDay=days.at(-1);
+ const daily=(t.daily||[]).filter(r=>r.date>=a.origin&&r.date<=endDay&&pos(r.value));
+ const all=[x0,...p.flatMap(d=>d.q.map(metric)),...daily.map(r=>metric(r.value))],lo=Math.min(...all),hi=Math.max(...all);
  const width=Math.max(225,el('Graph').clientWidth-24),H=195,left=width<400?65:80;
- const X=i=>left+(width-left-6)*i/h,Y=v=>10+147*(hi-v)/(hi-lo||1);
- const line=(arr,c,width)=>'<path d="'+arr.map((v,i)=>pos(v)?((i&&pos(arr[i-1]))?'L':'M')+X(i).toFixed(2)+' '+Y(v).toFixed(2):'').join(' ')+'" fill="none" stroke="'+c+'" stroke-width="'+width+'" stroke-linejoin="round"/>';
- let svg='<svg role="img" aria-label="Cuantiles por mes y cierres reales" viewBox="0 0 '+width+' '+H+'">';
+ const d0=Date.parse(a.origin),d1=Date.parse(endDay);
+ const X=d=>left+(width-left-6)*(Date.parse(d)-d0)/(d1-d0||1),Y=v=>10+147*(hi-v)/(hi-lo||1);
+ const line=(arr,c,width)=>'<path d="'+arr.map(([d,v],i)=>(i?'L':'M')+X(d).toFixed(2)+' '+Y(v).toFixed(2)).join(' ')+'" fill="none" stroke="'+c+'" stroke-width="'+width+'" stroke-linejoin="round"/>';
+ let svg='<svg role="img" aria-label="Cuantiles congelados y cierres diarios reales" viewBox="0 0 '+width+' '+H+'">';
  const tick=v=>eur?new Intl.NumberFormat('es-ES',{notation:'compact',maximumFractionDigits:1}).format(v):pct(v);
  for(let j=0;j<=4;j++){
   const v=lo+(hi-lo)*j/4,y=Y(v);
   svg+='<path d="M'+left+' '+y+'H'+width+'" stroke="#ffffff22"/><text fill="#c6d5e0" font-size="10" x="'+(left-6)+'" y="'+(y+3)+'" text-anchor="end">'+tick(v)+'</text>';
  }
  const dateLabel=d=>d.slice(5,7)+'/'+d.slice(2,4);
- for(const i of [0,h/2,h])svg+='<text x="'+X(i)+'" y="181" font-size="11" fill="#c6d5e0" text-anchor="'+(i===0?'start':i===h?'end':'middle')+'">'+dateLabel(p[i].d)+'</text>';
+ for(const i of [0,h/2,h])svg+='<text x="'+X(days[i])+'" y="181" font-size="11" fill="#c6d5e0" text-anchor="'+(i===0?'start':i===h?'end':'middle')+'">'+dateLabel(days[i])+'</text>';
  const colors=['#ff9b84','#ffd887','#70dfc4'],names=['Pesimista','Intermedio','Optimista'];
- for(let j=0;j<3;j++)svg+=line(p.map(z=>z[mode][2*j]),colors[j],1.7);
- if(t.anchorValid){svg+=line([x0,...values],'#fff',2.4);svg+='<circle cx="'+X(0)+'" cy="'+Y(x0)+'" r="2.5" fill="white"/>'}
- values.forEach((v,i)=>{if(pos(v))svg+='<circle cx="'+X(i+1)+'" cy="'+Y(v)+'" r="2.4" fill="white"/>'});
+ for(let j=0;j<3;j++)svg+=line(p.map((z,i)=>[days[i],metric(z.q[2*j])]),colors[j],1.7);
+ if(t.anchorValid&&daily.length){
+  svg+=line(daily.map(r=>[r.date,metric(r.value)]),'#fff',2.4);
+  const last=daily.at(-1);svg+='<circle cx="'+X(last.date)+'" cy="'+Y(metric(last.value))+'" r="2.5" fill="white"/>';
+ }
  const r=obs.at(-1),state=t.state==='waiting'?'Ancla verificada · '+t.reason:t.state==='ended'?'Horizonte terminado':t.reason&&(!r||!pos(r.v))?'N/D · '+t.reason:r?r.zone+' · '+r.d+(r.tail?' · '+r.tail:''):'N/D · Sin cierre';
  el('Graph').innerHTML='<div class="sxState"></div>'+svg+'</svg><div class="sxKey">'+names.map((s,i)=>'<div style="color:'+colors[i]+'">● '+s+'<b>'+f(q[2*i])+'</b></div>').join('')+'</div>';
- el('Graph').querySelector('.sxState').textContent=(values.some(pos)?'Cartera real · ':'')+state;
- el('Info').textContent='Al '+end.d+' · P10 / P50 / P90 acumulados. '+(eur?'Plan de '+money(a.flow)+' al mes. El saldo real refleja los flujos realizados. ':'')+'La línea blanca muestra los cierres mensuales reales conciliados. La zona se calcula sin el efecto de los flujos. '+(!monthEnd(a.origin)?'Lectura orientativa. El primer punto es el cierre del mes siguiente. El plazo incluye los días restantes del mes de origen. Se excluye de la evaluación formal. ':'')+(t.reason&&r&&pos(r.v)?t.reason:'');
+ el('Graph').querySelector('.sxState').textContent=(daily.length>1?'Cartera real · ':'')+state;
+ el('Info').textContent='Base '+a.origin+' · P10 / P50 / P90 · sin efecto de aportaciones.'+(eur?' Valor equivalente sobre la base.':'');
  const log=el('Log');log.replaceChildren();
  function row(box,k,v){
   const d=document.createElement('div');d.className='sxTable';
@@ -231,7 +254,7 @@ function render(root,a,x,series,others){
  text('Primer año histórico. Renta variable a 5 y 10 años según el catálogo, Small aproximada por World. Bonos con deriva histórica hasta 5 años y ancla a 10. Interpolación logarítmica entre anclas. Los plazos cortos son aproximaciones. Sin ajustes tácticos.');
  text('Catálogo '+a.catalog.verified+' · '+[...a.catalog.equities,a.catalog.bonds].map(v=>v.manager+' '+v.years+'A').join(', ')+'. '+source+'.');
  text('Lectura en el último lunes a viernes de cada mes. Si falta el cierre exacto, queda N/D. Huella SHA-256 · '+a.sha256);
- for(const v of others)row(m,v.created+' · '+v.id.slice(11,19)+' UTC · '+v.origin,'P50 a '+h/12+' años · '+f(v.points[h][mode]));
+ for(const v of others)row(m,v.created+' · '+v.id.slice(11,19)+' UTC · '+v.origin,'P50 a '+h/12+' años · '+f(eur?v.base*v.points[h].q[2]:v.points[h].q[2]));
 }
 function mount({get,xp,container,download,series}){
  if(!container||!series||!xp?.fingerprint||document.getElementById('sc112'))return;
@@ -300,6 +323,6 @@ async function latestVerified(storage,xp,today){
  return null;
 }
 function validAnchor(doc,x,series){try{return typeof series==='function'&&track(doc,x,series).anchorValid}catch{return false}}
-host.XpScenarios={mount,respaldo,conciliar,latestVerified,validAnchor};
-if(typeof module!=='undefined'&&module.exports)module.exports={classify,due,monthEnd,simulate,issue,panel,anchor,track,verify,store,respaldo,conciliar};
+host.XpScenarios={mount,respaldo,conciliar,latestVerified,validAnchor,performanceView};
+if(typeof module!=='undefined'&&module.exports)module.exports={classify,due,monthEnd,simulate,issue,panel,anchor,track,verify,store,respaldo,conciliar,performanceView};
 })(typeof window==='undefined'?globalThis:window);
