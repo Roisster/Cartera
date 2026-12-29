@@ -626,6 +626,8 @@ body.priv :is(.riskCompare,.riskFroCompare,.riskFroFig){filter:blur(8px);pointer
 <script src="./rec-aportacion.js?v=4"></script>
 <script src="./ipca-oficial.js?v=2"></script>
 <script src="./xpc.js?v=5"></script>
+<link rel="stylesheet" href="./xp-shadow-s10.css?v=1">
+<script src="./xp-shadow-s10.js?v=1"></script>
 <script src="./espera2.js?v=1"></script>
 <script>
 /* XP-REC visual experimental · modelo B — exclusivamente observación. */
@@ -4809,7 +4811,7 @@ let SHLABarchive99=false;
 function shlabFrontier99(){
  const h=SHLAB_FRONTIER99;
  return '<aside class="shlabFrontier" aria-label="Operativas experimentales"><h3 class="shlabGroup">Operativas en investigación</h3>'+
- '<div class="shlabTrialsStatus"><span>Seguimiento prospectivo</span><strong>N/D</strong></div>'+
+ '<div class="shlabTrialsStatus"><span>Asignación al cobrar</span><strong>Sin S10</strong></div>'+
  '<div class="shlabHistoryHead"><b>Backtest 2004–2021</b><small>XP-FRONTERA-01 + contraste XP-CRÉDITO · 215 nóminas · 129.000 €</small><small>Series equivalentes · 28/01/2004–31/12/2021</small></div>'+
  '<div class="shlabBase"><span>Control del backtest · S70/VIX</span><b>'+esc(e2(h.reference.final))+'</b><small>Peor déficit real '+esc(shlabPct99(h.reference.deficit))+'</small></div>'+
  '<div class="shlabFrontRows">'+h.variants.map(x=>'<article data-shlab-trial="'+x.id+'" class="shlabTrial"><div class="shlabTrialTitle"><b>'+esc(x.name)+'</b><small>'+esc(x.lag)+' de desfase supuesto'+(x.study?' · '+esc(x.study):'')+'</small></div><div class="shlabTrialNumbers"><div><small>Mejora histórica</small><strong class="'+cl(x.extra)+'">'+esc(shlabEur99(x.extra))+'</strong></div><div><small>Peor déficit real</small><strong>'+esc(shlabPct99(x.deficit))+'</strong></div></div><div class="shlabTrialExtra"><span>Final '+esc(e2(x.final))+'</span><span>Mejora tras liquidar '+esc(shlabEur99(x.netExtra))+'</span></div></article>').join('')+'</div>'+
@@ -4829,6 +4831,26 @@ function shlabComposition99(i){
   }).join('');
   return rows?'<div class="shlabComposition"><small>Composición actual · último VL por fondo</small>'+rows+'</div>':'';
  }catch(_){return ''}
+}
+// El primer saldo conciliado queda separado del libro real. Las nóminas posteriores
+// sólo suministran presupuesto, IPCA y media mensual a las tres carteras virtuales.
+function shadowS10Inputs(){
+ const today=hoyM();
+ return {today,sm:SM.map(m=>({mes:m.mes,creado:m.creado,guardado:m.guardado,partInicio:m.partInicio,base:m.base,
+  aportacion:m.aportacion,ipca:m.ipca,x9:m.x9,recomendacionR75:{cajaCentimos:m.recomendacionR75?.cajaCentimos}})),
+  manual:MU.map(x=>x.fecha),media:d=>{const x=X9.media(d);return x.completo?x.v:null},
+  readSeed(history){
+   if(!SM.length||!NOW||SM.length!==RR.length)return null;
+   // Diciembre ya tenía un plan en curso cuando se incorporó el seguimiento.
+   const k=Math.max(0,SM.findLastIndex(m=>m.mes<='2027-01')),m=SM[k];
+   const before=window.XpNomina.payday(m.mes);
+   const sets=history.map(list=>new Set(list.filter(([d,v])=>v>0&&d<=today&&d>=fechaDe(RR[k])&&d>=XpFlows.COMMON_BASE&&d<before).map(([d])=>d)));
+   const day=[...sets[0]].filter(d=>sets.every(set=>set.has(d))).sort().at(-1);
+   if(!day)return null;
+   const t=transito(k,day),units=partes(k,day);
+   if(!units||t.falta||t.pend||t.tran||tardias(k,day).length||MU.some(x=>x.fecha>day&&x.fecha<before))return null;
+   return {month:m.mes,created:m.creado,day,units,base:baseEn(k,day)/m.ipca,w:RR[k].wt};
+  }};
 }
 function renderTest94(){
  const box=$('test94T');if(!box)return;
@@ -4856,8 +4878,11 @@ function renderTest94(){
  box.innerHTML='<div class="shlabPeriod"><span>Periodo común</span><b>'+esc(period)+'</b></div>'+
  '<div class="shlabReal"><div class="shlabRealHead"><button type="button" class="shlabToggle" data-shlab-detail="-1" aria-expanded="'+(T99D===-1)+'"'+(real?'':' disabled')+'>Núcleo real</button><span>Referencia · S70/VIX real</span></div><div class="shlabMetrics"><div><small>Rentabilidad</small><strong>'+val(real?rR:null,shlabPct99)+'</strong></div><div><small>Beneficio del periodo</small><strong>'+val(real?gR:null,shlabEur99)+'</strong></div></div>'+(real&&T99D===-1?shlabComposition99(-1):'')+'</div>'+
  '<div class="shlabNote">Δ en puntos porcentuales frente al Núcleo real. Simulaciones con el mismo periodo; no son ejecuciones reales.</div>'+
- SHLAB99.slice(0,2).map(group).join('')+shlabFrontier99()+
+ '<div id="shadowS10"></div>'+
+ SHLAB99.slice(0,2).map(group).join('')+
+ '<details class="xs10-archive"><summary>Estudios anteriores · sin S10</summary>'+shlabFrontier99()+'</details>'+
  '<details id="shlabArchive99"'+(SHLABarchive99?' open':'')+'><summary>Archivo de estrategias <small>'+SHLAB99.slice(2).reduce((n,g)=>n+g.ids.length,0)+'</small></summary>'+SHLAB99.slice(2).map(group).join('')+'</details>';
+ try{window.XPShadowS10?.mount($('shadowS10'),shadowS10Inputs)}catch(e){console.error('Shadow S10',e)}
  const archive=$('shlabArchive99');if(archive)archive.ontoggle=()=>{SHLABarchive99=archive.open};
  try{p1_99()}catch(e){console.error('p1',e)}
 }
