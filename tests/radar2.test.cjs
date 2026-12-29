@@ -38,5 +38,5 @@ test('RADAR-2: pantalla segura, sombra visible y sin acceso a cartera u órdenes
  a(!t.includes('<img'));a.match(t,/sin dinero real/);a.match(t,/−?-?9,1 % frente al Mundo/);a.match(t,/No está demostrado que gane dinero/);
  for(const n of['xp-radar2.js','xp-radar2-engine.js'])a(!/localStorage|indexedDB|S70|XpPlan|NOW\b/.test(fs.readFileSync(path.join(__dirname,'..',n),'utf8')));
  const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),sw=fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8');
- for(const n of['xp-radar2-engine.js?v=2','xp-radar2.js?v=2']){a(html.includes(n));a(sw.includes(n))}a(sw.includes('./radar2.json'));a(html.indexOf('xp-radar2-engine.js')<html.indexOf('xp-radar2.js'));
+ for(const n of['xp-radar2-engine.js?v=3','xp-radar2.js?v=3']){a(html.includes(n));a(sw.includes(n))}a(sw.includes('./radar2.json'));a(!t.includes('<details'));a(!/Informe de noticias|id="radar-content"/.test(html));a(html.indexOf('xp-radar2-engine.js')<html.indexOf('xp-radar2.js'));
 });
