@@ -19,7 +19,7 @@ test('Actualizar: un solo estado, sin textos de reconciliación extensos',()=>{
   a.equal(root.nodes.length,1);a.equal(root.nodes[0].textContent,text);a.equal(root.nodes[0].className,'state110 '+state);
  }
  const html=read('index.html'),sw=read('sw.js');
- for(const url of ['./xp-precios.js?v=4','./xp-envios.js?v=120s10ui25'])a.ok(html.includes(url)&&sw.includes(url),url);
+ for(const url of ['./xp-precios.js?v=4','./xp-envios.js?v=120s10ui26'])a.ok(html.includes(url)&&sw.includes(url),url);
 });
 test('Avisos: Inicio no muestra duplicado; Invertir conserva plan, bloqueo, fechas y simulador',()=>{
  const ids=new Map(),node=()=>({hidden:false,innerHTML:'',value:'',open:false,textContent:'',style:{setProperty(k,v,p){this[k]=v;this.priority=p}},classList:{contains:()=>false},before(){},addEventListener(){},setAttribute(){},showModal(){this.open=true},close(){this.open=false}});
