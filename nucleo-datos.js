@@ -96,6 +96,8 @@ function validarCopia(d,hoy,op={}){
    if(r.vl!=null)exigir(cuatro(r.vl,(p,i)=>mapa(p)&&positivo(p.vl)&&(!p.fecha||fecha(p.fecha)&&p.fecha<=m.fecha)&&(!p.isin||!op.isin||p.isin===op.isin[i])),err+'VL de referencia inválido.');
    if(r.ipca?.nivel!=null)exigir(r.ipca.nivel===m.ipca,err+'El IPCA no coincide con la recomendación.');
   }
+  const tr=m.xpSelectivo;
+  if(tr!=null){const future=x=>fechaReal(x,'9999-12-31');exigir(r&&mapa(tr)&&tr.version==='TR8-v1'&&tr.mes===mes&&fecha(tr.fecha)&&fecha(tr.registrado)&&tr.fecha<=tr.registrado&&positivo(tr.creado)&&cuatro(tr.precios,positivo)&&cuatro(tr.unidades,noNeg)&&numero(tr.objetivo)&&tr.objetivo>=0&&tr.objetivo<=1&&numero(tr.desvio)&&tr.desvio>.05&&positivo(tr.vix)&&future(tr.first)&&future(tr.limit)&&tr.registrado<=tr.first&&tr.first<tr.limit&&Array.isArray(tr.pares)&&tr.pares.length&&mapa(tr.cancelados??{}),err+'Propuesta selectiva inválida.');const ids=new Set(),reservas=[0,0,0,0],busy=['','','',''];let globalBook='';for(const p of tr.pares){exigir(mapa(p)&&/^tr8\d{3}$/.test(p.id)&&!ids.has(p.id)&&idx(p.de)&&idx(p.a)&&p.de!==p.a&&positivo(p.qty)&&Number.isSafeInteger(Math.round(p.qty*1e6))&&Math.abs(p.qty*1e6-Math.round(p.qty*1e6))<1e-5&&Number.isSafeInteger(p.centimos)&&p.centimos>=100&&p.switch===(p.de>=2&&p.a>=2)&&p.gap===(p.switch?0:8)&&[p.send,p.admit,p.sell,p.buy,p.book].every(future)&&tr.first<=p.send&&p.send<=p.admit&&p.admit<p.sell&&(p.switch?p.sell===p.buy:p.sell<p.buy)&&p.buy<p.book&&p.book<tr.limit&&p.send>busy[p.de]&&p.send>busy[p.a]&&p.send>globalBook&&Math.abs(p.centimos-Math.floor(p.qty*tr.precios[p.de]*100+1e-7))<=1,err+'Par selectivo inválido.');ids.add(p.id);reservas[p.de]+=p.qty;busy[p.de]=busy[p.a]=p.book;globalBook=p.book;linea.set(p.id,p)}exigir(reservas.every((u,i)=>u<=tr.unidades[i]+1e-8),err+'Traspasos por encima de las participaciones de partida.');exigir(tr.pares.filter(p=>H[p.id]?.startsWith?.('E:')).length<=1,err+'Solo un traspaso activo a la vez.');for(const [id,x] of Object.entries(tr.cancelados||{}))exigir(ids.has(id)&&mapa(x)&&fecha(x.fecha)&&x.fecha>=tr.registrado&&(!x.envioAnterior||fecha(x.envioAnterior)&&x.envioAnterior<=x.fecha)&&!H[id]&&!M[id]?.length&&!m.xpFechasEnvio?.[id],err+'Cancelación selectiva incoherente.');}
   const claves=new Set([...Object.keys(H),...Object.keys(M),...Object.keys(m.xpFechasEnvio||{}),...Object.keys(m.xpEnvios||{})]);
   for(const id of claves){
    const h=H[id],L=M[id]??[],ap=/^ap[0-3]$/.test(id),orden=err+'Orden '+id+'. ';
@@ -107,6 +109,8 @@ function validarCopia(d,hoy,op={}){
    exigir((ts==null||fechaHora&&fecha(fechaHora))&&(!env||fecha(env))&&(!env||!fechaHora||env===fechaHora),orden+'Envío incoherente.');
    const salida=env||fechaHora;
    exigir(f>=piso&&(!salida||salida>=piso&&salida<=f&&(h[0]==='L'||salida===f)),orden+'Fecha anterior al envío o al plan previo.');
+   const sel=tr?.pares?.find(p=>p.id===id);
+   if(sel){exigir(!tr.cancelados?.[id]&&env&&env>=sel.send&&env>=tr.registrado&&L.length<=(h[0]==='E'?1:2)&&(h[0]==='E'||L.length===2),orden+'Estado selectivo no válido.');for(const [k,x] of L.entries()){const desfase=x.vl==null?0:desfaseVL(+x.vl,+x.u,+x.eur);exigir(mapa(x)&&fecha(x.f)&&x.f>=env&&idx(x.i)&&positivo(x.u)&&Math.abs(x.u*1e6-Math.round(x.u*1e6))<1e-5&&importe(x.eur)&&x.eur>0&&positivo(x.ts)&&x.i===(k?sel.a:sel.de)&&x.s===(k?1:-1)&&desfase!==null&&(desfase===0?x.desfaseConfirmado==null:x.vlConfirmado===true&&x.desfaseConfirmado===desfase),orden+'Justificante selectivo no válido.');}if(L.length===2)exigir(L[1].f>=L[0].f&&L[1].ts>=L[0].ts&&L[1].eur<=L[0].eur&&f===L[1].f,orden+'Entrada anterior o de importe superior a la salida.');continue;}
    if(h[0]==='E'){exigir(!L.length,orden+'En tránsito con movimientos ejecutados.');continue}
    exigir(L.length===(ap?1:2),orden+'Falta el detalle de la ejecución.');
    for(const x of L)exigir(mapa(x)&&x.f===f&&idx(x.i)&&positivo(x.u)&&positivo(x.eur)&&(x.ts==null||positivo(x.ts))&&(x.vl==null||positivo(x.vl)),orden+'Revisa fecha, unidades y efectivo ejecutado.');
@@ -137,7 +141,7 @@ function validarCopia(d,hoy,op={}){
  if(op.completa&&meses.length){
   const planes=meses.map(k=>d.s70meses[k]),primero=planes[0],inicio=primero.creado||0;
   exigir(lista.every(x=>x.ts>inicio),'Hay movimientos anteriores al registro de la primera apertura. Revisa el diario.');
-  const eventos=lista.map(x=>({ts:x.ts,d:x.d}));
+  const eventos=lista.map(x=>({ts:x.ts,f:x.fecha,d:x.d}));
   for(const [j,m] of planes.entries()){
    if(j){
     const antes=planes[j-1];
@@ -146,11 +150,12 @@ function validarCopia(d,hoy,op={}){
     for(const ev of eventos)if(ev.ts<=(m.creado||0))for(const [i,n] of ev.d)un[i]+=n;
     exigir(m.partInicio.every((u,i)=>Math.abs(un[i]-u)<.000001),'Las participaciones de apertura de '+m.mes+' no cuadran con el diario. Revisa las ejecuciones y movimientos manuales.');
    }
-   for(const lista of Object.values(m.mov||{}))for(const x of lista)eventos.push({ts:x.ts||0,d:[[x.i,x.s*x.u]]});
+   for(const [id,lista] of Object.entries(m.mov||{}))for(const x of lista)eventos.push({ts:x.ts||0,f:x.f,d:[[x.i,x.s*x.u]],selectivo:!!m.xpSelectivo?.pares?.some(p=>p.id===id)});
   }
   const saldo=primero.partInicio.slice();
   for(const ev of eventos)for(const [i,n] of ev.d)saldo[i]+=n;
   exigir(saldo.every(n=>n>=-.0000005),'El diario dejaría participaciones negativas.');
+  if(eventos.some(e=>e.selectivo)){const saldoF=primero.partInicio.slice();for(const ev of eventos.slice().sort((a,b)=>a.f.localeCompare(b.f)||a.ts-b.ts)){for(const [i,n] of ev.d)saldoF[i]+=n;if(ev.selectivo)exigir(saldoF.every(n=>n>=-.0000005),'Traspaso con saldo negativo en la fecha efectiva.');}}
  }
  for(const [id,c] of Object.entries(d.carteras||{})){
   exigir(c.id===id&&typeof c.nombre==='string'&&Array.isArray(c.fondos),'Cartera externa no válida ('+id+').');
@@ -214,6 +219,8 @@ function mandaOrden(m,a,id){
  const p=datosOrden(m,id),q=datosOrden(a,id);
  if(p.dia&&q.dia&&p.dia!==q.dia||p.ts!==q.ts&&(p.ts&&q.ts||p.sinHora||q.sinHora))return null;
  if(p.h===q.h&&iguales(p.mov,q.mov))return !p.ts&&q.ts||!p.dia&&q.dia?a:m;
+ const sel=(m.xpSelectivo?.pares||[]).some(z=>z.id===id)||(a.xpSelectivo?.pares||[]).some(z=>z.id===id);
+ if(sel){if(p.dia!==q.dia)return null;const extend=(x,y)=>x.est==='E'&&y.mov.length>x.mov.length&&x.mov.every((v,i)=>iguales(v,y.mov[i]))&&(y.est==='E'&&y.mov.length===1||y.est==='L'&&y.mov.length===2);if(extend(p,q))return a;if(extend(q,p))return m;return null;}
  if([p.est,q.est].sort().join('')!=='EL')return null;
  const [L,E,x,y]=p.est==='L'?[m,a,p,q]:[a,m,q,p];
  if(y.dia>x.h.slice(2))return null;
@@ -254,7 +261,9 @@ function unir({movil,archivo,exportado=0,usarArchivo=[]}){
  for(const c of COLS){const M=movil[c]||{},A=archivo[c]||{};datos[c]={...M};
   for(const id of Object.keys(A)){const ruta=c+'/'+id;if(ruta==='s70/'+BORR)continue;
    const a=A[id],m=M[id],fa=fechaDoc(a);
-   if(elegidas.has(ruta)){datos[c][id]=a;continue}
+   if(elegidas.has(ruta)){if(c==='s70meses'&&m?.xpSelectivo){const prev=m.xpSelectivo,after=a?.xpSelectivo;
+    const preserves=after&&iguales(prev.pares,after.pares)&&Object.entries(prev.cancelados||{}).every(([k,v])=>iguales(v,after.cancelados?.[k]))&&prev.pares.every(q=>{const x=m.mov?.[q.id]||[],y=a.mov?.[q.id]||[];return x.every((z,i)=>iguales(z,y[i]))&&(!m.hechos?.[q.id]||a.hechos?.[q.id]===m.hechos[q.id]||x.length<y.length&&m.hechos[q.id][0]==='E')});
+    if(!preserves){conflictos.push(ruta);continue}}datos[c][id]=a;continue}
    if(!Object.hasOwn(M,id)){const b=num(BM[ruta]);if(b&&b>=(fa||exp)){borrados.push(ruta);continue}datos[c][id]=a;continue}
    if(iguales(a,m)){if(fa>fechaDoc(m))datos[c][id]=a;continue}
    const fm=fechaDoc(m);
