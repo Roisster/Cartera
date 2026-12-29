@@ -71,7 +71,7 @@ test('Gestión externa · cuenta sin fondos, corrección y aportación posterior
 test('Abrir ambos roboadvisors desde Precios y Fondos sin ocultar los formularios al navegar',()=>{
  const carts=['A','B'].map(id=>({id,nombre:id,tipo:'Roboadvisor'}));
  const nodes={};const get=id=>nodes[id]??={dataset:{},hidden:true};
- const env={CARTS:carts,$:get,esc:String,SEL:null,location:{},window:{scrollTo(){},XpFlows:api,XpQuarantine:{getSpec:c=>c.id==='A'?{id:'a'}:null}},renderExtra(){},VLD:[],flowDocs:()=>({}),flowSave(){},flowAccounts(){},hoyM:()=>today,fd:String,e2:String,render(){}};
+ const env={CARTS:carts,$:get,esc:String,SEL:null,location:{},window:{scrollTo(){},XpFlows:api,XpQuarantine:{getSpec:c=>c.id==='A'?{id:'a'}:null}},renderExtra(){},urbanOnly124:()=>false,VLD:[],flowDocs:()=>({}),flowSave(){},flowAccounts(){},hoyM:()=>today,fd:String,e2:String,render(){}};
  const prior=global.document;
  global.document={createElement(tag){return {tag,querySelector(q){return q==='form'?{elements:[{form:{}},{},{},{}]}:{}},lastElementChild:{}}}};
  try{

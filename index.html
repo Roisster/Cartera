@@ -990,12 +990,11 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
    <table id="tMes"><thead><tr><th>Mes</th><th>Aporte ejec.</th><th>Valor plan</th><th>Resultado</th><th>Bolsa obj.</th></tr></thead><tbody></tbody></table>
   </div>
  </div>
+ <div id="carteraTipo" hidden><label class="small">Tipo de cartera <select id="oT"><option value="">Sin especificar</option><option>Gestión propia</option><option>Roboadvisor</option><option>Cuenta remunerada</option><option>Plan de pensiones · solo seguimiento</option></select></label><p class="small" role="alert" id="oGuardado"></p></div>
  <div class="card" id="rAccount" hidden></div>
  <div id="cOtra" hidden>
   <div class="card" id="oFundSummary">
    <h2 id="oNom">Cartera</h2>
-   <label class="small" style="display:grid;gap:4px;margin:-4px 0 10px;font-weight:600;max-width:260px">Tipo <select id="oT"><option value="">Sin especificar</option><option>Gestión propia</option><option>Roboadvisor</option><option>Cuenta remunerada</option><option>Plan de pensiones · solo seguimiento</option></select></label>
-   <p class="small" role="alert" id="oGuardado"></p>
    <div class="big" id="oVal">—</div>
    <div class="kpi"><div><span>Invertido en fondos</span><b id="oInv">—</b></div><div><span>PnL de los fondos</span><b id="oPnl">—</b></div></div>
    <div id="oLiqBox">
@@ -2170,7 +2169,10 @@ function renderCartera(){roboLinks();if(SEL&&SEL!=='s70'&&SEL!=='nueva'&&!CARTS.
  const lista=!SEL;$('cLista').hidden=!lista;
  if(lista){$('cLista').innerHTML=resumenCarteras().map(x=>`<button type="button" class="ccard" data-k="${esc(x.id)}">${x.id==='s70'?(RR.length?spark(serieEuros()):''):sparkO99(x.id)}<span class="s">${esc(x.sub)}</span><b>${esc(x.nombre)}</b><span class="v">${esc(e2(x.V-(x.Lq||0)))}</span><span class="s ${cl(x.pnl)}">${esc(dif(x.pnl))} · ${(x.Ip??x.I)>0?esc(fp(x.pnl/(x.Ip??x.I)*100)):'—'}</span>${x.Lq>0?'<span class="s">+ '+esc(e2(x.Lq))+' de liquidez</span>':''}</button>`).join('')+'<button type="button" class="ccard nueva" data-k="nueva">+ Añadir cartera</button>'}
  $('cS70').hidden=SEL!=='s70';$('cOtra').hidden=!SEL||SEL==='s70'||SEL==='nueva';$('cNueva').hidden=SEL!=='nueva';
- const ext=CARTS.find(a=>a.id===SEL&&a.tipo==='Roboadvisor');
+ const selected=CARTS.find(a=>a.id===SEL);
+ const tipo=$('carteraTipo');tipo.hidden=!selected||urbanOnly124(selected);
+ if(!tipo.hidden)$('oT').value=selected.tipo||'';
+ const ext=selected?.tipo==='Roboadvisor'?selected:null;
  const box=$('rAccount');box.hidden=!ext;
  if(ext){
   $('cOtra').hidden=true;
@@ -3847,7 +3849,7 @@ function renderExtra(){
  // Cartera (lista y detalle)
  if(!SEL){$('cLista').innerHTML=L.map(x=>`<button type="button" class="ccard" data-k="${esc(x.id)}">${x.id==='s70'?(RR.length?spark(serieEuros()):''):sparkO99(x.id)}<span class="weight86">${esc(homeGroup142(x.id))} · ${V>0?esc(pc(patrimony142(x)/V*100)):"—"}</span><b>${esc(x.nombre)}</b><span class="v">${esc(e2(x.V))}</span><span class="s ${cl(x.pnl)}">${esc(pn(x.pnl,x.I))}</span></button>`).join('')+'<button type="button" class="ccard nueva" data-k="nueva">+ Añadir cartera</button>'}
  if(SEL==='s70'&&n){$('cPnl').textContent=pn(n.pnl,n.inv);renderReparto();renderMapa();renderTop()}
- if(SEL&&SEL!=='s70'&&SEL!=='nueva'){const c=CARTS.find(x=>x.id===SEL);if(c&&!urbanOnly124(c)){const x=valCart(c);$('oPnl').textContent=pn(x.pnl,x.I);$('oT').value=c.tipo||''}}
+ if(SEL&&SEL!=='s70'&&SEL!=='nueva'){const c=CARTS.find(x=>x.id===SEL);if(c&&!urbanOnly124(c)){const x=valCart(c);$('oPnl').textContent=pn(x.pnl,x.I)}}
  fondoExtra()
 }
 // ── 08/12/2026 · Gráfica de VL de cada fondo con sus entradas (compras) ──
@@ -4074,7 +4076,7 @@ $('fLiq').addEventListener('submit',async e=>{
 $('oT').addEventListener('change',async()=>{
  const c=CARTS.find(x=>x.id===SEL),msg=$('oGuardado');
  if(!db||!c){msg.textContent='No se ha podido guardar el tipo. Reabre la cartera.';return}
- try{await db.doc('carteras/'+c.id).set({...c,tipo:$('oT').value});msg.textContent=''}
+ try{await db.guardarTipoCartera(c.id,c.tipo||'',$('oT').value);msg.textContent=''}
  catch(_){$('oT').value=c.tipo||'';msg.textContent='No se ha podido guardar el tipo de cartera. Se mantiene el anterior. Revisa el espacio disponible.'}
 });
 
@@ -4294,6 +4296,11 @@ function localDb(semilla){
   guardarPrecio:(f,original,nuevo)=>actualizar(datos=>{
    if(JSON.stringify(datos.vl[f])!==JSON.stringify(original))throw new Error('El registro cambió. Revisa el dato actualizado y vuelve a guardar.');
    datos.vl[f]=nuevo;
+  }),guardarTipoCartera:(id,prev,tipo)=>actualizar(datos=>{
+   const c=datos.carteras[id];
+   if(!c||(c.tipo||'')!==prev)throw Error('La cartera cambió. Vuelve a abrirla.');
+   if(!['','Gestión propia','Roboadvisor','Cuenta remunerada','Plan de pensiones · solo seguimiento'].includes(tipo))throw Error('Tipo de cartera no válido.');
+   datos.carteras[id]=XpNucleo.sellar({...c,tipo},c,Date.now());
   }),doc:p=>{const[c,id]=sp(p);/* cada cambio lleva su hora (_mod) y cada borrado deja constancia, para que importar una copia vieja no los pise */return{set:v=>actualizar(datos=>{datos[c][id]=XpNucleo.sellar(cp(v),datos[c][id],Date.now());XpNucleo.marcaBorrado(datos,c+'/'+id,null)}),delete:()=>actualizar(datos=>{if(id in datos[c]){delete datos[c][id];XpNucleo.marcaBorrado(datos,c+'/'+id,Date.now())}}),
    onSnapshot:f=>sub(()=>f({exists:id in D[c],data:()=>cp(D[c][id])}))}},
   collection:c=>{sp(c);return{onSnapshot:f=>sub(()=>f({docs:Object.keys(D[c]).map(id=>({id,data:()=>cp(D[c][id])}))}))}},
@@ -10634,6 +10641,11 @@ body #xp177.zoom177.night180{background:#181a1d!important}
 #home114.xp-pro-only193 #xpBack193{background:var(--band);border:1px solid var(--line);border-radius:8px;color:var(--acc);padding:7px 12px;font-weight:650;min-height:36px}
 #inicio>#home114:not(.xp-pro-only193) #home114Modes :is(#homeSatelliteToggle,#homeVixToggle,#homeRecVisualToggle){display:none!important}
 </style><link rel="stylesheet" href="./xp-nomina.css?v=115"><script src="./xp-graham.js?v=115.1"></script><script src="./xp-kalman115.js?v=120s10"></script><script src="./xp-filtro115.js?v=115"></script><script src="./xp-brain118.js?v=118"></script><script src="./xp-precio119p.js?v=119p"></script><script src="./xp-revision118.js?v=120s10"></script><script src="./xp-selector120.js?v=120s10"></script><script src="./xp-plan115.js?v=120s10"></script><script src="./xp-envios.js?v=120s10ui1"></script><style id="xp-external-ui6">
+#carteraTipo:not([hidden]){display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
+#carteraTipo label{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;font-weight:600}
+#carteraTipo select{max-width:100%;min-width:0;padding:8px 10px}
+#carteraTipo p:empty{display:none}
+
 #rFromPrices,.tag91.info,#cOtra>.note91{display:none!important}
 .rProfitGraph{display:block;width:100%;height:auto;max-height:250px;font-size:10px;fill:var(--ink2);margin:10px 0}
 #rAccount .rGraph .big{font-size:clamp(28px,8vw,40px);margin:6px 0}
