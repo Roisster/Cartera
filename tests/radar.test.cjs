@@ -6,7 +6,7 @@ test('RADAR: informe real, productos válidos, 0 recomendados, N/D sin datos',()
  assert.equal(d.topics.length,3);assert.equal(d.topics.flatMap(x=>x.funds).length,3);
  assert.match(h,/LU2286300988/);assert.match(h,/IE00BYSJTY39/);assert.match(h,/LU2146190835/);
  assert.equal((h.match(/En estudio/g)||[]).length,1);assert.equal((h.match(/Buscar alternativa/g)||[]).length,2);assert.match(h,/<strong>0<\/strong><span>A revisar/);assert.equal((h.match(/N\/D/g)||[]).length,9);
- assert.match(h,/Extra vs World <b>\+2,04 pp/);assert.doesNotMatch(h,/Criterios de validación|radar-method/);assert.match(h,/Cuarentena/);assert.match(h,/Satélite/);
+ assert.match(h,/Extra vs World <b>\+2,04 pp/);assert.doesNotMatch(h,/Criterios de validación|radar-method/);assert.match(h,/<span>Sombra<\/span>/);assert.doesNotMatch(h,/Cuarentena/);assert.match(h,/Satélite/);
 });
 test('RADAR: datos futuros, fuentes duplicadas, URL peligrosa, traspaso de dinero, ISIN inválido y rentabilidad falsa rechazados',()=>{
  const bad=[
@@ -24,7 +24,7 @@ test('RADAR: HTML seguro, informe antiguo visible, no simulación con datos ause
 test('RADAR: no escribe registros ni expone cartera, precarga y archivo separados',()=>{
  const code=fs.readFileSync(require.resolve('../xp-radar.js'),'utf8'),sw=fs.readFileSync(require.resolve('../sw.js'),'utf8'),html=fs.readFileSync(require.resolve('../index.html'),'utf8');
  assert(!/localStorage|indexedDB|S70\.calcular|XpPlan|\.post\(/.test(code));
- assert.match(code,/credentials:'omit'/);assert.match(html,/id="xp-radar"/);assert.match(html,/<section id="shadow"[^>]*>\s*<div class="mpSectionHead"/);assert.match(html,/<section id="radar" aria-label="RADAR">\s*<div id="xp-radar"/);assert.match(html,/<a href="#radar" aria-label="RADAR"/);assert(!html.includes('id="radar-template"'));assert.match(sw,/xp-radar\.js\?v=5/);
+ assert.match(code,/credentials:'omit'/);assert.match(html,/id="xp-radar"/);assert.match(html,/<section id="shadow"[^>]*>\s*<div class="mpSectionHead"/);assert.match(html,/<section id="radar" aria-label="RADAR">\s*<div id="xp-radar"/);assert.match(html,/<a href="#radar" aria-label="RADAR"/);assert(!html.includes('id="radar-template"'));assert.match(sw,/xp-radar\.js\?v=6/);
 });
 test('RADAR: actual browser bootstrap and network-failure fallback without portfolio access',async()=>{
  const vm=require('node:vm'),listeners={},elements={'radar-content':{},'radar-status':{},'radar-update':{addEventListener:(k,fn)=>listeners['button']=fn}};
