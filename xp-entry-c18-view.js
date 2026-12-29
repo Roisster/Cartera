@@ -110,7 +110,7 @@ function review(f,avg){
  const move=f.change<0?'caída':'subida',flat=f.change===0
  const euros=Math.abs(f.saving).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €'
  const units=a.units.toLocaleString('es-ES',{maximumFractionDigits:8})
- let s='<div class="row"><b>Últimas dos compras</b>'+(avg&&b.pm?'<small style="color:'+green+'">PM '+fmt(b.pm,3)+' €</small>':'')+'</div>'
+ let s='<div class="row"><b>Últimas dos compras</b></div>'
  s+=detailChart(f,avg)
  s+='<div class="readout"><div class="row"><small>'+(flat?'Mismo coste':f.saving>0?'Ahorro si hubieras esperado':'Ahorro por comprar antes')+'</small><b style="color:'+(f.saving>0?red:green)+'">'+euros+'</b></div>'
  s+='<div class="note">'+units+(a.units===1?' participación del ':' participaciones del ')+date(a.day)+' al VL del '+date(b.day)+'.</div>'

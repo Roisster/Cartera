@@ -145,3 +145,13 @@ test('v104 · una gráfica por fondo, VL y avisos propios, compras y aprendizaje
  assert.equal(Object.keys(memory).filter(x=>x.startsWith('xp.c18')).length,4)
  assert(!read('xp-entry-ui.js').includes('Ver gráfica original'))
 })
+test('Últimas dos compras: precio medio solo en la gráfica, sin duplicado en cabecera',()=>{
+ const ctx={window:{XpC18:{}},Intl,console};vm.createContext(ctx)
+ vm.runInContext(read('xp-entry-c18-view.js').replace('host.XpC18View={mount}','host.XpC18View={mount,review}'),ctx)
+ const f={pair:[{day:'2026-12-02',value:100,units:1,weight:.4,pm:100,pmWeight:.4},{day:'2026-12-24',value:102,units:1.5,weight:.6,pm:101.2,pmWeight:1}],change:2,saving:-2}
+ const a=ctx.window.XpC18View.review(f,true),b=ctx.window.XpC18View.review(f,false)
+ assert.match(a,/<b>Últimas dos compras<\/b><\/div><svg/)
+ assert.doesNotMatch(a,/PM 101,200/)
+ assert.match(a,/101,2000/)
+ assert.doesNotMatch(b,/101,2000/)
+})
