@@ -30,6 +30,20 @@ function allocate(s,r){
  const post=val.map((v,i)=>v+cents[i]/100),drift=Math.max(...post.map((v,i)=>Math.abs(v/sum(post)-goal[i])));
  return {cents,post,W,drift,goal,col,miedo,vix,base,w:Math.min(1,Math.max(0,8*col/3))};
 }
+// Previsión causal de pares: usa únicamente valores confirmados y compras
+// proyectadas. No autoriza ni promete traspasos. Excluye cualquier fondo comprado.
+function preplan({values,cents,w,miedo=false}){
+ ok(vector(values)&&values.every(v=>Number.isFinite(v)&&v>=0)&&vector(cents)&&cents.every(n=>Number.isSafeInteger(n)&&n>=0)&&Number.isFinite(w)&&w>=0&&w<=1,'Plan conjunto no válido');
+ const post=values.map((v,i)=>v+cents[i]/100),W=sum(post),goal=weights(w);
+ if(!(W>0))return {pairs:[],drift:0};
+ const drift=Math.max(...post.map((v,i)=>Math.abs(v/W-goal[i])));
+ if(miedo||drift<=.05+1e-12)return {pairs:[],drift};
+ const left=post.map((v,i)=>cents[i]?0:Math.max(0,v-W*goal[i])),need=post.map((v,i)=>Math.max(0,W*goal[i]-v)),all=[],pairs=[];
+ for(let i=0;i<4;i++)for(let j=0;j<4;j++)if(i!==j&&left[i]&&need[j])all.push({i,j,sw:i>=2&&j>=2,max:Math.min(left[i],need[j])});
+ all.sort((a,b)=>Number(b.sw)-Number(a.sw)||b.max-a.max||a.i-b.i||a.j-b.j);
+ for(const {i,j,sw} of all){const n=Math.floor(Math.min(left[i],need[j],values[i])*100+1e-7);if(n<100)continue;left[i]-=n/100;need[j]-=n/100;pairs.push({i,j,sw,cents:n})}
+ return {pairs,drift};
+}
 function schedule(s,r,gap,a,lines){
  const {ops,first,limit,marks}=r;
  ok(arms.includes(gap)&&vector(ops)&&date(first)&&date(limit)&&first<limit&&vector(lines),'Falta el calendario de S10');
@@ -44,7 +58,7 @@ function schedule(s,r,gap,a,lines){
   busy[i]=book;
  });
  if(gap&&!a.miedo&&a.drift>.05+1e-12){
-  const dv=a.post.map((x,i)=>x-a.W*a.goal[i]),left=dv.map(x=>Math.max(0,x)),need=dv.map(x=>Math.max(0,-x)),all=[];
+  const dv=a.post.map((x,i)=>x-a.W*a.goal[i]),left=dv.map((x,i)=>r.excludeSources?.includes(i)?0:Math.max(0,x)),need=dv.map(x=>Math.max(0,-x)),all=[];
   const reserve=[0,0,0,0];
   for(let i=0;i<4;i++)for(let j=0;j<4;j++)if(i!==j&&left[i]&&need[j])all.push({i,j,sw:i>=2&&j>=2,max:Math.min(left[i],need[j])});
   all.sort((a,b)=>Number(b.sw)-Number(a.sw)||b.max-a.max||a.i-b.i||a.j-b.j);
@@ -103,7 +117,7 @@ const study=[
  {gap:5,final:376630.3984495747,net:318890.19086818956,low:-.2981170501092869,rv:.9052074926019372,tir:.10899938431420787,vol:.132168697666284,c30:0,n:35,sw:17,turn:56003.43703354016,miss:19},
  {gap:8,final:377102.6042038417,net:319234.90106880444,low:-.2991806481019016,rv:.9039808146775229,tir:.10911884632635392,vol:.1318666774008778,c30:0,n:35,sw:17,turn:53189.33174590835,miss:19}
 ];
-const api={allocate,schedule,settle,init,value,study};
+const api={allocate,schedule,settle,init,value,study,preplan};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 // Pure replay. One frozen schedule per scenario and payroll, even after VL corrections.
 function replay({seed,history,today,plans,make,stored}){

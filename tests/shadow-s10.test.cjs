@@ -102,7 +102,7 @@ test('Shadow S10 · aislamiento de la aplicación, interfaz y rutas offline',asy
  assert.equal(app.t('shadowS10Inputs().readActual(JSON.parse(localStorage.getItem("xp.shadow.s10.v2.1")).seed,"2026-12-23",100,[])'),null);
  for(const f of ['sw.js','index.html']){
   const text=fs.readFileSync(path.join(__dirname,'..',f),'utf8');
-  assert(text.includes('./xp-shadow-s10.css?v=1'));assert(text.includes('./xp-shadow-s10.js?v=2'));
+  assert(text.includes('./xp-shadow-s10.css?v=1'));assert(text.includes('./xp-shadow-s10.js?v=3'));
  }
 });
 
