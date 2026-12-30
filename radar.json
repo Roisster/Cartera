@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generated": "2026-12-30T06:53:00Z",
-  "edition": "RADAR-004",
+  "generated": "2026-12-30T12:56:11Z",
+  "edition": "RADAR-005",
   "topics": [
     {
       "id": "redes",
@@ -10,19 +10,19 @@
       "signal": "485 → 950 TWh",
       "signalLabel": "Consumo de centros de datos · 2025 real / 2030 previsto",
       "thesis": "Más capacidad digital requiere redes, transformadores y generación. El gasto puede beneficiar a operadores y proveedores.",
-      "counter": "Tipos altos, regulación, retrasos y exposición indirecta del fondo.",
+      "counter": "Tipos altos, demoras y costes de conexión; no toda la energía ni toda la infraestructura captará la demanda de IA.",
       "evidence": [
         {
           "publisher": "IEA",
           "date": "2026-12-30",
           "url": "https://www.iea.org/reports/key-questions-on-energy-and-ai/executive-summary",
-          "fact": "La proyección central casi duplica el consumo eléctrico de centros de datos entre 2025 y 2030."
+          "fact": "La IEA prevé casi duplicar el consumo eléctrico de centros de datos entre 2025 y 2030, pero advierte de cuellos de botella a corto plazo."
         },
         {
           "publisher": "IEA",
-          "date": "2026-12-29",
-          "url": "https://www.iea.org/reports/electricity-mid-year-update-2026/executive-summary",
-          "fact": "Las necesidades de centros de datos, industria y electrificación sostienen la demanda de redes."
+          "date": "2026-12-30",
+          "url": "https://www.iea.org/events/iea-workshop-secure-electricity-systems",
+          "fact": "El taller del 14 y 15 de diciembre incluyó alternativas para conectar nuevas cargas, repartir costes y aprovechar mejor las redes existentes."
         },
         {
           "publisher": "Departamento de Energía de EE. UU.",
@@ -57,8 +57,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2026-12-30T06:53:00Z",
-        "expiresAt": "2027-01-29T06:53:00Z"
+        "reviewedAt": "2026-12-30T12:56:11Z",
+        "expiresAt": "2027-01-29T12:56:11Z"
       }
     },
     {
@@ -84,9 +84,9 @@
         },
         {
           "publisher": "Verizon DBIR",
-          "date": "2026-12-29",
+          "date": "2026-12-30",
           "url": "https://www.verizon.com/about/news/breach-industry-wide-dbir-finds",
-          "fact": "El estudio de 2026, basado en datos del año anterior, identifica una participación creciente de terceros en las brechas de seguridad."
+          "fact": "El DBIR de 2026 sitúa a terceros en el 48 % de las brechas de su muestra, con datos de 2025."
         },
         {
           "publisher": "Comisión Europea / ENISA",
@@ -115,8 +115,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2026-12-30T06:53:00Z",
-        "expiresAt": "2027-01-29T06:53:00Z"
+        "reviewedAt": "2026-12-30T12:56:11Z",
+        "expiresAt": "2027-01-29T12:56:11Z"
       }
     },
     {
@@ -135,10 +135,10 @@
           "fact": "Los bancos multilaterales aprobaron 24.600 millones USD en 2025, un 26 % más que en 2024."
         },
         {
-          "publisher": "Banco Mundial / Water Forward",
-          "date": "2026-12-29",
-          "url": "https://www.worldbank.org/en/news/press-release/2026/04/15/world-bank-group-launches-initiative-to-improve-water-security-for-1-billion-people",
-          "fact": "La iniciativa busca acceso hídrico más seguro para mil millones de personas antes de 2030."
+          "publisher": "OMM",
+          "date": "2026-12-30",
+          "url": "https://wmo.int/media/news/exceptional-el-nino-nears-its-peak-impacts-will-persist-2027",
+          "fact": "La actualización de diciembre prevé que el fuerte El Niño persista durante enero-marzo de 2027, con riesgos regionales de déficit de lluvia y presión hídrica."
         },
         {
           "publisher": "OCDE",
@@ -173,8 +173,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2026-12-30T06:53:00Z",
-        "expiresAt": "2027-01-29T06:53:00Z"
+        "reviewedAt": "2026-12-30T12:56:11Z",
+        "expiresAt": "2027-01-29T12:56:11Z"
       }
     }
   ],
