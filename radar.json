@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generated": "2026-12-30T12:56:11Z",
-  "edition": "RADAR-005",
+  "generated": "2026-12-30T18:53:38Z",
+  "edition": "RADAR-006",
   "topics": [
     {
       "id": "redes",
@@ -35,6 +35,12 @@
           "date": "2026-12-30",
           "url": "https://www.iea.org/news/iea-convenes-government-and-industry-leaders-to-address-key-issues-in-fast-moving-field-of-energy-and-ai",
           "fact": "La reunión del 10 de diciembre de 2026 abordó la integración de centros de datos en redes y la transparencia de proyectos previstos."
+        },
+        {
+          "publisher": "IEA",
+          "date": "2026-12-30",
+          "url": "https://www.iea.org/news/tripling-annual-grid-spending-over-the-next-decade-is-key-to-enable-africa-to-meet-its-electricity-goals",
+          "fact": "El análisis de redes africanas destaca que la inversión en transmisión debe aumentar, pero identifica la solvencia de las eléctricas y la financiación como restricciones."
         }
       ],
       "funds": [
@@ -57,8 +63,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2026-12-30T12:56:11Z",
-        "expiresAt": "2027-01-29T12:56:11Z"
+        "reviewedAt": "2026-12-30T18:53:38Z",
+        "expiresAt": "2027-01-29T18:53:38Z"
       }
     },
     {
@@ -93,6 +99,12 @@
           "date": "2026-12-30",
           "url": "https://digital-strategy.ec.europa.eu/en/library/cyber-resilience-act-turning-europes-ambition-stronger-product-security",
           "fact": "El 11 de diciembre se revisó la aplicación de la Ley de Ciberresiliencia; las obligaciones esenciales de seguridad de productos y marcado CE llegan en 2027."
+        },
+        {
+          "publisher": "Comisión Europea",
+          "date": "2026-12-30",
+          "url": "https://digital-strategy.ec.europa.eu/en/news/commission-launches-challenge-ai-powered-cybersecurity",
+          "fact": "El programa europeo de ciberseguridad prevé 15 millones de euros para un concurso de soluciones basadas en IA; es presupuesto previsto, no ingresos de empresas cotizadas."
         }
       ],
       "funds": [
@@ -115,8 +127,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2026-12-30T12:56:11Z",
-        "expiresAt": "2027-01-29T12:56:11Z"
+        "reviewedAt": "2026-12-30T18:53:38Z",
+        "expiresAt": "2027-01-29T18:53:38Z"
       }
     },
     {
@@ -151,6 +163,12 @@
           "date": "2026-12-30",
           "url": "https://water.org/about-us/news-press/waterorg-group-launches-blue-access-a-global-coalition-to-bring-bottom-up-financing-for-water-and-sanitation-into-the-mainstream/",
           "fact": "Blue Access anunció financiación catalítica prevista de 53 millones USD para ampliar el acceso a agua y saneamiento. Es un compromiso, no inversión ejecutada."
+        },
+        {
+          "publisher": "Banco Mundial",
+          "date": "2026-12-30",
+          "url": "https://www.worldbank.org/en/events/2026/12/17/accelerating-action-on-water-from-commitments-to-delivery-beyond-the-un-water-conf",
+          "fact": "La sesión del 17 de diciembre identifica la recuperación de costes, la regulación y la solvencia de operadores como barreras para atraer inversión privada."
         }
       ],
       "funds": [
@@ -173,8 +191,54 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2026-12-30T12:56:11Z",
-        "expiresAt": "2027-01-29T12:56:11Z"
+        "reviewedAt": "2026-12-30T18:53:38Z",
+        "expiresAt": "2027-01-29T18:53:38Z"
+      }
+    },
+    {
+      "id": "medtech",
+      "title": "Capacidad sanitaria y tecnología médica",
+      "sector": "Tecnología médica",
+      "signal": "11,1 millones",
+      "signalLabel": "Déficit mundial de profesionales sanitarios previsto para 2030 · OMS",
+      "thesis": "El envejecimiento y la escasez de personal pueden aumentar la demanda de diagnóstico, dispositivos y tecnologías que mejoren la productividad clínica. Es una hipótesis de inversión, no un pronóstico de rentabilidad.",
+      "counter": "Los presupuestos sanitarios, la evidencia clínica, regulación, reembolso y valoraciones pueden limitar la adopción. El fondo no está dedicado exclusivamente a automatización. Gastos elevados frente al Núcleo.",
+      "evidence": [
+        {
+          "publisher": "OMS",
+          "date": "2026-12-30",
+          "url": "https://www.who.int/news/item/19-10-2026-one-in-four-doctors-nearing-retirement-age-as-who-warns-of-global-health-workforce-gap",
+          "fact": "La OMS proyecta una escasez mundial de 11,1 millones de trabajadores sanitarios en 2030 y advierte del envejecimiento de la plantilla."
+        },
+        {
+          "publisher": "OCDE / Comisión Europea",
+          "date": "2026-12-30",
+          "url": "https://www.oecd.org/en/publications/health-at-a-glance-europe-2026_64707ff8-en/full-report/executive-summary_18f5f64d.html",
+          "fact": "El informe estima que faltaban alrededor de 1,2 millones de médicos, enfermeros y matronas en la UE en 2024. Las herramientas digitales presentan potencial, pero hacen falta evaluaciones rigurosas."
+        }
+      ],
+      "funds": [
+        {
+          "isin": "LU0329630130",
+          "name": "MIV Global Medtech Fund P2 EUR Acc",
+          "currency": "EUR",
+          "type": "Fondo",
+          "ter": 1.6,
+          "feeDate": "2026-06-30",
+          "catalogueDate": "2026-12-30",
+          "match": "Tecnología médica amplia; exposición a productividad clínica pendiente de verificar",
+          "doc": "https://priips.life.groupebpce.com/pdfs/LU0329630130?nocache=1795582273",
+          "valuation": null,
+          "overlap": null,
+          "netExcess": null,
+          "gate": "watch"
+        }
+      ],
+      "signalMeta": {
+        "type": "structural",
+        "observedAt": "2026-12-30T18:53:38Z",
+        "reviewedAt": "2026-12-30T18:53:38Z",
+        "expiresAt": "2027-01-29T18:53:38Z"
       }
     }
   ],
@@ -225,6 +289,22 @@
       "usaPct": null,
       "usaAsOf": null,
       "risk": 4,
+      "fullPositions": false
+    },
+    {
+      "isin": "LU0329630130",
+      "name": "MIV Global Medtech Fund P2 EUR Acc",
+      "screenedAt": "2026-12-30",
+      "catalogueDate": "2026-12-30",
+      "minEur": 1,
+      "risk": 4,
+      "fundReturn1y": null,
+      "indexReturn1y": null,
+      "asOf": null,
+      "benchmark": null,
+      "source": null,
+      "usaPct": null,
+      "usaAsOf": null,
       "fullPositions": false
     }
   ]
