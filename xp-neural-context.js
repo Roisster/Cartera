@@ -71,6 +71,7 @@ function pronostica(red,serie,f,hoy){
  try{return {origen,base,q:predice(red,s.map(x=>x[1]),f),fechas:objetivos(origen,FONDOS[f].cal)}}catch(e){return {falta:e.message}}
 }
 function lee(store){try{const x=JSON.parse(store.getItem(STORE)||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:null}catch(_){return null}}
+const SIN_CORTE='falta el VL de su corte';
 const claves=(x,k)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join()===k;
 const ident=(modelo,isin,origen)=>[modelo,isin,origen].join('|');
 /** Revisa una previsión guardada sin fiarse de lo que dice de sí misma. Devuelve null si es coherente o el motivo para no usarla.
@@ -88,8 +89,10 @@ function revisa(e,{id,modelo,serie,ahora}={}){
   if(x.valida!==(!!F[i]&&t<limite(F[i])))return 'plazo no válido'}
  if(!e.sesiones.some(x=>x.valida))return 'plazo no válido';
  if(modelo&&serie){const k=serie.findIndex(x=>x[0]===e.origen);
-  if(k>=0&&Math.abs(serie[k][1]-e.base)<=.0005){const p=pronostica(modelo.red,serie.slice(0,k+1),f);
-   if(p.falta||p.q.some((q,i)=>q.some((v,j)=>Math.abs(p.base*Math.exp(v)/e.sesiones[i].vl[j]-1)>1e-6)))return 'no se reproduce con los VL conocidos'}}
+  if(k<0)return SIN_CORTE;
+  if(Math.abs(serie[k][1]-e.base)>.0005)return 'el VL de su corte ha cambiado';
+  const p=pronostica(modelo.red,serie.slice(0,k+1),f);
+  if(p.falta||p.q.some((q,i)=>q.some((v,j)=>Math.abs(p.base*Math.exp(v)/e.sesiones[i].vl[j]-1)>1e-6)))return 'no se reproduce con los VL conocidos'}
  return null;
 }
 /** Guarda una sola previsión por modelo, fondo y corte, y nunca la cambia. Solo cuentan las sesiones cuya hora límite no ha pasado. */
@@ -115,8 +118,8 @@ function compara(e,serie,contexto){
 function resume(filas){const a=filas.filter(x=>x.real!=null);return a.length?{n:a.length,error:media(a.map(x=>x.error)),repetir:media(a.map(x=>x.repetir)),dentro:100*media(a.map(x=>+x.dentro))}:{n:0,error:null,repetir:null,dentro:null}}
 /** Seguimiento local de un fondo: las previsiones coherentes, ya comparadas, y cuántas se han descartado. El cuaderno no se modifica. */
 function seguimiento(store,modelo,serie,f,ahora){
- const L=lee(store),r={filas:[],descartadas:0,ilegible:!L},p=ident(modelo.id,FONDOS[f].isin,'');
- for(const [id,e] of Object.entries(L||{})){if(!id.startsWith(p))continue;const c=compara(e,serie,{id,modelo,ahora});if(c[0].estado==='descartada')r.descartadas++;else r.filas.push(...c)}
+ const L=lee(store),r={filas:[],descartadas:0,sinCorte:0,ilegible:!L},p=ident(modelo.id,FONDOS[f].isin,'');
+ for(const [id,e] of Object.entries(L||{})){if(!id.startsWith(p))continue;const c=compara(e,serie,{id,modelo,ahora});if(c[0].motivo===SIN_CORTE)r.sinCorte++;else if(c[0].estado==='descartada')r.descartadas++;else r.filas.push(...c)}
  return r;
 }
 /** Reconstrucción: qué habría dicho la red h sesiones antes. Calculada hoy, con VL anteriores al objetivo; nunca es una emisión. */
