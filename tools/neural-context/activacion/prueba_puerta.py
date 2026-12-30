@@ -37,7 +37,7 @@ class Puerta(unittest.TestCase):
         s.no('único',p.certificado(TSA.pem+OTRA.pem,T));s.no('autoridad',p.certificado((TSA.d/'tsa.pem').read_bytes(),T));s.no('caduca',p.certificado(TSA.pem,dt.datetime(2039,12,25,tzinfo=U)));s.no('todavía',p.certificado(TSA.pem,dt.datetime(2024,1,1,tzinfo=U)))
         L=TSA.pem.decode().split('\n');i=len(L)-4;L[i]=('B' if L[i][5]!='B' else 'C').join([L[i][:5],L[i][6:]]);s.assertTrue(p.certificado('\n'.join(L).encode(),T))
     def test_evidencia(s):
-        s.monta();h=next(s.ev.iterdir());b=h.read_bytes();h.write_bytes(b+b'x');s.no('no coincide con su huella',s.mira());h.unlink();s.no('falta la copia archivada',s.mira());h.write_bytes(b);s.assertEqual(s.mira(),[])
+        s.monta();h=s.ev/p.sha(b'documento de prueba lse');b=h.read_bytes();h.write_bytes(b+b'x');s.no('no coincide con su huella',s.mira());h.unlink();s.no('falta la copia archivada',s.mira());h.write_bytes(b);s.assertEqual(s.mira(),[])
         s.doc.write_text(s.doc.read_text()+' ');s.no('no cita la huella',s.mira())
     def test_calendario(s):
         def en(f,**k):return lambda C:C['fondos'][f].update(k)
