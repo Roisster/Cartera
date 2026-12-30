@@ -1,177 +1,227 @@
-"""Registro prospectivo sellado de NEURAL-CONTEXT. BORRADOR: no está activado y la app no lo carga.
-Una cadena de sucesos en un archivo .jsonl: cada línea lleva la huella de la anterior y no se modifica nunca. Reglas en PROTOCOLO_REGISTRO.md.
-  python registro.py REG iniciar historia.json | vl vl.json | emitir | resolver | cerrado FONDO FECHA | version MOTIVO | verificar [HUELLA] | informe"""
-import sys,os,json,hashlib,fcntl,math,datetime as dt,platform,contextlib,pathlib
-import numpy as np
-AQUI=pathlib.Path(__file__).parent;FONDOS=['World','Emergentes','Small-Cap','Global Bond'];MODELOS=['precio','red01','ewma','garch','tipica'];H=5;VENTANA=260;Q=np.array([.1,.5,.9]);R=np.sqrt(np.arange(1,H+1))
-UTC=dt.timezone.utc;F=dt.date.fromisoformat
-class Rechazo(Exception):pass
+"""Registro prospectivo sellado de NEURAL-CONTEXT. BORRADOR: no está activado y la app no lo carga. Reglas en PROTOCOLO_REGISTRO.md.
+Una cadena de sucesos que solo crece. La hora del ordenador ordena los sucesos, pero nunca prueba nada: solo puntúa lo cubierto por un sello de tiempo externo (RFC 3161).
+  python registro.py REG iniciar historia.json | vl precios.json | manual FONDO ISIN DIVISA FECHA VL FUENTE | emitir | solicitud sello.tsq | recibo sello.tsr
+                         cierres | reabrir FONDO FECHA MOTIVO | version MOTIVO | verificar [HUELLA] | informe | decidir"""
+import sys,os,json,hashlib,fcntl,math,re,base64,subprocess,tempfile,contextlib,pathlib,platform,shutil,datetime as dt
+from zoneinfo import ZoneInfo
+import numpy as np,modelo,evaluacion
+from modelo import FONDOS,H,VENTANA,UTC,F,Rechazo,exige,habil,limite
+AQUI=pathlib.Path(__file__).parent;PIEZAS=('modelo.py','registro.py','evaluacion.py','modelos.json','fondos.json','PROTOCOLO_REGISTRO.md','tsa.pem');MINIMO=2;TOL=1e-8
 def canon(x):return json.dumps(x,sort_keys=True,ensure_ascii=False,separators=(',',':'),allow_nan=False)
 def sha(b):return hashlib.sha256(b if isinstance(b,bytes) else b.encode()).hexdigest()
-def exige(c,m):
-    if not c:raise Rechazo(m)
-# ---------- calendario civil (se calcula, no se consulta)
-def pascua(y):
-    a=y%19;b,c=divmod(y,100);d,e=divmod(b,4);f=(b+8)//25;g=(b-f+1)//3;h=(19*a+b-d-g+15)%30;i,k=divmod(c,4);l=(32+2*e+2*i-h-k)%7;m=(a+11*h+22*l)//451;return dt.date(y,(h+l-7*m+114)//31,(h+l-7*m+114)%31+1)
-def habil(d):return d.weekday()<5 and (d.month,d.day) not in((1,1),(12,25)) and d!=pascua(d.year)-dt.timedelta(2)
-def objetivos(D):
-    r=[];x=F(D)
-    while len(r)<H:
-        x+=dt.timedelta(1)
-        if habil(x):r.append(x.isoformat())
-    return r
-def limite(fecha):
-    """una sesión solo cuenta como predicción si se emite antes de las 23:00 UTC del día anterior (abre Sídney)"""
-    return dt.datetime.combine(F(fecha),dt.time(0),UTC)-dt.timedelta(hours=1)
-# ---------- modelos congelados
-def modelos():return json.loads((AQUI/'modelos.json').read_text())
-sg=lambda x:1/(1+np.exp(-np.clip(x,-30,30)));sp=lambda x:np.logaddexp(x,0)
-def red_precio(M,S,f):
-    x=np.r_[np.eye(4)[f],S[-1],S[-4:].mean(0),S[-12:].mean(0),S.mean(0)];x=np.clip((x-M['mean'])/np.array(M['std']),-6,6);o=[]
-    for m in M['miembros']:
-        w={k:np.array(v) for k,v in m.items()};z=2*x*sg(x*w['Wg']+w['bg']);a=np.tanh(z@w['W1']+w['b1']);r=((a+.5*np.tanh(a@w['W2']+w['b2']))@w['W3']+w['b3']).reshape(H,4);o.append(np.stack([r[:,0]-sp(r[:,1]),r[:,0],r[:,0]+sp(r[:,2])],1))
-    return np.mean(o,0)
-def red01(M,S,f):
-    w={k:np.array(v) for k,v in M['weights'].items()};X=np.clip((S-M['mean'])/np.array(M['std']),-7,7);a=X@w['vs']+w['vb'];a=np.exp(a-a.max(1,keepdims=True));x=np.c_[X*(a/a.sum(1,keepdims=True))*8,np.tile(np.eye(4)[f],(24,1))];n=len(w['lb'])//4;h=np.zeros(n);c=h;L=[]
-    for t in range(24):a=np.r_[x[t],h]@w['l']+w['lb'];i,g,o=sg(a[:3*n]).reshape(3,n);c=g*c+i*np.tanh(a[3*n:]);h=o*np.tanh(c);L.append(h)
-    L=np.array(L);a=L@w['a']/n**.5;a=np.exp(a-a.max(0));u=np.r_[L[-1],((a/a.sum(0)).T@L).ravel()];r=((u*sg(u@w['g']+w['gb']))@w['o']+w['ob']).reshape(-1,3)[:H];return np.stack([r[:,0]-sp(r[:,1]),r[:,0],r[:,0]+sp(r[:,2])],1)
-def predice(M,vl,f):
-    """vl: los últimos VENTANA valores conocidos. Devuelve por modelo los cuantiles [sesión][Q10,Q50,Q90] del cambio logarítmico"""
-    exige(len(vl)==VENTANA,f'hacen falta {VENTANA} VL');l=np.log(np.array(vl,float));r=np.diff(l,prepend=l[0]);n=len(l);S=[]
-    for i in range(n-24,n):S.append([r[i],l[i]-l[i-5],l[i]-l[i-15],l[i]-l[i-30],l[i]-l[i-60],max(np.std(r[i-19:i+1]),.0005),np.std(r[i-59:i+1]),l[i]-l[i-59:i+1].max()])
-    S=np.array(S);s=S[-1,5]*R[:,None];o={'precio':red_precio(M['precio'],S,f)*s,'red01':red01(M['red01'],S,f)*s,'tipica':np.array(M['tipica'][f])*s};v=np.var(r[1:21])
-    for x in r[21:]:v=M['ewma']['lambda']*v+(1-M['ewma']['lambda'])*x*x
-    o['ewma']=np.array(M['ewma']['q'][f])*max(v**.5,1e-5)*R[:,None];g=M['garch']['p'][f];w,a,b,mu,h=(g[k] for k in('omega','alfa','beta','mu','v0'))
-    for x in r[1:]:h=w+a*(100*x-mu)**2+b*h
-    p=a+b;lr=w/(1-p);o['garch']=np.array(M['garch']['q'][f])*(np.sqrt(np.cumsum(lr+(h-lr)*p**np.arange(H)))/100)[:,None]
-    return {k:np.sort(o[k],1) for k in MODELOS}
-def versiones():return dict(codigo=sha(pathlib.Path(__file__).read_bytes()),modelos=sha((AQUI/'modelos.json').read_bytes()),protocolo=sha((AQUI/'PROTOCOLO_REGISTRO.md').read_bytes()),python=platform.python_version(),numpy=np.__version__)
-FIJO=('codigo','modelos','protocolo')
-# ---------- cadena
+def hora(s):return dt.datetime.strptime(s,'%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=UTC)
+def cierre(d):
+    """antes del cierre de Nueva York no puede existir el VL de ese día"""
+    return dt.datetime.combine(F(d),dt.time(16),ZoneInfo('America/New_York')).astimezone(UTC)
+def entorno():return dict(python=platform.python_version(),numpy=np.__version__)
+# ---------- sello externo RFC 3161
+_vistos={}
+def lee_sello(tsr,pem):
+    """comprueba la firma contra las autoridades archivadas y devuelve huella, hora, serie y autoridad. Sin autoridad no hay sello"""
+    k=(sha(tsr),sha(pem))
+    if k in _vistos:return _vistos[k]
+    exige(b'BEGIN CERTIFICATE' in pem,'no hay autoridad de sellado configurada: solo simulación')
+    with tempfile.TemporaryDirectory() as d:
+        a,c=pathlib.Path(d)/'s.tsr',pathlib.Path(d)/'ca.pem';a.write_bytes(tsr);c.write_bytes(pem);env={**os.environ,'LC_ALL':'C'};run=lambda *x:subprocess.run(['openssl','ts',*x],capture_output=True,text=True,env=env)
+        t=run('-reply','-in',str(a),'-text');exige(t.returncode==0,'sello ilegible');t=t.stdout;g=lambda p:(re.search(p,t) or [None,None])[1]
+        exige(re.search(r'Status: Granted',t),'sello no concedido');exige(g(r'Hash Algorithm: (\S+)')=='sha256','el sello no usa SHA-256')
+        m=''.join(re.findall(r'^\s+[0-9a-f]{4} - ((?:[0-9a-f]{2}[ -]){1,16})',t,re.M)).replace(' ','').replace('-','');exige(len(m)==64,'huella del sello ilegible')
+        w=dt.datetime.strptime(re.sub(r'\.\d+','',g(r'Time stamp: (.+?) GMT')),'%b %d %H:%M:%S %Y').replace(tzinfo=UTC)
+        v=run('-verify','-digest',m,'-in',str(a),'-CAfile',str(c),'-attime',str(int(w.timestamp())));exige(v.returncode==0 and 'Verification: OK' in v.stdout+v.stderr,'la firma del sello no es válida para la autoridad archivada')
+        p=g(r'Accuracy: (.+)') or '';n=lambda u:int((re.search(r'0x([0-9A-F]+) '+u,p) or [0,'0'])[1],16);margen=n('seconds')+(1 if re.search(r'(millis|micros)',p) else 0)
+        r=dict(huella=m,hora=(w+dt.timedelta(seconds=margen+1)).strftime('%Y-%m-%dT%H:%M:%SZ'),serie=g(r'Serial number: (\S+)'),politica=g(r'Policy OID: (\S+)'),autoridad=(g(r'TSA: (.+)') or 'sin nombre').strip())   # hora más tardía posible
+    _vistos[k]=r;return r
+# ---------- estado: se obtiene leyendo la cadena en orden
+class Estado:
+    def __init__(s):s.obs={f:{} for f in FONDOS};s.cerr={f:{} for f in FONDOS};s.emis=[];s.sellos=[];s.cohortes=[];s.dec=[];s.doc=set();s.fin={};s.h=[];s.reab=[]
+    def aplica(s,e):
+        d,n,t=e['datos'],e['n'],e['tipo'];s.h.append(e['huella'])
+        if t in('inicio','version'):s.cohortes.append(dict(n=n,id=d['cohorte'],piezas=d['piezas'],entorno=d['entorno'],motivo=d.get('motivo','inicio')))
+        if t=='inicio':
+            for f,x in d['historia'].items():
+                for a,v in x:s.obs[f][a]=[dict(vl=v,n=n,ok=False)]
+                s.fin[f]=max(s.obs[f])
+        if t=='vl':
+            for o in d['obs']:s.obs[o['fondo']].setdefault(o['fecha'],[]).append(dict(vl=float(o['vl']),n=n,ok=d['documento'] is not None))
+        if t=='emision':s.emis.append(dict(n=n,cohorte=s.cohortes[-1]['id'],**d))
+        if t=='recibo':s.sellos.append(d)
+        if t=='cerrado':s.cerr[d['fondo']][d['fecha']]=n
+        if t=='reabierto':s.cerr[d['fondo']].pop(d['fecha']);s.reab.append(d)
+        if t=='decision':s.dec.append(d)
+    def valor(s,f,a):
+        """VL vigente para calcular: el último con documento; si no hay, el último recibido"""
+        x=s.obs[f][a];return ([o for o in x if o['ok']] or x)[-1]['vl']
+    def primero(s,f,a):
+        """VL que puntúa: el primero con documento oficial"""
+        return next((o for o in s.obs[f].get(a,[]) if o['ok']),None)
+    def ventana(s,f):d=sorted(s.obs[f])[-VENTANA:];return dict(fondo=f,fechas=d,vl=[s.valor(f,a) for a in d])
+    def faltan(s,f,D):
+        """días hábiles sin VL y sin cierre comprobado desde el fin de la historia inicial"""
+        r=[];x=F(s.fin[f])+dt.timedelta(1)
+        while x.isoformat()<D:
+            a=x.isoformat()
+            if habil(x) and a not in s.obs[f] and a not in s.cerr[f]:r.append(a)
+            x+=dt.timedelta(1)
+        return r
+def lee(b):
+    exige(b.endswith(b'\n'),'archivo truncado');E=[];p='0'*64;u=''
+    for i,l in enumerate(b.decode().splitlines()):
+        try:e=json.loads(l)
+        except ValueError:raise Rechazo(f'línea {i} ilegible')
+        exige(l==canon(e) and set(e)=={'n','ts','tipo','previa','datos','huella'},f'línea {i} con formato alterado');h=e['huella'];exige(h==sha(canon({k:v for k,v in e.items() if k!='huella'})),f'línea {i}: huella incorrecta');exige(e['n']==i and e['previa']==p,f'línea {i}: cadena rota');exige(e['ts']>=u,f'línea {i}: hora anterior a la previa');p,u=h,e['ts'];E.append(e)
+    return E
 class Registro:
-    def __init__(s,ruta,ahora=lambda:dt.datetime.now(UTC)):s.ruta=pathlib.Path(ruta);s.ahora=ahora
-    def lee(s):
-        if not s.ruta.exists():return []
-        t=s.ruta.read_text();exige(t.endswith('\n'),'archivo truncado');E=[];p='0'*64;u=''
-        for i,l in enumerate(t.splitlines()):
-            try:e=json.loads(l)
-            except ValueError:raise Rechazo(f'línea {i} ilegible')
-            exige(l==canon(e) and set(e)=={'n','ts','tipo','previa','datos','huella'},f'línea {i} con formato alterado');h=e['huella'];exige(h==sha(canon({k:v for k,v in e.items() if k!='huella'})),f'línea {i}: huella incorrecta');exige(e['n']==i and e['previa']==p,f'línea {i}: cadena rota');exige(e['ts']>=u,f'línea {i}: hora anterior a la previa');p,u=h,e['ts'];E.append(e)
-        return E
+    def __init__(s,ruta,ahora=lambda:dt.datetime.now(UTC),piezas=AQUI):s.dir=pathlib.Path(ruta);s.ruta=s.dir/'cadena.jsonl';s.art=s.dir/'archivo';s.ahora=ahora;s.piezas=pathlib.Path(piezas)
+    def lee(s):return lee(s.ruta.read_bytes()) if s.ruta.exists() else []
+    def estado(s,E=None):
+        S=Estado()
+        for e in s.lee() if E is None else E:S.aplica(e)
+        return S
+    def archiva(s,b,sub='documentos'):
+        """guarda el contenido por su huella; nunca se sobrescribe"""
+        h=sha(b);p=s.art/sub/h;p.parent.mkdir(parents=True,exist_ok=True)
+        if not p.exists():t=p.with_suffix('.tmp');t.write_bytes(b);os.replace(t,p)
+        exige(sha(p.read_bytes())==h,f'archivo {h[:12]} dañado');return h
+    def saca(s,h,sub='documentos'):
+        p=s.art/sub/h;exige(p.exists(),f'falta el archivo {h[:12]}');b=p.read_bytes();exige(sha(b)==h,f'archivo {h[:12]} alterado');return b
+    def actual(s):return {k:sha((s.piezas/k).read_bytes()) for k in PIEZAS}
+    def congela(s):
+        """archiva todas las piezas de la versión en uso"""
+        p={k:s.archiva((s.piezas/k).read_bytes(),'piezas') for k in PIEZAS};return dict(piezas=p,cohorte=sha(canon(p)),entorno=entorno())
     @contextlib.contextmanager
     def abre(s):
-        """un solo proceso a la vez; o se escribe el grupo completo de sucesos o no se escribe nada"""
-        with open(str(s.ruta)+'.lock','w') as c:
-            fcntl.flock(c,fcntl.LOCK_EX);E=s.lee();n0=len(E);t=s.ahora();exige(t.tzinfo is not None,'hora sin zona');ts=t.astimezone(UTC).strftime('%Y-%m-%dT%H:%M:%SZ');exige(not E or ts>=E[-1]['ts'],'el reloj va por detrás del último suceso')
+        """un solo proceso a la vez; el grupo de sucesos se escribe entero o no se escribe"""
+        s.dir.mkdir(parents=True,exist_ok=True)
+        with open(s.dir/'cerrojo','w') as c:
+            fcntl.flock(c,fcntl.LOCK_EX);E=s.lee();n0=len(E);S=s.estado(E);t=s.ahora();exige(t.tzinfo is not None,'hora sin zona');ts=t.astimezone(UTC).strftime('%Y-%m-%dT%H:%M:%SZ');exige(not E or ts>=E[-1]['ts'],'el reloj va por detrás del último suceso')
             def pon(tipo,datos):
-                e=dict(n=len(E),ts=ts,tipo=tipo,previa=E[-1]['huella'] if E else '0'*64,datos=json.loads(canon(datos)));e['huella']=sha(canon(e));E.append(e);return e
-            yield E,pon,ts
+                e=dict(n=len(E),ts=ts,tipo=tipo,previa=E[-1]['huella'] if E else '0'*64,datos=json.loads(canon(datos)));e['huella']=sha(canon(e));E.append(e);S.aplica(e);return e
+            yield S,pon,ts
             if len(E)>n0:
-                tmp=str(s.ruta)+'.tmp'
+                tmp=s.dir/'cadena.tmp'
                 with open(tmp,'w') as g:g.write(''.join(canon(e)+'\n' for e in E));g.flush();os.fsync(g.fileno())
-                os.replace(tmp,s.ruta);d=os.open(s.ruta.parent,os.O_RDONLY);os.fsync(d);os.close(d)
+                os.replace(tmp,s.ruta);d=os.open(s.dir,os.O_RDONLY);os.fsync(d);os.close(d)
+    def iniciada(s,S):exige(S.cohortes,'registro sin iniciar');exige(s.actual()==S.cohortes[-1]['piezas'],'el código, los modelos o las reglas han cambiado: anota antes una versión')
     # ---------- sucesos
+    def iniciar(s,hist,origen):
+        """hist: {fondo: [[fecha, VL]]} en la escala del VL oficial. La historia no puntúa: solo alimenta los modelos"""
+        with s.abre() as(S,pon,ts):
+            exige(not S.cohortes,'el registro ya existe');exige(set(hist)==set(FONDOS),'faltan fondos')
+            for f in FONDOS:
+                h=hist[f];exige(len(h)>=VENTANA and [a for a,_ in h]==sorted({a for a,_ in h}),f'{f}: historia corta, repetida o desordenada');exige(all(F(a).isoformat()==a and hora(ts)>=cierre(a) and isinstance(v,(int,float)) and math.isfinite(v) and v>0 for a,v in h),f'{f}: historia no válida')
+            return pon('inicio',dict(**s.congela(),origen=origen,historia={f:[[a,float(v)] for a,v in hist[f]] for f in FONDOS}))
+    def _vl(s,S,pon,ts,obs,doc,generado=None):
+        G=json.loads((s.piezas/'fondos.json').read_text());n=[];t=hora(ts)
+        for o in obs:
+            exige(set(o)=={'fondo','isin','divisa','fecha','vl'},'observación incompleta');f,a=o['fondo'],o['fecha'];exige(f in G,f'fondo desconocido: {f}');exige(o['isin']==G[f]['isin'],f'{f}: el ISIN {o["isin"]} no es el del fondo');exige(o['divisa']==G[f]['divisa'],f'{f}: divisa {o["divisa"]}');d=F(a);exige(d.isoformat()==a and d.weekday()<5,f'{f} {a}: fecha no válida');exige(isinstance(o['vl'],str) and re.fullmatch(r'\d+(\.\d+)?',o['vl']),f'{f} {a}: VL no válido');v=float(o['vl']);exige(v>0,f'{f} {a}: VL no válido')
+            exige(t>=cierre(a) and (generado is None or generado>=cierre(a)),f'{f} {a}: el mercado no había cerrado');x=S.obs[f].get(a,[])
+            if x and x[-1]['vl']==v and (x[-1]['ok'] or not doc):continue
+            exige(a not in S.cerr[f],f'{f} {a}: consta como día sin VL; usa «reabrir» y explica el motivo');exige(a>min(S.obs[f]),f'{f} {a}: anterior a la historia');p=max(k for k in S.obs[f] if k<a);exige(abs(math.log(v/S.valor(f,p)))<.25,f'{f} {a}: cambio superior al 25 %, revisar');n.append(o)
+        exige(len({(o['fondo'],o['fecha']) for o in n})==len(n),'observación repetida');n.sort(key=lambda o:(o['fecha'],o['fondo']))
+        return pon('vl',dict(documento=doc,obs=n,revisa=[[o['fondo'],o['fecha'],S.valor(o['fondo'],o['fecha'])] for o in n if o['fecha'] in S.obs[o['fondo']] and S.valor(o['fondo'],o['fecha'])!=float(o['vl'])])) if n else None
     @staticmethod
-    def vls(E):
-        """por fondo: fecha -> [(valor, suceso)], en el orden en que se recibieron"""
-        o={f:{} for f in FONDOS}
-        for e in E:
-            if e['tipo'] in('inicio','vl'):
-                for f,s in e['datos']['vl'].items():
-                    for d,v in s:o[f].setdefault(d,[]).append((v,e['n']))
-        return o
-    @staticmethod
-    def valida(vl,ts,V):
-        for f,s in vl.items():
-            exige(f in FONDOS,f'fondo desconocido: {f}');exige(len({d for d,_ in s})==len(s),'fecha repetida en la entrada')
-            for d,v in sorted(s):
-                exige(F(d).isoformat()==d and d<=ts[:10],f'{f} {d}: fecha futura o mal escrita');exige(isinstance(v,(int,float)) and not isinstance(v,bool) and math.isfinite(v) and v>0,f'{f} {d}: VL no válido');a=[x for x in V[f] if x<d]
-                if a:exige(abs(math.log(v/V[f][max(a)][-1][0]))<.25,f'{f} {d}: cambio superior al 25 %, revisar')
-                if d not in V[f]:V[f][d]=[(v,-1)]
-    def iniciar(s,hist,fuente):
-        with s.abre() as(E,pon,ts):
-            exige(not E,'el registro ya existe');V={f:{} for f in FONDOS};exige(set(hist)==set(FONDOS),'faltan fondos')
-            for f in FONDOS:h=sorted(hist[f]);exige(len(h)>=VENTANA,f'{f}: historia corta');s.valida({f:h},ts,V)
-            return pon('inicio',dict(versiones=versiones(),fuente=fuente,vl={f:sorted(hist[f]) for f in FONDOS},huella_historia=sha(canon({f:sorted(hist[f]) for f in FONDOS}))))
-    def vl(s,nuevos,fuente):
-        """añade VL; si una fecha ya existe con otro valor, guarda la revisión y conserva el valor anterior"""
-        with s.abre() as(E,pon,ts):
-            exige(E,'registro sin iniciar');V=s.vls(E);s.valida(nuevos,ts,V);W=s.vls(E);n={f:[[d,v] for d,v in sorted(x) if d not in W[f] or W[f][d][-1][0]!=v] for f,x in nuevos.items()};n={f:x for f,x in n.items() if x}
-            return pon('vl',dict(fuente=fuente,vl=n,revisa=[[f,d,W[f][d][-1][0]] for f,x in n.items() for d,_ in x if d in W[f]])) if n else None
-    @staticmethod
-    def entrada(V,f):
-        d=sorted(V[f])[-VENTANA:];return d,[V[f][x][-1][0] for x in d]
-    @classmethod
-    def calcula(c,V,f,M,ts):
-        d,v=c.entrada(V,f);q=predice(M,v,FONDOS.index(f));o=objetivos(d[-1]);t=dt.datetime.strptime(ts,'%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=UTC)
-        return dict(fondo=f,D=d[-1],base=v[-1],entrada=sha(canon([d,v])),sesiones=[dict(h=h+1,fecha=x,clase='prediccion' if t<limite(x) else 'estimacion') for h,x in enumerate(o)],q={k:[[round(float(z),10) for z in y] for y in a] for k,a in q.items()})
-    @staticmethod
-    def vigente(E):return next(e['datos']['versiones'] for e in reversed(E) if e['tipo'] in('inicio','version'))
+    def documento(b,G):
+        """lee el archivo público de cierres (esquema 110). Los valores salen del documento, no se teclean"""
+        try:j=json.loads(b,parse_float=str,parse_int=str)
+        except ValueError:raise Rechazo('documento ilegible')
+        exige(isinstance(j,dict) and j.get('schema')=='110' and isinstance(j.get('generated'),str) and isinstance(j.get('series'),dict),'documento de tipo desconocido');g=dt.datetime.fromisoformat(j['generated']);exige(g.tzinfo is not None,'documento sin zona horaria');o=[];n=[]
+        for f,x in G.items():
+            y=j['series'].get(x['isin'])
+            if not y or y.get('ok') is not True:n.append(f);continue
+            exige(y.get('source')==x['fuente'],f'{f}: la fuente no es la ficha oficial del fondo');o+=[dict(fondo=f,isin=x['isin'],divisa=y.get('currency'),fecha=a,vl=v) for a,v in sorted(y['values'].items())]
+        return g.astimezone(UTC),o,n
+    def vl(s,b):
+        """b: contenido del documento oficial. Es la única vía que puntúa"""
+        with s.abre() as(S,pon,ts):
+            s.iniciada(S);G=json.loads((s.piezas/'fondos.json').read_text());g,o,n=s.documento(b,G);exige(g<=hora(ts)+dt.timedelta(minutes=5),'el documento tiene fecha futura');o=[x for x in o if x['fecha']>=min(S.obs[x['fondo']])]
+            return s._vl(S,pon,ts,o,dict(sha256=s.archiva(b),generado=g.strftime('%Y-%m-%dT%H:%M:%SZ'),sin_datos=n),g)
+    def manual(s,fondo,isin,divisa,fecha,vl,fuente):
+        """apunte a mano: sirve para calcular, pero no puntúa hasta que un documento oficial traiga el mismo valor"""
+        with s.abre() as(S,pon,ts):s.iniciada(S);exige(fuente,'falta la fuente');return s._vl(S,pon,ts,[dict(fondo=fondo,isin=isin,divisa=divisa,fecha=fecha,vl=vl)],None)
     def emitir(s):
         """como mucho una emisión por fondo y último VL. Repetir la orden no cambia nada"""
-        with s.abre() as(E,pon,ts):
-            exige(E,'registro sin iniciar');v=versiones();g=s.vigente(E);exige(all(v[k]==g[k] for k in FIJO),'el código, los modelos o el protocolo han cambiado: anota antes una versión');V=s.vls(E);M=modelos();o={}
+        with s.abre() as(S,pon,ts):
+            s.iniciada(S);M=json.loads((s.piezas/'modelos.json').read_text());G=json.loads((s.piezas/'fondos.json').read_text());o={}
             for f in FONDOS:
-                a=[e['datos']['D'] for e in E if e['tipo']=='emision' and e['datos']['fondo']==f];D=max(V[f])
+                w=S.ventana(f);D=w['fechas'][-1];a=[e['D'] for e in S.emis if e['fondo']==f]
                 if a and D<=max(a):o[f]='ya emitida';continue
-                x=s.calcula(V,f,M,ts)
-                if sum(z['clase']=='prediccion' for z in x['sesiones'])<3:o[f]='VL atrasado: no se emite';continue
-                x['versiones']={k:v[k] for k in FIJO};pon('emision',x);o[f]='emitida'
+                x=modelo.fila(M,G,w);modelo.valida(x['q'])
+                if sum(hora(ts)<limite(z['fecha']) for z in x['sesiones'])<MINIMO:o[f]='VL atrasado: no se emite';continue
+                pon('emision',dict(fondo=f,D=D,base=w['vl'][-1],entrada=sha(canon(w)),faltan=S.faltan(f,D),saltados=[k for k in sorted(S.obs[f]) if a and max(a)<k<D],sesiones=[dict(**z,limite=limite(z['fecha']).strftime('%Y-%m-%dT%H:%M:%SZ')) for z in x['sesiones']],q=x['q'],p=x['p']));o[f]='emitida'
             return o
-    def cerrado(s,f,d):
-        with s.abre() as(E,pon,ts):
-            exige(f in FONDOS and F(d).isoformat()==d and d<ts[:10],'fondo o fecha no válidos');exige(d not in s.vls(E)[f],'ese día sí hay VL')
-            return None if any(e['tipo']=='cerrado' and e['datos']==dict(fondo=f,fecha=d) for e in E) else pon('cerrado',dict(fondo=f,fecha=d))
+    def solicitud(s,ruta):
+        """prepara la petición de sello de la última huella, que cubre todo lo anterior"""
+        E=s.lee();exige(E,'registro sin iniciar');h=E[-1]['huella'];r=subprocess.run(['openssl','ts','-query','-digest',h,'-sha256','-cert','-out',str(ruta)],capture_output=True,text=True);exige(r.returncode==0,'no se pudo crear la petición');return h
+    def pem(s,c):return s.saca(c['piezas']['tsa.pem'],'piezas')
+    def recibo(s,tsr):
+        with s.abre() as(S,pon,ts):
+            exige(S.cohortes,'registro sin iniciar');r=lee_sello(tsr,s.pem(S.cohortes[-1]));exige(r['huella'] in S.h,'el sello no corresponde a ningún suceso de este registro');exige(hora(r['hora'])<=hora(ts)+dt.timedelta(minutes=2),'el sello es posterior a la hora local: revisa el reloj')
+            if any(x['serie']==r['serie'] and x['huella']==r['huella'] for x in S.sellos):return None
+            return pon('recibo',dict(**r,n=S.h.index(r['huella']),tsr=base64.b64encode(tsr).decode()))
+    def cierres(s):
+        """anota como «sin VL» los días hábiles que un documento oficial omite cuando ya trae 3 sesiones posteriores"""
+        with s.abre() as(S,pon,ts):
+            s.iniciada(S);o=[];E=[e for e in s.lee() if e['tipo']=='vl' and e['datos']['documento']];exige(E,'sin documentos oficiales');G=json.loads((s.piezas/'fondos.json').read_text());h=E[-1]['datos']['documento']['sha256'];V={f:sorted(x['fecha'] for x in s.documento(s.saca(h),G)[1] if x['fondo']==f) for f in FONDOS}
+            for f in FONDOS:
+                for a in S.faltan(f,max(S.obs[f])):
+                    if V[f] and V[f][0]<a and a not in V[f] and sum(x>a for x in V[f])>=3:pon('cerrado',dict(fondo=f,fecha=a,documento=h));o.append([f,a])
+            return o
+    def reabrir(s,f,a,motivo):
+        """anula un cierre anotado. No cambia fechas objetivo ni decisiones ya tomadas"""
+        with s.abre() as(S,pon,ts):s.iniciada(S);exige(f in FONDOS and a in S.cerr[f],'ese día no consta como cerrado');exige(motivo,'falta el motivo');return pon('reabierto',dict(fondo=f,fecha=a,motivo=motivo))
     def version(s,motivo):
-        with s.abre() as(E,pon,ts):
-            v=versiones();exige(E and motivo,'falta el motivo');return pon('version',dict(motivo=motivo,versiones=v)) if any(v[k]!=s.vigente(E)[k] for k in FIJO) else None
-    @staticmethod
-    def nota(e,h,v):
-        """medidas de una sesión, en % de cambio logarítmico"""
-        y=math.log(v/e['base']);o={}
-        for k in MODELOS:q=e['q'][k][h-1];o[k]=dict(error=round(100*abs(y-q[1]),8),pinball=round(100*sum(max(a*(y-b),(a-1)*(y-b)) for a,b in zip(Q.tolist(),q))/3,8),dentro=int(q[0]<=y<=q[2]),bajo=int(y<q[0]),sobre=int(y>q[2]))
-        return round(100*y,8),o
-    def resolver(s):
-        """anota cada resultado con el PRIMER VL recibido; las revisiones se añaden aparte y no lo sustituyen"""
-        with s.abre() as(E,pon,ts):
-            V=s.vls(E);hecho={};n=[0,0]
-            for e in E:
-                if e['tipo'] in('resultado','revision'):hecho.setdefault((e['datos']['emision'],e['datos']['h']),set()).add(e['datos']['version_vl'])
-            for e in [x for x in E if x['tipo']=='emision']:
-                d=e['datos']
-                for z in d['sesiones']:
-                    for i,(v,k) in enumerate(V[d['fondo']].get(z['fecha'],[])):
-                        if i in hecho.get((e['huella'],z['h']),()):continue
-                        y,m=s.nota(d,z['h'],v);pon('revision' if i else 'resultado',dict(emision=e['huella'],fondo=d['fondo'],D=d['D'],h=z['h'],fecha=z['fecha'],clase=z['clase'],vl=v,suceso_vl=k,version_vl=i,cambio=y,medidas=m));n[i>0]+=1
-            return dict(resultados=n[0],revisiones=n[1])
+        """archiva las piezas nuevas y abre otra cohorte; la cuenta de fechas empieza de cero"""
+        with s.abre() as(S,pon,ts):exige(S.cohortes,'registro sin iniciar');exige(motivo,'falta el motivo');return pon('version',dict(motivo=motivo,**s.congela())) if s.actual()!=S.cohortes[-1]['piezas'] else None
+    # ---------- comprobación
+    def rehace(s,c,W):
+        """ejecuta la copia archivada de esa versión, en un proceso aparte"""
+        with tempfile.TemporaryDirectory() as d:
+            for k in('modelo.py','modelos.json','fondos.json'):(pathlib.Path(d)/k).write_bytes(s.saca(c['piezas'][k],'piezas'))
+            r=subprocess.run([sys.executable,'-I',d+'/modelo.py'],input=json.dumps(W),capture_output=True,text=True);exige(r.returncode==0,'la versión archivada no se puede ejecutar: '+r.stderr[-200:]);return json.loads(r.stdout)
     def verificar(s,ancla=None):
-        """recorre la cadena, rehace cada emisión solo con los VL recibidos hasta entonces y rehace cada resultado"""
-        E=s.lee();exige(E and E[0]['tipo']=='inicio','sin inicio');exige(E[0]['datos']['huella_historia']==sha(canon(E[0]['datos']['vl'])),'la historia inicial no coincide');exige(not ancla or any(e['huella']==ancla for e in E),'la huella guardada fuera NO está en la cadena: registro rehecho');v=versiones();M=modelos();vista=set();n=dict(emisiones=0,rehechas=0,resultados=0);P={e['huella']:e for e in E};res=set()
-        for i,e in enumerate(E):
-            d=e['datos']
-            if e['tipo'] in('inicio','vl'):exige(all(x<=e['ts'][:10] for a in d['vl'].values() for x,_ in a),f'suceso {i}: VL con fecha futura')
-            elif e['tipo']=='emision':
-                k=(d['fondo'],d['D']);exige(k not in vista,f'suceso {i}: emisión repetida');vista.add(k);n['emisiones']+=1;V=s.vls(E[:i]);g=s.vigente(E[:i]);exige(all(d['versiones'][x]==g[x] for x in FIJO),f'suceso {i}: versión no anotada');dd,vv=s.entrada(V,d['fondo']);exige(d['D']==dd[-1] and d['base']==vv[-1] and d['entrada']==sha(canon([dd,vv])),f'suceso {i}: la entrada no coincide con los VL conocidos')
-                if all(v[x]==g[x] for x in FIJO):
-                    r=s.calcula(V,d['fondo'],M,e['ts']);exige(r['sesiones']==d['sesiones'],f'suceso {i}: fechas objetivo alteradas');exige(max(abs(a-b) for k in MODELOS for x,y in zip(r['q'][k],d['q'][k]) for a,b in zip(x,y))<1e-8,f'suceso {i}: predicción alterada');n['rehechas']+=1
-            elif e['tipo'] in('resultado','revision'):
-                p=P.get(d['emision']);exige(p and p['n']<i,f'suceso {i}: resultado sin emisión previa');z=p['datos']['sesiones'][d['h']-1];k=(d['emision'],d['h'],d['version_vl']);exige(k not in res,f'suceso {i}: resultado repetido');res.add(k);x=s.vls(E[:i])[d['fondo']].get(d['fecha'],[]);exige(len(x)>d['version_vl'] and x[d['version_vl']]==(d['vl'],d['suceso_vl']) and z['fecha']==d['fecha'] and z['clase']==d['clase'] and x[0][1]>p['n'],f'suceso {i}: resultado no corresponde');y,m=s.nota(p['datos'],d['h'],d['vl']);exige(abs(y-d['cambio'])<1e-7 and all(abs(m[k][q]-d['medidas'][k][q])<1e-7 for k in MODELOS for q in m[k]),f'suceso {i}: medida alterada');n['resultados']+=1
-        n.update(sucesos=len(E),ultima_huella=E[-1]['huella']);return n
+        """recorre la cadena y rehace todas las emisiones con el código archivado de su versión y los VL conocidos entonces. Lo que no se puede rehacer es un fallo"""
+        E=s.lee();exige(E and E[0]['tipo']=='inicio' and sum(e['tipo']=='inicio' for e in E)==1,'inicio incorrecto');exige(not ancla or any(e['huella']==ancla for e in E),'la huella guardada fuera NO está en la cadena: registro rehecho');S=Estado();lote={};n=dict(sucesos=len(E),emisiones=0,rehechas=0,sellos=0,decisiones=0)
+        for e in E:
+            i,d,t=e['n'],e['datos'],e['tipo']
+            if t in('inicio','version'):
+                exige(set(d['piezas'])==set(PIEZAS) and d['cohorte']==sha(canon(d['piezas'])),f'suceso {i}: versión incompleta');[s.saca(h,'piezas') for h in d['piezas'].values()]
+            elif t=='vl':
+                exige(d['obs'],f'suceso {i}: vacío');G=json.loads(s.saca(S.cohortes[-1]['piezas']['fondos.json'],'piezas'))
+                for o in d['obs']:exige(o['isin']==G[o['fondo']]['isin'] and o['divisa']==G[o['fondo']]['divisa'] and hora(e['ts'])>=cierre(o['fecha']),f'suceso {i}: observación no válida')
+                if d['documento']:
+                    g,x,_=s.documento(s.saca(d['documento']['sha256']),G);exige(g<=hora(e['ts'])+dt.timedelta(minutes=5) and all(o in x and g>=cierre(o['fecha']) for o in d['obs']),f'suceso {i}: el documento no dice eso')
+            elif t=='emision':
+                f=d['fondo'];w=S.ventana(f);modelo.valida(d['q']);exige(all(x['D']<d['D'] for x in S.emis if x['fondo']==f),f'suceso {i}: emisión repetida');exige(d['D']==w['fechas'][-1] and d['base']==w['vl'][-1] and d['entrada']==sha(canon(w)) and d['faltan']==S.faltan(f,d['D']),f'suceso {i}: la entrada no coincide con los VL conocidos');lote.setdefault(len(S.cohortes)-1,[]).append((i,w,d));n['emisiones']+=1
+            elif t=='recibo':
+                r=lee_sello(base64.b64decode(d['tsr'],validate=True),s.pem(S.cohortes[-1]));exige(r=={k:d[k] for k in r} and d['n']<i and S.h[d['n']]==r['huella'],f'suceso {i}: sello alterado');n['sellos']+=1
+            elif t=='cerrado':
+                f,a=d['fondo'],d['fecha'];G=json.loads(s.saca(S.cohortes[-1]['piezas']['fondos.json'],'piezas'));V=[x['fecha'] for x in s.documento(s.saca(d['documento']),G)[1] if x['fondo']==f];exige(a not in S.obs[f] and a not in V and sum(x>a for x in V)>=3,f'suceso {i}: cierre sin prueba')
+            elif t=='reabierto':exige(d['fecha'] in S.cerr[d['fondo']],f'suceso {i}: reapertura sin cierre')
+            elif t=='decision':
+                if S.cohortes[-1]['piezas']['evaluacion.py']==sha((AQUI/'evaluacion.py').read_bytes()):exige(evaluacion.decide(S,S.cohortes[-1]['id'])==d,f'suceso {i}: decisión alterada');n['decisiones']+=1
+                else:n['decisiones_no_rehechas']=n.get('decisiones_no_rehechas',0)+1
+            else:exige(False,f'suceso {i}: tipo desconocido')
+            S.aplica(e)
+        for k,L in lote.items():
+            R=s.rehace(S.cohortes[k],[w for _,w,_ in L]);exige(len(R)==len(L),'faltan emisiones por rehacer')
+            for (i,_,d),r in zip(L,R):
+                modelo.valida(r['q']);exige([(z['h'],z['fecha'],z['limite']) for z in d['sesiones']]==[(z['h'],z['fecha'],limite(z['fecha']).strftime('%Y-%m-%dT%H:%M:%SZ')) for z in r['sesiones']],f'suceso {i}: fechas objetivo alteradas');exige(set(d['p'])==set(r['p']) and all(len(d['p'][m])==H for m in r['p']),f'suceso {i}: probabilidades alteradas')
+                exige(max([abs(a-b) for m in r['q'] for x,y in zip(r['q'][m],d['q'][m],strict=True) for a,b in zip(x,y,strict=True)]+[abs(a-b) for m in r['p'] for a,b in zip(r['p'][m],d['p'][m],strict=True)])<TOL,f'suceso {i}: predicción alterada');n['rehechas']+=1
+        exige(n['rehechas']==n['emisiones'],'hay emisiones sin rehacer');n['ultima_huella']=E[-1]['huella'];s._S=S;return n
     def informe(s):
-        """solo sesiones de clase «prediccion» y primer VL; las estimaciones y las revisiones se cuentan aparte"""
-        E=s.lee();R=[e['datos'] for e in E if e['tipo']=='resultado'];cer={(e['datos']['fondo'],e['datos']['fecha']) for e in E if e['tipo']=='cerrado'};hechas={(r['emision'],r['h']) for r in R};pend=[(e['datos']['fondo'],z['fecha']) for e in E if e['tipo']=='emision' for z in e['datos']['sesiones'] if (e['huella'],z['h']) not in hechas];o=dict(emisiones=sum(e['tipo']=='emision' for e in E),fechas=len({e['datos']['D'] for e in E if e['tipo']=='emision'}),pendientes=sum(x not in cer for x in pend),sin_VL=sum(x in cer for x in pend),revisiones=sum(e['tipo']=='revision' for e in E),estimaciones=sum(r['clase']!='prediccion' for r in R),casillas=[])
-        for f in FONDOS:
-            for h in range(1,H+1):
-                x=[r['medidas'] for r in R if r['fondo']==f and r['h']==h and r['clase']=='prediccion']
-                for k in MODELOS:
-                    if x:o['casillas'].append(dict(fondo=f,h=h,modelo=k,n=len(x),**{m:round(float(np.mean([a[k][m] for a in x])),5) for m in('error','pinball','dentro','bajo','sobre')}))
-        return o
+        """verifica primero; después, una cuenta separada por versión"""
+        v=s.verificar();return dict(verificacion=v,cohortes=[evaluacion.resume(s._S,c) for c in s._S.cohortes])
+    def decidir(s):
+        """anota la decisión de la versión vigente al llegar a 250 y, si continúa, a 500 fechas. Una vez anotada no cambia"""
+        s.verificar()
+        with s.abre() as(S,pon,ts):s.iniciada(S);d=evaluacion.decide(S,S.cohortes[-1]['id']);return pon('decision',d) if d else None
 if __name__=='__main__':
     if len(sys.argv)<3:sys.exit(__doc__)
-    r=Registro(sys.argv[1]);c,a=sys.argv[2],sys.argv[3:]
+    r=Registro(sys.argv[1]);c,a=sys.argv[2],sys.argv[3:];leer=lambda:pathlib.Path(a[0]).read_bytes()
     try:
-        if c in('iniciar','vl'):b=pathlib.Path(a[0]).read_bytes();x=getattr(r,c)({f:[tuple(z) for z in s] for f,s in json.loads(b).items()},dict(archivo=pathlib.Path(a[0]).name,sha256=sha(b)));x=x and x['huella']
-        elif c in('emitir','resolver','informe','verificar','cerrado','version'):x=getattr(r,c)(*a);x=x['huella'] if isinstance(x,dict) and 'huella' in x else x
+        if c=='iniciar':b=leer();x=r.iniciar(json.loads(b),dict(archivo=pathlib.Path(a[0]).name,sha256=sha(b)))
+        elif c in('vl','recibo'):x=getattr(r,c)(leer())
+        elif c in('manual','emitir','solicitud','cierres','reabrir','version','verificar','informe','decidir'):x=getattr(r,c)(*a)
         else:sys.exit(__doc__)
-        print(json.dumps(x,ensure_ascii=False,indent=1))
+        print(json.dumps(x['huella'] if isinstance(x,dict) and 'previa' in x else x,ensure_ascii=False,indent=1))
     except Rechazo as e:sys.exit(f'RECHAZADO: {e}')

@@ -1,0 +1,26 @@
+{
+ "World": {
+  "isin": "IE000ZYRH0Q7",
+  "divisa": "EUR",
+  "fuente": "https://www.blackrock.com/es/particulares/productos/345277/ishares-developed-world-index-fund-ie",
+  "calendario": null
+ },
+ "Emergentes": {
+  "isin": "IE000QAZP7L2",
+  "divisa": "EUR",
+  "fuente": "https://www.blackrock.com/es/particulares/productos/345276/ishares-emerging-markets-index-fund-ie-class-s-eur-acc",
+  "calendario": null
+ },
+ "Small-Cap": {
+  "isin": "IE00B42W4L06",
+  "divisa": "EUR",
+  "fuente": "https://www.ch.vanguard/en/private-investor/product/fund/equity/9159/global-small-cap-index-fund",
+  "calendario": null
+ },
+ "Global Bond": {
+  "isin": "IE00B18GC888",
+  "divisa": "EUR",
+  "fuente": "https://www.ch.vanguard/en/private-investor/product/fund/bond/9197/global-bond-index-fund",
+  "calendario": null
+ }
+}

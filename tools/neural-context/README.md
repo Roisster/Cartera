@@ -8,4 +8,4 @@ calib.py: calibración por fondo y sesión, referencia EWMA y actualización dia
 
 **Leer antes CORRECCION.md:** los anuncios futuros se retiraron el 29/12/2026 y las cifras de O+C, TODOS, TODOS-N y TODOS+E ya no valen.
 fuga.py mide el efecto con las filas antiguas (carpeta v1); garch.py contrasta EWMA y GARCH y exporta los modelos del registro; causal.txt es la salida de la prueba de causalidad.
-registro/: registro prospectivo sellado, en borrador y sin activar. Reglas en PROTOCOLO_REGISTRO.md; pruebas con `python -m unittest prueba_registro`.
+registro/: registro prospectivo sellado, en borrador y sin activar. Empezar por registro/LEEME.md.
