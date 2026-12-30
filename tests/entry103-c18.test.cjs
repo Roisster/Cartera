@@ -126,7 +126,8 @@ test('v104 · una gráfica por fondo, VL y avisos propios, compras y aprendizaje
  for(let i=0;i<4;i++){
   const a=open(i),base=a.editor.getProjection()
   assert.equal(base.used,0);assert.equal(base.mode,'auto');assert.equal(base.map,null)
-  a.hit('week','month','pct','purchases','average','levels','all','edit','up','apply')
+  assert.equal(a.r.levels,undefined,'UI40 retira máximos/mínimos históricos del fondo');
+  a.hit('week','month','pct','purchases','average','all','edit','up','apply')
   const manual=a.editor.getProjection()
   assert.notDeepEqual(base.forecast.c,manual.forecast.c)
   const b=open(i);assert.deepEqual(b.editor.getProjection(),manual)

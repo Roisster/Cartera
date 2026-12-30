@@ -114,9 +114,9 @@ test('UI32 · periodo único cíclico y capas en modal sin alterar Brain',()=>{
   for(const k of ['near','far','all','periods'])a.equal(r[k].hidden,true)
  }
  r.modeLayers.onclick();a.equal(r.layerpanel.hidden,false);a.equal(r.layerpanel.open,true);a.equal(r.periods.hidden,true)
- r.levels.onclick();a.equal(r.levels['aria-pressed'],'true')
+ r.showChannel.onclick();a.equal(r.showChannel['aria-pressed'],'true')
  r.doneLayers.onclick();a.equal(r.layerpanel.hidden,true);a.equal(r.layerpanel.open,false)
- r.modeLayers.onclick();a.equal(r.levels['aria-pressed'],'true');r.layerpanel.oncancel({preventDefault(){}})
+ r.modeLayers.onclick();a.equal(r.showChannel['aria-pressed'],'true');r.layerpanel.oncancel({preventDefault(){}})
  a.equal(r.layerpanel.hidden,true);a.equal(r.decisionBrain.textContent,plan)
  r.modeLayers.onclick();r.historybutton.onclick();a.equal(r.layerpanel.hidden,true);a.equal(r.extraAnalysis.dataset.tab,'historial')
 })
@@ -126,11 +126,11 @@ test('UI33 · hoja inferior compacta, gráfico sin oscurecer y controles conserv
  const src=read('xp-entry-c18-view.js')
  a.match(src,/\.fund30 #layerpanel\{position:fixed;inset:auto 0 0/)
  a.match(src,/#layerpanel::backdrop\{background:transparent\}/)
- a.match(src,/#quickLayers\{display:grid;grid-template-columns:repeat\(4/)
+ a.match(src,/#quickLayers\{display:grid;grid-template-columns:repeat\(3/)
  r.layerpanel.showModal=()=>{r.layerpanel.open=true};r.layerpanel.close=()=>{r.layerpanel.open=false}
  r.modeLayers.onclick();a.equal(r.layerpanel.open,true);a.equal(r.periods.hidden,true)
- r.showChannel.onclick();r.levels.onclick();a.equal(r.showChannel['aria-pressed'],'true')
- r.doneLayers.onclick();a.equal(r.layerpanel.open,false);a.equal(r.levels['aria-pressed'],'true')
+ r.showChannel.onclick();a.equal(r.showChannel['aria-pressed'],'true')
+ r.doneLayers.onclick();a.equal(r.layerpanel.open,false);a.equal(r.showChannel['aria-pressed'],'true')
 })
 
 test('UI33 · resumen Mapa 15 muestra el resultado económico real, sin tablas ni órdenes',()=>{
@@ -168,52 +168,17 @@ test('UI33 · Ciclos conserva valores reales y distingue avisos de datos obsolet
  ctx.XpCiclos107.render(el,g,true);a.match(dest.innerHTML,/Sin datos recientes/)
 })
 
-test('UI33 · histórico M15 y GIROS son capas independientes y comparan VL real',()=>{
- const {r,g,ctx}=setup(),t=g.fullHistory.at(-4),v=t.value*1.01
- g.fund.giros=[{kind:'max',target:t.day,x:t.x,actual:t.value,value:v,origin:g.fullHistory.at(-5).day,source:'archivo'}]
- ctx.XpMapa15History={collect(g,each,done){done([])},read(){return []},recent(){return [{...g.fund.giros[0],source:'reconstruido'}]}}
- r.modeMap.onclick();a.doesNotMatch(r.plot.innerHTML,/data-history-model/)
- r.levels.onclick();a.match(r.plot.innerHTML,/data-history-model="M15" data-history-source="reconstruido"/)
- a.doesNotMatch(r.plot.innerHTML,/data-history-model="GIROS"/)
- r.girosHistory.onclick();a.match(r.plot.innerHTML,/data-history-model="GIROS" data-history-source="archivo"/)
- r.modeRec.onclick();a.match(r.plot.innerHTML,/data-history-model="M15"/);a.match(r.plot.innerHTML,/data-history-model="GIROS"/)
- r.levels.onclick();a.doesNotMatch(r.plot.innerHTML,/data-history-model="M15"/)
-})
-
-test('UI34 · Capas usa dorado y GIROS señala dirección inequívoca',()=>{
- const {r,g}=setup(),t=g.fullHistory.at(-4),u=g.fullHistory.at(-5)
- g.fund.giros=[
- {kind:'max',target:t.day,x:t.x,actual:t.value,value:t.value*1.01,origin:g.fullHistory.at(-6).day,source:'archivo'},
- {kind:'min',target:u.day,x:u.x,actual:u.value,value:u.value*.99,origin:g.fullHistory.at(-6).day,source:'reconstruido'}]
- r.girosHistory.onclick()
- a.match(r.recentLegend.textContent,/▼ Máx. ▲ Mín./)
- a.doesNotMatch(r.plot.innerHTML,/data-history-connector/)
- a.match(r.plot.innerHTML,/data-history-kind="max" d="[^"]+l4 -8h-8Z"/)
- a.match(r.plot.innerHTML,/data-history-kind="min" d="[^"]+l4 8h-8Z"/)
- const src=fs.readFileSync(require('node:path').join(__dirname,'../xp-entry-c18-view.js'),'utf8')
- a.match(src,/#layerpanel button\[aria-pressed=true\]\{border-color:#bda05a;color:#806319;background:#f4efe2\}/)
- a.match(src,/#layerpanel button.primary\{background:#806319;color:#fff/)
-})
-
-test('UI39 · previsión histórica de un único corte, con giro y extremos del mismo corte',()=>{
- const {r,g,ctx}=setup(),h=g.fullHistory.slice(-6),cut=g.fullHistory.at(-12).day,origin=g.fullHistory.at(-11).day
- const p=h.map(t=>({x:t.x,target:t.day,value:t.value*1.01,actual:t.value,cut,origin,source:'reconstruido'}))
- const m15=[{...p[0],kind:'max'}],giros=[{...p[3],kind:'min',source:'archivo'}]
- const older={cut:g.fullHistory.at(-14).day,origin:g.fullHistory.at(-13).day,source:'guardado',points:p.map(t=>({...t,cut:g.fullHistory.at(-14).day,source:'guardado',value:t.value*.99})),m15:[],giros:[]}
- ctx.XpMapa15History={collect(g,each,done){done([])},read(){return []},recent(){return []},curve(){return []},vintages(){return [{cut,origin,source:'reconstruido',points:[p[0],p[1],p[3],p[4]],m15,giros},older]}}
- r.modeMap.onclick();r.curveHistory.onclick()
- a.equal(r.title.textContent,'Real vs. trayectoria');a.match(r.recentLegend.textContent,/Corte .*reconstruido/)
- a.equal((r.plot.innerHTML.match(/data-m15-curve="segment"/g)||[]).length,2)
- a.doesNotMatch(r.plot.innerHTML,/data-consensus|data-mapa15=/)
- a.equal((r.plot.innerHTML.match(/data-history-model="M15"/g)||[]).length,1)
- a.equal((r.plot.innerHTML.match(/data-history-model="GIROS"/g)||[]).length,1)
- const x=Number(r.plot.innerHTML.match(/data-m15-curve="segment" data-source="reconstruido" points="([-0-9.]+),/)[1])
- r.plot.onpointerdown({button:0,clientX:x,clientY:100})
- a.match(r.inspector.innerHTML,/Trayectoria · corte/)
- r.rangeCycle.onclick();a.match(r.recentLegend.textContent,/guardado/)
- a.match(r.plot.innerHTML,/data-m15-curve="segment" data-source="guardado"/)
- a.doesNotMatch(r.plot.innerHTML,/data-history-model|data-consensus/)
- r.modeMap.onclick();a.doesNotMatch(r.plot.innerHTML,/data-m15-curve/);a.match(r.plot.innerHTML,/data-mapa15="median"/)
+test('UI40 · capas históricas retiradas, mapas futuros y plan oficial intactos',()=>{
+ const {r,g,ctx}=setup(),plan=r.decisionBrain.textContent,t=g.fullHistory.at(-4)
+ g.fund.giros=[{kind:'max',target:t.day,x:t.x,actual:t.value,value:t.value*1.01,origin:g.fullHistory.at(-5).day,source:'archivo'}]
+ ctx.XpMapa15History={collect(){throw Error('No debe reconstruir históricos ocultos')},save(){},read(){throw Error('No debe leer históricos')},recent(){throw Error('No debe dibujar históricos')}}
+ a.equal(r.levels,undefined);a.equal(r.girosHistory,undefined);a.equal(r.curveHistory,undefined)
+ r.modeLayers.onclick();a.equal(r.layerpanel.hidden,false);a.ok(r.purchases&&r.average&&r.showChannel&&r.edit&&r.reset)
+ r.showChannel.onclick();r.doneLayers.onclick();r.modeMap.onclick();r.modeRec.onclick()
+ a.match(r.plot.innerHTML,/data-mapa15="median"/);a.match(r.plot.innerHTML,/data-giros="cell"/)
+ a.doesNotMatch(r.plot.innerHTML,/data-history-model|data-m15-curve|data-consensus/)
+ a.equal(r.decisionBrain.textContent,plan);a.equal(r.title.textContent,'VL y previsiones')
+ const src=read('xp-entry-c18-view.js');a.match(src,/#layerpanel button\[aria-pressed=true\]\{border-color:#bda05a;color:#806319;background:#f4efe2\}/)
 })
 
 test('UI38 · dos mapas independientes sobre mismos ejes, colores y lectura separados',()=>{

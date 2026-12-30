@@ -71,7 +71,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:5px 0;tex
 .fund30 #modes{margin:8px 0;gap:6px;flex-wrap:wrap}.fund30 #modes button{flex:1;font-size:12px;padding:7px;min-height:44px}
 .fund30 #modes button[aria-pressed=true]{border-color:#e2bf68;color:#ebce7d;background:#293440}
 .fund30 #layerpanel{position:fixed;inset:auto 0 0;margin:0 auto;width:min(540px,100%);max-height:65dvh;overflow:auto;padding:8px 12px max(12px,env(safe-area-inset-bottom));border:1px solid #344858;border-radius:20px 20px 0 0;background:#101b27;color:#f2f6fa;font:inherit;box-shadow:0 -4px 24px #0003}
-.fund30 #layerpanel::backdrop{background:transparent}.fund30 #layerpanel button[aria-pressed=true]{border-color:#e2bf68;color:#ebce7d;background:#293440}.fund30 #layerpanel button.primary{background:#e2bf68;color:#202b33;border-color:#e2bf68}.fund30 #layerpanel button:focus-visible{outline:2px solid #e2bf68}@media(prefers-color-scheme:light){.fund30 #layerpanel button[aria-pressed=true]{border-color:#bda05a;color:#806319;background:#f4efe2}.fund30 #layerpanel button.primary{background:#806319;color:#fff;border-color:#806319}.fund30 #layerpanel button:focus-visible{outline:2px solid #bda05a}}.fund30 #layerpanel header{margin:0 0 6px}.fund30 #layerpanel header strong{font-size:16px}.fund30 #layerpanel #doneLayers{flex:none;padding:4px 14px;min-height:44px}.fund30 #layerpanel #filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0 0 5px}.fund30 #layerpanel #quickLayers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.fund30 #layerpanel :is(#channelbutton,#actions,#normal){display:contents}.fund30 #layerpanel #quickLayers button{padding:4px 3px;min-height:44px;font-size:12px}.fund30 #chartRange .tiny button{min-width:52px}
+.fund30 #layerpanel::backdrop{background:transparent}.fund30 #layerpanel button[aria-pressed=true]{border-color:#e2bf68;color:#ebce7d;background:#293440}.fund30 #layerpanel button.primary{background:#e2bf68;color:#202b33;border-color:#e2bf68}.fund30 #layerpanel button:focus-visible{outline:2px solid #e2bf68}@media(prefers-color-scheme:light){.fund30 #layerpanel button[aria-pressed=true]{border-color:#bda05a;color:#806319;background:#f4efe2}.fund30 #layerpanel button.primary{background:#806319;color:#fff;border-color:#806319}.fund30 #layerpanel button:focus-visible{outline:2px solid #bda05a}}.fund30 #layerpanel header{margin:0 0 6px}.fund30 #layerpanel header strong{font-size:16px}.fund30 #layerpanel #doneLayers{flex:none;padding:4px 14px;min-height:44px}.fund30 #layerpanel #filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0 0 5px}.fund30 #layerpanel #quickLayers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.fund30 #layerpanel :is(#channelbutton,#actions,#normal){display:contents}.fund30 #layerpanel #quickLayers button{padding:4px 3px;min-height:44px;font-size:12px}.fund30 #chartRange .tiny button{min-width:52px}
 @media(prefers-color-scheme:light){.fund30 #layerpanel{background:#fff;color:#202b33;border-color:#d6dee1}}
 .fund30 #inspector{margin:8px 0;min-height:0}.fund30 #inspector:not(:empty){border-radius:11px;background:#1a2938;padding:10px}
 .fund30 #inspector .row{flex-wrap:wrap}.fund30 #decisionBrain{margin:10px 0;padding:12px;background:#152733;border:1px solid #355160;border-radius:13px;font-size:12px;line-height:1.55}
@@ -81,7 +81,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:5px 0;tex
 .fund30 #extraAnalysis{margin-top:5px;padding-top:5px}.fund30 #extraAnalysis>summary{min-height:44px;padding:12px 0}.fund30 #decisionBrain details{margin:5px 0 0;padding-top:7px}.fund30 #comparison[hidden]+*{margin-top:0}.fund30 #plot{aspect-ratio:360/275;max-height:520px}
 
 .fund30 .decisionGrid32{display:flex;flex-wrap:wrap;gap:12px 9px;margin-top:8px;padding:8px 0 0;border-top:1px solid #355160}.decisionGrid32>div{flex:1;min-width:72px}.decisionGrid32 small{display:block;font-size:11px;white-space:nowrap}.decisionGrid32 strong{display:block;font-size:15px;font-weight:650;letter-spacing:0}.decisionOrigin32{margin-top:7px;color:#acbdcd;font-size:11px}.fund30 #decisionBrain{padding:10px 12px}.fund30 #decisionBrain b{font-size:20px}.fund30 #analysisToolbar{display:flex;justify-content:flex-end;margin-top:5px}.fund30 #analysisNav{min-height:44px;background:transparent;border:0;text-decoration:underline;text-underline-offset:3px;padding:7px 10px;color:#acbdcd;font-size:13px;font-weight:600}.fund30 #extraAnalysis{padding:0;margin:0}.fund30 #analysisTabs{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 14px}.fund30 #analysisTabs button{flex:1;padding:6px;min-height:44px;font-size:12px}.fund30 .subhead32{font-size:14px;font-weight:650;color:#d4dfe8;margin:15px 0 8px}.fund30 .subsection32{border-top:1px solid #304150;margin-top:12px;padding-top:6px}.fund30 .signals32{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0}.fund30 .signals32>div{border:1px solid #355160;padding:8px;border-radius:8px}.fund30 .signals32 strong{display:block;font-size:14px}.fund30 .signals32 small{display:block;margin-top:3px}.fund30 #extraAnalysis[data-tab=canal] :is(#analysisMapView,#analysisCyclesView,#analysisHistoryView,#analysisSignalView),.fund30 #extraAnalysis[data-tab=mapa] :is(#analysisCanalView,#analysisCyclesView,#analysisHistoryView,#analysisSignalView),.fund30 #extraAnalysis[data-tab=ciclos] :is(#analysisCanalView,#analysisMapView,#analysisHistoryView,#analysisSignalView),.fund30 #extraAnalysis[data-tab=historial] :is(#analysisCanalView,#analysisMapView,#analysisCyclesView,#analysisSignalView),.fund30 #extraAnalysis[data-tab=senales] :is(#analysisCanalView,#analysisMapView,#analysisCyclesView,#analysisHistoryView){display:none!important}
-.fund30[data-analysis=true] :is(#chartHeader,#chartRange,#modes,#periods,#recentLegend,#plot,#decisionBrain,#inspector,#mapSummary,#layerpanel,#editor,#msg,#blind,#toggle,#chartSplit){display:none!important}
+.fund30[data-analysis=true] :is(#chartHeader,#chartRange,#modes,#periods,#plot,#decisionBrain,#inspector,#mapSummary,#layerpanel,#editor,#msg,#blind,#toggle,#chartSplit){display:none!important}
 .fund30 #chartSplit{display:none}.fund30 #blind{margin:8px 0}.fund30 #planMap .xm15{padding:0;border:0;background:transparent}.fund30 #planMap .sub15{display:none}.fund30 #analysisTabs button[aria-pressed=true]{border-color:#e2bf68;color:#ebce7d;background:#293440}
 @media (prefers-color-scheme:light){
 section{background:#fff;color:#202b33;border-color:#d6dee1}small,.info,.note,#summary{color:#64747c}button{background:#f1f4f4;color:#263238;border-color:#d6dee1}button[aria-pressed=true]{background:#e5f2ee;color:#137e70;border-color:#39968a}.primary{background:#137e70;color:#fff;border-color:#137e70}#purchases[aria-pressed=true]{background:#e8f1f8;color:#276da3;border-color:#79add3}#review .readout,.stat{background:#f1f4f4}.stat em,#review summary,label,#review .note,#pivot,#cycles107,#cycles107 p,#cycles107 .cyHeadline,#detail,#archive{color:#53646c}#cycles107 summary span,#cycles107 b{color:#276da3}.fund30 #modes button[aria-pressed=true],.fund30 #analysisTabs button[aria-pressed=true]{border-color:#bda05a;color:#806319;background:#f4efe2}.fund30 #decisionBrain{background:#f5f7f7;border-color:#d6dee1}.fund30 #decisionBrain b{color:#806319}.decisionGrid32,.fund30 .subsection32,#review,.split,details,td,th{border-color:#d6dee1}.decisionOrigin32,.fund30 #analysisNav{color:#64747c}.fund30 .subhead32{color:#263238}.fund30 #layerpanel{border-color:#d6dee1}.fund30 #inspector:not(:empty){background:#f1f4f4}.fund30 .signals32>div{border-color:#d6dee1}summary,.fund30 #planMap .xm15{color:#263238}.fund30 #planMap .xm15{background:#fff!important;border-color:#d6dee1!important}.fund30 #planMap .xm15 :is(.lab15,.out15,.hd15,.mr15,.row15,.mr15 b,.row15 span,.tip15,.warn15){color:#263238!important}.fund30 #planMap .xm15 :is(.sep15,.row15){border-color:#d6dee1!important}.fund30 #planMap .xm15 .tip15{background:#e7f2ef!important;border-color:#39968a!important}.fund30 #planMap .xm15 .warn15{background:#faefdf!important;border-color:#bc8b2f!important}#msg{color:#137e70}
@@ -159,7 +159,7 @@ function mount(node,g,day,scope='nucleo'){
  const fund=g?.fund
  if(!g?.history||g.history.length<3||(!fund&&(!g.extrema||!g.heat?.length)))return false
  const price=v=>fmt(v,fund?3:2)+(fund?' €':'')
- let purchases=!fund,average=true,levels=false,girosOn=false,curveOn=false,comparisonIndex=0,beforeCompare=null,recentStarted=false,recentDone=false,recentMaps=[],pct=false,channelOn=false,layersOpen=false,projection='rec',selected=null,map15Cache=null,analysisOpen=false,analysisTab='senales'
+ let purchases=!fund,average=true,levels=false,pct=false,channelOn=false,layersOpen=false,projection='rec',selected=null,map15Cache=null,analysisOpen=false,analysisTab='senales'
  const root=document.createElement('div'),el=root.attachShadow({mode:'open'})
  root.className='xp-c18'
  const id=k=>el.getElementById(k)
@@ -222,16 +222,16 @@ function mount(node,g,day,scope='nucleo'){
  <div id="chartRange" class="row"><small id="close"></small><div class="row tiny"><button id="near" type="button">2 M</button><button id="far" type="button">6 M</button><button id="all" type="button" hidden>Todo</button>${fund?'<button id="rangeCycle" type="button" aria-label="Cambiar periodo">1 M ↻</button><button id="pct">€ / %</button>':''}</div></div>
  <div class="row" id="periods" hidden><button id="week">5 D</button><button id="month">1 M</button>${fund?'':'<button id="pct">€ / %</button>'}</div>
  <div id="modes" class="row" ${fund?'':'hidden'}><button id="modeRec">XP-REC</button><button id="modeMap">Mapa 15</button><button id="modeLayers" aria-haspopup="dialog" aria-controls="layerpanel">Capas ⋮</button></div>
- <div id="recentLegend" hidden style="font-size:11px;color:inherit;margin:4px 0"></div>
+ 
  <svg id="plot" viewBox="0 0 360 275" xmlns="http://www.w3.org/2000/svg" aria-label="Canal del índice técnico y extremos previstos"></svg>
  <div id="decisionBrain" hidden aria-live="polite"></div>
  <div id="inspector" hidden aria-live="polite"></div>
  <div id="mapSummary" hidden></div>
  <${fund?'dialog':'div'} id="layerpanel" ${fund?'hidden aria-labelledby="layerTitle"':''}>
  ${fund?'<header><strong id="layerTitle">Capas</strong><button id="closeLayers" hidden aria-label="Cerrar capas">×</button><button class="primary" id="doneLayers">Listo</button></header>':''}
- <div id="filters" class="row" hidden><button id="purchases">Compras</button><button id="average">P. medio</button><button id="levels">${fund?'Máx./mín. M15':'Máx. / mín.'}</button>${fund?'<button id="girosHistory">Giros</button>':''}</div>
+ <div id="filters" class="row" hidden><button id="purchases">Compras</button><button id="average">P. medio</button>${fund?'':'<button id="levels">Máx. / mín.</button>'}</div>
  ${fund?'<div id="quickLayers">':''}
- <div class="row" id="channelbutton" hidden><button id="showChannel" type="button" style="flex:1">Canal</button>${fund?'<button id="curveHistory" type="button" style="flex:1">Comparar</button>':''}<button id="historybutton" type="button" ${fund?'hidden':'style="flex:1"'}>Historial</button></div>
+ <div class="row" id="channelbutton" hidden><button id="showChannel" type="button" style="flex:1">Canal</button><button id="historybutton" type="button" ${fund?'hidden':'style="flex:1"'}>Historial</button></div>
  ${fund?'':`<div id="basis" class="info" hidden></div>
  <div id="review" hidden></div>
  <div id="summary" class="row"></div>
@@ -317,13 +317,6 @@ function mount(node,g,day,scope='nucleo'){
   }catch{}
   return map15Cache
  }
- function historicalMap(){
-  const lib=host.XpMapa15History
-  if(!fund||!lib)return {extrema:[],curve:[],vintages:[]}
-  if((levels||curveOn)&&!recentStarted){recentStarted=true;lib.collect(g,rows=>{recentMaps=rows;if(root.isConnected&&(levels||curveOn))redraw()},rows=>{recentMaps=rows;recentDone=true;if(root.isConnected&&(levels||curveOn))redraw()})}
-  let stored=[];try{stored=lib.read(host.localStorage,fund.isin)}catch{}
-  return {extrema:lib.recent(g,stored,recentMaps),curve:lib.curve?.(g,stored,recentMaps)||[],vintages:lib.vintages?.(g,stored,recentMaps)||[]}
- }
  function redraw(){
   let manual=edit?dirty||!!saved:!!saved
   model=manual?calc(p):automatic
@@ -331,21 +324,15 @@ function mount(node,g,day,scope='nucleo'){
   if(!r)return
   const c=r.c,clr=manual?green:gold
   const start=fund&&!edit&&range<=22?h.at(-Math.min(h.length,range)).x:Math.min(h.at(-Math.min(h.length,range)).x,p.A.x-1,p.C.x-1,base.plain.A.x-1,base.plain.C.x-1)
-  const compare=!!fund&&curveOn&&!edit,show=visible&&!edit&&!compare,showRec=show&&(!fund||projection==='rec'||projection==='both'),showMap=show&&!!fund&&(projection==='map'||projection==='both'),overlay=showRec&&showMap
+  const show=visible&&!edit,showRec=show&&(!fund||projection==='rec'||projection==='both'),showMap=show&&!!fund&&(projection==='map'||projection==='both'),overlay=showRec&&showMap
   const m15=showMap||fund&&analysisOpen&&analysisTab==='mapa'?analysis15():null
   const projected=((showMap?m15:null)?.m?.q||[]).map(t=>({...t,x:dateX(t.day)})).filter(t=>t.x!=null)
   const decision=show&&fund?host.XPEnvios?.decisionFondo?.(fund.isin):null
   const kDate=decision?.signals?.kalman?.send,kX=kDate?dateX(kDate):null
   const kalmark=kX!=null&&kX>=last.x?{day:kDate,x:kX}:null
-  const hh=compare?g.fullHistory.slice(-20):range===Infinity?g.fullHistory:h.filter(a=>a.x>=start),L=hh[0].x-1,R=compare?last.x+1:Math.max(g.x.at(-1),...projected.map(t=>t.x),...(kalmark?[kalmark.x]:[]))+1
-  const displayChannel=!fund||edit||channelOn||!visible&&!compare
-  const pastM15=fund&&(levels||compare)&&!edit?historicalMap():{extrema:[],curve:[],vintages:[]}
-  const vintage=compare?pastM15.vintages[comparisonIndex%Math.max(1,pastM15.vintages.length)]:null
-  const recentM15=levels?(compare?vintage?.m15||[]:pastM15.extrema).filter(t=>t.x>=L&&t.x<=last.x):[],recentCurve=compare?vintage?.points||[]:[]
-  const recentGiros=fund&&girosOn&&!edit?(compare?vintage?.giros||[]:fund.giros||[]).filter(t=>t.x>=L&&t.x<=last.x):[]
-  const recent=[...recentM15.map(t=>({...t,model:'M15'})),...recentGiros.map(t=>({...t,model:'GIROS'}))]
-  if(fund){id('recentLegend').hidden=edit||!levels&&!girosOn&&!compare;id('recentLegend').textContent=[compare?(!recentDone&&host.XpMapa15History?'Calculando…':vintage?'Corte '+date(vintage.cut)+' · '+vintage.source+(vintage.hasGiros?' · teórica':' · M15 sin giro'):'Sin previsiones comparables'):'',levels?(recentM15.length?'◇ Extremos M15':'Sin extremos M15'):'',girosOn?(recentGiros.length?'GIROS: ▼ Máx. ▲ Mín.':'Sin giros evaluables'):'',!compare&&recent.some(t=>t.source==='reconstruido')?'discontinuo: reconstruido':''].filter(Boolean).join(' · ')}
-  const all=hh.map(t=>t.value).concat(show||compare&&!displayChannel?[]:[p.A,p.C,p.B].filter(t=>t.x>=L).map(t=>t.value))
+  const hh=range===Infinity?g.fullHistory:h.filter(a=>a.x>=start),L=hh[0].x-1,R=Math.max(g.x.at(-1),...projected.map(t=>t.x),...(kalmark?[kalmark.x]:[]))+1
+  const displayChannel=!fund||edit||channelOn||!visible
+  const all=hh.map(t=>t.value).concat(show?[]:[p.A,p.C,p.B].filter(t=>t.x>=L).map(t=>t.value))
   if(fund){
    const bought=fund.buys.filter(t=>!t.before&&t.x!=null&&t.x>=L)
    if(purchases&&!edit)for(const t of bought)all.push(t.value)
@@ -356,30 +343,29 @@ function mount(node,g,day,scope='nucleo'){
     for(const t of map.points)all.push(t.value)
     if(map.target)all.push(map.target.value)
    }
-   if(projected.length)all.push(m15.m.min,m15.m.max,...projected.map(t=>t.mid));for(const t of [...recent,...recentCurve])all.push(t.value)
+   if(projected.length)all.push(m15.m.min,m15.m.max,...projected.map(t=>t.mid))
   }else if(show)all.push(g.min,g.min+g.heat[0].length*g.bin,map.min.value,map.max.value)
   const span=Math.max(.001,Math.max(...all)-Math.min(...all))
   const ref=show?automatic.c:c
-  const low=compare&&!displayChannel?Math.min(...all):Math.min(Math.min(...all),Math.max(Math.min(...all)-span*.55,api.level(ref,'lo',R)))
-  const high=compare&&!displayChannel?Math.max(...all):Math.max(Math.max(...all),Math.min(Math.max(...all)+span*.55,api.level(ref,'hi',R)))
+  const low=Math.min(Math.min(...all),Math.max(Math.min(...all)-span*.55,api.level(ref,'lo',R)))
+  const high=Math.max(Math.max(...all),Math.min(Math.max(...all)+span*.55,api.level(ref,'hi',R)))
   const margin=Math.max(.0005,(high-low)*.11),{lo,hi}=locked||{lo:low-margin,hi:high+margin}
   const X=x=>14+(fund?289:302)*(x-L)/(R-L),Y=v=>245-219*(v-lo)/(hi-lo)
   frame={lo,hi,X,Y,L,R,hh}
   const tx=(x,y,t,color=dim,size=11,align='start')=>`<text x="${x}" y="${y}" fill="${color}" font-size="${size}" text-anchor="${align}">${t}</text>`
   const ln=(x,y,u,v,col,w=1,dash='')=>`<line x1="${x}" y1="${y}" x2="${u}" y2="${v}" stroke="${col}" stroke-width="${w}" stroke-dasharray="${dash}"/>`
   let s='<defs><clipPath id="window"><rect x="3" y="23" width="314" height="226"/></clipPath></defs>'
-  s+=tx(5,13,'━ VL real',ink,11)+(compare?tx(106,13,vintage?.hasGiros?'━ Atracción':'━ M15 previsto',gold,11)+(displayChannel?tx(213,13,'━ Canal',clr,11):''):(displayChannel?tx(87,13,'━ '+(manual?'Mi canal':'Canal'),clr,10.5):'')+(overlay?tx(190,13,'▦ Mapa 15',gold,10.5)+tx(275,13,'▦ XP-REC',blue,10.5):tx(210,13,showMap?'▦ Mapa 15':showRec?'▦ XP-REC / GIROS':'Predicción oculta',showMap?gold:showRec?blue:dim,11)))
+  s+=tx(5,13,'━ VL real',ink,11)+(displayChannel?tx(87,13,'━ '+(manual?'Mi canal':'Canal'),clr,10.5):'')+(overlay?tx(190,13,'▦ Mapa 15',gold,10.5)+tx(275,13,'▦ XP-REC',blue,10.5):tx(210,13,showMap?'▦ Mapa 15':showRec?'▦ XP-REC / GIROS':'Predicción oculta',showMap?gold:showRec?blue:dim,11))
   for(let i=0;i<5;i++){
    const v=lo+(hi-lo)*i/4,y=Y(v)
    s+=ln(6,y,316,y,grey,.8)+tx(359,y+4,fund&&pct?fmt((v/hh[0].value-1)*100,1)+'%':fmt(v,fund?3:1),dim,11.3,'end')
   }
-  for(const t of (compare?[hh[0],hh[Math.floor(hh.length*.49)],last]:[hh[0],hh[Math.floor(hh.length*.49)],last,{x:R-2,day:projected.at(-1)?.day||g.forecastDays.at(-1)}])){
+  for(const t of [hh[0],hh[Math.floor(hh.length*.49)],last,{x:R-2,day:projected.at(-1)?.day||g.forecastDays.at(-1)}]){
    if(t!==last&&t!==hh[0]&&t.day!==(projected.at(-1)?.day||g.forecastDays.at(-1))&&X(t.x)-X(hh[0].x)<45)continue
-   const x=t===last?Math.min(compare?305:253,X(t.x)):Math.min(305,Math.max(21,X(t.x)))
+   const x=t===last?Math.min(253,X(t.x)):Math.min(305,Math.max(21,X(t.x)))
    s+=tx(t.day===(projected.at(-1)?.day||g.forecastDays.at(-1))?308:x,267,date(t.day),dim,11.4,'middle')
   }
   s+='<g clip-path="url(#window)">'
-  if(vintage){const cut=hh.find(t=>t.day===vintage.cut);if(cut)s+=ln(X(cut.x),26,X(cut.x),245,dim,.9,'3 4')}
   if(projected.length){
    const mx=Math.max(0,...projected.flatMap(t=>t.density||[]))
    for(const t of projected){
@@ -411,7 +397,7 @@ function mount(node,g,day,scope='nucleo'){
    const l=projected.reduce((a,b)=>a.mid<=b.mid?a:b),m=projected.reduce((a,b)=>a.mid>=b.mid?a:b)
    for(const [t,col] of [[l,green],[m,gold]])s+='<circle data-mapa15="extreme" cx="'+X(t.x)+'" cy="'+Y(t.mid)+'" r="4" stroke="'+col+'" stroke-width="2" fill="#101b27"/>'
   }
-  if(!compare)s+=ln(X(0),25,X(0),245,'#91a7ba',1.2,'3 4')
+  s+=ln(X(0),25,X(0),245,'#91a7ba',1.2,'3 4')
   function rail(c,e,x1,x2,color,w,d=''){
    const v=x=>Y(e==='mid'?(c.hi+c.lo)/2+c.slope*x:api.level(c,e,x))
    return ln(X(x1),v(x1),X(x2),v(x2),color,w,d)
@@ -440,30 +426,6 @@ function mount(node,g,day,scope='nucleo'){
   s+=`<circle cx="${X(last.x)}" cy="${Y(last.value)}" r="4" fill="${ink}" stroke="#0e1621"/>`
   if(fund&&!edit&&purchases)for(const t of fund.buys){
    if(!t.before&&t.x!=null&&t.x>=L)s+=marker(X(t.x),Y(t.value))
-  }
-  // Una curva continua por tramo de procedencia; no se inventan precios en huecos.
-  const chunks=[]
-  for(let j=1;j<recentCurve.length;j++){
-   const prev=recentCurve[j-1],t=recentCurve[j]
-   if(t.x-prev.x!==1)continue
-   const source=prev.source===t.source?t.source:'mixto',group=chunks.at(-1)
-   if(group&&group.source===source&&group.points.at(-1)===prev)group.points.push(t)
-   else chunks.push({source,points:[prev,t]})
-  }
-  for(const g of chunks){
-   const pts=g.points.map(t=>X(t.x)+','+Y(t.value)).join(' ')
-   s+='<polyline data-m15-curve="segment" data-source="'+g.source+'" points="'+pts+'" stroke="'+gold+'" stroke-width="2.1" stroke-dasharray="" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
-  }
-  const inLine=new Set(chunks.flatMap(g=>g.points))
-  for(const t of recentCurve){
-   const picked=selected?.day===t.target
-   if(picked)s+='<g data-history-connector="M15-curve">'+ln(X(t.x),Y(t.value),X(t.x),Y(t.actual),gold,1.1,'2 2')+'</g>'
-   if(picked||!inLine.has(t))s+='<circle data-m15-curve="point" data-source="'+t.source+'" cx="'+X(t.x)+'" cy="'+Y(t.value)+'" r="'+(picked?3.6:2.1)+'" fill="#101b27" stroke="'+gold+'" stroke-width="1.5"><title>Trayectoria · corte '+date(t.cut)+' · '+t.source+' '+date(t.origin)+' · '+price(t.value)+' · Real '+price(t.actual)+'</title></circle>'
-  }
-  for(const t of recent){
-   const x=X(t.x),y=Y(t.value),actualY=Y(t.actual),col=t.kind==='max'?gold:green,dash=t.source==='reconstruido'?'2 3':''
-   const shape=t.model==='M15'?'M'+x+' '+(y-4)+'l4 4 -4 4 -4 -4Z':t.kind==='max'?'M'+x+' '+(y+4)+'l4 -8h-8Z':'M'+x+' '+(y-4)+'l4 8h-8Z'
-   s+='<g data-history-model="'+t.model+'" data-history-source="'+t.source+'"><title>'+t.model+' '+(t.kind==='max'?'Máx.':'Mín.')+' '+date(t.target)+' · '+t.source+' · '+price(t.value)+' · VL real '+price(t.actual)+'</title>'+(selected?.day===t.target?'<g data-history-connector="'+t.model+'">'+ln(x,y,x,actualY,col,1,dash)+'</g>':'')+'<path data-history-kind="'+t.kind+'" d="'+shape+'" fill="#101b27" stroke="'+col+'" stroke-width="1.5" stroke-dasharray="'+dash+'"/></g>'
   }
   if(showRec&&fund&&map.target){
    const t=map.target
@@ -504,19 +466,19 @@ function mount(node,g,day,scope='nucleo'){
   if(fund&&selected&&!edit){const d=selected.x;if(d>=L&&d<=R)s+=ln(X(d),25,X(d),245,'#91a7ba',1.1,'3 4')}
   plot.innerHTML=toneMarkup(s)
   plot.style.touchAction=edit?'none':'pan-y'
-  id('title').textContent=edit?'Editar canal':compare?'Real vs. trayectoria':fund?'VL y previsiones':saved?'Mi canal':'Canal sugerido'
-  id('close').textContent=(compare?hh.length+' cierres · hasta ':'Cierre ')+date(last.day)+(fund?'':'  ·  '+fmt(last.value)+' / '+base.source)
+  id('title').textContent=edit?'Editar canal':fund?'VL y previsiones':saved?'Mi canal':'Canal sugerido'
+  id('close').textContent='Cierre '+date(last.day)+(fund?'':'  ·  '+fmt(last.value)+' / '+base.source)
   if(fund){
    const change=100*(last.value/hh[0].value-1)
    id('quote').innerHTML='<div class="row" style="margin-bottom:10px"><strong>'+price(last.value)+'</strong><small>'+(change>0?'+':'')+fmt(change)+' % · periodo</small></div>'
-   id('periods').hidden=true;id('near').hidden=!edit;id('far').hidden=!edit;id('rangeCycle').hidden=edit;id('pct').hidden=edit;id('rangeCycle').textContent=(compare?(vintage?date(vintage.cut):'Corte'):({5:'5 D',22:'1 M',45:'2 M',126:'6 M',Infinity:'Todo'}[range]||'Todo'))+' ↻';id('rangeCycle').setAttribute('aria-label',compare?'Cambiar corte de previsión':'Cambiar periodo')
+   id('periods').hidden=true;id('near').hidden=!edit;id('far').hidden=!edit;id('rangeCycle').hidden=edit;id('pct').hidden=edit;id('rangeCycle').textContent=({5:'5 D',22:'1 M',45:'2 M',126:'6 M',Infinity:'Todo'}[range]||'Todo')+' ↻';id('rangeCycle').setAttribute('aria-label','Cambiar periodo')
    id('modes').hidden=edit;id('layerpanel').hidden=edit||!layersOpen
    id('channelbutton').hidden=edit
    id('modeRec').setAttribute('aria-pressed',String(showRec));id('modeMap').setAttribute('aria-pressed',String(showMap));id('modeLayers').setAttribute('aria-pressed',String(layersOpen));id('showChannel').setAttribute('aria-pressed',String(displayChannel))
    for(const [k,on] of [['week',range===5],['month',range===22],['pct',pct]])id(k).setAttribute('aria-pressed',String(on))
    id('all').hidden=true;id('all').setAttribute('aria-pressed',String(range===Infinity))
    id('filters').hidden=edit;id('basis').hidden=edit
-   for(const [k,on] of [['average',average],['levels',levels],['purchases',purchases],['girosHistory',girosOn],['curveHistory',curveOn]])id(k).setAttribute('aria-pressed',String(on))
+   for(const [k,on] of [['average',average],['purchases',purchases]])id(k).setAttribute('aria-pressed',String(on))
    id('average').disabled=!steps.some(t=>t.value);id('purchases').disabled=!fund.buys.length
    id('review').hidden=edit||!purchases||fund.pair.length<2
    id('basis').hidden=edit||(!id('review').hidden&&fund.count===2&&!levels&&fund.change!==undefined&&fund.pm===fund.pair[1].pm)
@@ -527,7 +489,7 @@ function mount(node,g,day,scope='nucleo'){
    const vals=hh.map(t=>t.value)
    id('basis').textContent=[average&&fund.pm?'PM '+price(fund.pm):'',purchases&&fund.count?'▲ '+fund.count+(fund.count===1?' compra':' compras'):'',''].filter(Boolean).join(' · ')
   }
-  id('state').hidden=compare&&!displayChannel;id('state').textContent={above:'Sobre el techo',below:'Bajo el suelo',inside:'Dentro del canal'}[r.status]
+  id('state').textContent={above:'Sobre el techo',below:'Bajo el suelo',inside:'Dentro del canal'}[r.status]
   id('state').style.color=r.status==='inside'?green:red
   id('state').hidden=!!fund&&!displayChannel
   id('summary').innerHTML='<span>Pendiente <b style="color:'+clr+'">'+(c.slope>0?'+':'')+fmt(c.slope,3)+'</b></span><span>'+r.inside+' de '+r.total+' cierres dentro</span>'
@@ -620,8 +582,7 @@ function mount(node,g,day,scope='nucleo'){
     ins.innerHTML='<div class="row"><b>'+date(selected.day)+'</b><small>'+ (a?'VL '+price(a.value):overlay&&(q||target)?'Previsiones':q?'Mediana '+price(q.mid):target?(target.kind==='min'?'Mín. ':'Máx. ')+price(target.value):'Sin VL confirmado')+'</small></div>'+(b&&displayChannel?'<small>Suelo '+fmt(b.lo,3)+' · Eje '+fmt((b.lo+b.hi)/2,3)+' · Techo '+fmt(b.hi,3)+' €</small>':'')
     if(overlay&&q)ins.innerHTML+='<div class="row"><small>Mapa 15 · mediana</small><b>'+price(q.mid)+'</b></div>'
     if(overlay&&target)ins.innerHTML+='<div class="row"><small>XP-REC · '+(target.kind==='min'?'Mín.':'Máx.')+'</small><b>'+price(target.value)+'</b></div>'
-    for(const t of recentCurve.filter(t=>t.target===selected.day))ins.innerHTML+='<div class="row"><small>Trayectoria · corte '+date(t.cut)+' · '+t.source+' '+date(t.origin)+'</small><b>'+price(t.value)+'</b></div><small>Real '+price(t.actual)+' · Error '+fmt((t.value/t.actual-1)*100,2)+' %</small>'
-    for(const t of recent.filter(t=>t.target===selected.day))ins.innerHTML+='<div class="row"><small>'+t.model+' '+(t.kind==='max'?'Máx.':'Mín.')+' · '+t.source+' '+date(t.origin)+'</small><b>'+price(t.value)+'</b></div><small>Real '+price(t.actual)+' · Error '+fmt((t.value/t.actual-1)*100,2)+' %</small>'
+
    }
   }
   if(fund){
@@ -668,9 +629,7 @@ function mount(node,g,day,scope='nucleo'){
  for(const k of ['A','B','C'])click(k,()=>{active=k;msg='';redraw()})
  if(fund){
   function toggleProjection(kind){
-   const comparing=curveOn
-   leaveCompare()
-   let rec=!comparing&&visible&&(projection==='rec'||projection==='both'),m15=!comparing&&visible&&(projection==='map'||projection==='both')
+   let rec=visible&&(projection==='rec'||projection==='both'),m15=visible&&(projection==='map'||projection==='both')
    if(kind==='rec')rec=!rec
    else if(m15)m15=false
    else m15=!!analysis15()
@@ -685,7 +644,7 @@ function mount(node,g,day,scope='nucleo'){
   click('closeLayers',()=>{hideLayers();redraw()})
   id('layerpanel').oncancel=e=>{e.preventDefault();hideLayers();redraw()}
   id('layerpanel').onclick=e=>{if(e.target===id('layerpanel')&&typeof e.clientX==='number'){const b=id('layerpanel').getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom){hideLayers();redraw()}}}
-  click('rangeCycle',()=>{if(curveOn){comparisonIndex++;selected=null;redraw();return}const ranges=[5,22,45,126,Infinity];range=ranges[(ranges.indexOf(range)+1)%ranges.length];selected=null;redraw()})
+  click('rangeCycle',()=>{const ranges=[5,22,45,126,Infinity];range=ranges[(ranges.indexOf(range)+1)%ranges.length];selected=null;redraw()})
   click('showChannel',()=>{channelOn=!channelOn;redraw()})
   click('historybutton',()=>{hideLayers();analysisOpen=true;analysisTab='historial';redraw()})
   click('analysisNav',()=>{analysisOpen=!analysisOpen;if(analysisOpen&&!seen){visible=true;root.disclose()}else redraw()})
@@ -696,12 +655,10 @@ function mount(node,g,day,scope='nucleo'){
   click('all',()=>{range=Infinity;redraw()})
   click('average',()=>{average=!average;redraw()})
   click('purchases',()=>{purchases=!purchases;redraw()})
-  click('levels',()=>{levels=!levels;redraw()});click('girosHistory',()=>{girosOn=!girosOn;redraw()})
-  click('curveHistory',()=>{if(curveOn)leaveCompare();else{beforeCompare={channelOn,purchases,average,levels,girosOn};curveOn=true;comparisonIndex=0;channelOn=purchases=average=false;levels=girosOn=true;selected=null}hideLayers();redraw()})
+
 
  }
  click('near',()=>{range=45;redraw()});click('far',()=>{range=126;redraw()})
- function leaveCompare(){if(curveOn&&beforeCompare){({channelOn,purchases,average,levels,girosOn}=beforeCompare);beforeCompare=null}curveOn=false;selected=null}
  function hideLayers(){layersOpen=false;const dlg=id('layerpanel');if(dlg?.open&&typeof dlg.close==='function')dlg.close();if(dlg)dlg.hidden=true}
  function change(t,v,remember){
   const q={...p,[active]:{x:t.x,day:t.day,value:v}}
@@ -730,7 +687,7 @@ function mount(node,g,day,scope='nucleo'){
   change(t,id('snap').checked?t.value:val,false)
  }
  plot.onpointerdown=e=>{
-  if(!edit&&fund&&e.button===0){const q=pos(e),baseDays=g.forecastDays.map((day,x)=>({day,x})),mapDays=(projection==='map'||projection==='both')&&visible?(analysis15()?.m?.q||[]).map(t=>({x:dateX(t.day),day:t.day})).filter(t=>t.x!=null):[],future=[...new Map([...baseDays,...mapDays].map(t=>[t.day,t])).values()];const choices=[...frame.hh,...(curveOn?[]:future)];const near=choices.reduce((a,b)=>Math.abs(frame.X(a.x)-q.x)<=Math.abs(frame.X(b.x)-q.x)?a:b);selected=selected?.day===near.day?null:near;redraw();return}
+  if(!edit&&fund&&e.button===0){const q=pos(e),baseDays=g.forecastDays.map((day,x)=>({day,x})),mapDays=(projection==='map'||projection==='both')&&visible?(analysis15()?.m?.q||[]).map(t=>({x:dateX(t.day),day:t.day})).filter(t=>t.x!=null):[],future=[...new Map([...baseDays,...mapDays].map(t=>[t.day,t])).values()];const choices=[...frame.hh,...future];const near=choices.reduce((a,b)=>Math.abs(frame.X(a.x)-q.x)<=Math.abs(frame.X(b.x)-q.x)?a:b);selected=selected?.day===near.day?null:near;redraw();return}
   if(!edit||drag||e.button!==0)return
   e.preventDefault();const q=pos(e)
   if(picking){pickPair(q);return}
