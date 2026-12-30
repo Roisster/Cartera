@@ -118,5 +118,26 @@ function render(a,cents=null,displayPlot=true){
  for(const [j,z] of q.entries())s+='<div class="row15"><span>'+date(z.day)+'</span><span>'+(ch?n(ch.bands[j].lo,3):'—')+'</span><span>'+n(z.mid,3)+'</span><span>'+(ch?n(ch.bands[j].hi,3):'—')+'</span></div>'
  return s+'</details></div>'
 }
-host.XpMapa15View={render}
+const compactStyle=`<style>
+.mcompact15{font:14px/1.35 system-ui,sans-serif;color:#f0f6fc;font-variant-numeric:tabular-nums}.mcompact15 h3{margin:4px 0 6px;font-size:22px;letter-spacing:-.3px}.mcompact15 small{color:#acbdcd;font-size:12px}.mcompact15 .decision15{border:1px solid #355160;border-radius:14px;padding:12px;margin:8px 0}.mcompact15 .decision15[data-wait=true]{border-color:#58d4b8;color:#79e5ce}.mcompact15 .decision15[data-wait=false]{border-color:#a98d50;color:#ebce7d}.mcompact15 .compare15{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.mcompact15 .compare15>div{background:#1a2938;border-radius:11px;padding:10px;min-width:0}.mcompact15 strong{display:block;font-size:18px;margin:4px 0}.mcompact15 .metrics15{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.mcompact15 .metric15{border:1px solid #355160;border-radius:10px;padding:9px;min-width:0}.mcompact15 .metric15[data-pass=true] strong{color:#79e5ce}.mcompact15 .metric15[data-pass=false] strong{color:#ebce7d}.mcompact15 .channel15{border-top:1px solid #355160;padding-top:10px}.mcompact15 .channel15 b{font-size:15px}
+@media(prefers-color-scheme:light){.mcompact15{color:#202b33}.mcompact15 small{color:#53646c}.mcompact15 .compare15>div{background:#eff3f3}.mcompact15 .decision15,.mcompact15 .metric15,.mcompact15 .channel15{border-color:#d6dee1}.mcompact15 .decision15[data-wait=true]{color:#137e70;border-color:#8ec4b8}.mcompact15 .decision15[data-wait=false]{color:#806319;border-color:#cdbb83}.mcompact15 .metric15[data-pass=true] strong{color:#137e70}.mcompact15 .metric15[data-pass=false] strong{color:#806319}}
+</style>`
+function compact(a){
+ const {m,result:r,effective:e,shadow,block,manual,channel}=a,d=r.detail,q=m.q
+ const wait=!block&&r.wait
+ const insufficient=!d||['gap','calendar','invalid'].includes(r.reason)
+ const verdict=block?'Envío inicial por regla':wait?'Compensa esperar':insufficient?'Sin señal de espera':'No compensa esperar'
+ const shortReason=block?reasons[block]:r.reason==='gap'?'Faltan cierres consecutivos':!d?'Sin fecha alternativa':r.reason==='none'?'Sin ventaja media suficiente':r.reason==='weak'?(d.prob<.55&&d.gain<.001?'Probabilidad y ahorro insuficientes':d.prob<.55?'Probabilidad insuficiente':'Ahorro insuficiente'):''
+ let s=compactStyle+'<div class="mcompact15" data-mode="simulation"><div class="decision15" data-wait="'+wait+'"><small>MAPA 15 · SIMULACIÓN'+(m.cut?' · Cierre '+date(m.cut):'')+'</small><h3>'+verdict+'</h3><b>Envío '+date(e.send)+' → VL '+date(e.vl)+'</b>'+(shortReason?'<div><small>'+shortReason+'</small></div>':'')+'</div>'
+ if(d&&q[d.a]&&q[d.b]){
+  const option=(title,send,v)=>'<div><small>'+title+'</small><strong>'+n(v.mid,3)+' €</strong><small>Envío '+date(send)+' · VL '+date(v.day)+'</small></div>'
+  s+='<div class="compare15">'+option('Primer envío',r.first.send,q[d.a])+option('Alternativa',d.send,q[d.b])+'</div>'
+  const metric=(title,val,pass,min)=>'<div class="metric15" data-pass="'+pass+'"><small>'+title+'</small><strong>'+val+'</strong><small>Mín. '+min+'</small></div>'
+  s+='<div class="metrics15">'+metric('Prob. de VL menor',pct(d.prob),d.prob>=.55,'55 %')+metric('Ahorro medio',n(d.gain*100,2)+' %',d.gain>=.001,'0,10 %')+'</div>'
+ }
+ if(manual&&shadow?.choice){const other=shadow.choice;s+='<div class="channel15"><small>MI CANAL · CONTRASTE</small><div><b>'+(a.changes?'Propone otra fecha':'Coincide con Mapa 15')+'</b></div>'+(a.changes?'<small>Envío '+date(other.send)+' → VL '+date(other.vl)+'</small>':'')+'</div>'}
+ else if(manual||a.stale||!a.storage)s+='<div class="channel15"><small>MI CANAL · '+(a.stale?'Caducado':!a.storage?'Historial no disponible':'Sin contraste')+'</small></div>'
+ return s+'</div>'
+}
+host.XpMapa15View={render,compact}
 })(window)

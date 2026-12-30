@@ -1,0 +1,26 @@
+const test=require('node:test'),a=require('node:assert/strict')
+const h=require('../xp-mapa15-history.js'),c=require('../xp-coordinador15.js'),cal=require('../calendario-orden.js')
+function fixture(){
+ const rows=[];for(let t=Date.parse('2026-04-01');rows.length<100;t+=864e5){const d=new Date(t).toISOString().slice(0,10);if(cal.sesion(d))rows.push([d,12+rows.length*.003+Math.sin(rows.length/4)*.3])}
+ return rows
+}
+test('Replay de Mapa15: misma mediana y extremos que el modelo, solo prefijo disponible',()=>{
+ const rows=fixture(),cut=rows.slice(0,90),first=rows[90][0]
+ const m=c.prepare(0,cut,first,c.simulate);a.ok(m)
+ const r=h.replay(0,cut,first);a.deepEqual(r.extremes,h.extremes(m.q));a.equal(r.cut,cut.at(-1)[0])
+ a.equal(h.replay(0,rows,first),null)
+ const modified=rows.map((r,j)=>j>=90?[r[0],r[1]*9]:r)
+ a.deepEqual(h.replay(0,modified.slice(0,90),first),r)
+})
+test('Registro congelado, prioridad de emisión real, solo fechas objetivo observadas recientes',()=>{
+ const rows=fixture(),g={fullHistory:rows.map(([day,value],j)=>({day,value,x:j-rows.length})),fund:{isin:c.ids[0]}}
+ const m=c.prepare(0,rows.slice(0,85),rows[85][0],c.simulate);a.ok(m)
+ const data={},storage={getItem:k=>data[k]??null,setItem:(k,v)=>data[k]=v}
+ a.equal(h.save(storage,c.ids[0],m,m.cut),true)
+ a.equal(h.save(storage,c.ids[0],{...m,q:m.q.map(t=>({...t,mid:t.mid*2}))},m.cut),false)
+ const s=h.read(storage,c.ids[0]);a.equal(s.length,1);a.deepEqual(s[0].extremes,h.extremes(m.q))
+ const candidates=h.recent(g,s,[{cut:m.cut,first:m.q[0].day,extremes:h.extremes(m.q).map(t=>({...t,value:t.value*10}))}])
+ a.ok(candidates.length>0);a.ok(candidates.every(t=>t.source==='guardado'&&t.actual===g.fullHistory.find(z=>z.day===t.target).value&&t.x>=-20))
+ a.equal(h.save(storage,c.ids[0],m,rows.at(-1)[0]),false)
+ a.deepEqual(h.origins(g.fullHistory),Array.from({length:34},(_,i)=>65+i))
+})

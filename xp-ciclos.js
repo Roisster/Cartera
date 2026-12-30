@@ -42,7 +42,7 @@ function run(h,m,start){
  }
  return out
 }
-function render(el,g){
+function render(el,g,compact=false){
  const m=funds[g.fund?.isin],h=g.fullHistory,now=g.fund?.asOf
  if(!m||!Array.isArray(h)||!dateOk(now))return
  const target=el.getElementById('cycles107')
@@ -60,6 +60,21 @@ function render(el,g){
  const status=stale?'Sin datos recientes':q.alert?(q.s?'Posible recuperación':'Aviso de caída'):q.active?'Aviso en seguimiento':q.s?'En caída':'Sin aviso de caída'
  const explanation=q.s?'El fondo ya está en caída. Se estima la posibilidad de recuperar la mitad del umbral desde el máximo de referencia.':'Se estima la posibilidad de caer un '+f(m.e*100,m.e<.05?2:0)+' % desde el máximo móvil de 63 cierres. El nivel cambia con ese máximo.'
  const follow=q.active?'Último aviso del '+day(q.active)+' · '+q.left+' de 5 cierres pendientes.':'Sin aviso vigente al cierre.'
+ if(compact){
+  const validStatus=stale?'Sin datos recientes':q.muted&&!q.active?'Aviso filtrado':status
+  const p=Math.max(0,Math.min(100,q.p*100)),pct=f(m.e*100,m.e<.05?2:0)
+  const event=q.s?'Prob. de recuperación parcial':'Prob. de caída del '+pct+' %'
+  const level=q.s?'Nivel de recuperación':'Nivel de caída'
+  target.innerHTML=`<div class="cyCompact" data-stale="${stale}" data-alert="${!stale&&!!q.active}">
+   <div class="cyLine"><small>XP-CICLOS · EXPERIMENTAL</small><small>Cierre ${day(q.d)}</small></div>
+   <h3>${validStatus}</h3>
+   <div class="cyMetric"><small>${event} · próximas 5 sesiones</small><strong>${f(p)} %</strong>
+    <div class="cyGauge" role="img" aria-label="Probabilidad ${f(p)}%, umbral de aviso 30%"><i style="width:${p}%"></i><em></em></div><small>Aviso ≥30 %</small></div>
+   <div class="cyMetric"><small>${level}${!q.s?' · desde máximo de 63 cierres':''}</small><strong>${f(q.level,3)} €</strong></div>
+   ${!stale&&q.active?'<small>Aviso del '+day(q.active)+' · '+q.left+' sesiones pendientes</small>':''}
+   </div>`
+  target.hidden=false;return
+ }
  const hist=records.slice(-20)
  const bars=hist.map(a=>'<i style="height:'+Math.max(3,Math.round(a.p*100))+'%;background:'+(a.alert?'#8dc5ff':a.muted?'#929caa':'#52728d')+'"></i>').join('')
  const result=m.tests.map(([a,b,c,n,three],i)=>'<tr><td>'+(i?'2026':'2015–21')+'</td><td>'+a+' → '+b+'</td><td>'+c+' de '+n+'</td><td>'+three+'</td></tr>').join('')

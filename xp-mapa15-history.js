@@ -1,0 +1,60 @@
+/* UI · historial de extremos de las medianas de Mapa 15, sin intervenir en el motor. */
+(function(host){
+'use strict'
+const node=typeof module==='object'&&module.exports,coord=node?require('./xp-coordinador15.js'):host.XpCoord15
+const cal=node?require('./calendario-orden.js'):host.XpOrdenX11
+const key=isin=>'xp.mapa15.extremos.v1.'+isin
+const validDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d
+const validPrice=v=>Number.isFinite(v)&&v>0
+const next=d=>{let t=Date.parse(d);do{t+=864e5;d=new Date(t).toISOString().slice(0,10)}while(!cal.sesion(d));return d}
+function extremes(q){
+ if(!Array.isArray(q)||q.length!==15||q.some((v,i)=>!validDate(v.day)||!validPrice(v.mid)||(i&&v.day<=q[i-1].day)))return []
+ const min=q.reduce((a,b)=>a.mid<=b.mid?a:b),max=q.reduce((a,b)=>a.mid>=b.mid?a:b)
+ return [{kind:'min',target:min.day,value:min.mid},{kind:'max',target:max.day,value:max.mid}]
+}
+function read(storage,isin){
+ try{const a=JSON.parse(storage.getItem(key(isin))||'[]');return Array.isArray(a)?a.filter(x=>validDate(x.cut)&&validDate(x.first)&&validDate(x.seen)&&x.cut<x.first&&x.cut<=x.seen&&x.seen<=x.first&&Array.isArray(x.extremes)&&x.extremes.length===2&&x.extremes.every(z=>['min','max'].includes(z.kind)&&validDate(z.target)&&z.target>=x.first&&validPrice(z.value))):[]}catch{return []}
+}
+function save(storage,isin,m,seen){
+ // Una observación en la ficha guarda exactamente los extremos no redondeados.
+ if(!validDate(seen)||!validDate(m?.cut)||!validDate(m?.q?.[0]?.day)||m.cut>seen||seen>m.q[0].day||m.cut>=m.q[0].day)return false
+ const z=extremes(m.q);if(!z.length)return false
+ try{const items=read(storage,isin);if(items.some(x=>x.cut===m.cut&&x.first===m.q[0].day))return false
+ items.push({cut:m.cut,first:m.q[0].day,seen,extremes:z});storage.setItem(key(isin),JSON.stringify(items));return true}catch{return false}
+}
+function replay(i,rows,first,model=coord.simulate){
+ if(rows.length<61||rows.at(-1)[0]>=first)return null
+ const raw=model(i,rows,first);if(!raw||raw.cut!==rows.at(-1)[0]||raw.dates.length!==15||raw.dates[0]!==first||raw.paths.length!==4096)return null
+ const q=raw.dates.map((day,k)=>{const a=Float64Array.from(raw.paths,r=>r[k]).sort();return {day,mid:a[2047]+(a[2048]-a[2047])*.5}})
+ const z=extremes(q);return z.length?{cut:raw.cut,first,extremes:z}:null
+}
+function recent(g,snapshots,replayed){
+ const h=g.fullHistory.slice(-20),actual=new Map(h.map(t=>[t.day,t])),last=h.at(-1)?.day,chosen=new Map()
+ for(const [list,source] of [[snapshots,'guardado'],[replayed,'reconstruido']])for(const x of list||[])for(const z of x.extremes||[]){
+  const t=actual.get(z.target),origin=source==='guardado'?x.seen:x.first
+  if(!t||!validPrice(z.value)||!validDate(origin)||x.cut>=z.target||origin>z.target||z.target>last)continue
+  const k=z.kind+'|'+z.target,old=chosen.get(k)
+  if(!old||old.source===source&&origin<old.origin)chosen.set(k,{...z,source,origin,cut:x.cut,x:t.x,actual:t.value})
+ }
+ return [...chosen.values()].sort((a,b)=>a.x-b.x||a.kind.localeCompare(b.kind))
+}
+function origins(history){
+ // Todos los cortes observados de la ventana de 35 cierres; cubre los 20 objetivos recientes.
+ const start=Math.max(60,history.length-35),out=[]
+ for(let j=start;j<history.length-1;j++)out.push(j)
+ return out
+}
+const replayCache=new Map()
+function collect(g,callback,done){
+ const i=coord.ids.indexOf(g.fund.isin),rows=g.fullHistory.map(t=>[t.day,t.value]),jobs=origins(rows),out=[]
+ const one=j=>{const p=rows.slice(0,j+1),first=next(p.at(-1)[0]),k=JSON.stringify([i,first,p])
+  let v=replayCache.get(k);if(!replayCache.has(k)){if(replayCache.size>=180)replayCache.delete(replayCache.keys().next().value);v=replay(i,p,first);replayCache.set(k,v)}
+  if(v)out.push(v)}
+ const tick=()=>{if(!jobs.length){done?.(out);return}
+ const j=jobs.shift();try{one(j)}catch{}
+ if(jobs.length%5===0)callback?.(out.slice());host.setTimeout(tick,0)}
+ if(typeof host.setTimeout==='function')host.setTimeout(tick,0);else{while(jobs.length){try{one(jobs.shift())}catch{}}done?.(out)}
+}
+const api={extremes,read,save,replay,recent,origins,collect}
+if(node)module.exports=api;else host.XpMapa15History=api
+})(typeof window==='undefined'?globalThis:window)

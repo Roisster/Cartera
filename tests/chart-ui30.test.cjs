@@ -120,3 +120,62 @@ test('UI32 · periodo único cíclico y capas en modal sin alterar Brain',()=>{
  a.equal(r.layerpanel.hidden,true);a.equal(r.decisionBrain.textContent,plan)
  r.modeLayers.onclick();r.historybutton.onclick();a.equal(r.layerpanel.hidden,true);a.equal(r.extraAnalysis.dataset.tab,'historial')
 })
+
+test('UI33 · hoja inferior compacta, gráfico sin oscurecer y controles conservados',()=>{
+ const {r}=setup()
+ const src=read('xp-entry-c18-view.js')
+ a.match(src,/\.fund30 #layerpanel\{position:fixed;inset:auto 0 0/)
+ a.match(src,/#layerpanel::backdrop\{background:transparent\}/)
+ a.match(src,/#quickLayers\{display:grid;grid-template-columns:repeat\(4/)
+ r.layerpanel.showModal=()=>{r.layerpanel.open=true};r.layerpanel.close=()=>{r.layerpanel.open=false}
+ r.modeLayers.onclick();a.equal(r.layerpanel.open,true);a.equal(r.periods.hidden,true)
+ r.showChannel.onclick();r.levels.onclick();a.equal(r.showChannel['aria-pressed'],'true')
+ r.doneLayers.onclick();a.equal(r.layerpanel.open,false);a.equal(r.levels['aria-pressed'],'true')
+})
+
+test('UI33 · resumen Mapa 15 muestra el resultado económico real, sin tablas ni órdenes',()=>{
+ const {ctx}=setup()
+ const first={send:'2026-12-30',vl:'2026-12-31'},alternative={send:'2027-01-05',vl:'2027-01-06'}
+ const x={m:{q:[{day:first.vl,mid:443.2418},{day:alternative.vl,mid:442.5809}]},result:{first,wait:false,reason:'weak',detail:{a:0,b:1,send:alternative.send,vl:alternative.vl,prob:.536,gain:.0014,cost:.0057}},effective:first,storage:true,manual:true,shadow:{choice:first},changes:false}
+ const original=JSON.stringify(x),render=ctx.XpMapa15View.compact
+ const html=render(x);a.match(html,/No compensa esperar/);a.match(html,/53,6 %/);a.match(html,/0,14 %/);a.match(html,/Probabilidad insuficiente/);a.match(html,/Coincide con Mapa 15/);a.match(html,/443,242 €/);a.match(html,/442,581 €/);a.doesNotMatch(html,/VL y bandas por sesión|Anclajes A|Coste de subidas/)
+ a.equal(JSON.stringify(x),original)
+ x.result.wait=true;x.result.reason='ok';x.result.detail.prob=.6;x.effective=alternative;x.changes=true
+ a.match(render(x),/Compensa esperar/);a.match(render(x),/Envío 05\/01 → VL 06\/01/);a.match(render(x),/Propone otra fecha/)
+ x.block='vix';x.effective=first;a.match(render(x),/Envío inicial por regla/);a.match(render(x),/prioridad del VIX/)
+ x.block='';x.result.wait=false;x.result.detail=null;x.result.reason='calendar';a.match(render(x),/Sin señal de espera/);a.doesNotMatch(render(x),/class="metrics15"/)
+})
+
+test('UI33 · canal resume dirección y posición sin tabla de sesiones',()=>{
+ const {r,g}=setup();r.analysisNav.onclick();r.tabCanal.onclick()
+ a.match(r.summary.innerHTML,/Canal (alcista|bajista|lateral)/)
+ a.match(r.summary.innerHTML,/Suelo/);a.match(r.summary.innerHTML,/Techo/)
+ a.match(r.summary.innerHTML,/Ajuste histórico · cierres dentro/)
+ a.equal(r.detailsTechnical.hidden,true);a.equal(r.live.hidden,true)
+ a.doesNotMatch(r.summary.innerHTML,/NaN|Infinity|<table/)
+ a.match(r.learned.textContent,/Aprendizaje:/)
+})
+test('UI33 · Ciclos conserva valores reales y distingue avisos de datos obsoletos',()=>{
+ const ctx={};ctx.window=ctx;vm.createContext(ctx);vm.runInContext(read('xp-ciclos.js'),ctx)
+ const history=[];for(let t=Date.parse('2025-01-02'),i=0;i<320;t+=864e5){const dt=new Date(t);if([0,6].includes(dt.getUTCDay()))continue;history.push({day:dt.toISOString().slice(0,10),value:400+i*.1+Math.sin(i/9)*3});i++}
+ const dest=new E(),el={getElementById:()=>dest},g={fund:{isin:'IE00B42W4L06',asOf:history.at(-1).day},fullHistory:history}
+ ctx.XpCiclos107.render(el,g);const old=dest.innerHTML
+ const prob=old.match(/<b>(\d+,\d %)\s*<\/b>/)[1],level=old.match(/<b>(\d+,\d{3} €)<\/b>/)[1]
+ ctx.XpCiclos107.render(el,g,true)
+ a.ok(dest.innerHTML.includes(prob));a.ok(dest.innerHTML.includes(level));a.match(dest.innerHTML,/próximas 5 sesiones/)
+ a.doesNotMatch(dest.innerHTML,/Resultados y límites|Últimos avisos|<table/)
+ g.fund.asOf=new Date(Date.parse(g.fund.asOf)+14*864e5).toISOString().slice(0,10)
+ ctx.XpCiclos107.render(el,g,true);a.match(dest.innerHTML,/Sin datos recientes/)
+})
+
+test('UI33 · histórico M15 y GIROS son capas independientes y comparan VL real',()=>{
+ const {r,g,ctx}=setup(),t=g.fullHistory.at(-4),v=t.value*1.01
+ g.fund.giros=[{kind:'max',target:t.day,x:t.x,actual:t.value,value:v,origin:g.fullHistory.at(-5).day,source:'archivo'}]
+ ctx.XpMapa15History={collect(g,each,done){done([])},read(){return []},recent(){return [{...g.fund.giros[0],source:'reconstruido'}]}}
+ r.modeMap.onclick();a.doesNotMatch(r.plot.innerHTML,/data-history-model/)
+ r.levels.onclick();a.match(r.plot.innerHTML,/data-history-model="M15" data-history-source="reconstruido"/)
+ a.doesNotMatch(r.plot.innerHTML,/data-history-model="GIROS"/)
+ r.girosHistory.onclick();a.match(r.plot.innerHTML,/data-history-model="GIROS" data-history-source="archivo"/)
+ r.modeRec.onclick();a.match(r.plot.innerHTML,/data-history-model="M15"/);a.match(r.plot.innerHTML,/data-history-model="GIROS"/)
+ r.levels.onclick();a.doesNotMatch(r.plot.innerHTML,/data-history-model="M15"/)
+})
