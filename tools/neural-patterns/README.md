@@ -1,5 +1,6 @@
 # NEURAL-PATTERNS-01 · investigación, no forma parte de la app
-¿Aporta a la red reconocer figuras chartistas? **No hay mejora.** No se publica ni se activa; la app no carga nada de esta carpeta.
+¿Aporta a la red reconocer figuras chartistas? **Sin evidencia de ventaja** con estos detectores, esta red y estos datos; no prueba que sea imposible. No se publica ni se activa; la app no carga nada de esta carpeta.
+**Leer CORRECCION.md:** retira el placebo C3, aclara las fechas y etiqueta 156 figuras que nacen ya rotas.
 Leer PROTOCOLO.md (sellado en el commit 21bb40d antes de calcular resultados) y SELLO.txt.
 
 | Archivo | Qué hace |
@@ -11,6 +12,7 @@ Leer PROTOCOLO.md (sellado en el commit 21bb40d antes de calcular resultados) y 
 | reaccion.py, conjunto.py, frecuencias.py | movimiento tras cada figura, todas juntas, y frecuencias frente al azar |
 | control_positivo.py | efecto artificial: qué tamaño vería la red |
 | prueba_causal.py, prueba_filas.py | prefijo, añadido, control negativo y entradas completas |
+| correccion.py | placebo sintético, sesiones 2–5 y 3–5, figuras nacidas rotas |
 | canales_titular.py, ejemplos.py | correcciones del titular y ejemplos reales |
 
 Orden: calibra, prueba_causal, filas, prueba_filas, `red.py A,B,C1,C2,C3a,C3b,C3c,D0,D`, lo mismo con `1,2,3,4,5,6,7,8,9,10`, evalua, evalua `_10`, reaccion, frecuencias, conjunto, control_positivo, ejemplos.

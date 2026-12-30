@@ -1,0 +1,132 @@
+{
+ "hch": {
+  "figuras": {
+   "real": 119.0,
+   "azar": 132.97,
+   "ic": [
+    112.975,
+    152.0
+   ]
+  },
+  "se confirman": {
+   "real": 0.681,
+   "azar": 0.664,
+   "ic": [
+    0.578,
+    0.748
+   ]
+  },
+  "roturas falsas": {
+   "real": 0.383,
+   "azar": 0.461,
+   "ic": [
+    0.342,
+    0.57
+   ]
+  }
+ },
+ "doble": {
+  "figuras": {
+   "real": 479.0,
+   "azar": 433.665,
+   "ic": [
+    394.95,
+    473.025
+   ]
+  },
+  "se confirman": {
+   "real": 0.601,
+   "azar": 0.589,
+   "ic": [
+    0.543,
+    0.631
+   ]
+  },
+  "roturas falsas": {
+   "real": 0.434,
+   "azar": 0.461,
+   "ic": [
+    0.4,
+    0.519
+   ]
+  }
+ },
+ "triangulo": {
+  "figuras": {
+   "real": 262.0,
+   "azar": 275.32,
+   "ic": [
+    243.975,
+    304.05
+   ]
+  },
+  "se confirman": {
+   "real": 0.969,
+   "azar": 0.976,
+   "ic": [
+    0.956,
+    0.993
+   ]
+  },
+  "roturas falsas": {
+   "real": 0.378,
+   "azar": 0.368,
+   "ic": [
+    0.305,
+    0.423
+   ]
+  }
+ },
+ "canal": {
+  "figuras": {
+   "real": 384.0,
+   "azar": 329.415,
+   "ic": [
+    289.975,
+    364.0
+   ]
+  },
+  "se confirman": {
+   "real": 0.982,
+   "azar": 0.972,
+   "ic": [
+    0.95,
+    0.991
+   ]
+  },
+  "roturas falsas": {
+   "real": 0.369,
+   "azar": 0.405,
+   "ic": [
+    0.346,
+    0.458
+   ]
+  }
+ },
+ "consolidacion": {
+  "figuras": {
+   "real": 927.0,
+   "azar": 1220.355,
+   "ic": [
+    1173.975,
+    1266.05
+   ]
+  },
+  "se confirman": {
+   "real": 0.988,
+   "azar": 0.992,
+   "ic": [
+    0.987,
+    0.996
+   ]
+  },
+  "roturas falsas": {
+   "real": 0.452,
+   "azar": 0.446,
+   "ic": [
+    0.414,
+    0.476
+   ]
+  }
+ }
+}
