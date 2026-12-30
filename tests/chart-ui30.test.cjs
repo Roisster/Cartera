@@ -35,7 +35,7 @@ test('UI30 · una sola gráfica, vista experimental separada y editor C18 conser
  a.ok(r.mapSummary.innerHTML.includes('SIMULACIÓN'))
  a.ok(r.mapSummary.innerHTML.includes(a15.effective.send.slice(8)+'/'+a15.effective.send.slice(5,7)))
  const log=JSON.parse(memory['xp.c18.v1.fund.'+g.fund.isin]);a.equal(log.filter(t=>t.type==='seen').length,1)
- r.modeRec.onclick();a.equal(r.plot.innerHTML.includes('data-mapa15="median"'),false);a.ok(r.plot.innerHTML.includes('data-giros="cell"'))
+ r.modeRec.onclick();a.equal(r.plot.innerHTML.includes('data-mapa15="median"'),true);a.ok(r.plot.innerHTML.includes('data-giros="cell"'));r.modeMap.onclick();a.equal(r.plot.innerHTML.includes('data-mapa15="median"'),false)
  r.modeLayers.onclick();a.equal(r.layerpanel.hidden,false);r.showChannel.onclick();a.equal(r.showChannel['aria-pressed'],'true')
  r.edit.onclick();a.equal(r.editor.hidden,false);a.equal(r.modes.hidden,true);r.cancel.onclick();a.equal(r.editor.hidden,true);a.equal(r.modes.hidden,false)
  a.equal(JSON.parse(memory['xp.c18.v1.fund.'+g.fund.isin]).filter(t=>t.type==='seen').length,1)
@@ -200,9 +200,9 @@ test('UI35 · mediana histórica a cinco sesiones sin conectar huecos ni ocultar
  g.fund.giros=[{...p[0],kind:'max',source:'archivo'}]
  ctx.XpMapa15History={collect(g,each,done){done([])},read(){return []},recent(){return []},curve(){return [p[0],p[1],p[3],p[4]]}}
  r.modeMap.onclick();r.girosHistory.onclick();r.levels.onclick();a.doesNotMatch(r.plot.innerHTML,/data-m15-curve/)
- r.curveHistory.onclick();a.match(r.recentLegend.textContent,/M15 \+5/)
+ r.curveHistory.onclick();a.equal(r.title.textContent,'Real vs. consenso');r.rangeCycle.onclick();a.match(r.recentLegend.textContent,/M15 \+5/)
  a.doesNotMatch(r.plot.innerHTML,/data-mapa15=|data-history-model=/)
- a.equal(r.rangeCycle.hidden,true);a.equal(r.title.textContent,'Real vs. M15 +5');a.equal(r.state.hidden,true)
+ a.equal(r.rangeCycle.hidden,false);a.equal(r.rangeCycle.textContent,'M15 +5 ↻');a.equal(r.title.textContent,'Real vs. M15 +5');a.equal(r.state.hidden,true)
  a.equal((r.plot.innerHTML.match(/data-m15-curve="segment"/g)||[]).length,2)
  a.match(r.plot.innerHTML,/data-m15-curve="segment" data-source="guardado"/)
  a.match(r.plot.innerHTML,/data-m15-curve="segment" data-source="reconstruido"/)
@@ -218,4 +218,38 @@ test('UI35 · mediana histórica a cinco sesiones sin conectar huecos ni ocultar
  r.modeMap.onclick();a.doesNotMatch(r.plot.innerHTML,/data-m15-curve/);a.match(r.plot.innerHTML,/data-history-model="GIROS"/);a.match(r.plot.innerHTML,/data-mapa15="median"/)
  a.equal(r.rangeCycle.hidden,false)
 
+})
+
+test('UI37 · comparar por defecto dibuja consenso, fuentes exactas activables y mediana separada',()=>{
+ const {r,g,ctx}=setup(),h=g.fullHistory.slice(-6),m=(k,v,kind)=>({x:h[k].x,target:h[k].day,value:v,actual:h[k].value,kind,cut:g.fullHistory.at(-12).day,origin:g.fullHistory.at(-11).day,source:'reconstruido'})
+ const pair=(a,b)=>({m15:a,giro:b,x:(a.x+b.x)/2,value:(a.value+b.value)/2,kind:a.kind,cut:a.cut,source:'reconstruido'})
+ const p=[pair(m(0,12.4,'max'),m(2,12.7,'max')),pair(m(3,11.9,'min'),m(5,12.1,'min'))]
+ ctx.XpMapa15History={collect(g,each,done){done([])},read(){return []},recent(){return []},curve(){return []},consensus(){return p}}
+ r.modeMap.onclick();r.curveHistory.onclick()
+ a.match(r.plot.innerHTML,/data-consensus="line"/);a.doesNotMatch(r.plot.innerHTML,/data-m15-curve|data-history-model|data-mapa15=/)
+ a.equal(r.title.textContent,'Real vs. consenso')
+ r.levels.onclick();r.girosHistory.onclick()
+ a.equal((r.plot.innerHTML.match(/data-history-model="M15"/g)||[]).length,2)
+ a.equal((r.plot.innerHTML.match(/data-history-model="GIROS"/g)||[]).length,2)
+ const x=Number(r.plot.innerHTML.match(/data-consensus="line" points="([-0-9.]+),/)[1])
+ r.plot.onpointerdown({button:0,clientX:x,clientY:100})
+ a.match(r.inspector.innerHTML,/Consenso teórico máximo/);a.match(r.plot.innerHTML,/data-consensus="pair"/)
+ r.rangeCycle.onclick();a.doesNotMatch(r.plot.innerHTML,/data-consensus="line"/);a.equal(r.title.textContent,'Real vs. M15 +5')
+})
+
+test('UI38 · dos mapas independientes sobre mismos ejes, colores y lectura separados',()=>{
+ const {r,g}=setup(),plan=r.decisionBrain.textContent
+ r.modeRec.onclick();a.match(r.plot.innerHTML,/data-giros="cell"/);a.doesNotMatch(r.plot.innerHTML,/data-mapa15="cell"/)
+ r.modeMap.onclick();const both=r.plot.innerHTML
+ a.equal(r.modeRec['aria-pressed'],'true');a.equal(r.modeMap['aria-pressed'],'true')
+ a.match(both,/data-mapa15="cell"[^>]+fill="#d7a550"/)
+ a.match(both,/data-giros="cell"[^>]+fill="#276da3"/)
+ a.ok(both.indexOf('data-mapa15="median"')>both.indexOf('data-giros="cell"'))
+ a.doesNotMatch(both,/NaN|Infinity|undefined/)
+ const x=Number(both.match(/data-giros="extreme" d="M([-0-9.]+) /)[1])
+ r.plot.onpointerdown({button:0,clientX:x,clientY:100})
+ a.match(r.inspector.innerHTML,/Mapa 15 · mediana/);a.match(r.inspector.innerHTML,/XP-REC · Mín./)
+ r.modeRec.onclick();a.match(r.plot.innerHTML,/data-mapa15="cell"/);a.doesNotMatch(r.plot.innerHTML,/data-giros="cell"/)
+ r.modeMap.onclick();a.doesNotMatch(r.plot.innerHTML,/data-mapa15="cell"|data-giros="cell"/)
+ a.equal(r.decisionBrain.textContent,plan)
 })

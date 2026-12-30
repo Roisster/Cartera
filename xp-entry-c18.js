@@ -324,7 +324,7 @@ function fundGeometry(rows,a,isin,next,session,issue,cells){
  }
  const unique=new Map()
  for(const q of giros){const k=q.kind+'|'+q.target,old=unique.get(k);if(!old||old.source!=='archivo'&&q.source==='archivo'||old.source===q.source&&q.origin<old.origin)unique.set(k,q)}
- return {fund:{isin,map,...ledger,archive,giros:[...unique.values()],asOf:a.today},history:history.slice(-126),
+ return {fund:{isin,map,...ledger,archive,giros:[...unique.values()],girosCandidates:giros,asOf:a.today},history:history.slice(-126),
   fullHistory:history,forecastDays,x:forecastDays.map((_,i)=>i)}
 }
 const api={purchasesAt,fundGeometry,level,lineOf,describe,examples,propose,channel,heatmap,compare,restore,resolve,specimen,snapshot,correction,evaluate}

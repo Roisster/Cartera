@@ -54,6 +54,34 @@ function curve(g,snapshots,replayed){
  }
  return [...chosen.values()].sort((a,b)=>a.x-b.x)
 }
+// Punto medio geométrico de extremos comparables de una misma clase y corte.
+ // No es una nueva previsión: solo se conectan esos puntos de consenso teórico.
+function consensus(g,snapshots,replayed){
+ const h=g.fullHistory.slice(-20),actual=new Map(h.map(t=>[t.day,t])),chosen=new Map()
+ const source=(list,label)=>list.map(t=>({...t,source:label,origin:label==='guardado'?t.seen:t.first}))
+ const maps=[...source(snapshots||[],'guardado'),...source(replayed||[],'reconstruido')]
+ for(const z of g.fund.girosCandidates||g.fund.giros||[]){
+  const t=actual.get(z.target)
+  if(!t||!['max','min'].includes(z.kind)||!validDate(z.cut)||!validDate(z.origin)||!validPrice(z.value)||z.origin<z.cut||z.cut>=z.target)continue
+  const eligible=[]
+  for(const a of maps){
+   if(a.cut!==z.cut||!validDate(a.origin)||a.origin<a.cut)continue
+   const x=(a.extremes||[]).find(v=>v.kind===z.kind),u=x&&actual.get(x.target)
+   if(!u||!validPrice(x.value)||a.cut>=x.target)continue
+   const origin=z.origin>a.origin?z.origin:a.origin
+   if(origin>=z.target||origin>=x.target)continue
+   eligible.push({m15:{...x,x:u.x,actual:u.value,cut:a.cut,origin:a.origin,source:a.source},giro:{...z,x:t.x,actual:t.value},
+    cut:a.cut,origin,x:(u.x+t.x)/2,value:(x.value+z.value)/2,kind:z.kind,
+    source:a.source==='guardado'&&z.source==='archivo'?'guardado':'reconstruido'})
+  }
+  eligible.sort((a,b)=>Number(b.m15.source==='guardado')-Number(a.m15.source==='guardado')||a.origin.localeCompare(b.origin)||a.m15.target.localeCompare(b.m15.target))
+  const v=eligible[0];if(!v)continue
+  // Para cada abscisa se elige un único punto sin mirar el VL realizado.
+  const prev=chosen.get(v.x)
+  if(!prev||Number(v.source==='guardado')>Number(prev.source==='guardado')||v.source===prev.source&&v.cut<prev.cut)chosen.set(v.x,v)
+ }
+ return [...chosen.values()].sort((a,b)=>a.x-b.x)
+}
 function origins(history){
  // Todos los cortes observados de la ventana de 35 cierres; cubre los 20 objetivos recientes.
  const start=Math.max(60,history.length-35),out=[]
@@ -71,6 +99,6 @@ function collect(g,callback,done){
  if(jobs.length%5===0)callback?.(out.slice());host.setTimeout(tick,0)}
  if(typeof host.setTimeout==='function')host.setTimeout(tick,0);else{while(jobs.length){try{one(jobs.shift())}catch{}}done?.(out)}
 }
-const api={extremes,read,save,replay,recent,curve,origins,collect}
+const api={extremes,read,save,replay,recent,curve,consensus,origins,collect}
 if(node)module.exports=api;else host.XpMapa15History=api
 })(typeof window==='undefined'?globalThis:window)

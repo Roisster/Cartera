@@ -52,3 +52,21 @@ test('Una emisión con inicio tardío usa +5 desde el VL del corte, no el quinto
  const r=h.replay(0,rows.slice(0,87),rows[87][0])
  a.equal(h.curve(g,[saved],[r]).find(z=>z.target===q[4].day).source,'reconstruido')
 })
+
+test('Consenso: promedio exacto de fecha y VL de extremos del mismo corte y tipo; sin lookahead',()=>{
+ const rows=fixture(),g={fullHistory:rows.map(([day,value],j)=>({day,value,x:j})),fund:{}},d=j=>rows[j][0]
+ const m={cut:d(82),first:d(83),extremes:[{kind:'max',target:d(89),value:12.4},{kind:'min',target:d(91),value:11.0}]}
+ const replayed=[m]
+ const g1={kind:'max',target:d(87),cut:d(82),origin:d(83),source:'archivo',value:12.8}
+ const b={kind:'min',target:d(90),cut:d(82),origin:d(83),source:'archivo',value:11.4}
+ g.fund.girosCandidates=[g1,b,{...g1,cut:d(81),value:100},{...b,origin:d(92),value:1}]
+ const c=h.consensus(g,[],replayed)
+ assertNoLookahead()
+ function assertNoLookahead(){
+  // Require exact unrounded arithmetic midpoint; independent of actual VLs.
+  require('node:assert/strict').deepEqual(c.map(t=>[t.x,t.value,t.kind]),[[88,(12.4+12.8)/2,'max'],[90.5,(11+11.4)/2,'min']])
+  require('node:assert/strict').ok(c.every(t=>t.source==='reconstruido'))
+  require('node:assert/strict').deepEqual(h.consensus({...g,fullHistory:g.fullHistory.map(t=>({...t,value:t.value*20}))},[],replayed).map(t=>[t.x,t.value]),c.map(t=>[t.x,t.value]))
+  require('node:assert/strict').equal(h.consensus(g,[],[]).length,0)
+ }
+})
