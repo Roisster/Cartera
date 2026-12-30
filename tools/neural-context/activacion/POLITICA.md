@@ -33,4 +33,5 @@ Las previsiones de la pestaña NEURAL se guardan solo en el dispositivo, con su 
 4. Proteger `main`, crear el entorno `recolector` y ejecutar `crear_clave.sh`.
 5. Fijar las acciones de GitHub por su huella completa en el borrador.
 6. Poner la política en `PRODUCCION`, sellar la aprobación y guardar su huella fuera.
-7. Mover `recoger.yml.borrador` a `.github/workflows/` y poner `RECOLECTOR_ACTIVO` en `si`.
+7. Ejecutar el registro en un entorno de Python propio, con versión de numpy fijada: el programa se rehace con `python -I`, que no ve los paquetes de usuario.
+8. Mover `recoger.yml.borrador` a `.github/workflows/` y poner `RECOLECTOR_ACTIVO` en `si`.
