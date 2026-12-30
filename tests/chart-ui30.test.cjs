@@ -102,3 +102,21 @@ test('UI31b · la decisión mantiene fechas y estados en una sola tarjeta sin de
  const dest=new E();ctx.render(dest,'world');a.equal(dest.children[1].textContent,'Enviar hoy');a.deepEqual(dest.children[2].children.map(c=>c.children.map(x=>x.textContent)),[['Hora límite','09:00'],['VL estimado','04/01'],['Ejecución','05/01']]);a.equal(dest.children[3].textContent,'ajuste de Kalman');a.ok(!dest.children.some(c=>c.tag==='details'))
  q={title:'Plan provisional · arquitectura',state:'Fecha provisional · hoy',send:'2026-12-30',cut:540,price:'2027-01-04',target:'2027-01-05',note:'Faltan datos'};ctx.enlaces.get(dest)();a.equal(dest.children[1].textContent,'Fecha provisional · hoy');a.equal(dest.children.at(-1).textContent,'Faltan datos');q={title:'XP-BRAIN · plan oficial',state:'Orden registrada'};ctx.enlaces.get(dest)();a.equal(dest.children.length,2);a.equal(dest.children[1].textContent,'Orden registrada')
 })
+
+test('UI32 · periodo único cíclico y capas en modal sin alterar Brain',()=>{
+ const {r}=setup()
+ r.layerpanel.showModal=()=>{r.layerpanel.open=true}
+ r.layerpanel.close=()=>{r.layerpanel.open=false}
+ const plan=r.decisionBrain.textContent
+ a.equal(r.rangeCycle.textContent,'1 M ↻')
+ for(const label of ['2 M ↻','6 M ↻','Todo ↻','5 D ↻','1 M ↻']){
+  r.rangeCycle.onclick();a.equal(r.rangeCycle.textContent,label)
+  for(const k of ['near','far','all','periods'])a.equal(r[k].hidden,true)
+ }
+ r.modeLayers.onclick();a.equal(r.layerpanel.hidden,false);a.equal(r.layerpanel.open,true);a.equal(r.periods.hidden,true)
+ r.levels.onclick();a.equal(r.levels['aria-pressed'],'true')
+ r.doneLayers.onclick();a.equal(r.layerpanel.hidden,true);a.equal(r.layerpanel.open,false)
+ r.modeLayers.onclick();a.equal(r.levels['aria-pressed'],'true');r.layerpanel.oncancel({preventDefault(){}})
+ a.equal(r.layerpanel.hidden,true);a.equal(r.decisionBrain.textContent,plan)
+ r.modeLayers.onclick();r.historybutton.onclick();a.equal(r.layerpanel.hidden,true);a.equal(r.extraAnalysis.dataset.tab,'historial')
+})

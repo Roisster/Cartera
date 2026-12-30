@@ -71,7 +71,7 @@ test('Gestión externa · cuenta sin fondos, corrección y aportación posterior
 test('Abrir ambos roboadvisors desde Precios y Fondos sin ocultar los formularios al navegar',()=>{
  const carts=['A','B'].map(id=>({id,nombre:id,tipo:'Roboadvisor'}));
  const nodes={};const get=id=>nodes[id]??={dataset:{},hidden:true};
- const env={CARTS:carts,$:get,esc:String,SEL:null,location:{},window:{scrollTo(){},XpFlows:api,XpQuarantine:{getSpec:c=>c.id==='A'?{id:'a'}:null}},renderExtra(){},urbanOnly124:()=>false,VLD:[],flowDocs:()=>({}),flowSave(){},flowAccounts(){},hoyM:()=>today,fd:String,e2:String,render(){}};
+ const env={CARTS:carts,$:get,esc:String,SEL:null,FSEL:null,location:{},window:{scrollTo(){},XpFlows:api,XpQuarantine:{getSpec:c=>c.id==='A'?{id:'a'}:null}},renderExtra(){},urbanOnly124:()=>false,VLD:[],flowDocs:()=>({}),flowSave(){},flowAccounts(){},hoyM:()=>today,fd:String,e2:String,render(){}};
  const prior=global.document;
  global.document={createElement(tag){return {tag,querySelector(q){return q==='form'?{elements:[{form:{}},{},{},{}]}:{}},lastElementChild:{}}}};
  try{
@@ -82,6 +82,8 @@ test('Abrir ambos roboadvisors desde Precios y Fondos sin ocultar los formulario
   box.querySelectorAll=s=>{assert.equal(s,'p[data-robo-quarantine-link]');return added.filter(n=>/^<p\b[^>]*\sdata-robo-quarantine-link[\s>]/.test(n.h))};
   const links=()=>added.filter(n=>n.h.includes('href="#cuarentena"')).length;
   vm.runInNewContext(take('function roboLinks()', 'const abrirCartera=')+';roboLinks()',env);
+  env.FSEL={c:'s70'};env.roboLinks();assert.equal(get('rFromFunds').hidden,true);assert.equal(get('rFromFunds').innerHTML,'');assert.equal(get('rFromPrices').hidden,false);
+  env.FSEL={c:'satelite'};env.roboLinks();assert.equal(get('rFromFunds').hidden,false);
   for(const [id,k] of [['rFromFunds','A'],['rFromPrices','B']]){
    const b=get(id);assert.ok(b.innerHTML.includes('data-robo-open="'+k+'"'));
    b.onclick({target:{closest:()=>({dataset:{roboOpen:k}})}});
