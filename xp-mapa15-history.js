@@ -54,6 +54,63 @@ function curve(g,snapshots,replayed){
  }
  return [...chosen.values()].sort((a,b)=>a.x-b.x)
 }
+// Punto medio geométrico de extremos comparables de una misma clase y corte.
+ // No es una nueva previsión: solo se conectan esos puntos de consenso teórico.
+function consensus(g,snapshots,replayed){
+ const h=g.fullHistory.slice(-20),actual=new Map(h.map(t=>[t.day,t])),chosen=new Map()
+ const source=(list,label)=>list.map(t=>({...t,source:label,origin:label==='guardado'?t.seen:t.first}))
+ const maps=[...source(snapshots||[],'guardado'),...source(replayed||[],'reconstruido')]
+ for(const z of g.fund.girosCandidates||g.fund.giros||[]){
+  const t=actual.get(z.target)
+  if(!t||!['max','min'].includes(z.kind)||!validDate(z.cut)||!validDate(z.origin)||!validPrice(z.value)||z.origin<z.cut||z.cut>=z.target)continue
+  const eligible=[]
+  for(const a of maps){
+   if(a.cut!==z.cut||!validDate(a.origin)||a.origin<a.cut)continue
+   const x=(a.extremes||[]).find(v=>v.kind===z.kind),u=x&&actual.get(x.target)
+   if(!u||!validPrice(x.value)||a.cut>=x.target)continue
+   const origin=z.origin>a.origin?z.origin:a.origin
+   if(origin>=z.target||origin>=x.target)continue
+   eligible.push({m15:{...x,x:u.x,actual:u.value,cut:a.cut,origin:a.origin,source:a.source},giro:{...z,x:t.x,actual:t.value},
+    cut:a.cut,origin,x:(u.x+t.x)/2,value:(x.value+z.value)/2,kind:z.kind,
+    source:a.source==='guardado'&&z.source==='archivo'?'guardado':'reconstruido'})
+  }
+  eligible.sort((a,b)=>Number(b.m15.source==='guardado')-Number(a.m15.source==='guardado')||a.origin.localeCompare(b.origin)||a.m15.target.localeCompare(b.m15.target))
+  const v=eligible[0];if(!v)continue
+  // Para cada abscisa se elige un único punto sin mirar el VL realizado.
+  const prev=chosen.get(v.x)
+  if(!prev||Number(v.source==='guardado')>Number(prev.source==='guardado')||v.source===prev.source&&v.cut<prev.cut)chosen.set(v.x,v)
+ }
+ return [...chosen.values()].sort((a,b)=>a.x-b.x)
+}
+// Hipótesis visual: atracción local (3 sesiones), igual peso por señal.
+// La curva base es la mediana M15 del mismo corte; los extremos M15
+// actúan como anclajes y los de GIROS desplazan la mediana hacia su VL.
+// No usa VL realizados, no ajusta pesos por aciertos ni es una señal oficial.
+function magnet(q,anchors){
+ const index=new Map(q.map((t,j)=>[t.day,j])),a=[]
+ for(const t of anchors){const j=index.get(t.target);if(j!=null&&validPrice(t.value))a.push({j,delta:t.value-q[j].mid})}
+ return q.map((t,j)=>{let force=0,weight=0;for(const x of a){const w=Math.max(0,1-((j-x.j)/3)**2)**2;force+=w*x.delta;weight+=w}return {...t,base:t.mid,mid:Math.max(Number.MIN_VALUE,t.mid+force/Math.max(1,weight))}})
+}
+// Una trayectoria histórica debe pertenecer a un único corte, no a una
+// sucesión de revisiones. Elegimos por fecha y cobertura, nunca por acierto.
+function vintages(g,snapshots,replayed){
+ const h=g.fullHistory.slice(-20),actual=new Map(h.map(t=>[t.day,t])),chosen=new Map()
+ for(const [list,source] of [[snapshots,'guardado'],[replayed,'reconstruido']])for(const a of list||[]){
+  const origin=source==='guardado'?a.seen:a.first
+  if(!validDate(a.cut)||!validDate(a.first)||!validDate(origin)||origin<a.cut||origin>a.first||a.cut>=a.first||!actual.has(a.cut)||!extremes(a.q).length||a.q[0].day!==a.first)continue
+  // Todos los imanes ya disponibles al comenzar la emisión, incluso cuando
+  // su objetivo aún no tiene VL real. No se seleccionan por el resultado.
+  const dates=new Set(a.q.map(t=>t.day)),mAnchors=extremes(a.q),gAnchors=[...new Map((g.fund.girosAll||g.fund.girosCandidates||g.fund.giros||[]).filter(t=>t.cut===a.cut&&validDate(t.origin)&&t.origin>=a.cut&&t.origin<=a.first&&t.origin<t.target&&dates.has(t.target)&&validPrice(t.value)).map(t=>[t.kind+'|'+t.target,t])).values()]
+  const jointOrigin=[origin,...gAnchors.map(t=>t.origin)].sort().at(-1)
+  const points=magnet(a.q,[...mAnchors,...gAnchors]).filter(t=>t.day>jointOrigin&&actual.has(t.day)).map(t=>({x:actual.get(t.day).x,target:t.day,value:t.mid,base:t.base,actual:actual.get(t.day).value,cut:a.cut,origin:jointOrigin,source}))
+  if(points.length<5)continue
+  const m15=mAnchors.filter(t=>t.target>jointOrigin&&actual.has(t.target)).map(t=>({...t,x:actual.get(t.target).x,actual:actual.get(t.target).value,cut:a.cut,origin,source}))
+  const giros=gAnchors.filter(t=>actual.has(t.target)).map(t=>({...t,x:actual.get(t.target).x,actual:actual.get(t.target).value}))
+  const prev=chosen.get(a.cut)
+  if(!prev||(prev.source===source&&origin<prev.origin))chosen.set(a.cut,{cut:a.cut,origin,source,points,m15,giros,hasGiros:gAnchors.length>0})
+ }
+ return [...chosen.values()].sort((a,b)=>Number(b.hasGiros)-Number(a.hasGiros)||b.points.length-a.points.length||b.cut.localeCompare(a.cut))
+}
 function origins(history){
  // Todos los cortes observados de la ventana de 35 cierres; cubre los 20 objetivos recientes.
  const start=Math.max(60,history.length-35),out=[]
@@ -71,6 +128,6 @@ function collect(g,callback,done){
  if(jobs.length%5===0)callback?.(out.slice());host.setTimeout(tick,0)}
  if(typeof host.setTimeout==='function')host.setTimeout(tick,0);else{while(jobs.length){try{one(jobs.shift())}catch{}}done?.(out)}
 }
-const api={extremes,read,save,replay,recent,curve,origins,collect}
+const api={extremes,read,save,replay,recent,curve,consensus,magnet,vintages,origins,collect}
 if(node)module.exports=api;else host.XpMapa15History=api
 })(typeof window==='undefined'?globalThis:window)

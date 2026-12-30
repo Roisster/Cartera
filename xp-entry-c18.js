@@ -316,15 +316,15 @@ function fundGeometry(rows,a,isin,next,session,issue,cells){
  }
  const archive=a.signs.filter(q=>q.on&&q.vl<last&&q.em<=a.today&&Number.isFinite(q.P)).reverse()
   .map(q=>q.em+' · '+(q.z>0?'Máx.':'Mín.')+' '+q.T+' · '+q.P.toFixed(3).replace('.',',')+' €')
- const recent=new Map(history.slice(-20).map(t=>[t.day,t])),giros=[]
+ const recent=new Map(history.slice(-20).map(t=>[t.day,t])),girosAll=[]
  for(const q of a.signs){
-  const t=recent.get(q.T)
-  if(!t||!q.on||![1,-1].includes(q.z)||!/^\d{4}-\d{2}-\d{2}$/.test(q.em||'')||!/^\d{4}-\d{2}-\d{2}$/.test(q.vl||'')||!Number.isFinite(q.P)||q.P<=0||q.vl>=q.T||q.em>q.T||q.em>a.today)continue
-  giros.push({kind:q.z===1?'max':'min',target:q.T,value:q.P,x:t.x,actual:t.value,origin:q.em,cut:q.vl,source:q.local===false?'archivo':'reconstruido'})
+  if(!q.on||![1,-1].includes(q.z)||!/^\d{4}-\d{2}-\d{2}$/.test(q.T||'')||!/^\d{4}-\d{2}-\d{2}$/.test(q.em||'')||!/^\d{4}-\d{2}-\d{2}$/.test(q.vl||'')||!Number.isFinite(q.P)||q.P<=0||q.vl>=q.T||q.em>q.T||q.em>a.today)continue
+  girosAll.push({kind:q.z===1?'max':'min',target:q.T,value:q.P,origin:q.em,cut:q.vl,source:q.local===false?'archivo':'reconstruido'})
  }
+ const giros=girosAll.filter(q=>recent.has(q.target)).map(q=>({...q,x:recent.get(q.target).x,actual:recent.get(q.target).value}))
  const unique=new Map()
  for(const q of giros){const k=q.kind+'|'+q.target,old=unique.get(k);if(!old||old.source!=='archivo'&&q.source==='archivo'||old.source===q.source&&q.origin<old.origin)unique.set(k,q)}
- return {fund:{isin,map,...ledger,archive,giros:[...unique.values()],asOf:a.today},history:history.slice(-126),
+ return {fund:{isin,map,...ledger,archive,giros:[...unique.values()],girosCandidates:giros,girosAll,asOf:a.today},history:history.slice(-126),
   fullHistory:history,forecastDays,x:forecastDays.map((_,i)=>i)}
 }
 const api={purchasesAt,fundGeometry,level,lineOf,describe,examples,propose,channel,heatmap,compare,restore,resolve,specimen,snapshot,correction,evaluate}

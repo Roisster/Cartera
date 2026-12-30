@@ -35,7 +35,7 @@ test('UI30 · una sola gráfica, vista experimental separada y editor C18 conser
  a.ok(r.mapSummary.innerHTML.includes('SIMULACIÓN'))
  a.ok(r.mapSummary.innerHTML.includes(a15.effective.send.slice(8)+'/'+a15.effective.send.slice(5,7)))
  const log=JSON.parse(memory['xp.c18.v1.fund.'+g.fund.isin]);a.equal(log.filter(t=>t.type==='seen').length,1)
- r.modeRec.onclick();a.equal(r.plot.innerHTML.includes('data-mapa15="median"'),false);a.ok(r.plot.innerHTML.includes('data-giros="cell"'))
+ r.modeRec.onclick();a.equal(r.plot.innerHTML.includes('data-mapa15="median"'),true);a.ok(r.plot.innerHTML.includes('data-giros="cell"'));r.modeMap.onclick();a.equal(r.plot.innerHTML.includes('data-mapa15="median"'),false)
  r.modeLayers.onclick();a.equal(r.layerpanel.hidden,false);r.showChannel.onclick();a.equal(r.showChannel['aria-pressed'],'true')
  r.edit.onclick();a.equal(r.editor.hidden,false);a.equal(r.modes.hidden,true);r.cancel.onclick();a.equal(r.editor.hidden,true);a.equal(r.modes.hidden,false)
  a.equal(JSON.parse(memory['xp.c18.v1.fund.'+g.fund.isin]).filter(t=>t.type==='seen').length,1)
@@ -195,27 +195,40 @@ test('UI34 · Capas usa dorado y GIROS señala dirección inequívoca',()=>{
  a.match(src,/#layerpanel button.primary\{background:#806319;color:#fff/)
 })
 
-test('UI35 · mediana histórica a cinco sesiones sin conectar huecos ni ocultar GIROS',()=>{
- const {r,g,ctx}=setup(),h=g.fullHistory.slice(-6),p=h.map((t,j)=>({x:t.x,target:t.day,value:t.value*1.01,actual:t.value,cut:g.fullHistory.at(-12).day,origin:g.fullHistory.at(-11).day,source:j<2?'guardado':'reconstruido'}))
- g.fund.giros=[{...p[0],kind:'max',source:'archivo'}]
- ctx.XpMapa15History={collect(g,each,done){done([])},read(){return []},recent(){return []},curve(){return [p[0],p[1],p[3],p[4]]}}
- r.modeMap.onclick();r.girosHistory.onclick();r.levels.onclick();a.doesNotMatch(r.plot.innerHTML,/data-m15-curve/)
- r.curveHistory.onclick();a.match(r.recentLegend.textContent,/M15 \+5/)
- a.doesNotMatch(r.plot.innerHTML,/data-mapa15=|data-history-model=/)
- a.equal(r.rangeCycle.hidden,true);a.equal(r.title.textContent,'Real vs. M15 +5');a.equal(r.state.hidden,true)
+test('UI39 · previsión histórica de un único corte, con giro y extremos del mismo corte',()=>{
+ const {r,g,ctx}=setup(),h=g.fullHistory.slice(-6),cut=g.fullHistory.at(-12).day,origin=g.fullHistory.at(-11).day
+ const p=h.map(t=>({x:t.x,target:t.day,value:t.value*1.01,actual:t.value,cut,origin,source:'reconstruido'}))
+ const m15=[{...p[0],kind:'max'}],giros=[{...p[3],kind:'min',source:'archivo'}]
+ const older={cut:g.fullHistory.at(-14).day,origin:g.fullHistory.at(-13).day,source:'guardado',points:p.map(t=>({...t,cut:g.fullHistory.at(-14).day,source:'guardado',value:t.value*.99})),m15:[],giros:[]}
+ ctx.XpMapa15History={collect(g,each,done){done([])},read(){return []},recent(){return []},curve(){return []},vintages(){return [{cut,origin,source:'reconstruido',points:[p[0],p[1],p[3],p[4]],m15,giros},older]}}
+ r.modeMap.onclick();r.curveHistory.onclick()
+ a.equal(r.title.textContent,'Real vs. trayectoria');a.match(r.recentLegend.textContent,/Corte .*reconstruido/)
  a.equal((r.plot.innerHTML.match(/data-m15-curve="segment"/g)||[]).length,2)
- a.match(r.plot.innerHTML,/data-m15-curve="segment" data-source="guardado"/)
- a.match(r.plot.innerHTML,/data-m15-curve="segment" data-source="reconstruido"/)
- a.match(r.plot.innerHTML,/data-m15-curve="segment" data-source="reconstruido"[^>]+stroke-dasharray=""/)
- a.match(r.recentLegend.textContent,/incluye reconstrucciones/)
- r.girosHistory.onclick();a.match(r.plot.innerHTML,/data-history-model="GIROS"/)
- a.doesNotMatch(r.plot.innerHTML,/data-history-connector=/)
- a.equal((r.plot.innerHTML.match(/data-m15-curve="point"/g)||[]).length,0)
- const x=Number(r.plot.innerHTML.match(/data-m15-curve="segment" data-source="guardado" points="([-0-9.]+),/)[1])
+ a.doesNotMatch(r.plot.innerHTML,/data-consensus|data-mapa15=/)
+ a.equal((r.plot.innerHTML.match(/data-history-model="M15"/g)||[]).length,1)
+ a.equal((r.plot.innerHTML.match(/data-history-model="GIROS"/g)||[]).length,1)
+ const x=Number(r.plot.innerHTML.match(/data-m15-curve="segment" data-source="reconstruido" points="([-0-9.]+),/)[1])
  r.plot.onpointerdown({button:0,clientX:x,clientY:100})
- a.match(r.plot.innerHTML,/data-history-connector="M15-curve"/)
- a.match(r.inspector.innerHTML,/M15 · \+5 desde VL/)
- r.modeMap.onclick();a.doesNotMatch(r.plot.innerHTML,/data-m15-curve/);a.match(r.plot.innerHTML,/data-history-model="GIROS"/);a.match(r.plot.innerHTML,/data-mapa15="median"/)
- a.equal(r.rangeCycle.hidden,false)
+ a.match(r.inspector.innerHTML,/Trayectoria · corte/)
+ r.rangeCycle.onclick();a.match(r.recentLegend.textContent,/guardado/)
+ a.match(r.plot.innerHTML,/data-m15-curve="segment" data-source="guardado"/)
+ a.doesNotMatch(r.plot.innerHTML,/data-history-model|data-consensus/)
+ r.modeMap.onclick();a.doesNotMatch(r.plot.innerHTML,/data-m15-curve/);a.match(r.plot.innerHTML,/data-mapa15="median"/)
+})
 
+test('UI38 · dos mapas independientes sobre mismos ejes, colores y lectura separados',()=>{
+ const {r,g}=setup(),plan=r.decisionBrain.textContent
+ r.modeRec.onclick();a.match(r.plot.innerHTML,/data-giros="cell"/);a.doesNotMatch(r.plot.innerHTML,/data-mapa15="cell"/)
+ r.modeMap.onclick();const both=r.plot.innerHTML
+ a.equal(r.modeRec['aria-pressed'],'true');a.equal(r.modeMap['aria-pressed'],'true')
+ a.match(both,/data-mapa15="cell"[^>]+fill="#d7a550"/)
+ a.match(both,/data-giros="cell"[^>]+fill="#276da3"/)
+ a.ok(both.indexOf('data-mapa15="median"')>both.indexOf('data-giros="cell"'))
+ a.doesNotMatch(both,/NaN|Infinity|undefined/)
+ const x=Number(both.match(/data-giros="extreme" d="M([-0-9.]+) /)[1])
+ r.plot.onpointerdown({button:0,clientX:x,clientY:100})
+ a.match(r.inspector.innerHTML,/Mapa 15 · mediana/);a.match(r.inspector.innerHTML,/XP-REC · Mín./)
+ r.modeRec.onclick();a.match(r.plot.innerHTML,/data-mapa15="cell"/);a.doesNotMatch(r.plot.innerHTML,/data-giros="cell"/)
+ r.modeMap.onclick();a.doesNotMatch(r.plot.innerHTML,/data-mapa15="cell"|data-giros="cell"/)
+ a.equal(r.decisionBrain.textContent,plan)
 })
