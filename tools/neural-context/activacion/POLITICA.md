@@ -24,7 +24,7 @@ Preparada el 30/12/2026 sobre el registro 77aa220. **Nada está activado.** El p
 `puerta.py` se ejecuta dos veces: en un trabajo sin acceso a secretos y justo antes de usar la clave. Se cierra si en cualquiera de los cuatro fondos falta la confirmación del titular, queda un día dudoso, falta la huella de una fuente, lo cargado no es lo confirmado o el calendario caduca en menos de 21 días. También si la política sigue en simulación o falta un certificado. No admite excepciones por parámetro. Que se abra no certifica que las fechas sean ciertas: solo que alguien las confirmó.
 
 ## Lo que ve la app
-Las previsiones de la pestaña NEURAL se guardan solo en el dispositivo, con su reloj y sin sello. No son emisiones del registro y no pueden pasar a él. Borrar los datos del navegador las borra.
+Las previsiones de la pestaña NEURAL (una sola red, NEURAL-CONTEXT) se guardan solo en el dispositivo, con su reloj y sin sello. No son emisiones del registro y no pueden pasar a él. Borrar los datos del navegador las borra.
 
 ## Pasos de activación pendientes
 1. Revisión de ChatGPT de la evidencia y la seguridad.

@@ -15,22 +15,24 @@ const vale=v=>typeof v==='number'&&Number.isFinite(v)&&v>0;
 const sg=x=>1/(1+Math.exp(-Math.max(-30,Math.min(30,x)))),sp=x=>Math.max(0,x)+Math.log1p(Math.exp(-Math.abs(x)));
 const mul=(x,w,b)=>b.map((c,j)=>x.reduce((s,v,i)=>s+v*w[i][j],c));
 const media=a=>a.reduce((s,v)=>s+v,0)/a.length,sd=a=>{const m=media(a);return Math.sqrt(media(a.map(v=>(v-m)**2)))};
-/** Cinco sesiones × [Q10,Q50,Q90] del cambio logarítmico. Mismo cálculo que registro/modelo.py. */
-function predice(red,vl,f){
+/** Cálculo completo: q son cinco sesiones × [Q10,Q50,Q90] del cambio logarítmico, igual que registro/modelo.py; capas guarda lo que pasa por dentro. */
+function calcula(red,vl,f){
  if(vl.length!==VENTANA||!vl.every(vale))throw Error('Hacen falta 260 VL');
  const l=vl.map(Math.log),r=l.map((v,i)=>i?v-l[i-1]:0),n=l.length,S=[];
  for(let i=n-24;i<n;i++)S.push([r[i],l[i]-l[i-5],l[i]-l[i-15],l[i]-l[i-30],l[i]-l[i-60],Math.max(sd(r.slice(i-19,i+1)),.0005),sd(r.slice(i-59,i+1)),l[i]-Math.max(...l.slice(i-59,i+1))]);
  const m=k=>S[0].map((_,j)=>media(S.slice(-k).map(q=>q[j])));
  const x=[0,1,2,3].map(i=>+(i===f)).concat(S[23],m(4),m(12),m(24)).map((v,i)=>Math.max(-6,Math.min(6,(v-red.mean[i])/red.std[i])));
- const Q=Array.from({length:H},()=>[0,0,0]);
+ const capas=[],Q=Array.from({length:H},()=>[0,0,0]);
  for(const w of red.miembros){
   const z=x.map((v,i)=>2*v*sg(v*w.Wg[i]+w.bg[i])),a=mul(z,w.W1,w.b1).map(Math.tanh),b=mul(a,w.W2,w.b2).map(Math.tanh),o=mul(a.map((v,i)=>v+.5*b[i]),w.W3,w.b3);
+  capas.push({z,a,b,centro:Array.from({length:H},(_,h)=>o[4*h])});
   for(let h=0;h<H;h++){const c=o[4*h];[c-sp(o[4*h+1]),c,c+sp(o[4*h+2])].forEach((v,k)=>Q[h][k]+=v/red.miembros.length)}
  }
  const q=Q.map((a,h)=>a.map(v=>v*S[23][5]*Math.sqrt(h+1)));
  if(!q.every(a=>a.every(v=>Number.isFinite(v)&&Math.abs(v)<1)&&a[0]<a[1]&&a[1]<a[2]))throw Error('Cuantiles no válidos');
- return q;
+ return {q,capas};
 }
+const predice=(red,vl,f)=>calcula(red,vl,f).q;
 /** Sesiones previstas. Fuera del periodo con calendario no se inventa: devuelve null en su lugar. */
 function objetivos(origen,cal){
  const r=[];let d=dia(origen);
@@ -40,6 +42,18 @@ function objetivos(origen,cal){
 }
 /** Última hora admitida para emitir: 23:00 UTC del día anterior, como el registro. */
 const limite=d=>dia(d)*864e5-36e5;
+/** Actividad real de la red con los últimos VL. Cada enlace es |señal × peso|: mide cuánto pasa por él, no una causa. */
+function actividad(red,serie,f){
+ const s=serie.slice(-VENTANA);if(s.length<VENTANA||hueco(s))return null;
+ let c;try{c=calcula(red,s.map(x=>x[1]),f).capas}catch(_){return null}
+ const n=c[0].a.length,datos=Array(8).fill(0),tramos=Array(4).fill(0),A=Array.from({length:8},()=>[]),B=[],D=[],uno=[],dos=[];
+ c.forEach((m,r)=>{const w=red.miembros[r];uno.push(...m.a);dos.push(...m.b);
+  for(let k=0;k<n;k++){const e=Array(8).fill(0);for(let i=4;i<36;i++){const v=Math.abs(m.z[i]*w.W1[i][k]),j=(i-4)%8;e[j]+=v;datos[j]+=v;tramos[(i-4)/8|0]+=v}e.forEach((v,j)=>A[j].push(v));
+   m.a.forEach((v,i)=>B.push([r*n+i,r*n+k,Math.abs(v*w.W2[i][k])]));
+   for(let h=0;h<H;h++){D.push([1,r*n+k,h,Math.abs(.5*m.b[k]*w.W3[k][4*h])]);D.push([0,r*n+k,h,Math.abs(m.a[k]*w.W3[k][4*h])])}}});
+ const parte=a=>{const t=a.reduce((x,y)=>x+y,0)||1;return a.map(v=>100*v/t)};
+ return {uno,dos,salida:Array.from({length:H},(_,h)=>media(c.map(m=>m.centro[h]))),entradaUno:A,unoDos:B,aSalida:D,datos:parte(datos),tramos:parte(tramos)};
+}
 /** Une la serie pública incluida en la app con los cierres oficiales. Un VL oficial que contradice la serie bloquea el fondo. */
 function une(base,oficial,hoy){
  const m=new Map();let conflicto=null;
@@ -82,5 +96,5 @@ function reconstruye(red,serie,f,h=H,cuantas=30){
   if(!p.falta){x.vl=p.q[h-1].map(v=>p.base*Math.exp(v));x.error=100*Math.abs(x.vl[1]/real-1);x.repetir=100*Math.abs(p.base/real-1);x.dentro=real>=x.vl[0]&&real<=x.vl[2]}r.push(x)}
  return r;
 }
-return {STORE,H,VENTANA,FONDOS,predice,objetivos,limite,une,pronostica,emite,compara,resume,emisiones,reconstruye};
+return {STORE,H,VENTANA,FONDOS,predice,actividad,objetivos,limite,une,pronostica,emite,compara,resume,emisiones,reconstruye};
 });
