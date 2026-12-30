@@ -37,7 +37,7 @@ def lee_sello(tsr,pem,crl=None):
     _vistos[k]=r;return r
 # ---------- estado: se obtiene leyendo la cadena en orden
 class Estado:
-    def __init__(s):s.obs={f:{} for f in FONDOS};s.cerr={f:{} for f in FONDOS};s.emis=[];s.sellos=[];s.cohortes=[];s.dec=[];s.doc=set();s.fin={};s.h=[];s.reab=[];s.aprob={};s.rec={};s.conf={};s.modo={};s.reales={}
+    def __init__(s):s.obs={f:{} for f in FONDOS};s.cerr={f:{} for f in FONDOS};s.emis=[];s.sellos=[];s.cohortes=[];s.dec=[];s.doc=set();s.fin={};s.h=[];s.reab=[];s.aprob={};s.desde={};s.rec={};s.conf={};s.modo={};s.reales={}
     def aplica(s,e):
         d,n,t=e['datos'],e['n'],e['tipo'];s.h.append(e['huella'])
         if t in('inicio','version'):s.cohortes.append(dict(n=n,id=e['huella'],artefactos=d['artefactos'],modo=d['modo'],piezas=d['piezas'],entorno=d['entorno'],motivo=d.get('motivo','inicio')));s.conf[e['huella']]=[d['piezas'][k] for k in CONFIANZA];s.modo[e['huella']]=d['modo']
@@ -47,18 +47,21 @@ class Estado:
                 for a,v in x:s.obs[f][a]=[dict(vl=v,n=n,c=yo,ok=False,ini=True)]
                 s.fin[f]=max(s.obs[f])
         if t=='vl':
-            for o in d['obs']:s.obs[o['fondo']].setdefault(o['fecha'],[]).append(dict(vl=float(o['vl']),n=n,c=yo,ok=d['recogida'] is not None,ini=False))
-        if t=='vl' and d['recogida']:s.rec[n]=dict(n=n,c=yo,ok=True,rec=d['recogida'])
+            for o in d['obs']:s.obs[o['fondo']].setdefault(o['fecha'],[]).append(dict(vl=float(o['vl']),n=n,c=yo,ok=d['recogida'] is not None,ini=False,hora=d['recogida'] and d['recogida']['inicio']))
+        if t=='vl' and d['recogida']:s.rec[n]=dict(n=n,c=yo,ok=True,hora=d['recogida']['inicio'],rec=d['recogida'])
         if t=='aprobacion':s.aprob.setdefault(d['cohorte'],(n,d['documento']))
         if t=='emision':s.emis.append(dict(n=n,cohorte=s.cohortes[-1]['id'],**d))
-        if t=='recibo':s.sellos.append(d)
+        if t=='recibo':      # la aprobación empieza a valer a la hora del primer sello externo que la cubre; la hora del ordenador no cuenta
+            s.sellos.append(d)
+            for k in d['cohortes']:
+                if k in s.aprob and d['n']>=s.aprob[k][0]:s.desde.setdefault(k,d['hora'])
         if t=='cerrado':s.cerr[d['fondo']].setdefault(d['fecha'],[]).append(s.rec[d['suceso']])
         if t=='reabierto':s.cerr[d['fondo']][d['fecha']]=[o for o in s.cerr[d['fondo']][d['fecha']] if not s.vale(o,yo)];s.reab.append(d)
         if t=='decision':s.dec.append(d)
     # Cada versión (X) ve solo lo que su propia confianza admite. Nada de lo que recoja una versión ajena o sin aprobar le sirve, ni la estorba
     def vale(s,o,X):
-        """¿puede usar X lo recogido en la versión o['c']? Misma autoridad, clave del recolector y política; y si X es de producción, recogido después de aprobarse la versión que lo recogió"""
-        c=o['c'];return o['ok'] and s.conf[c]==s.conf[X] and (s.modo[X]!='PRODUCCION' or c in s.aprob and o['n']>s.aprob[c][0] and (X not in s.reales or c in s.reales))
+        """¿puede usar X lo recogido en la versión o['c']? Misma autoridad, clave del recolector y política; y si X es de producción, con hora de recogida posterior a la hora sellada en que se aprobó la versión que lo recogió. No importa cuándo se anotó"""
+        c=o['c'];return o['ok'] and s.conf[c]==s.conf[X] and (s.modo[X]!='PRODUCCION' or c in s.desde and o['hora']>s.desde[c] and (X not in s.reales or c in s.reales))
     def ultima(s,X):
         """última recogida hecha con la misma confianza, aprobada o no"""
         return next((o['rec'] for o in reversed(s.rec.values()) if s.conf[o['c']]==s.conf[X]),None)
@@ -94,7 +97,7 @@ def lee(b):
     return E
 def repite(b,aprobadas):
     """decisión que corresponde a una cadena; la usa la verificación con el código archivado"""
-    S=Estado();[S.aplica(e) for e in lee(b)];c=S.cohortes[-1]['id'];S.reales={k:n for k,(n,h) in S.aprob.items() if h in aprobadas};return evaluacion.decide(S,c)
+    S=Estado();[S.aplica(e) for e in lee(b)];c=S.cohortes[-1]['id'];S.reales={k:n for k,(n,h) in S.aprob.items() if h in aprobadas and k in S.desde};return evaluacion.decide(S,c)
 class Registro:
     def __init__(s,ruta,ahora=lambda:dt.datetime.now(UTC),piezas=AQUI,aprobadas=()):s.aprobadas=set(aprobadas);s.dir=pathlib.Path(ruta);s.ruta=s.dir/'cadena.jsonl';s.art=s.dir/'archivo';s.ahora=ahora;s.piezas=pathlib.Path(piezas)
     def lee(s):return lee(s.ruta.read_bytes()) if s.ruta.exists() else []
@@ -152,11 +155,11 @@ class Registro:
         c=S.cohortes[-1];exige(c['modo']=='PRODUCCION','una versión de simulación no se puede aprobar');exige(isinstance(j,dict) and isinstance(j.pop('texto',None),str) and j==s.resumen(c),'la aprobación no corresponde a esta versión');exige(j['certificados']==1 and j['politicas_sello'] and s.saca(c['piezas']['recolector.pem'],'piezas'),'faltan autoridad única, política de sellado o clave del recolector');exige(c['id'] not in S.aprob,'esta versión ya está aprobada')
         for f,x in s.ficha(c).items():exige(x['calendario'] and {'fuente','cerrados','hasta'}<=set(x['calendario']),f'{f}: falta su calendario oficial')
     def aprobar(s,b):
-        """anota la aprobación. No basta con anotarla: el informe exige además que su huella se aporte desde fuera"""
+        """anota la aprobación. No basta con anotarla: hay que sellarla antes de recoger, y el informe exige además que su huella se aporte desde fuera"""
         with s.abre() as(S,pon,ts):s.iniciada(S);s._aprobacion(S,b);return pon('aprobacion',dict(cohorte=S.cohortes[-1]['id'],documento=s.archiva(b)))
     def reales(s,S):
-        """versiones en producción: {cohorte: suceso desde el que puntúa}"""
-        return {c:n for c,(n,h) in S.aprob.items() if h in s.aprobadas}
+        """versiones en producción, con la aprobación sellada: {cohorte: suceso desde el que puntúa}"""
+        return {c:n for c,(n,h) in S.aprob.items() if h in s.aprobadas and c in S.desde}
     # ---------- valores liquidativos
     def _vl(s,S,pon,ts,obs,rec):
         X=S.cohortes[-1]['id'];G=s.ficha(S.cohortes[-1]);n=[];t=hora(ts)
@@ -178,7 +181,7 @@ class Registro:
     def lee_recogida(s,c,rec):
         """comprueba firma, sello y respuestas originales de una recogida archivada y extrae los VL. Devuelve sus observaciones y los fondos sin dato"""
         P=s.politica(c['piezas']);b=s.saca(rec['recibo']);k=s.saca(c['piezas']['recolector.pem'],'piezas');exige(k,'no hay clave del recolector configurada');exige(recolector.firmado(k,b,s.saca(rec['firma'])),'la firma del recolector no es válida')
-        z=s.sello(c,s.saca(rec['sello']),s.saca(rec['crl']) if rec['crl'] else None);exige(z['huella']==sha(b),'el sello no es de esta recogida');exige(z['hora']==rec['hora'],'hora de la recogida alterada');j=json.loads(b);exige(j.get('esquema')=='recogida-1','recogida de tipo desconocido');exige(j['programa']==c['piezas']['recolector.py'],'la recogida se hizo con otra versión del recolector');G=s.ficha(c);exige([r['fondo'] for r in j['respuestas']]==list(G),'la recogida no trae los fondos previstos');o=[];n={}
+        z=s.sello(c,s.saca(rec['sello']),s.saca(rec['crl']) if rec['crl'] else None);exige(z['huella']==sha(b),'el sello no es de esta recogida');j=json.loads(b);exige(z['hora']==rec['hora'] and rec['inicio']==min([r['hora'] for r in j['respuestas']]+[z['hora']]),'hora de la recogida alterada');exige(j.get('esquema')=='recogida-1','recogida de tipo desconocido');exige(j['programa']==c['piezas']['recolector.py'],'la recogida se hizo con otra versión del recolector');G=s.ficha(c);exige([r['fondo'] for r in j['respuestas']]==list(G),'la recogida no trae los fondos previstos');o=[];n={}
         for r in j['respuestas']:
             f,x=r['fondo'],G[r['fondo']];exige(r['url']==x['fuente'],f'{f}: la URL no es la ficha oficial del fondo');h=hora(r['hora']);exige(-120<=(hora(z['hora'])-h).total_seconds()<=60*P['max_min_recogida'],f'{f}: la hora de la respuesta no cuadra con el sello')
             if 'error' in r or r['estado']!=200 or r['url_final']!=x['fuente']:n[f]='sin respuesta válida';continue
@@ -195,7 +198,7 @@ class Registro:
             except(ValueError,KeyError,TypeError):raise Rechazo('recogida ilegible')
             exige(recolector.firmado(s.saca(c['piezas']['recolector.pem'],'piezas') or b'-',b,(d/'firma.bin').read_bytes()),'la firma del recolector no es válida')
             for h in R:exige(re.fullmatch('[0-9a-f]{64}',h) and (d/h).exists() and s.archiva((d/h).read_bytes())==h,'falta una respuesta original o está alterada')
-            q=p('crl.der');z=s.sello(c,(d/'sello.tsr').read_bytes(),s.saca(q) if q else None);rec=dict(recibo=s.archiva(b),firma=p('firma.bin'),sello=p('sello.tsr'),crl=q,hora=z['hora'])
+            q=p('crl.der');z=s.sello(c,(d/'sello.tsr').read_bytes(),s.saca(q) if q else None);rec=dict(inicio=min([r['hora'] for r in json.loads(b)['respuestas']]+[z['hora']]),recibo=s.archiva(b),firma=p('firma.bin'),sello=p('sello.tsr'),crl=q,hora=z['hora'])
             u=S.ultima(c['id'])
             if u and u['recibo']==rec['recibo']:return None
             exige(hora(z['hora'])<=hora(ts)+dt.timedelta(minutes=2),'la recogida tiene fecha futura');exige(not u or z['hora']>u['hora'],'recogida anterior a la última anotada');o,n=s.lee_recogida(c,rec);return s._vl(S,pon,ts,[x for x in o if x['fecha']>min(S.obs[x['fondo']])],dict(**rec,sin_datos=n))

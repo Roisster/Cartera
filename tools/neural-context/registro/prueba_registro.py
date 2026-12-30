@@ -12,11 +12,11 @@ def historia(fin='2027-01-04',n=300):
     return {f:[[a,round(float(b),4)] for a,b in zip(d[::-1],100*np.exp(np.cumsum(g.normal(0,.002 if f=='Global Bond' else .009,n))))] for f in r.FONDOS}
 class Caso(unittest.TestCase):
     def setUp(s):
-        s.tmp=pathlib.Path(tempfile.mkdtemp(dir=BASE));s.pz=s.piezas('pz',TSA.pem);s.t=T0;s.R=r.Registro(s.tmp/'reg',lambda:s.t,s.pz);s.H=historia();s.v={f:{a:b for a,b in s.H[f][-3:]} for f in r.FONDOS};s.R.iniciar(s.H,'prueba');s.aprueba();s.R.vl(s.doc())
-    def aprueba(s,R=None,fuera=True):
-        """el titular de la prueba aprueba la versión vigente y guarda la huella fuera del registro"""
-        R=R or s.R;b=json.dumps(R.plantilla()).encode();R.aprobar(b)
-        if fuera:R.aprobadas.add(r.sha(b))
+        s.tmp=pathlib.Path(tempfile.mkdtemp(dir=BASE));s.pz=s.piezas('pz',TSA.pem);s.t=T0-dt.timedelta(minutes=1);s.R=r.Registro(s.tmp/'reg',lambda:s.t,s.pz);s.H=historia();s.v={f:{a:b for a,b in s.H[f][-3:]} for f in r.FONDOS};s.R.iniciar(s.H,'prueba');s.aprueba();s.R.vl(s.doc())
+    def aprueba(s,R=None,sella=True):
+        """el titular de la prueba aprueba la versión vigente, guarda la huella fuera del registro y se sella; un minuto después se puede recoger"""
+        R=R or s.R;b=json.dumps(R.plantilla()).encode();R.aprobar(b);R.aprobadas.add(r.sha(b))
+        if sella:t=OTRA if (s.pz/'tsa.pem').read_bytes()==OTRA.pem else TSA;R.recibo(t.sella(R.solicitud(s.tmp/'q'),s.t),t.crl);s.t+=dt.timedelta(minutes=1)
         return b
     def simula(s,n='sim',pem=TSA.pem,**c):
         """otro registro igual, pero de simulación"""
@@ -213,6 +213,29 @@ class Integridad(Caso):
         s.R.emitir();s.sella();o=sello_prueba.Recolector(s.tmp/'o',OTRA);(s.pz/'recolector.pem').write_bytes(o.pub);(s.pz/'tsa.pem').write_bytes(OTRA.pem);(s.pz/'politica.json').write_text(json.dumps(dict(POL,modo='SIMULACION')));s.R.version('B')
         with mock.patch(__name__+'.REC',o):s.cinco()
         a=s.R.informe()['cohortes'][0];s.assertEqual((a['sesiones'],a['fechas_completas']),({'pendiente':16,'sellada tarde':4},0))
+    def test_chatgpt4_recogido_antes_de_aprobar(s):
+        """cinco recogidas firmadas antes de aprobar B y anotadas después no puntúan a A; una nueva, posterior a la aprobación, sí"""
+        s.R.emitir();s.sella();p=s.pz/'evaluacion.py';p.write_text(p.read_text()+'#\n');s.R.version('B sin aprobar');L=[]
+        for d in('05','06','07','08','11'):
+            for f in r.FONDOS:s.v[f]['2027-01-'+d]=round(s.v[f][max(s.v[f])]*1.004,4)
+            s.t=dt.datetime.combine(r.F('2027-01-'+d)+DIA,dt.time(5,15),U);L.append(s.doc())
+        s.t=dt.datetime(2027,1,12,6,15,tzinfo=U);s.aprueba();[s.R.vl(d) for d in L]
+        a=s.R.informe()['cohortes'][0];s.assertEqual((a['sesiones'],a['fechas_completas']),({'pendiente':16,'sellada tarde':4},0))
+        s.t+=dt.timedelta(minutes=1);s.R.vl(s.doc());a=s.R.informe()['cohortes'][0];s.assertEqual((a['sesiones'],a['fechas_completas']),({'evaluable':16,'sellada tarde':4},1))
+    def test_aprobacion_sin_sello_no_vale(s):
+        """la hora del ordenador no prueba cuándo se aprobó: sin sello, la aprobación no surte efecto; con él, solo desde su hora"""
+        s.R.emitir();s.sella();p=s.pz/'evaluacion.py';p.write_text(p.read_text()+'#\n');s.R.version('B');s.aprueba(sella=False);s.cinco();i=s.R.informe()['cohortes'];s.assertEqual((i[0]['fechas_completas'],i[1]['modo'][:10]),(0,'SIMULACIÓN'))
+        d=s.doc(gen=s.t+dt.timedelta(seconds=1));s.t+=dt.timedelta(seconds=1);s.sella();s.R.vl(d);s.assertEqual(s.R.informe()['cohortes'][0]['fechas_completas'],0)      # misma hora: ambiguo, no vale
+        s.t+=dt.timedelta(seconds=2);s.R.vl(s.doc());s.assertEqual(s.R.informe()['cohortes'][0]['fechas_completas'],1)
+        def antes(E):next(e for e in E[::-1] if e['tipo']=='vl')['datos']['recogida']['inicio']='2027-01-20T00:00:00Z'
+        s.rehace(antes);s.no('.',s.R.verificar)
+    def test_entradas_y_cierres_recogidos_antes_de_aprobar(s):
+        """lo mismo para las entradas y los días sin VL"""
+        s.R.emitir();s.sella();p=s.pz/'evaluacion.py';p.write_text(p.read_text()+'#\n');s.R.version('B')
+        for d in('05','07','08','11'):
+            for f in r.FONDOS:s.v[f]['2027-01-'+d]=round(s.v[f][max(s.v[f])]*1.004,4)
+        s.t=dt.datetime(2027,1,12,5,15,tzinfo=U);d=s.doc();s.t+=dt.timedelta(hours=1);s.aprueba();s.R.vl(d);S=s.R.estado();s.assertEqual(S.ventana('World',S.cohortes[-1]['id'])['fechas'][-1],'2027-01-04');s.assertEqual(s.R.cierres(),[]);s.assertEqual(s.R.emitir()['World'],'ya emitida')
+        s.R.vl(s.doc());s.assertEqual(len(s.R.cierres()),4);s.assertEqual(set(s.R.emitir().values()),{'emitida'});s.assertEqual(s.em()[-1]['sin_origen'],[]);s.R.verificar()
     def test_version_ajena_no_estorba_ni_ayuda(s):
         """A → B ajena → A': ni los VL ni los cierres ni las entradas de B pasan a A o a A'; con recogidas propias de A' aprobada, A termina y A' puntúa"""
         v0={k:(s.pz/k).read_bytes() for k in r.CONFIANZA};s.R.emitir();s.sella();s.dia('2027-01-05');o=sello_prueba.Recolector(s.tmp/'o2',OTRA);(s.pz/'recolector.pem').write_bytes(o.pub);(s.pz/'tsa.pem').write_bytes(OTRA.pem);s.R.version('B');s.aprueba()      # aprobada, pero con otra confianza

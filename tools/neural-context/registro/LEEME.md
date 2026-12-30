@@ -1,5 +1,5 @@
 # Registro sellado (candidato, sin activar)
-`python -m unittest prueba_registro -v`: 55 pruebas; necesita numpy y openssl 3. Las «chatgpt_*» repiten su auditoría de f5142bc; las «chatgpt2_*», la de da4638a; «chatgpt3_*», la de 90f5555.
+`python -m unittest prueba_registro -v`: 58 pruebas; necesita numpy y openssl 3. Las «chatgpt_*» repiten su auditoría de f5142bc; las «chatgpt2_*», la de da4638a; «chatgpt3_*», la de 90f5555; «chatgpt4_*», la de 48aa63a.
 - `modelo.py` modelos y calendario (sin cambios desde da4638a) · `registro.py` cadena, sellos, VL y verificación · `evaluacion.py` qué puntúa y decisión · `recolector.py` guarda y firma las fichas originales, y las lee.
 - `politica.json` modo, política de sellado, revocación y margen de la recogida · `tsa.pem` y `recolector.pem` vacíos a propósito.
 - `sello_prueba.py` autoridad, clave y fichas inventadas, solo para pruebas · `ensayo.py` ensayos (nunca prueba real) · `historia.py` une la serie larga con el VL oficial · `dosmiradas.py` calibración del criterio · `casos_da4638a.py` los fallos en la versión anterior · `recoger.yml.borrador` tarea de recogida, sin activar.
@@ -16,6 +16,9 @@
 | Revocación | No se comprobaba | CRL obligatoria, archivada y con la fecha del sello | `lista_de_revocacion` |
 ## Tercera auditoría: confirmada en 90f5555
 Con A aprobada y B en simulación con otra clave, otra autoridad y otra política, lo recogido por B daba a A 1 fecha completa y 16 sesiones. Ahora A queda pendiente: 0 fechas. Pruebas: `chatgpt3_*`, `version_ajena_no_estorba_ni_ayuda`, `misma_confianza_sin_aprobar_tampoco` y `cierre_de_version_ajena`.
+## Cuarta auditoría: confirmada en 48aa63a
+Se comparaba el orden de anotación, no la hora de recogida: cinco recogidas anteriores a la aprobación de B, anotadas después, daban a A 1 fecha completa. Ahora dan 0, y una recogida nueva posterior sí cuenta. Pruebas: `chatgpt4_*`, `aprobacion_sin_sello_no_vale` y `entradas_y_cierres_recogidos_antes_de_aprobar`.
+- Al aprobar una versión: `aprobar aprobacion.json`, `solicitud`, enviar la petición, `recibo`. Solo después se recoge.
 ## Falta antes de activar
 1. Calendario oficial de días sin VL de cada fondo (sin él, el programa no deja aprobar). Lo encontrado está en `calendarios_2027.md`.
 2. Decisión del titular sobre la autoridad de sellado (probada freetsa.org), el criterio y la activación.

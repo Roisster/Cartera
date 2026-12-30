@@ -1,15 +1,15 @@
 retraso 1
-preparado en 27 s · cadena 1096 KB · archivo 1 MB
-{'sucesos': 553, 'emisiones': 362, 'rehechas': 362, 'sellos': 92, 'decisiones': 0, 'ultima_huella': '6a0366a3cef6ccfe2c09b678619a7811e08c8603726b51fc30448dffb73ef82f'} 2.2 s
+preparado en 30 s · cadena 1099 KB · archivo 1 MB
+{'sucesos': 553, 'emisiones': 362, 'rehechas': 362, 'sellos': 92, 'decisiones': 0, 'ultima_huella': 'c8b1922f60d0fd7879506627f4526f059492d20e975687a4cc165f41c006e4a7'} 2.5 s
 {'modo': 'SIMULACIÓN: no vale para decidir', 'aprobacion': None, 'motivo': 'inicio', 'emisiones': 362, 'sesiones': {'anulada: día sin VL': 83, 'evaluable': 1309, 'pendiente': 56, 'sellada tarde': 362}, 'fechas': {'completa': 67, 'pendiente': 5, 'sesiones insuficientes': 15, 'sin los cuatro fondos': 5}, 'fechas_completas': 0, 'fechas_simuladas': 67, 'faltan_para_la_mirada': 250, 'origenes_saltados': 0, 'reaperturas': 0, 'decisiones': [], 'decisiones_sin_aprobacion_contrastada': 0, 'aviso': 'Tablas descriptivas: solo decide «decidir» a las 250 y 500 fechas, y solo en producción.'}
 por sesión, World {2: 67, 3: 67, 4: 64, 5: 62}
 retraso 2
-preparado en 27 s · cadena 1092 KB · archivo 1 MB
-{'sucesos': 551, 'emisiones': 360, 'rehechas': 360, 'sellos': 92, 'decisiones': 0, 'ultima_huella': '08e6aead53f71f88d9a488dfdecec5444686086e40379e3ce2fa12eae1117372'} 2.1 s
+preparado en 30 s · cadena 1095 KB · archivo 1 MB
+{'sucesos': 551, 'emisiones': 360, 'rehechas': 360, 'sellos': 92, 'decisiones': 0, 'ultima_huella': 'e3715a30487628b969ebaf7d60a8bd5116c3274c9d8170d84d0d3830d562520a'} 2.5 s
 {'modo': 'SIMULACIÓN: no vale para decidir', 'aprobacion': None, 'motivo': 'inicio', 'emisiones': 360, 'sesiones': {'anulada: día sin VL': 71, 'entrada sin origen comprobado': 8, 'evaluable': 1135, 'pendiente': 52, 'sellada tarde': 534}, 'fechas': {'completa': 60, 'pendiente': 5, 'sesiones insuficientes': 21, 'sin los cuatro fondos': 6}, 'fechas_completas': 0, 'fechas_simuladas': 60, 'faltan_para_la_mirada': 250, 'origenes_saltados': 0, 'reaperturas': 0, 'decisiones': [], 'decisiones_sin_aprobacion_contrastada': 0, 'aviso': 'Tablas descriptivas: solo decide «decidir» a las 250 y 500 fechas, y solo en producción.'}
 por sesión, World {3: 60, 4: 60, 5: 58}
 retraso 3
-preparado en 27 s · cadena 1088 KB · archivo 1 MB
-{'sucesos': 549, 'emisiones': 358, 'rehechas': 358, 'sellos': 92, 'decisiones': 0, 'ultima_huella': '36ae58d126c5aa06137060a75c161627e17ddbbf88d39b96a90dee8dfd9af4a8'} 2.1 s
+preparado en 30 s · cadena 1091 KB · archivo 1 MB
+{'sucesos': 549, 'emisiones': 358, 'rehechas': 358, 'sellos': 92, 'decisiones': 0, 'ultima_huella': 'f62d42dceec0864e17f1a47df55a7af4afe475fe93eb3439e51c1bc31eb7cc23'} 2.6 s
 {'modo': 'SIMULACIÓN: no vale para decidir', 'aprobacion': None, 'motivo': 'inicio', 'emisiones': 358, 'sesiones': {'anulada: día sin VL': 53, 'entrada sin origen comprobado': 8, 'evaluable': 981, 'pendiente': 46, 'sellada tarde': 702}, 'fechas': {'completa': 55, 'pendiente': 5, 'sesiones insuficientes': 25, 'sin los cuatro fondos': 7}, 'fechas_completas': 0, 'fechas_simuladas': 55, 'faltan_para_la_mirada': 250, 'origenes_saltados': 0, 'reaperturas': 0, 'decisiones': [], 'decisiones_sin_aprobacion_contrastada': 0, 'aviso': 'Tablas descriptivas: solo decide «decidir» a las 250 y 500 fechas, y solo en producción.'}
 por sesión, World {4: 55, 5: 55}

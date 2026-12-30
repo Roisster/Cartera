@@ -1,13 +1,13 @@
 ENSAYO del 30/12/2026, no prueba real: páginas y sellos auténticos, clave de recolector de usar y tirar, modo SIMULACIÓN, ninguna fecha cuenta.
-World 2026-12-30T05:45:07Z 200 203351 bytes 1bdf9f14b3cad2fc 
-Emergentes 2026-12-30T05:45:08Z 200 194845 bytes 2230d61e50c7478c 
-Small-Cap 2026-12-30T05:45:10Z 200 333841 bytes e46b0a0c414fa27c 
-Global Bond 2026-12-30T05:45:13Z 200 374378 bytes 7c48fe68f7cf3ac2 
-sello de la recogida 2026-12-30T05:45:15Z · fondos sin dato {} · VL leídos {'World': 330, 'Emergentes': 331, 'Small-Cap': 10, 'Global Bond': 10} · distintos de la historia []
+World 2026-12-30T06:52:01Z 200 203339 bytes 51f87a9e8ddd573a 
+Emergentes 2026-12-30T06:52:02Z 200 194845 bytes 90a377a26c623964 
+Small-Cap 2026-12-30T06:52:04Z 200 333841 bytes d504e03fb67f0a71 
+Global Bond 2026-12-30T06:52:06Z 200 374499 bytes b74647c5f3d9b60a 
+sello de la recogida 2026-12-30T06:52:08Z · fondos sin dato {} · VL leídos {'World': 330, 'Emergentes': 331, 'Small-Cap': 10, 'Global Bond': 10} · distintos de la historia []
 cierres [] · {'World': 'VL atrasado: no se emite', 'Emergentes': 'VL atrasado: no se emite', 'Small-Cap': 'emitida', 'Global Bond': 'emitida'}
 Small-Cap · último VL 2026-12-29 442.9662 · objetivos ['2026-12-30', '2026-12-31', '2027-01-04', '2027-01-05', '2027-01-06'] · sin origen []
 Global Bond · último VL 2026-12-29 98.5956 · objetivos ['2026-12-30', '2026-12-31', '2027-01-04', '2027-01-05', '2027-01-06'] · sin origen []
-sello de la emisión 2026-12-30T05:45:16Z
-preparado en 8 s · cadena 122 KB · archivo 1 MB
-{'sucesos': 5, 'emisiones': 2, 'rehechas': 2, 'sellos': 1, 'decisiones': 0, 'ultima_huella': '77a7426164708c20d031e8323cee34c798658ea2d043eedc4519ba21992df64b'} 0.2 s
+sello de la emisión 2026-12-30T06:52:09Z
+preparado en 7 s · cadena 122 KB · archivo 1 MB
+{'sucesos': 5, 'emisiones': 2, 'rehechas': 2, 'sellos': 1, 'decisiones': 0, 'ultima_huella': 'bffeeaf5db5bf68e71be8a5ae19ded8119a0778ea68e9ee5e31255d37c4291cf'} 0.2 s
 {'modo': 'SIMULACIÓN: no vale para decidir', 'aprobacion': None, 'motivo': 'inicio', 'emisiones': 2, 'sesiones': {'pendiente': 8, 'sellada tarde': 2}, 'fechas': {'sin los cuatro fondos': 1}, 'fechas_completas': 0, 'fechas_simuladas': 0, 'faltan_para_la_mirada': 250, 'origenes_saltados': 0, 'reaperturas': 0, 'decisiones': [], 'decisiones_sin_aprobacion_contrastada': 0, 'aviso': 'Tablas descriptivas: solo decide «decidir» a las 250 y 500 fechas, y solo en producción.'}
