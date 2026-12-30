@@ -456,9 +456,9 @@ function decisionFondo(isin){
  if(r.state==='blocked'||!valida(r.fecha))return {title,state:'Revisar plan',note:r.note||plan115.message||''}
  if(r.state==='check'||r.reducida)return {title,state:'Confirmar horario reducido',note:r.note||'',send:r.fecha,target:r.target,price:r.price}
  if(r.fecha<clock.fecha||r.fecha===clock.fecha&&clock.min>=r.corte)return {title,state:'Corte pasado · revisar',note:'Comprueba si ya enviaste la orden.',send:r.fecha,target:r.target,price:r.price}
- return {title,state:preview?'Simulación de envío':provisional?'Fecha provisional · '+(r.fecha===clock.fecha?'hoy':ddmm(r.fecha)):r.fecha===clock.fecha?'Enviar hoy':'Esperar hasta '+ddmm(r.fecha),send:r.fecha,target:r.target,price:r.price,cut:r.corte,origin:r.origin,note:r.note||plan115.message||''}
+ return {title,state:preview?'Simulación de envío':provisional?'Fecha provisional · '+(r.fecha===clock.fecha?'hoy':ddmm(r.fecha)):r.fecha===clock.fecha?'Enviar hoy':'Esperar hasta '+ddmm(r.fecha),send:r.fecha,target:r.target,price:r.price,cut:r.corte,origin:r.origin,signals:r.signals,note:r.note||plan115.message||''}
 }
-function enDecision(dest,isin){
+function enDecision(dest,isin,onChange){
  if(!dest)return
  const update=()=>{
   const q=decisionFondo(isin);if(!q){dest.hidden=true;return}
@@ -467,9 +467,16 @@ function enDecision(dest,isin){
   const label=document.createElement('small');label.textContent=q.title
   const title=document.createElement('b');title.textContent=q.state
   dest.replaceChildren(label,title)
-  const parts=[q.send?'Envío '+ddmm(q.send)+(Number.isFinite(q.cut)?' · antes de '+hora(q.cut):''):'',valida(q.price)?'VL estimado '+ddmm(q.price):'',valida(q.target)&&q.target!==q.price?'Ejecución estimada '+ddmm(q.target):'',q.origin||''].filter(Boolean)
-  if(parts.length){const a=document.createElement('div');a.textContent=parts.join(' · ');dest.append(a)}
+  // A single, compact decision card. All values come from the already calculated plan.
+  const cells=[]
+  if(q.send&&q.state!=='Enviar hoy'&&!q.state.startsWith('Esperar hasta '))cells.push(['Envío',ddmm(q.send)])
+  if(q.send&&Number.isFinite(q.cut))cells.push(['Hora límite',hora(q.cut)])
+  if(valida(q.price))cells.push(['VL estimado',ddmm(q.price)])
+  if(valida(q.target)&&q.target!==q.price)cells.push(['Ejecución',ddmm(q.target)])
+  if(cells.length){const grid=document.createElement('div');grid.className='decisionGrid32';for(const [name,value] of cells){const cell=document.createElement('div'),lab=document.createElement('small'),v=document.createElement('strong');lab.textContent=name;v.textContent=value;cell.append(lab,v);grid.append(cell)}dest.append(grid)}
+  if(q.origin){const a=document.createElement('div');a.className='decisionOrigin32';a.textContent=q.origin.replace(/^XP-BRAIN\s*·\s*/,'');dest.append(a)}
   if(q.note){const a=document.createElement('div');a.className='note';a.textContent=q.note;dest.append(a)}
+  onChange?.()
  }
  enlaces.set(dest,update);update()
 }

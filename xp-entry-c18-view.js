@@ -2,6 +2,9 @@
 'use strict'
 const api=host.XpC18,fmt=(n,d=2)=>n.toFixed(d).replace('.',','),date=s=>s.slice(8)+'/'+s.slice(5,7)
 const green='#53dfbc',gold='#ffc572',ink='#f2f6fa',dim='#99acbd',red='#ff998c',grey='#2b3c4b'
+const darkTheme=()=>host.matchMedia?.('(prefers-color-scheme: dark)')?.matches===true
+const lightPalette={'#f2f6fa':'#202b33','#99acbd':'#64747c','#2b3c4b':'#d6dee1','#53dfbc':'#137e70','#ffc572':'#927118','#ff998c':'#b6473a','#77c8ff':'#276da3','#ffb772':'#d7a550','#ff985a':'#d5a255','#101b27':'#ffffff','#111e2a':'#ffffff','#0f1822':'#ffffff','#0e1621':'#ffffff','#192838':'#ffffff','#91a7ba':'#a0adb1','#489c90':'#3e8b81','#a48452':'#a38c53','#10212a':'#ffffff','#213549':'#e4ecef','#0c1820':'#ffffff','#353556':'#ece9f6','#d0cfff':'#66578f','#a7a5ef':'#8c81b0'}
+function toneMarkup(value){return darkTheme()?value:value.replace(/#[0-9a-f]{6}/gi,m=>lightPalette[m.toLowerCase()]||m)}
 const css=`
 #cycles107{font-size:12px;color:#afc2d2}
 #cycles107 summary{min-height:44px;display:list-item;padding:12px 0;overflow-wrap:anywhere}
@@ -17,7 +20,7 @@ const css=`
 #cycles107 :is(th,td):first-child{text-align:left}
 #cycles107 p{line-height:1.5}
 
-:host{display:block;color-scheme:dark;min-width:0}*{box-sizing:border-box}
+:host{display:block;color-scheme:light dark;min-width:0}*{box-sizing:border-box}
 section{font:14px/1.36 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;color:#f2f6fa;background:#101b27;border:1px solid #263746;padding:15px 13px;border-radius:20px;letter-spacing:0;text-align:left;overflow:hidden}
 header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:6px}
 header{margin-bottom:5px}
@@ -69,7 +72,14 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:5px 0;tex
 .fund30 #decisionBrain b{font-size:17px;color:#ebce7d;display:block}.fund30 #decisionBrain .note{margin:4px 0}
 .fund30 #planMap .xm15{padding:10px;margin:6px 0}.fund30 #analysis30 summary,.fund30 #details30 summary{min-height:44px;display:list-item;padding:8px 0}
 .fund30 #mapSummary{padding:10px 0;border-top:1px solid #304150}.fund30 #mapSummary b{font-size:18px;color:#ffc572}.fund30 #mapSummary .row{flex-wrap:wrap}
-.fund30 #comparison[hidden]+*{margin-top:0}.fund30 #plot{aspect-ratio:360/275;max-height:520px}
+.fund30 #extraAnalysis{margin-top:5px;padding-top:5px}.fund30 #extraAnalysis>summary{min-height:44px;padding:12px 0}.fund30 #decisionBrain details{margin:5px 0 0;padding-top:7px}.fund30 #comparison[hidden]+*{margin-top:0}.fund30 #plot{aspect-ratio:360/275;max-height:520px}
+
+.fund30 .decisionGrid32{display:flex;flex-wrap:wrap;gap:12px 9px;margin-top:8px;padding:8px 0 0;border-top:1px solid #355160}.decisionGrid32>div{flex:1;min-width:72px}.decisionGrid32 small{display:block;font-size:11px;white-space:nowrap}.decisionGrid32 strong{display:block;font-size:15px;font-weight:650;letter-spacing:0}.decisionOrigin32{margin-top:7px;color:#acbdcd;font-size:11px}.fund30 #decisionBrain{padding:10px 12px}.fund30 #decisionBrain b{font-size:20px}.fund30 #analysisToolbar{display:flex;justify-content:flex-end;margin-top:5px}.fund30 #analysisNav{min-height:44px;background:transparent;border:0;text-decoration:underline;text-underline-offset:3px;padding:7px 10px;color:#acbdcd;font-size:13px;font-weight:600}.fund30 #extraAnalysis{padding:0;margin:0}.fund30 #analysisTabs{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 14px}.fund30 #analysisTabs button{flex:1;padding:6px;min-height:44px;font-size:12px}.fund30 .subhead32{font-size:14px;font-weight:650;color:#d4dfe8;margin:15px 0 8px}.fund30 .subsection32{border-top:1px solid #304150;margin-top:12px;padding-top:6px}.fund30 .signals32{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0}.fund30 .signals32>div{border:1px solid #355160;padding:8px;border-radius:8px}.fund30 .signals32 strong{display:block;font-size:14px}.fund30 .signals32 small{display:block;margin-top:3px}.fund30 #extraAnalysis[data-tab=canal] :is(#analysisMapView,#analysisCyclesView,#analysisHistoryView,#analysisSignalView),.fund30 #extraAnalysis[data-tab=mapa] :is(#analysisCanalView,#analysisCyclesView,#analysisHistoryView,#analysisSignalView),.fund30 #extraAnalysis[data-tab=ciclos] :is(#analysisCanalView,#analysisMapView,#analysisHistoryView,#analysisSignalView),.fund30 #extraAnalysis[data-tab=historial] :is(#analysisCanalView,#analysisMapView,#analysisCyclesView,#analysisSignalView),.fund30 #extraAnalysis[data-tab=senales] :is(#analysisCanalView,#analysisMapView,#analysisCyclesView,#analysisHistoryView){display:none!important}
+.fund30[data-analysis=true] :is(#chartHeader,#chartRange,#modes,#periods,#plot,#decisionBrain,#inspector,#mapSummary,#layerpanel,#editor,#msg,#live,#blind,#toggle,#chartSplit){display:none!important}
+.fund30 #chartSplit{display:none}.fund30 #blind{margin:8px 0}.fund30 #planMap .xm15{padding:0;border:0;background:transparent}.fund30 #planMap .sub15{display:none}.fund30 #analysisTabs button[aria-pressed=true]{border-color:#e2bf68;color:#ebce7d;background:#293440}
+@media (prefers-color-scheme:light){
+section{background:#fff;color:#202b33;border-color:#d6dee1}small,.info,.note,#summary{color:#64747c}button{background:#f1f4f4;color:#263238;border-color:#d6dee1}button[aria-pressed=true]{background:#e5f2ee;color:#137e70;border-color:#39968a}.primary{background:#137e70;color:#fff;border-color:#137e70}#purchases[aria-pressed=true]{background:#e8f1f8;color:#276da3;border-color:#79add3}#review .readout,.stat{background:#f1f4f4}.stat em,#review summary,label,#review .note,#pivot,#cycles107,#cycles107 p,#cycles107 .cyHeadline,#detail,#archive{color:#53646c}#cycles107 summary span,#cycles107 b{color:#276da3}.fund30 #modes button[aria-pressed=true],.fund30 #analysisTabs button[aria-pressed=true]{border-color:#bda05a;color:#806319;background:#f4efe2}.fund30 #decisionBrain{background:#f5f7f7;border-color:#d6dee1}.fund30 #decisionBrain b{color:#806319}.decisionGrid32,.fund30 .subsection32,#review,.split,details,td,th{border-color:#d6dee1}.decisionOrigin32,.fund30 #analysisNav{color:#64747c}.fund30 .subhead32{color:#263238}.fund30 #layerpanel{border-color:#d6dee1}.fund30 #inspector:not(:empty){background:#f1f4f4}.fund30 .signals32>div{border-color:#d6dee1}summary,.fund30 #planMap .xm15{color:#263238}.fund30 #planMap .xm15{background:#fff!important;border-color:#d6dee1!important}.fund30 #planMap .xm15 :is(.lab15,.out15,.hd15,.mr15,.row15,.mr15 b,.row15 span,.tip15,.warn15){color:#263238!important}.fund30 #planMap .xm15 :is(.sep15,.row15){border-color:#d6dee1!important}.fund30 #planMap .xm15 .tip15{background:#e7f2ef!important;border-color:#39968a!important}.fund30 #planMap .xm15 .warn15{background:#faefdf!important;border-color:#bc8b2f!important}#msg{color:#137e70}
+}
 [hidden]{display:none!important}@media(max-width:350px){section{padding:11px 8px}button{padding:7px 8px}.stat{padding:7px}.stat b{font-size:18px}}
 `
 const blue='#77c8ff'
@@ -143,7 +153,7 @@ function mount(node,g,day,scope='nucleo'){
  const fund=g?.fund
  if(!g?.history||g.history.length<3||(!fund&&(!g.extrema||!g.heat?.length)))return false
  const price=v=>fmt(v,fund?3:2)+(fund?' €':'')
- let purchases=!fund,average=true,levels=false,pct=false,channelOn=false,layersOpen=false,projection='rec',selected=null,map15Cache=null
+ let purchases=!fund,average=true,levels=false,pct=false,channelOn=false,layersOpen=false,projection='rec',selected=null,map15Cache=null,analysisOpen=false,analysisTab='senales'
  const root=document.createElement('div'),el=root.attachShadow({mode:'open'})
  root.className='xp-c18'
  const id=k=>el.getElementById(k)
@@ -200,10 +210,10 @@ function mount(node,g,day,scope='nucleo'){
   }
   return [...unique.values()]
  }
- el.innerHTML=`<style>${css}</style><section class="${fund?'fund30':''}">
+ el.innerHTML=`<style>${css}</style><section id="cardAnalysis" class="${fund?'fund30':''}">
  <div id="quote" hidden></div>
- <header><strong id="title"></strong><span id="state"></span></header>
- <div class="row"><small id="close"></small><div class="row tiny"><button id="near" type="button">2 M</button><button id="far" type="button">6 M</button><button id="all" type="button" hidden>Todo</button></div></div>
+ <header id="chartHeader"><strong id="title"></strong><span id="state"></span></header>
+ <div id="chartRange" class="row"><small id="close"></small><div class="row tiny"><button id="near" type="button">2 M</button><button id="far" type="button">6 M</button><button id="all" type="button" hidden>Todo</button></div></div>
  <div class="row" id="periods" hidden><button id="week">5 D</button><button id="month">1 M</button><button id="pct">€ / %</button></div>
  <div id="modes" class="row" ${fund?'':'hidden'}><button id="modeRec">XP-REC</button><button id="modeMap">Mapa 15</button><button id="modeLayers">Capas ⋮</button></div>
  <svg id="plot" viewBox="0 0 360 275" xmlns="http://www.w3.org/2000/svg" aria-label="Canal del índice técnico y extremos previstos"></svg>
@@ -231,21 +241,24 @@ function mount(node,g,day,scope='nucleo'){
  <div class="row"><button id="cancel">Cancelar</button><button id="apply" class="primary">Usar mi canal</button></div>
  </div>
  <div id="msg" role="status"></div>
- <div class="split"></div>
+ <div class="split" id="chartSplit"></div>
  <div id="live"></div>
  <div class="row"><button id="toggle" type="button" style="flex:1">Contrastar con el mapa</button></div>
  <p class="note" id="blind"></p>
+ ${fund?'<div id="analysisToolbar"><button id="analysisNav" type="button">Análisis</button></div>':''}
+ <div id="extraAnalysis" ${fund?'hidden':''}>
+ ${fund?`<div id="analysisTabs" role="group" aria-label="Análisis del fondo"><button id="tabSenales" type="button">Señales</button><button id="tabCanal" type="button">Canal</button><button id="tabMapa" type="button">Mapa</button><button id="tabCiclos" type="button">Ciclos</button><button id="tabHistorial" type="button">Historial</button></div><div id="analysisSignalView"><div id="signalRows"></div></div><div id="analysisMapView">`:''}
  <div id="planMap" hidden></div>
  <div id="comparison" hidden>
  <div class="row"><span class="tag" id="mapname">Mapa original</span><small id="horizon">+3 a +15 sesiones</small></div>
- <div id="values"></div><div id="pivot"></div></div>
- <details id="detailsTechnical"><summary>Bandas por fecha y resultados</summary><div id="results"></div>
+ <div id="values"></div><div id="pivot"></div></div>${fund?'</div><div id="analysisCanalView">':''}
+ <${fund?'div':'details'} id="detailsTechnical">${fund?'<div class="subhead32">Bandas por fecha y resultados</div>':'<summary>Bandas por fecha y resultados</summary>'}<div id="results"></div>
  <div id="detail"></div>
  <p data-xp-copy="exp" style="display:none!important">A y B fijan una banda. C fija su paralela. La propuesta se calcula con cierres anteriores y ejemplos que hayas autorizado antes de ver el mapa. Un solo ejemplo por último cierre, sin contar los borradores.</p>
  <p id="method" data-xp-copy="exp" style="display:none!important">El mapa mantiene sus pesos de origen. Cada fecha es la mediana ponderada y cada nivel es la mediana para esa fecha. Los dos extremos pueden coincidir en la misma fecha. El solapamiento mide la masa visible media dentro del canal. Un canal más ancho puede aumentarlo. No mide la probabilidad de acierto.</p>
- <p data-xp-copy="exp" style="display:none!important">Las correcciones son locales. Compara tu canal con el Mapa 15 en Invertir. Tu corrección no cambia la fecha del plan ni el reparto de S70/VIX.</p></details>
- <div id="cycles107" hidden></div>
- <details id="records" hidden><summary>Compras y avisos anteriores</summary><div id="archive"></div></details>
+ <p data-xp-copy="exp" style="display:none!important">Las correcciones son locales. Compara tu canal con el Mapa 15 en Invertir. Tu corrección no cambia la fecha del plan ni el reparto de S70/VIX.</p></${fund?'div':'details'}>${fund?'</div><div id="analysisCyclesView">':''}
+ <div id="cycles107" hidden></div>${fund?'</div><div id="analysisHistoryView">':''}
+ <${fund?'div':'details'} id="records" hidden>${fund?'<div class="subhead32">Compras y avisos anteriores</div>':'<summary>Compras y avisos anteriores</summary>'}<div id="archive"></div></${fund?'div':'details'}>${fund?'</div>':''}</div>
  </section>`
  const plot=id('plot')
  const steps=fund?.basis||[]
@@ -301,9 +314,12 @@ function mount(node,g,day,scope='nucleo'){
   const c=r.c,clr=manual?green:gold
   const start=fund&&!edit&&range<=22?h.at(-Math.min(h.length,range)).x:Math.min(h.at(-Math.min(h.length,range)).x,p.A.x-1,p.C.x-1,base.plain.A.x-1,base.plain.C.x-1)
   const show=visible&&!edit,showRec=show&&(!fund||projection==='rec'),showMap=show&&!!fund&&projection==='map'
-  const m15=showMap?analysis15():null
-  const projected=(m15?.m?.q||[]).map(t=>({...t,x:dateX(t.day)})).filter(t=>t.x!=null)
-  const hh=range===Infinity?g.fullHistory:h.filter(a=>a.x>=start),L=hh[0].x-1,R=Math.max(g.x.at(-1),...projected.map(t=>t.x))+1
+  const m15=showMap||fund&&analysisOpen&&analysisTab==='mapa'?analysis15():null
+  const projected=((showMap?m15:null)?.m?.q||[]).map(t=>({...t,x:dateX(t.day)})).filter(t=>t.x!=null)
+  const decision=show&&fund?host.XPEnvios?.decisionFondo?.(fund.isin):null
+  const kDate=decision?.signals?.kalman?.send,kX=kDate?dateX(kDate):null
+  const kalmark=kX!=null&&kX>=last.x?{day:kDate,x:kX}:null
+  const hh=range===Infinity?g.fullHistory:h.filter(a=>a.x>=start),L=hh[0].x-1,R=Math.max(g.x.at(-1),...projected.map(t=>t.x),...(kalmark?[kalmark.x]:[]))+1
   const displayChannel=!fund||edit||channelOn||!visible
   const all=hh.map(t=>t.value).concat(show?[]:[p.A,p.C,p.B].filter(t=>t.x>=L).map(t=>t.value))
   if(fund){
@@ -408,6 +424,10 @@ function mount(node,g,day,scope='nucleo'){
    }
   }
   s+='</g>'
+  if(kalmark){
+   const x=X(kalmark.x)
+   s+='<g data-signal="kalman" aria-label="Kalman: envío '+date(kalmark.day)+'">'+ln(x,25,x,229,'#a7a5ef',.85)+tx(Math.max(45,Math.min(266,x)),240,(decision.title?.startsWith('Vista previa')?'Sim. K ':'Kalman ')+date(kalmark.day),'#d0cfff',9.4,'middle')+'</g>'
+  }
   if(fund&&!edit){
    const lab=(t,label,offset,col)=>{
     const xx=Math.max(51,Math.min(266,X(t.x))),yy=Math.max(40,Math.min(224,Y(t.value)+offset))
@@ -431,14 +451,14 @@ function mount(node,g,day,scope='nucleo'){
   }
   if(first)s+='<circle cx="'+X(first.x)+'" cy="'+Y(first.value)+'" r="8" fill="#101b27" stroke="'+green+'" stroke-width="3"/>'
   if(fund&&selected&&!edit){const d=selected.x;if(d>=L&&d<=R)s+=ln(X(d),25,X(d),245,'#91a7ba',1.1,'3 4')}
-  plot.innerHTML=s
+  plot.innerHTML=toneMarkup(s)
   plot.style.touchAction=edit?'none':'pan-y'
   id('title').textContent=edit?'Editar canal':fund?'VL y previsiones':saved?'Mi canal':'Canal sugerido'
-  id('close').textContent='Cierre '+date(last.day)+(fund?'':'  ·  '+fmt(last.value))+' / '+base.source
+  id('close').textContent='Cierre '+date(last.day)+(fund?'':'  ·  '+fmt(last.value)+' / '+base.source)
   if(fund){
    const change=100*(last.value/hh[0].value-1)
    id('quote').innerHTML='<div class="row" style="margin-bottom:10px"><strong>'+price(last.value)+'</strong><small>'+(change>0?'+':'')+fmt(change)+' % · periodo</small></div>'
-   id('periods').hidden=edit
+   id('periods').hidden=edit||!layersOpen
    id('modes').hidden=edit;id('layerpanel').hidden=edit||!layersOpen
    id('channelbutton').hidden=edit
    id('modeRec').setAttribute('aria-pressed',String(showRec));id('modeMap').setAttribute('aria-pressed',String(showMap));id('modeLayers').setAttribute('aria-pressed',String(layersOpen));id('showChannel').setAttribute('aria-pressed',String(displayChannel))
@@ -449,15 +469,16 @@ function mount(node,g,day,scope='nucleo'){
    id('average').disabled=!steps.some(t=>t.value);id('purchases').disabled=!fund.buys.length
    id('review').hidden=edit||!layersOpen||!purchases||fund.pair.length<2
    id('basis').hidden=edit||!layersOpen||(!id('review').hidden&&fund.count===2&&!levels&&fund.change!==undefined&&fund.pm===fund.pair[1].pm)
-   if(!id('review').hidden&&id('review').dataset.average!==String(average)){
-    id('review').innerHTML=review(fund,average)
-    id('review').dataset.average=String(average)
+   if(!id('review').hidden&&id('review').dataset.average!==String(average)+String(darkTheme())){
+    id('review').innerHTML=toneMarkup(review(fund,average)).replace(/<details([^>]*)>/g,'<div class="subsection32">').replace(/<summary>/g,'<div class="subhead32">').replace(/<\/summary>/g,'</div>').replace(/<\/details>/g,'</div>')
+    id('review').dataset.average=String(average)+String(darkTheme())
    }
    const vals=hh.map(t=>t.value)
    id('basis').textContent=[average&&fund.pm?'PM '+price(fund.pm):'',purchases&&fund.count?'▲ '+fund.count+(fund.count===1?' compra':' compras'):'',levels?'Mín. '+price(Math.min(...vals))+' · Máx. '+price(Math.max(...vals)):''].filter(Boolean).join(' · ')
   }
   id('state').textContent={above:'Sobre el techo',below:'Bajo el suelo',inside:'Dentro del canal'}[r.status]
   id('state').style.color=r.status==='inside'?green:red
+  id('state').hidden=!!fund&&!displayChannel
   id('summary').innerHTML='<span>Pendiente <b style="color:'+clr+'">'+(c.slope>0?'+':'')+fmt(c.slope,3)+'</b></span><span>'+r.inside+' de '+r.total+' cierres dentro</span>'
   id('normal').hidden=edit;id('editor').hidden=!edit;id('reset').disabled=!saved
   if(fund){id('summary').hidden=!layersOpen||edit;id('learned').hidden=!layersOpen||edit;id('live').hidden=!layersOpen||edit}
@@ -477,6 +498,7 @@ function mount(node,g,day,scope='nucleo'){
    id('how').textContent=picking==='hi'?(first?'Segundo máximo':'Selecciona dos máximos'):first?'Segundo mínimo':'Selecciona dos mínimos'
   }
   id('msg').textContent=conflict?'El historial cambió en otra ventana. Vuelve a abrir la gráfica antes de guardar.':storage?msg:'No se pudo guardar en este dispositivo. El ajuste es temporal y queda fuera de la comparación.'
+  if(fund)id('msg').hidden=!edit&&!layersOpen&&!conflict&&storage
   const pending=log.filter(a=>a.type==='manual'&&!a.seen&&a.latest===last.day&&a.day<=day).at(-1)?.example
   id('learned').textContent=(fund&&saved&&storage?'Tu canal se evalúa en paralelo. ':'')+'C18 · '+base.used+' ejemplos previos en este dispositivo. '+(pending?'Corrección lista para el próximo cierre. ':'' )+(base.changed?'Propuesta personalizada.':'')
   id('learn').disabled=seen||!storage
@@ -485,7 +507,7 @@ function mount(node,g,day,scope='nucleo'){
   id('live').innerHTML='<div class="row" style="margin:0 0 11px"><small>Canal a +15 sesiones</small><b>'+fmt(r.bounds.at(-1).lo,fund?3:2)+' – '+price(r.bounds.at(-1).hi)+'</b></div>'
   id('toggle').hidden=edit||!!fund;id('comparison').hidden=!showRec;id('blind').hidden=show||edit
   id('toggle').textContent=show?'Ocultar mapa':'Contrastar con el mapa'
-  id('blind').textContent=seen?'Mapa ya consultado en este cierre.':'Corrige primero si quieres que C18 aprenda. Al ver el mapa se cierra el aprendizaje para este cierre.'
+  id('blind').textContent=seen?'Mapa ya consultado en este cierre.':'Corrige antes de revelar para entrenar C18.'
   id('values').innerHTML=''
   id('pivot').innerHTML=''
   if(fund){
@@ -494,14 +516,14 @@ function mount(node,g,day,scope='nucleo'){
    id('modeMap').disabled=!ready;id('modeRec').disabled=!(map.points.length||t);id('toggle').hidden=true
    if(!ready&&!map.points.length&&!t)id('blind').textContent='Sin mapa ni aviso de giro vigentes para este cierre.'
    const extra=id('planMap')
-   extra.hidden=!showMap||!m15
-   const ms=id('mapSummary');ms.hidden=edit||projection!=='map'
-   if(showMap&&m15){
+   extra.hidden=!(showMap||analysisOpen&&analysisTab==='mapa')||!m15
+   const ms=id('mapSummary');ms.hidden=true
+   if((showMap||analysisOpen&&analysisTab==='mapa')&&m15){
     const e=m15.effective,d=m15.result?.detail,v=projected.find(z=>z.day===e.vl),lo=projected.reduce((a,b)=>!a||b.mid<a.mid?b:a,null),hi=projected.reduce((a,b)=>!a||b.mid>a.mid?b:a,null)
     ms.innerHTML='<small style="color:#ffc572">MAPA 15 · SIMULACIÓN</small><div class="row"><b>'+date(e.send)+' → '+date(e.vl)+'</b><b>'+ (v?price(v.mid):'—')+'</b></div><small>Envío simulado · VL estimado</small>'+(d?'<div class="row"><small>'+fmt(d.prob*100,1)+' % escenarios más bajos</small><small>'+fmt(d.gain*100,2)+' % ahorro medio</small></div>':'')+(lo&&hi?'<small>Mín. mediana '+date(lo.day)+' · '+price(lo.mid)+' | Máx. '+date(hi.day)+' · '+price(hi.mid)+'</small>':'')
-    if(extra.dataset.cut!==m15.m.cut){extra.dataset.cut=m15.m.cut;extra.innerHTML='<details><summary>Detalles Mapa 15</summary>'+host.XpMapa15View.render(m15,null,false)+'</details>'}
+    if(extra.dataset.cut!==m15.m.cut){extra.dataset.cut=m15.m.cut;extra.innerHTML=host.XpMapa15View.render(m15,null,false).replace(/<details([^>]*)>/g,'<div class="subsection32">').replace(/<summary>/g,'<div class="subhead32">').replace(/<\/summary>/g,'</div>').replace(/<\/details>/g,'</div>')}
    }else if(projection==='map'&&!edit)ms.textContent='Mapa 15 no disponible para los cierres y calendario actuales.'
-   id('comparison').hidden=!showRec||!layersOpen||(!map.points.length&&!t)
+   id('comparison').hidden=!showRec||(!map.points.length&&!t)
    if(showRec){
     let inside=0,total=0
     for(const z of map.points){
@@ -536,6 +558,16 @@ function mount(node,g,day,scope='nucleo'){
     const a=hh.find(t=>t.day===selected.day),q=projected.find(t=>t.day===selected.day),b=r.bounds.find(t=>t.day===selected.day),target=showRec&&map.target?.day===selected.day?map.target:null
     ins.innerHTML='<div class="row"><b>'+date(selected.day)+'</b><small>'+ (a?'VL '+price(a.value):q?'Mediana '+price(q.mid):target?(target.kind==='min'?'Mín. ':'Máx. ')+price(target.value):'Sin VL confirmado')+'</small></div>'+(b&&displayChannel?'<small>Suelo '+fmt(b.lo,3)+' · Eje '+fmt((b.lo+b.hi)/2,3)+' · Techo '+fmt(b.hi,3)+' €</small>':'')
    }
+  }
+  if(fund){
+   id('cardAnalysis').dataset.analysis=String(analysisOpen&&!edit)
+   id('analysisToolbar').hidden=edit;id('analysisNav').textContent=analysisOpen?'Volver a la gráfica':'Análisis';id('extraAnalysis').hidden=!analysisOpen||edit;id('extraAnalysis').dataset.tab=analysisTab
+   for(const [k,v] of [['tabSenales','senales'],['tabCanal','canal'],['tabMapa','mapa'],['tabCiclos','ciclos'],['tabHistorial','historial']])id(k).setAttribute('aria-pressed',String(analysisTab===v))
+   const source=host.XPEnvios?.decisionFondo?.(fund.isin),sig=source?.signals
+   const content=id('signalRows');content.replaceChildren()
+   if(source){const a=document.createElement('div');a.className='subhead32';a.textContent=source.title+' · '+source.state;content.append(a)}
+   const grid=document.createElement('div');grid.className='signals32';for(const [label,v] of [['Kalman',sig?.kalman],['E5',sig?.e5]])if(v){const c=document.createElement('div'),name=document.createElement('small'),value=document.createElement('strong'),exec=document.createElement('small');name.textContent=label+' · envío';value.textContent=date(v.send);exec.textContent='Ejecución '+date(v.vl);c.append(name,value,exec);grid.append(c)}
+   if(sig?.kalman||sig?.e5)content.append(grid);else {const a=document.createElement('small');a.textContent='Sin señales disponibles.';content.append(a)}
   }
   if(!drag)id('detail').innerHTML='<table><tr><th>Fecha</th><th>Suelo</th><th>Eje</th><th>Techo</th></tr>'+r.bounds.map(t=>'<tr><td>'+date(t.day)+'</td><td>'+fmt(t.lo,fund?3:2)+'</td><td>'+fmt((t.lo+t.hi)/2,fund?3:2)+'</td><td>'+fmt(t.hi,fund?3:2)+'</td></tr>').join('')+'</table>'
  }
@@ -574,7 +606,9 @@ function mount(node,g,day,scope='nucleo'){
   click('modeMap',()=>{projection='map';if(!analysis15()){visible=false;redraw();return}visible=true;selected=null;root.disclose()})
   click('modeLayers',()=>{layersOpen=!layersOpen;redraw()})
   click('showChannel',()=>{channelOn=!channelOn;redraw()})
-  click('historybutton',()=>{id('records').open=!id('records').open;id('detailsTechnical').open=id('records').open;redraw()})
+  click('historybutton',()=>{analysisOpen=true;analysisTab='historial';redraw()})
+  click('analysisNav',()=>{analysisOpen=!analysisOpen;if(analysisOpen&&!seen){visible=true;root.disclose()}else redraw()})
+  for(const [k,v] of [['tabSenales','senales'],['tabCanal','canal'],['tabMapa','mapa'],['tabCiclos','ciclos'],['tabHistorial','historial']])click(k,()=>{analysisTab=v;if(v==='mapa'&&!visible){visible=true;root.disclose()}else redraw()})
   click('week',()=>{range=5;redraw()})
   click('month',()=>{range=22;redraw()})
   click('pct',()=>{pct=!pct;redraw()})
@@ -644,11 +678,12 @@ function mount(node,g,day,scope='nucleo'){
   }
   host.addEventListener('xp15seen',onSeen)
  }
+ const color=host.matchMedia?.('(prefers-color-scheme: dark)');if(color?.addEventListener){const changeTheme=()=>{if(!root.isConnected){color.removeEventListener('change',changeTheme);return}redraw()};color.addEventListener('change',changeTheme)}
  root.isEditing=()=>edit
  root.getProjection=()=>copy({day,mode:saved?'manual':'auto',forecast:saved?calc(saved):automatic,baseline:calc(base.plain),used:base.used,map:visible?map:null})
  redraw()
- if(fund)try{host.XpCiclos107?.render(el,g)}catch(err){console.warn('XP-CICLOS no disponible',err)}
- node.append(root);if(fund)host.XPEnvios?.enDecision?.(id('decisionBrain'),fund.isin);return root
+ if(fund)try{host.XpCiclos107?.render(el,g);const cyc=id('cycles107');if(cyc?.innerHTML)cyc.innerHTML=cyc.innerHTML.replace(/<details([^>]*)>/g,'<div class="subsection32">').replace(/<summary>/g,'<div class="subhead32">').replace(/<\/summary>/g,'</div>').replace(/<\/details>/g,'</div>')}catch(err){console.warn('XP-CICLOS no disponible',err)}
+ node.append(root);if(fund)host.XPEnvios?.enDecision?.(id('decisionBrain'),fund.isin,()=>{if(!edit)redraw()});return root
 }
 host.XpC18View={mount}
 })(window)

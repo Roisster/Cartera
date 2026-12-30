@@ -4,7 +4,7 @@ class E{
  constructor(){this.refs={};this.style={};this.dataset={};this.children=[];this.hidden=false;this.checked=false;this.textContent=''}
  set innerHTML(v){this.html=v;if(v.includes('id="plot"'))for(const m of v.matchAll(/id="([a-zA-Z0-9]+)"/g))this.refs[m[1]]=new E()}
  get innerHTML(){return this.html||''}getElementById(k){return this.refs[k]}attachShadow(){return this.shadowRoot=new E()}
- append(...v){this.children.push(...v)}setAttribute(k,v){this[k]=v}dispatchEvent(){}getScreenCTM(){return{inverse:()=>({})}}setPointerCapture(){}
+ append(...v){this.children.push(...v)}replaceChildren(...v){this.children=v}setAttribute(k,v){this[k]=v}dispatchEvent(){}getScreenCTM(){return{inverse:()=>({})}}setPointerCapture(){}
 }
 function setup(){
  const memory={},document={createElement:()=>new E()},localStorage={getItem:k=>memory[k]??null,setItem:(k,v)=>memory[k]=v}
@@ -21,7 +21,7 @@ function setup(){
  const g=ctx.XpC18.fundGeometry(rows.map(t=>t[0]),{v,today:d,executions:[],costHistory:[],signs:[issue]},isin,next,ctx.XpOrdenX11.sesion,issue,[[days[3],12.0,1],[days[4],12.1,.4]])
  const a15=ctx.XpCoord15.analyze({i:0,rows,days:days.slice(0,16),limit:days[15],t:2,nav:(i,send)=>next(next(send)),open:(_,d)=>ctx.XpOrdenX11.sesion(d),asOf:Date.now()})
  a.ok(a15?.m?.q?.length===15)
- ctx.XpNomina={data15:()=>a15};let calls=0;ctx.XPEnvios={enGrafica(){},enDecision:(dest,i)=>{a.equal(i,isin);dest.textContent='Plan oficial de prueba';dest.hidden=false;calls++}}
+ ctx.XpNomina={data15:()=>a15};let calls=0;ctx.XPEnvios={enGrafica(){},decisionFondo:()=>ctx.signal31,enDecision:(dest,i)=>{a.equal(i,isin);dest.textContent='Plan oficial de prueba';dest.hidden=false;calls++}}
  const n=new E(),r=ctx.XpC18View.mount(n,g,last,'fund.'+isin).shadowRoot.refs
  return{r,g,a15,memory,calls,ctx}
 }
@@ -70,4 +70,35 @@ test('UI30a · fechas de respaldo no se muestran como señales oficiales de Brai
  ctx.context.blocked=true;a.equal(ctx.get('world').state,'Revisar órdenes pendientes')
  ctx.context={kind:'preview',amounts:[100]};a.equal(ctx.get('world').state,'Simulación de envío');a.match(ctx.get('world').title,/Vista previa/)
  ctx.context.kind='pending';ctx.plan115.incomplete=false;a.equal(ctx.get('world').state,'Esperar hasta 05/01')
+})
+
+test('UI31 · Kalman aparece como fecha de envío real sin inventar VL; detalles plegados',()=>{
+ const {r,g,ctx}=setup(),send=g.forecastDays[4]
+ ctx.signal31={title:'XP-BRAIN · plan oficial',signals:{kalman:{send,vl:g.forecastDays[7]}}}
+ a.equal(r.plot.innerHTML.includes('data-signal="kalman"'),false)
+ r.modeRec.onclick()
+ a.ok(r.plot.innerHTML.includes('data-signal="kalman"'));a.ok(r.plot.innerHTML.includes('Kalman '+send.slice(8)+'/'+send.slice(5,7)))
+ a.equal(r.periods.hidden,true)
+ r.modeMap.onclick();a.ok(r.plot.innerHTML.includes('data-signal="kalman"'));a.equal(r.mapSummary.hidden,true)
+ ctx.signal31={title:'Vista previa · arquitectura',signals:{kalman:{send,vl:g.forecastDays[7]}}}
+ r.modeRec.onclick();a.ok(r.plot.innerHTML.includes('Sim. K '))
+ ctx.signal31={title:'Plan provisional · arquitectura'}
+ r.modeMap.onclick();a.equal(r.plot.innerHTML.includes('data-signal="kalman"'),false)
+})
+
+test('UI31b · tema claro, Kalman continuo y navegación separada sin desplegables',()=>{
+ const {r,g,ctx}=setup(),send=g.forecastDays[4];ctx.signal31={title:'XP-BRAIN · plan oficial',state:'Enviar hoy',signals:{kalman:{send,vl:g.forecastDays[7]}}};
+ a.equal(r.extraAnalysis.hidden,true);a.equal(r.cardAnalysis.dataset.analysis,'false');r.modeMap.onclick();
+ const k=r.plot.innerHTML.match(/<g data-signal="kalman"[\s\S]*?<\/g>/)[0];a.match(k,/stroke="#8c81b0" stroke-width="0.85" stroke-dasharray=""/);a.match(r.plot.innerHTML,/stroke="#202b33"/);
+ r.analysisNav.onclick();a.equal(r.cardAnalysis.dataset.analysis,'true');a.equal(r.extraAnalysis.hidden,false);a.equal(r.extraAnalysis.dataset.tab,'senales');r.tabCanal.onclick();a.equal(r.extraAnalysis.dataset.tab,'canal');r.tabMapa.onclick();a.equal(r.extraAnalysis.dataset.tab,'mapa');r.tabHistorial.onclick();a.equal(r.extraAnalysis.dataset.tab,'historial');r.analysisNav.onclick();a.equal(r.extraAnalysis.hidden,true);a.equal(r.cardAnalysis.dataset.analysis,'false');
+ r.modeLayers.onclick();r.historybutton.onclick();a.equal(r.extraAnalysis.dataset.tab,'historial');a.equal(r.extraAnalysis.hidden,false);
+ ctx.matchMedia=()=>({matches:true});r.analysisNav.onclick();a.match(r.plot.innerHTML,/stroke="#f2f6fa"/);a.match(r.plot.innerHTML,/stroke="#a7a5ef"/);
+})
+
+test('UI31b · la decisión mantiene fechas y estados en una sola tarjeta sin desplegables',()=>{
+ const s=read('xp-envios.js'),start=s.indexOf('function enDecision('),end=s.indexOf('Object.assign(api,{refresh,reset,enGrafica',start)
+ let q={title:'XP-BRAIN · plan oficial',state:'Enviar hoy',send:'2026-12-30',cut:540,price:'2027-01-04',target:'2027-01-05',origin:'XP-BRAIN · ajuste de Kalman',signals:{kalman:{send:'2027-01-06',vl:'2027-01-11'}}}
+ const ctx={document:{createElement:t=>Object.assign(new E(),{tag:t})},enlaces:new Map(),decisionFondo:()=>q,valida:d=>/^\d{4}-\d\d-\d\d$/.test(d||''),ddmm:d=>d.slice(8)+'/'+d.slice(5,7),hora:n=>String(Math.floor(n/60)).padStart(2,'0')+':00'};vm.createContext(ctx);vm.runInContext(s.slice(start,end)+';this.render=enDecision',ctx)
+ const dest=new E();ctx.render(dest,'world');a.equal(dest.children[1].textContent,'Enviar hoy');a.deepEqual(dest.children[2].children.map(c=>c.children.map(x=>x.textContent)),[['Hora límite','09:00'],['VL estimado','04/01'],['Ejecución','05/01']]);a.equal(dest.children[3].textContent,'ajuste de Kalman');a.ok(!dest.children.some(c=>c.tag==='details'))
+ q={title:'Plan provisional · arquitectura',state:'Fecha provisional · hoy',send:'2026-12-30',cut:540,price:'2027-01-04',target:'2027-01-05',note:'Faltan datos'};ctx.enlaces.get(dest)();a.equal(dest.children[1].textContent,'Fecha provisional · hoy');a.equal(dest.children.at(-1).textContent,'Faltan datos');q={title:'XP-BRAIN · plan oficial',state:'Orden registrada'};ctx.enlaces.get(dest)();a.equal(dest.children.length,2);a.equal(dest.children[1].textContent,'Orden registrada')
 })

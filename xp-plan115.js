@@ -88,10 +88,28 @@ function model({series,cal,cash,x9,opens,pending,cuts,us,enabled=true,maps,vixSe
  }else if(enabled&&!errors.length&&!fear&&col>=.10&&vixSeries!==undefined){
   selected=lines.map(r=>({...r,without118:true}))
  }
- return {lines:selected,errors,choices,asof:plate.asof,shock:plate.shock,votes:decision.n}
+ const signals=decision.lines.map((l,i)=>{
+  if(l.blocked)return null
+  const pred=predictions[i],h=pred?.h
+  // Only expose real evaluated proposals with an executable date. Never interpret a missing/invalid prediction as an immediate signal.
+  const kalman=Number.isInteger(h)&&((h===0&&l.K.send===l.N.send)||(h>0&&l.K.send===opens[i][h]&&l.K.send!==l.N.send))?{send:l.K.send,vl:l.K.vl,h}:null
+  return {kalman,e5:{send:l.U.send,vl:l.U.vl}}
+ })
+ return {lines:selected,errors,choices,signals,asof:plate.asof,shock:plate.shock,votes:decision.n}
 }
 const label={N:'Primera fecha útil',U:'E5 Unanimidad',K:'Kalman',A:'XP-BRAIN · ajuste de Kalman'}
 const valid=(r,cal,cash)=>r?.lines?.length===4&&r.lines.every((v,i)=>v.i===i&&Object.hasOwn(label,v.via)&&cal.days.includes(v.send)&&v.exec<cal.limit&&v.send>=cal.first&&F.estimarEjecucion(i,v.send,'antes')?.ejecucion===v.exec&&(!cash[i]||v.via==='N'||v.via==='A'||v.send>cal.first))
+// View only; old locks are not recalculated or rewritten.
+function signalView(calc,i,cal){
+ const s=calc?.signals?.[i],l=calc?.lines?.[i]
+ const lawful=d=>day(d)&&cal.days.includes(d)&&d>=cal.first&&d<cal.limit&&F.estimarEjecucion(i,d,'antes')?.vigencia===d
+ const v=z=>lawful(z?.send)&&F.estimarEjecucion(i,z.send,'antes')?.ejecucion===z.vl?{send:z.send,vl:z.vl}:null
+ // Old plans retain only actual chosen Kalman dates or a recorded corrected date, never reconstruct missing evidence.
+ const oldDate=l?.via==='K'?l.send:l?.via==='A'?l.detail?.original:null
+ const known=lawful(oldDate)?{send:oldDate,vl:F.estimarEjecucion(i,oldDate,'antes').ejecucion}:null
+ const kalman=s?v(s.kalman):known,e5=s?v(s.e5):l?.via==='U'?v({send:l.send,vl:l.exec}):null
+ return kalman||e5?{kalman,e5}:undefined
+}
 function plan(cal,c,raw,clock){
  const x=c.x9
  if(c.blocked)return {rows:[],message:'Hay órdenes por conciliar. Revisa su estado antes de enviar otra.'}
@@ -136,7 +154,7 @@ function plan(cal,c,raw,clock){
    if(calc.errors.length){
     message=loading==='cargando'?'Preparando Kalman. Espera a que termine el cálculo.':!ready?'No se ha podido cargar Kalman. Solo se aplica E5.':'Kalman incompleto. Actualiza los cierres de EE. UU. En los fondos sin datos se aplica solo E5.'
    }else if(!preview){
-    const rec={stamp,lines:calc.lines,missed:affected,version:'120-S10'}
+    const rec={stamp,lines:calc.lines,signals:calc.signals,missed:affected,version:'120-S10'}
     locks.set(key,rec);stored=true
     try{localStorage.setItem(key,JSON.stringify(rec))}catch{warning='La fecha solo se conserva en esta pestaña.'}
    }
@@ -162,6 +180,7 @@ function plan(cal,c,raw,clock){
   rows.push({...base,fecha,target,via,origin:label[via],state,reducida,
    price:F.estimate(i,fecha,'antes')?.vl,
    review:!expired&&proposed?.send===send&&!oldPlan?proposed.detail:undefined,
+   signals:!veto&&!expired&&!oldPlan&&proposed?.send===send&&!(affected&&missed[i])?signalView(calc,i,cal):undefined,
    note:reducida?'Confirma el horario reducido.':expired?'El corte anterior pasó. Comprueba que aún no la hayas enviado.':''})
  }
  return {rows,preview,stored,oldPlan,incomplete:!veto&&!stored&&(!calc||!!calc.errors?.length),waiting:!!(!fixed&&!veto&&!before&&calc?.errors?.length&&loading==='cargando'),message:[message,warning].filter(Boolean).join(' ')}
