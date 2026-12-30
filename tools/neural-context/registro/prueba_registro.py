@@ -62,6 +62,11 @@ class Sello(Caso):
         def hora(E):
             for e in E:e['ts']=e['ts'].replace('05:15','05:14')
         s.rehace(hora);s.no('sello alterado',s.R.verificar);s.no('fuera',s.R.verificar,h);s.R.ruta.write_text(t);s.R.verificar(h)
+class SelloReal(unittest.TestCase):
+    def test_freetsa(s):
+        """sello emitido de verdad por freetsa.org el 30/12/2026; se comprueba sin conexión"""
+        d=r.AQUI/'sello_real';x=r.lee_sello((d/'ejemplo.tsr').read_bytes(),(d/'freetsa.pem').read_bytes());s.assertEqual((x['hora'],x['huella'][:12]),('2026-12-30T04:10:51Z','2122b994cbdd'))
+        with s.assertRaisesRegex(r.Rechazo,'firma'):r.lee_sello((d/'ejemplo.tsr').read_bytes(),TSA.pem)
 class VL(Caso):
     def m(s,isin=FI['World']['isin'],div='EUR',fecha='2027-01-05',vl=None,f='World'):return s.R.manual(f,isin,div,fecha,vl or str(s.v['World']['2027-01-04']),'ficha')
     def test_chatgpt_2_antes_del_cierre(s):
