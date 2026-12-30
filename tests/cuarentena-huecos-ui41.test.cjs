@@ -39,3 +39,10 @@ test('Orden de aportación liquidada del plan: diario real y unidades coinciden 
  const app=await cargar({datos:data,hoy:'2026-12-30T16:00:00Z'});const x=app.t("XpQuarantine.nucleoSeries(VLD,unEn,hoyM(),XpQuarantine.BASE,quarantineCoreFlows)");
  a.equal(x.rows.at(-1).date,end);a.equal(x.estimated,true);near(x.rows.at(-1).value,1+100/(4000+100/6));
 });
+test('Los resultados con corte anterior al puente no heredan su estimación; un flujo no conciliado sigue bloqueado',()=>{
+ const b=Q.nucleoSeries(quotes,units,today,base,(a,b)=>a===start?[buy]:[]);
+ const args={closes:[{date:base,value:1600},{date:start,value:1610}],today};
+ const r=Q.calculate({...args,benchmark:b});const control=Q.calculate({...args,benchmark:{rows:b.rows.slice(0,2),note:'',estimated:false}});
+ a.equal(r.date,start);a.equal(r.estimated,false);a.equal(r.partial,false);a.equal(r.note,'');a.equal(r.delta,control.delta);a.equal(r.ref,control.ref);
+ const unresolved=Q.nucleoSeries(quotes,units,today,base,()=>[]);const blocked=Q.calculate({...args,benchmark:unresolved});a.equal(blocked.partial,true);a.match(blocked.note,/pendiente de conciliar/);
+});

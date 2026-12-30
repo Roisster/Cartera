@@ -2,6 +2,7 @@
 (function(host){
 'use strict';
 const START=host.XpFlows?.COMMON_BASE||'2026-12-07', END='2027-12-31', BASE=START, APPROVAL='2026-12-20';
+const estimateNote='Rentabilidad estimada: aportaciones entre cierres comunes, ajustadas por fecha e importe.';
 const SPECS=[
  {id:'robeco',label:'Robeco',subtitle:'Gestión activa · renta variable emergente',benchmark:'MSCI Emerging Markets · iShares S',weights:[0,1,0,0,0],proxy:false},
  {id:'rock',label:'Rock',subtitle:'Roboadvisor · cartera diversificada',benchmark:'Núcleo S70 real',kind:'s70',proxy:false},
@@ -48,7 +49,7 @@ function nucleoSeries(quotes,unitsAt,today,baseDate=BASE,readFlows=null){
   if(!(v0>0&&v1>0&&capital>0&&gross>0&&Number.isFinite(gross)))return result('Saldo o movimiento incompatible con el cálculo.');
   estimated=estimated||estimatedHere;acc*=gap?gross:v1/v0;rows.push({date:q.fecha,value:acc,...(estimated?{estimated:true}:{})});prev=q;u=next;
  }
- return result(estimated?'Rentabilidad estimada: aportaciones entre cierres comunes, ajustadas por fecha e importe.':'');
+ return result(estimated?estimateNote:'');
 }
 function calculate({weights,closes,flows=[],prices,today,frozenBase=null,benchmark=null,baseDate=BASE,commonDates=null}){
  const result={state:'pending',series:[],note:'La comparación usa la fecha común fijada por el titular: 07/12/2026.'};
@@ -74,9 +75,13 @@ function calculate({weights,closes,flows=[],prices,today,frozenBase=null,benchma
  }
  if(P.length<2)return {...result,state:'base',base,v0,series:P,note:'Base disponible. Falta un segundo cierre común.'+(benchmark?.note?' '+benchmark.note:'')};
  const z=P.at(-1),elapsed=days(base,z.date),unmatched=actualFlows.some(f=>f.date>z.date),stale=days(z.date,upper)>7;
+ // El rendimiento acumulado solo es estimado si incluye el puente hasta este cierre.
+ const estimated=!!benchmark?.rows?.find(r=>r.date===z.date)?.estimated;
+ const bnote=benchmark?.note||'',estimateOnly=bnote===estimateNote;
+ const benchmarkNote=estimateOnly&&!estimated?'':bnote;
  return {state:today>END?'review':'observing',base,date:z.date,series:P,v0,actual:(z.a-1)*100,ref:(z.b-1)*100,
  delta:(z.a-z.b)*100,eur:z.va-z.vb,actualDD:drawdown(P,'a'),refDD:drawdown(P,'b'),elapsed,
- estimated:!!benchmark?.estimated,partial:unmatched||stale||!!benchmark?.note,note:[benchmark?.note||'',unmatched?'Hay movimientos posteriores al corte.':'',stale?'Último cierre común desactualizado.':''].filter(Boolean).join(' ')};
+ estimated,partial:unmatched||stale||estimated||!!benchmarkNote,note:[benchmarkNote,unmatched?'Hay movimientos posteriores al corte.':'',stale?'Último cierre común desactualizado.':''].filter(Boolean).join(' ')};
 }
 // Histórico separado: primera coincidencia verificable de los dos instrumentos.
 function firstCommon(closes,quotes,unitsAt=null){

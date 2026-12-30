@@ -67,6 +67,8 @@ ol.steps li:first-child{border-top:0}
 ol.steps li::before{content:counter(s);width:24px;height:24px;border-radius:50%;background:var(--bg);color:var(--ink);font-size:12px;font-weight:650;display:grid;place-items:center;margin-top:1px}
 ol.steps li.done::before{content:"✓";background:var(--ok);color:#fff}ol.steps li.done .what{color:var(--ink2);text-decoration:line-through}
 ol.steps li.empty{display:block;color:var(--ink2);font-size:14px}ol.steps li.empty::before{display:none}
+#sSteps .ord-complete42{padding:10px 0 14px}#sSteps .ord-complete42>div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}#sSteps .ord-complete42 strong{font-size:18px;color:var(--ink)}#sSteps .ord-complete42 small{display:block;margin-top:5px;color:var(--ink2)}#sSteps .ord-archive42{padding:12px 0 0}#sSteps .ord-archive42 summary{font-weight:650;color:var(--ink);cursor:pointer}#sSteps .ord-month42{font-weight:650;padding:9px 0 4px}#sSteps .ord-archive42 ol.steps{margin-top:10px}#sNota:empty{display:none}#mes91Ord>p>small{display:block;color:var(--ink2);margin-top:4px}
+
 .what{font-weight:600}.amt{font-weight:650;white-space:nowrap;text-align:right}.det{grid-column:2/4;font-size:12.5px;color:var(--ink2)}.act{grid-column:2/4;margin-top:6px}
 label.btnF{position:relative;display:inline-block;font:600 13px var(--f);border-radius:99px;background:var(--ink);color:#fff;padding:9px 16px;cursor:pointer}label.btnF:focus-within{outline:2px solid var(--navy);outline-offset:2px}
 button{font:600 13px var(--f);border-radius:99px;border:0;background:var(--ink);color:#fff;padding:9px 16px;cursor:pointer;transition:opacity .15s,transform .1s}
@@ -627,7 +629,7 @@ body.priv .invested32{filter:blur(7px);user-select:none}
 <script src="./proyeccion.js?v=16"></script>
 <script src="./escenarios.js?v=8"></script>
 <script src="./aporte-satelite.js?v=2"></script>
-<script src="./cuarentena.js?v=12"></script>
+<script src="./cuarentena.js?v=13"></script>
 <script src="./urbanitae-pagos.js?v=2"></script>
 <script src="./recuperacion.js?v=3"></script>
 <script src="./rec-calibracion.js?v=2"></script>
@@ -1227,10 +1229,9 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.XpRe
   <p class="small" id="sNota"></p>
   <p class="small" data-xp-copy="exp" style="display:none!important">Tú ejecutas cada orden en MyInvestor; la app no opera. Cuando la orden se ejecute, escribe las participaciones que te da MyInvestor: las nuevas (se suman a las que tenías) o el total que tienes ahora en ese fondo. Confirma los euros realmente ejecutados. Si la orden se ejecuta por partes, espera a la liquidación completa para registrar el total.</p>
  </div>
- <div class="card">
-  <h2>Registro de lo ejecutado</h2>
+ <details class="card"><summary>Registro de estados</summary>
   <div style="overflow-x:auto"><table id="tReg" style="font-size:13px"><thead><tr><th>Orden</th><th>Importe</th><th>Estado</th></tr></thead><tbody></tbody></table></div>
- </div>
+ </details>
  <div class="card" id="uCard">
   <h2>Otros movimientos de participaciones · Núcleo S70</h2>
   <p class="small" data-xp-copy="exp" style="display:none!important">Compras, ventas o traspasos hechos fuera del plan del mes, o un ajuste para que cuadren con MyInvestor. Es el único sitio, junto con las órdenes, donde cambian tus participaciones.</p>
@@ -2642,7 +2643,7 @@ async function guardaEnvio(mes,id,fecha,hora,franja=''){const m=SM.find(x=>x.mes
  try{await db.guardarOrden(m,id,{hechos:{[id]:'E:'+fecha},xpFechasEnvio:{[id]:fecha},xpEnvios:E,xpEnviosOrigen:O})}catch(_){return 'No se ha podido guardar. Inténtalo de nuevo.'}return ''}
 window.xpGuardaEnvio=guardaEnvio;
 const inp=(q,t)=>`<label>${esc(t)}<input data-q="${q}" type="text" inputmode="decimal" autocomplete="off"></label>`;
-const linea=(l,H,Mv,btn,mes,m=null)=>{if(l.selectivo)return lineaSelectiva(l,H,Mv,btn,mes,m);const hv=H&&H[l.id],e=ST(hv),fe=(typeof hv==='string'?hv.slice(2):''),ap=l.tipo==='aportacion',ms=movs(l,hv,Mv),falta=e===2&&(!ms.length||ms.some(x=>x.u==null));
+const linea=(l,H,Mv,btn,mes,m=null,protegido=false)=>{if(l.selectivo)return lineaSelectiva(l,H,Mv,btn,mes,m);const hv=H&&H[l.id],e=ST(hv),fe=(typeof hv==='string'?hv.slice(2):''),ap=l.tipo==='aportacion',ms=movs(l,hv,Mv),falta=e===2&&(!ms.length||ms.some(x=>x.u==null));
  const det=l.rechazado?'Menos de 1 €: no se ordena (regla del motor).':ap?S70.ISIN[l.a]:l.switch?'Switch Vanguard: menos de 1 día.':'Ordinario: 10–12 días laborables. Aptitud fiscal (I5) pendiente de MyInvestor.';
  let est='',act='';
  if(btn&&!l.rechazado){const B=(a,t,s)=>`<button type="button" class="${s?'sec':''}" data-s="${esc(l.id)}" data-m="${esc(mes)}" data-a="${a}" ${db?'':'disabled'}>${t}</button>`;
@@ -2657,8 +2658,9 @@ const linea=(l,H,Mv,btn,mes,m=null)=>{if(l.selectivo)return lineaSelectiva(l,H,M
   const q=(e===1||falta)?`<div class="row4 q">${ap?inp('eur','Importe neto de MyInvestor (€)')+inp('vl','VL aplicado (€), si consta en la orden')+inp('n','Participaciones nuevas')+inp('t','o total que tienes ahora en '+NL[l.a]):inp('o','Participaciones que salen de '+NL[l.de])+inp('d','Participaciones recibidas en '+NL[l.a])}${inpF('f','Fecha de ejecución (la de MyInvestor)',e===2?fe:'',hoyM())}</div>${ap&&m?.recomendacionR75?'<label class="small"><input type="checkbox" data-q="final" style="width:auto"> Neto inferior definitivo según justificante. La orden ha terminado y el sobrante queda fuera del Núcleo.</label>':''}`:'';
   if(ap&&ms[0]?.desfaseConfirmado)est+=' · Diferencia de 0,01 € confirmada con el justificante';
   if(ap&&ms[0]?.netoFinal)est+=' · Neto '+e2(ms[0].eur)+' · Sin invertir '+e2(l.importe-ms[0].eur);
+  if(protegido&&e===2&&!falta)est+=' · Plan posterior registrado: no se puede deshacer sin conciliar sus participaciones.';
   const cor=e===1?`<details class="small"><summary>Corregir ${ap?'fecha y hora':'fecha'} de envío</summary><div class="row4 q">${inpF('ef','Fecha de envío',fe,hoyM())}${ap?inpH('eh','Hora de envío (Madrid)',hEnv)+`<label>Si no sabes la hora, confirma la franja<select data-q="franja"><option value="desconocida">Sin confirmar</option><option value="antes" ${fase==='antes'?'selected':''}>Antes del corte</option><option value="despues" ${fase==='despues'?'selected':''}>Después del corte</option></select></label>`:''}</div>${B('envf','Guardar envío',1)}</details>`:e===2&&!falta?`<details class="small"><summary>Corregir fecha de ejecución${ap?' o confirmar VL':''}</summary><div class="row4 q">${ap?inp('vl','VL del justificante (€). En blanco se mantiene el anterior'):''}${inpF('f','Fecha de ejecución (la de MyInvestor)',fe,hoyM())}</div>${B('liqf','Guardar cambios',1)}</details>`:'';
-  const bs=e===0?B('env','Marcar enviada'):e===1?B('liq',ap?'Marcar comprada':'Marcar liquidado')+' '+B('undo','Deshacer envío',1):falta?B('liq','Guardar participaciones')+' '+B('undo','Deshacer',1):B('undo','Deshacer',1);
+  const bs=e===0?B('env','Marcar enviada'):e===1?B('liq',ap?'Marcar comprada':'Marcar liquidado')+' '+B('undo','Deshacer envío',1):falta?B('liq','Guardar participaciones')+' '+B('undo','Deshacer',1):protegido?'':B('undo',ap?'Deshacer registro':'Deshacer',1);
   act=`<span class="act">${q}${bs}${cor}<span class="small" data-r="1" role="status"></span></span>`}
  return `<li class="${e===2&&!falta?'done':''}"><span class="what">${esc(qTxt(l))}</span><span class="amt">${esc(e2(l.importe))}</span><span class="det">${esc(det)}</span>${est?`<span class="det">${esc(est)}</span>`:''}${act}</li>`};
 
@@ -3039,16 +3041,31 @@ function planner(){
  $('pPor75').textContent=save.disabled&&por.length?'Para registrar: '+por.join(' y ')+'.':prov?'Se guardará marcado como provisional. Cuando tengas el nivel definitivo, la app te pedirá revisarlo.':'';
 }
 
-function renderInversion(){if(!NOW){$('xpSelectivoReal').hidden=true;return}renderSelectivos();const n=NOW,u=n.u,m=SM[SM.length-1],H=m.hechos||{},atras=[];
- for(let j=0;j<SM.length-1;j++){const Hj=SM[j].hechos||{};for(const l of RR[j].lines){const ms=movs(l,Hj[l.id],SM[j].mov);if(!l.rechazado&&(ST(Hj[l.id])===1||ms.some(x=>x.u==null)))atras.push(linea(l,Hj,SM[j].mov,true,SM[j].mes,SM[j]))}}
- $('oCard').hidden=!u.lines.length&&!atras.length;
- const resto=m.recomendacionR75?.cajaCentimos||0;
- $('sPlanT').textContent='Órdenes de '+fm(u.mes)+(resto>0?' · '+e2(resto/100)+' sin asignar fuera del Núcleo':'');$('sSteps').innerHTML=u.lines.map(l=>linea(l,H,m.mov,true,m.mes,m)).join('')+(atras.length?'<li class="empty">Pendientes de meses anteriores:</li>'+atras.join(''):'');
- $('sNota').textContent=u.lines.some(l=>!l.rechazado&&ST(H[l.id])<2)||atras.length?'Quedan órdenes por enviar o ejecutar. Las compras sin ejecutar quedan fuera del patrimonio y de las gráficas hasta que confirmes el importe y las participaciones.':'Todas ejecutadas.';
+// Vistas del diario: las ejecuciones conciliadas no se eliminan ni cambian de plan.
+function ordenesVista(){
+ const active=[],history=[],latest=SM.at(-1),last=[];
+ for(let k=0;k<SM.length;k++){const m=SM[k],H=m.hechos||{};for(const l of RR[k]?.lines||[]){
+  if(l.rechazado)continue;
+  const e=ST(H[l.id]),ms=movs(l,H[l.id],m.mov),done=e===2&&ms.length===(l.tipo==='aportacion'?1:2)&&ms.every(x=>Number.isFinite(x.u)&&x.u>0);
+  const row={m,l,e,ms,done};if(m===latest)last.push(row);
+  if(done||l.cancelado)history.push(row);else if(m===latest||e>0)active.push(row);
+ }}
+ const buys=last.filter(x=>x.l.tipo==='aportacion'&&!x.l.cancelado),complete=buys.length>0&&buys.every(x=>x.done),net=buys.filter(x=>x.done).reduce((a,x)=>a+Math.round(x.ms[0].eur*100),0),requested=buys.filter(x=>x.done).reduce((a,x)=>a+Math.round(x.l.importe*100),0);
+ return{active,history,last,complete,buys,net,requested};
+}
+function renderInversion(){if(!NOW){$('xpSelectivoReal').hidden=true;return}renderSelectivos();const m=SM.at(-1),v=ordenesVista(),active=v.active,history=v.history,resto=m.recomendacionR75?.cajaCentimos||0;
+ const list=$('sSteps'),archive=list.querySelector('#historialOrdenes'),wasOpen=!!archive?.open;
+ $('oCard').hidden=!active.length&&!history.length;
+ const row=x=>linea(x.l,x.m.hechos||{},x.m.mov,true,x.m.mes,x.m,x.done&&x.m!==m);
+ const grouped=(rows,reverse=false)=>{const groups=new Map();for(const x of rows){if(!groups.has(x.m.mes))groups.set(x.m.mes,[]);groups.get(x.m.mes).push(x)}const entries=[...groups.entries()];if(reverse)entries.reverse();return entries.map(([mes,L])=>'<li class="empty ord-month42">'+esc(fm(mes))+'</li>'+L.map(row).join('')).join('')};
+ $('sPlanT').textContent=active.length?'Órdenes pendientes':v.complete?'Compras completadas':'Historial de órdenes';
+ const summary=v.complete?'<li class="empty ord-complete42"><div><b style="color:var(--ok)">✓ '+v.buys.length+' de '+v.buys.length+' órdenes ejecutadas</b><strong>'+esc(e2(v.net/100))+'</strong></div><small>'+esc(fm(m.mes))+' · '+esc(e2((v.requested-v.net+resto)/100))+' fuera del Núcleo</small></li>':'';
+ list.innerHTML=summary+grouped(active)+(history.length?'<li class="empty ord-archive42"><details id="historialOrdenes"'+(wasOpen?' open':'')+'><summary>Historial de órdenes · '+history.length+'</summary><ol class="steps">'+grouped(history,true)+'</ol></details></li>':'');
+ $('sNota').textContent=active.length?'Quedan '+active.length+' órdenes por enviar o conciliar.':'';
  const rg=[];SM.forEach((mm,j)=>{const Hj=mm.hechos||{};RR[j].lines.forEach(l=>{if(l.rechazado)return;const hv=Hj[l.id],e=ST(hv),fe=typeof hv==='string'?hv.slice(2):'',ms=movs(l,hv,mm.mov).filter(x=>x.u!=null);
   rg.push(`<tr><td style="white-space:normal">${esc(qTxt(l))}<div class="small">${esc(fm(mm.mes))}</div></td><td>${esc(e2(l.importe))}${ms[0]?.netoFinal?'<div class="small">Neto '+esc(e2(ms[0].eur))+'</div>':''}</td><td>${e===0?'Pendiente':e===1?'Enviada '+esc(fd(fe)):'Ejecutada '+esc(fd(fe))}${ms.length?'<div class="small">'+ms.map(x=>(x.s>0?'+':'−')+esc(fu(x.u))+' part.').join(' · ')+'</div>':''}</td></tr>`)})});
  $('tReg').tBodies[0].innerHTML=rg.reverse().join('')||'<tr><td colspan="3" class="small">Aún no hay órdenes. La cartera inicial está en «Compras iniciales» del Núcleo.</td></tr>';
- $('pU').hidden=SM.length<2||!db;$('pU').textContent='Anular el plan de '+fm(m.mes);try{revision89()}catch(_){}planner()}
+ $('pU').hidden=SM.length<2||!db||hayOrdenActiva(m);$('pU').textContent='Anular el plan de '+fm(m.mes);try{revision89()}catch(_){}planner()}
 
 $('pA').addEventListener('input',()=>{$('pConcilia75').checked=false});
 ['pA','pI','pMes75','pEstado75','pConcilia75'].forEach(id=>$(id).addEventListener('input',planner));
@@ -3095,6 +3112,7 @@ $('sSteps').addEventListener('click',async e=>{const b=e.target.closest('button[
   if(l.tipo==='aportacion'){if(m.fechaOrden){delete xpEnvios[id];origen[id]='sin hora'}else{xpEnvios[id]=ts;origen[id]='toque'}}
  }
  else if(a==='liqf'){const f=txt('f'),mal=malFecha(m,f,enviada);if(mal){say(mal);return}const mov=M[id]?.[0];
+  if(j<SM.length-1&&SM.slice(j+1).some(p=>(h[id].slice(2)<=fechaDe(p))!==(f<=fechaDe(p)))){say('La fecha cruza el corte de un plan posterior. Concilia primero sus participaciones.');return}
   const vl=l.tipo==='aportacion'&&mov?precioDeOrden(txt('vl'),mov.eur,mov.u):null;
   if(Number.isNaN(vl)){say('El VL aplicado no cuadra con las participaciones y los euros de la orden.');return}
   const ajuste=vl?confirmarDesfaseVL(vl,mov.u,mov.eur):null;
@@ -3105,7 +3123,7 @@ $('sSteps').addEventListener('click',async e=>{const b=e.target.closest('button[
    if(ajuste)actualizado.desfaseConfirmado=ajuste;else delete actualizado.desfaseConfirmado;
    return actualizado;
   });h[id]='L:'+f}
- else if(a==='undo'){if(e0===2&&!(M[id]||[]).some(x=>x.u==null)&&b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Pulsa otra vez para deshacer';return}
+ else if(a==='undo'){if(e0===2&&j<SM.length-1&&M[id]?.length&&M[id].every(x=>x.u!=null)){say('No se puede deshacer una ejecución de un plan anterior sin conciliar las participaciones de los planes posteriores.');return}if(e0===2&&!(M[id]||[]).some(x=>x.u==null)&&b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Pulsa otra vez para deshacer';return}
   // Deshacer una compra la devuelve a «enviada»: cuándo se envió sigue siendo verdad. Sin envío anotado no se inventa uno.
   if(e0===2&&enviada){h[id]='E:'+enviada;M[id]=[];deshechas[id]=ts}
   else{h[id]=false;delete M[id];delete xpFechasEnvio[id];delete xpEnvios[id];delete origen[id];delete deshechas[id]}}
@@ -6113,7 +6131,7 @@ async function cargar111(signal){
  await new Promise(resolve=>setTimeout(resolve,15));
  return {report,stamp:payload.generated};
 }
-window.mp91=()=>({OWN,referenciasS70,db,numVL90,importe94,masDeCentimos,conMovs,calcularS70,SM,RR,NOW,CFG,ST,fm,fd,e2,pc,NL,S70,datos75,candidato75,exactitud80,S70calc:(a,b,c)=>S70.calcular(a,b,c)});/*R91: lectura para la tarjeta «Este mes»; no escribe nada*/
+window.mp91=()=>({OWN,referenciasS70,db,numVL90,importe94,masDeCentimos,conMovs,calcularS70,SM,RR,NOW,CFG,ST,fm,fd,e2,pc,NL,S70,ordenesVista,datos75,candidato75,exactitud80,S70calc:(a,b,c)=>S70.calcular(a,b,c)});/*R91: lectura para la tarjeta «Este mes»; no escribe nada*/
 window.draw85=renderShadow;/*R81-fin-lectura*/
 }
 
@@ -8576,23 +8594,16 @@ function pintar(){
   const ord=id('mes91Ord'),L=id('mes91L'),N=id('mes91N'),B=id('mes91B'),T=id('mes91T');
   // Plan registrado con órdenes sin terminar
   ord.replaceChildren();B.replaceChildren();
-  let abiertas=false;
-  if(SM.length&&RR.length){
-   const j=SM.length-1,m=SM[j],r=RR[j],lines=(r&&r.lines||[]).filter(l=>!l.rechazado),H=m.hechos||{};
-   if(lines.length){
-    abiertas=lines.some(l=>ST(H[l.id])<2);
-    const rec=m.recomendacionR75,ip=rec&&rec.ipca;
-    const h=el('p',null);h.style.margin='4px 0';h.append(el('b','Plan registrado de '+fm(m.mes)+': '),tag(ip&&ip.estado==='provisional'?'prov':'def',ip&&ip.estado==='provisional'?'IPCA provisional':'Definitivo'));
-    const ul=el('ul');
-    for(const l of lines){let [t,k]=estadoOrden(H[l.id]);if(l.selectivo&&String(H[l.id]||'').startsWith('E:')&&m.mov?.[l.id]?.length)t='En tránsito';const li=el('li');const a=el('span',l.selectivo?'Traspaso '+NL[l.de]+' → '+NL[l.a]:NL[l.a]);a.append(el('small',S70.ISIN[l.a]));const b=el('span');b.style.textAlign='right';b.append(el('b',e2(l.importe)+(l.selectivo?' aprox.':'')));const s=el('small',null);s.append(el('span',t,'st91 tag91 '+k));b.append(s);li.append(a,b);ul.append(li)}
-    ord.append(h,ul);
-    if(abiertas){const a=el('a','Registrar lo ejecutado');a.href='#inversion';a.dataset.go='oCard';B.append(a)}
-    else ord.append(el('p','Todas las órdenes de '+fm(m.mes)+' están ejecutadas.','note91'));
-   }
+  const vista=window.mp91().ordenesVista(),abiertas=vista.active.length>0;
+  if(abiertas){
+   const ul=el('ul');for(const x of vista.active){const {l,m,e}=x;let [t,k]=estadoOrden(m.hechos?.[l.id]);if(e===2){t='Pendiente de conciliar';k='falta'}else if(l.selectivo&&e===1&&x.ms.length)t='En tránsito';const li=el('li');const a=el('span',l.selectivo?'Traspaso '+NL[l.de]+' → '+NL[l.a]:NL[l.a]);a.append(el('small',fm(m.mes)+' · '+S70.ISIN[l.a]));const b=el('span');b.style.textAlign='right';b.append(el('b',e2(l.importe)+(l.selectivo?' aprox.':'')));const st=el('small');st.append(el('span',t,'st91 tag91 '+k));b.append(st);li.append(a,b);ul.append(li)}
+   ord.append(ul);const a=el('a','Registrar lo ejecutado');a.href='#inversion';a.dataset.go='oCard';B.append(a);
+  }else if(vista.complete){
+   const p=el('p');p.append(el('b','✓ Compras completadas · '+vista.buys.length+'/'+vista.buys.length),el('small',e2(vista.net/100)+' invertidos · '+fm(SM.at(-1).mes)));ord.append(p);
   }
   // Próxima aportación (reparto en vivo del planificador S70)
   const plan=id('mes91Plan');plan.hidden=abiertas;
-  T.textContent=abiertas?'Órdenes de '+fm(SM[SM.length-1].mes):(id('pT').textContent||'Tu aportación');
+  T.textContent=abiertas?'Órdenes pendientes':(id('pT').textContent||'Tu aportación');
   if(!abiertas){
    L.replaceChildren();
    const lis=[...id('pSteps').children];
