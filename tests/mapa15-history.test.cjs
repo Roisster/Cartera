@@ -40,3 +40,15 @@ test('Curva M15 fija el quinto cierre previsto y conserva la procedencia; no rel
  a.equal(h.curve(g,[{...past[0],seen:r.q[4].day}],[r])[0].source,'reconstruido')
  a.equal(h.curve({...g,fullHistory:g.fullHistory.filter(t=>t.day!==r.q[4].day)},past,[r]).length,0)
 })
+
+test('Una emisión con inicio tardío usa +5 desde el VL del corte, no el quinto punto',()=>{
+ const rows=fixture(),g={fullHistory:rows.map(([day,value],j)=>({day,value,x:j})),fund:{isin:c.ids[0]}}
+ const cut=rows[84][0],first=rows[87][0],q=rows.slice(87,100).map(([day,mid])=>({day,mid}))
+ let day=q.at(-1).day;while(q.length<15){do{day=new Date(Date.parse(day)+864e5).toISOString().slice(0,10)}while(!cal.sesion(day));q.push({day,mid:13})}
+ const saved={cut,first,seen:first,q,extremes:h.extremes(q)}
+ const curve=h.curve(g,[saved],[])
+ a.equal(curve.length,1);a.equal(curve[0].target,rows[89][0]);a.equal(curve[0].value,q[2].mid)
+ a.notEqual(curve[0].target,q[4].day);a.equal(curve[0].horizon,5)
+ const r=h.replay(0,rows.slice(0,87),rows[87][0])
+ a.equal(h.curve(g,[saved],[r]).find(z=>z.target===q[4].day).source,'reconstruido')
+})

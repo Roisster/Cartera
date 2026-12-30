@@ -20,18 +20,27 @@ Preparada el 30/12/2026 sobre el registro 77aa220. **Nada está activado.** El p
 - La firma el titular. Guarda la huella fuera del repositorio.
 - Orden obligatorio: calendario confirmado, política, claves, aprobación sellada y, solo después, primera recogida.
 
-## Bloqueo por calendario
-`puerta.py` se ejecuta dos veces: en un trabajo sin acceso a secretos y justo antes de usar la clave. Se cierra si en cualquiera de los cuatro fondos falta la confirmación del titular, queda un día dudoso, falta la huella de una fuente, lo cargado no es lo confirmado o el calendario caduca en menos de 21 días. También si la política sigue en simulación o falta un certificado. No admite excepciones por parámetro. Que se abra no certifica que las fechas sean ciertas: solo que alguien las confirmó.
+## Puerta antes de usar la clave
+`puerta.py` se ejecuta en un trabajo sin acceso a secretos y otra vez justo antes de usar la clave. Usa el reloj real y no admite excepciones. Exige todo esto:
+- **Certificado:** `tsa.pem` es una única autoridad X.509, legible, firmada por sí misma y vigente. Una cabecera de texto no basta.
+- **Evidencias:** existe una copia archivada de cada documento y su contenido coincide con la huella anotada.
+- **Calendarios:** los cuatro confirmados, sin días dudosos, con más de 21 días por delante e iguales a los cargados. `fondos.json` cita la huella de `calendarios_2027.json`.
+- **Aprobación sellada:** el propio registro 77aa220 verifica su cadena. La versión vigente está en producción, sus archivos son los aprobados y la aprobación tiene un sello válido anterior. Su huella coincide con `APROBACION_SHA256`, que el titular guarda fuera del repositorio.
+- **Control de producción:** solo la tarea programada de GitHub en `main`, con `RECOLECTOR_ACTIVO` en `si`.
+
+La confirmación del titular es esa aprobación sellada, no un texto: aprobación → versión → `fondos.json` → calendarios → documentos. Cambiar cualquier eslabón cierra la puerta.
+
+Límites: que se abra no demuestra que las fechas sean ciertas, solo que son las que el titular aprobó. Las comprobaciones del entorno orientan dentro de GitHub; quien pueda cambiar `main` puede saltárselas, y por eso `main` y el entorno necesitan protección.
 
 ## Lo que ve la app
-Las previsiones de la pestaña NEURAL (una sola red, NEURAL-CONTEXT) se guardan solo en el dispositivo, con su reloj y sin sello. No son emisiones del registro y no pueden pasar a él. Borrar los datos del navegador las borra.
+Las previsiones de la pestaña NEURAL (una sola red, NEURAL-CONTEXT) se guardan solo en el dispositivo, con su reloj y sin sello. La pantalla las llama «Guardada local». Al leerlas se vuelven a revisar forma, fechas, plazos y cuantiles, y se recalculan; si algo no cuadra, quedan en N/D sin tocar el cuaderno. Una hora falsa pero posible no se puede detectar sin sello. No son emisiones del registro y no pueden pasar a él. Borrar los datos del navegador las borra.
 
 ## Pasos de activación pendientes
 1. Revisión de ChatGPT de la evidencia y la seguridad.
-2. Aviso de BlackRock para World y Emergentes. Confirmación del titular de los cuatro calendarios y carga en `fondos.json`.
+2. Aviso de BlackRock para World y Emergentes. Confirmación del titular de los cuatro calendarios y carga en `fondos.json` con la huella del documento. Decidir dónde se archivan los documentos, porque el repositorio es público y los folletos tienen derechos.
 3. Decisión del titular sobre FreeTSA, el criterio de evaluación y la rotación.
 4. Proteger `main`, crear el entorno `recolector` y ejecutar `crear_clave.sh`.
 5. Fijar las acciones de GitHub por su huella completa en el borrador.
-6. Poner la política en `PRODUCCION`, sellar la aprobación y guardar su huella fuera.
+6. Poner la política en `PRODUCCION`, iniciar el registro, sellar la aprobación y guardar su huella en `APROBACION_SHA256`.
 7. Ejecutar el registro en un entorno de Python propio, con versión de numpy fijada: el programa se rehace con `python -I`, que no ve los paquetes de usuario.
 8. Mover `recoger.yml.borrador` a `.github/workflows/` y poner `RECOLECTOR_ACTIVO` en `si`.

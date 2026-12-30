@@ -45,17 +45,19 @@ const kpis=(r,n)=>'<div class="xn-kpis"><div><small>'+n+'</small><strong>'+r.n+'
 function pinta(root,provide){
  const X=host.XPNeuralContext,M=host.XPNeuralContextModel,inp=provide();if(!X||!M||!inp?.today)return;
  const F=X.FONDOS,hoy=inp.today,ahora=Date.now(),edad=datos?(ahora-Date.parse(datos.generated))/36e5:NaN;
- const L=F.map((q,i)=>{const o=datos?.series?.[q.isin],u=X.une(inp.series[i],o?.values,hoy);let falta=null;
+ // El mismo control que usa la app para sus precios: fuente, clase, divisa, fechas, rango y saltos. Solo entran las filas que acepta.
+ let informe=null;if(datos)try{informe=host.XpPrecios110.parse(datos,hoy,()=>false)}catch(_){informe=[]}
+ const L=F.map((q,i)=>{const o=informe?.find(x=>x.id===q.isin),bien=o?.ok===true&&o.rows.length>0,u=X.une(inp.series[i],bien?Object.fromEntries(o.rows):null,hoy);let falta=null;
   if(!datos)falta=pide?'Consultando cierres oficiales…':'Sin conexión con los cierres oficiales';
+  else if(!bien)falta='Cierre oficial no válido o no disponible';
   else if(!(edad>=-1&&edad<=24))falta='Cierres oficiales atrasados';
-  else if(!o?.ok||o.currency!=='EUR')falta='Cierre oficial no disponible';
   else if(u.conflicto)falta='El VL del '+dd(u.conflicto)+' no coincide con la fuente oficial';
   // Los cuatro fondos se emiten siempre; el que se está mirando no influye.
   return {...u,...(falta?{falta}:X.emite(host.localStorage,M,u.serie,i,ahora,hoy))}});
- const q=L[sel],s=q.serie,e=q.emision,filas=e?X.compara(e,s):[],fut=filas.map(x=>x.valida?x:{...x,vl:null}),ult=s.at(-1);
- let h='<div class="xn-head"><div><div class="xn-kicker">SHADOW · NO VALIDADA</div><h2>NEURAL-CONTEXT</h2></div><b class="xn-state">'+(e?'Emitida':'N/D')+'</b></div>'+
+ const q=L[sel],s=q.serie,e=q.emision,filas=e?X.compara(e,s,{modelo:M,ahora}):[],fut=filas.map(x=>x.valida?x:{...x,vl:null}),ult=s.at(-1);
+ let h='<div class="xn-head"><div><div class="xn-kicker">SHADOW · NO VALIDADA</div><h2>NEURAL-CONTEXT</h2></div><b class="xn-state">'+(e?'Guardada local':'N/D')+'</b></div>'+
  '<div class="xn-funds">'+F.map((x,i)=>'<button type="button" data-xnc="'+i+'" aria-pressed="'+(i===sel)+'">'+esc(x.n)+'</button>').join('')+'</div>'+
- '<div class="xn-origin"><div><small>Último VL · '+(ult?ddy(ult[0]):'N/D')+'</small><strong>'+eur(ult?.[1])+'</strong></div><div><small>Emitida</small><b>'+(e?cuando(e.emitida):'N/D')+'</b></div></div>';
+ '<div class="xn-origin"><div><small>Último VL · '+(ult?ddy(ult[0]):'N/D')+'</small><strong>'+eur(ult?.[1])+'</strong></div><div><small>Hora de guardado</small><b>'+(e?cuando(e.emitida):'N/D')+'</b></div></div>';
  if(q.falta)h+='<div class="xn-warning">'+esc(q.falta)+'</div>';
  h+='<div class="xn-panel"><h3>Próximas 5 sesiones</h3>'+(ult?grafica(s.slice(-30),[],fut,'VL real y previsión a cinco sesiones'):'')+'<div class="xnc-leyenda"><span class="r">VL real</span>'+(e?'<span class="p">Previsión · banda 80 %</span>':'')+'</div>';
  if(e){h+='<table class="xnc-tabla"><thead><tr><th>Fecha</th><th>Previsión</th><th>Frente al último</th><th>VL real</th><th>Error</th></tr></thead><tbody>'+filas.map(x=>{
@@ -64,8 +66,8 @@ function pinta(root,provide){
  h+='</div>';
  const act=X.actividad(M.red,s,sel);
  h+='<div class="xn-panel"><h3>Cerebro</h3>'+(act?cerebro(act,e?.sesiones.map(x=>x.fecha))+'<div class="xnc-leyenda xnc-signo"><span class="s">Activación positiva</span><span class="n">Negativa</span></div><div class="xn-nodeinfo" aria-live="polite">Toca una neurona</div><div class="xn-heat"><div><small>Datos con más señal</small>'+barras(act.datos,DATOS)+'</div><div><small>Periodo con más señal</small>'+barras(act.tramos,TRAMOS)+'</div></div>':'<p class="xn-warning">N/D · historial insuficiente</p>')+'</div>';
- const em=X.emisiones(host.localStorage,M,sel);
- h+='<div class="xn-panel"><h3>Previsiones emitidas y ya comparadas</h3>'+kpis(X.resume(em.flatMap(x=>X.compara(x,s))),'Sesiones')+'</div>';
+ const seg=X.seguimiento(host.localStorage,M,s,sel,ahora);
+ h+='<div class="xn-panel"><h3>Seguimiento local, no sellado</h3>'+kpis(X.resume(seg.filas),'Sesiones comparadas')+(seg.ilegible?'<div class="xn-warning">Cuaderno local ilegible</div>':'')+(seg.descartadas?'<div class="xn-warning">Previsiones descartadas por incoherentes: '+seg.descartadas+'</div>':'')+'</div>';
  const rec=X.reconstruye(M.red,s,sel);
  h+='<div class="xn-panel xnc-aparte"><h3>Reconstrucción, no es una previsión</h3><small>Calculada hoy con los VL de 5 sesiones antes</small>'+(rec.some(x=>x.vl)?grafica(rec.map(x=>[x.fecha,x.real]),rec.map((x,i)=>x.vl?[i,x.vl[1]]:null),[],'VL real y reconstrucción a cinco sesiones')+'<div class="xnc-leyenda"><span class="r">VL real</span><span class="c">Reconstruido</span></div>'+kpis(X.resume(rec.map(x=>x.vl?x:{...x,real:null})),'Sesiones'):'<p class="xn-warning">N/D · historial insuficiente</p>')+'</div>'+
  '<div class="xn-panel"><small>Sin ventaja demostrada frente a métodos sencillos. Guardada solo en este dispositivo, sin sello externo. El registro sellado sigue sin activar.</small></div>';

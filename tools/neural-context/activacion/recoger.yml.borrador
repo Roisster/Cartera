@@ -13,7 +13,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4  # antes de activar: fijar cada acción por su huella completa, no por la etiqueta
         with: {persist-credentials: false}
-      - run: python tools/neural-context/activacion/puerta.py
+      - &python
+        run: python3 -m venv "$RUNNER_TEMP/v"; "$RUNNER_TEMP/v/bin/pip" install -q "numpy==VERSION_POR_FIJAR"; echo "$RUNNER_TEMP/v/bin" >> "$GITHUB_PATH"
+      - &puerta                   # verifica certificado, evidencias, aprobación sellada y control de producción
+        run: python tools/neural-context/activacion/puerta.py --cadena CADENA_POR_FIJAR --evidencia EVIDENCIA_POR_FIJAR
+        env: {APROBACION_SHA256: '${{ vars.APROBACION_SHA256 }}', RECOLECTOR_ACTIVO: '${{ vars.RECOLECTOR_ACTIVO }}'}
   recoger:
     needs: puerta
     runs-on: ubuntu-latest
@@ -23,7 +27,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
-      - run: python tools/neural-context/activacion/puerta.py
+      - *python
+      - *puerta
       - env: {CLAVE: '${{ secrets.RECOLECTOR_CLAVE }}'}
         run: |
           set -eu; umask 077; k=$(mktemp -p "$RUNNER_TEMP"); trap 'rm -f "$k"' EXIT

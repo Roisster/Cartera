@@ -43,7 +43,11 @@ function curve(g,snapshots,replayed){
  const h=g.fullHistory.slice(-20),actual=new Map(h.map(t=>[t.day,t])),chosen=new Map()
  for(const [list,source] of [[snapshots,'guardado'],[replayed,'reconstruido']])for(const x of list||[]){
   if(!validDate(x.cut)||!validDate(x.first)||!extremes(x.q).length||x.q[0].day!==x.first||x.cut>=x.first)continue
-  const p=x.q[4],t=actual.get(p.day),origin=source==='guardado'?x.seen:x.first
+  // +5 significa cinco sesiones de calendario desde el último VL del corte,
+  // no cinco posiciones a partir de una fecha de inicio potencialmente tardía.
+  let target=x.cut;for(let n=0;n<5;n++)target=next(target)
+  const p=x.q.find(v=>v.day===target);if(!p)continue
+  const t=actual.get(p.day),origin=source==='guardado'?x.seen:x.first
   if(!t||!validDate(origin)||origin<x.cut||origin>x.first||origin>=p.day)continue
   const old=chosen.get(p.day)
   if(!old||old.source===source&&x.cut<old.cut)chosen.set(p.day,{target:p.day,value:p.mid,actual:t.value,x:t.x,source,origin,cut:x.cut,horizon:5})

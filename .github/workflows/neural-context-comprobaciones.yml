@@ -14,7 +14,8 @@ jobs:
       # Entorno propio: el registro se vuelve a ejecutar con Python aislado (-I), que no ve los paquetes de usuario.
       - run: |
           python3 -m venv "$RUNNER_TEMP/v"; "$RUNNER_TEMP/v/bin/pip" install -q numpy; echo "$RUNNER_TEMP/v/bin" >> "$GITHUB_PATH"
-      - run: node --test tests/xp-neural-context.test.cjs
+      - run: node --test tests/xp-neural-context.test.cjs tests/precios110.test.cjs
+      - run: python3 tools/neural-context/activacion/prueba_puerta.py
       - run: python3 prueba_registro.py
         working-directory: tools/neural-context/registro
       - name: La puerta debe estar cerrada

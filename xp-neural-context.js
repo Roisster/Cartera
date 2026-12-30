@@ -1,7 +1,8 @@
 /* NEURAL-CONTEXT, solo Shadow. Lee VL públicos y su propio cuaderno local; no conoce cartera, órdenes, S70/VIX ni BRAIN. */
 (function(host,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else host.XPNeuralContext=api})(typeof globalThis==='undefined'?this:globalThis,function(){
 'use strict';
-const STORE='xpneuralcontext.shadow.v1',H=5,VENTANA=260,DESDE='2025-01-01',MAX_DIAS=10;
+const STORE='xpneuralcontext.shadow.v1',H=5,VENTANA=260,DESDE='2025-01-01',MAX_DIAS=10,CALENDARIO='2026-12-30';
+// Cada previsión guarda la versión del calendario: si cambia, hay que dar otro nombre y conservar este para poder revisar las antiguas.
 // Laborables sin VL previstos: tools/neural-context/activacion/calendarios_2027.json (la prueba exige que coincidan). Ninguno está confirmado.
 const VANGUARD={cerrados:['2026-12-25','2027-01-01','2027-03-26','2027-12-27'],dudosos:[],hasta:'2027-12-31'};
 const FONDOS=[
@@ -70,18 +71,41 @@ function pronostica(red,serie,f,hoy){
  try{return {origen,base,q:predice(red,s.map(x=>x[1]),f),fechas:objetivos(origen,FONDOS[f].cal)}}catch(e){return {falta:e.message}}
 }
 function lee(store){try{const x=JSON.parse(store.getItem(STORE)||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:null}catch(_){return null}}
-/** Guarda una sola emisión por modelo, fondo y corte, y nunca la cambia. Solo cuentan las sesiones cuya hora límite no ha pasado. */
+const claves=(x,k)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join()===k;
+const ident=(modelo,isin,origen)=>[modelo,isin,origen].join('|');
+/** Revisa una previsión guardada sin fiarse de lo que dice de sí misma. Devuelve null si es coherente o el motivo para no usarla.
+ *  Con modelo y serie, además, vuelve a calcularla. No detecta una hora falsa pero posible: el cuaderno local no está sellado. */
+function revisa(e,{id,modelo,serie,ahora}={}){
+ if(!claves(e,'base,calendario,emitida,isin,modelo,origen,sesiones')||typeof e.modelo!=='string'||!esDia(e.origen)||!vale(e.base))return 'forma no válida';
+ const f=FONDOS.findIndex(x=>x.isin===e.isin);if(f<0||e.calendario!==CALENDARIO||modelo&&e.modelo!==modelo.id||id!==undefined&&id!==ident(e.modelo,e.isin,e.origen))return 'identificación no válida';
+ const t=typeof e.emitida==='string'?Date.parse(e.emitida):NaN;if(!Number.isFinite(t)||new Date(t).toISOString()!==e.emitida)return 'hora no válida';
+ const d0=dia(e.origen)*864e5;if(t<d0+792e5||t>d0+(MAX_DIAS+2)*864e5||ahora!==undefined&&t>ahora+12e4)return 'hora incompatible con el corte';
+ if(!Array.isArray(e.sesiones)||e.sesiones.length!==H)return 'sesiones no válidas';
+ const F=objetivos(e.origen,FONDOS[f].cal);
+ for(let i=0;i<H;i++){const x=e.sesiones[i];
+  if(!claves(x,'fecha,h,valida,vl')||x.h!==i+1||x.fecha!==F[i])return 'fechas no válidas';
+  if(!Array.isArray(x.vl)||x.vl.length!==3||!x.vl.every(vale)||!(x.vl[0]<x.vl[1]&&x.vl[1]<x.vl[2]))return 'cuantiles no válidos';
+  if(x.valida!==(!!F[i]&&t<limite(F[i])))return 'plazo no válido'}
+ if(!e.sesiones.some(x=>x.valida))return 'plazo no válido';
+ if(modelo&&serie){const k=serie.findIndex(x=>x[0]===e.origen);
+  if(k>=0&&Math.abs(serie[k][1]-e.base)<=.0005){const p=pronostica(modelo.red,serie.slice(0,k+1),f);
+   if(p.falta||p.q.some((q,i)=>q.some((v,j)=>Math.abs(p.base*Math.exp(v)/e.sesiones[i].vl[j]-1)>1e-6)))return 'no se reproduce con los VL conocidos'}}
+ return null;
+}
+/** Guarda una sola previsión por modelo, fondo y corte, y nunca la cambia. Solo cuentan las sesiones cuya hora límite no ha pasado. */
 function emite(store,modelo,serie,f,ahora,hoy){
  const p=pronostica(modelo.red,serie,f,hoy);if(p.falta)return p;
- const F=FONDOS[f],id=[modelo.id,F.isin,p.origen].join('|'),L=lee(store);if(!L)return {falta:'Cuaderno local ilegible'};
- if(L[id])return {emision:L[id]};
- const e={modelo:modelo.id,isin:F.isin,origen:p.origen,base:p.base,emitida:new Date(ahora).toISOString(),sesiones:p.q.map((q,h)=>({h:h+1,fecha:p.fechas[h],vl:q.map(v=>p.base*Math.exp(v)),valida:!!p.fechas[h]&&ahora<limite(p.fechas[h])}))};
+ const F=FONDOS[f],id=ident(modelo.id,F.isin,p.origen),L=lee(store);if(!L)return {falta:'Cuaderno local ilegible'};
+ if(Object.hasOwn(L,id)){const m=revisa(L[id],{id,modelo,serie,ahora});return m?{falta:'Previsión guardada descartada: '+m}:{emision:L[id]}}
+ const e={modelo:modelo.id,isin:F.isin,origen:p.origen,base:p.base,calendario:CALENDARIO,emitida:new Date(ahora).toISOString(),sesiones:p.q.map((q,h)=>({h:h+1,fecha:p.fechas[h],vl:q.map(v=>p.base*Math.exp(v)),valida:!!p.fechas[h]&&ahora<limite(p.fechas[h])}))};
  if(!e.sesiones.some(x=>x.valida))return {falta:'Todas las sesiones previstas ya han pasado'};
- L[id]=e;try{store.setItem(STORE,JSON.stringify(L))}catch(_){return {falta:'No se puede guardar la emisión'}}
+ const m=revisa(e,{id,modelo,serie,ahora});if(m)return {falta:'Previsión no guardada: '+m};
+ L[id]=e;try{store.setItem(STORE,JSON.stringify(L))}catch(_){return {falta:'No se puede guardar la previsión'}}
  return {emision:e};
 }
-/** Compara cada sesión emitida con el VL real de esa misma sesión y fecha. Si la fecha real no coincide, se anula. */
-function compara(e,serie){
+/** Compara cada sesión guardada con el VL real de esa misma sesión y fecha. Si la previsión no es coherente, todo queda en N/D. */
+function compara(e,serie,contexto){
+ const motivo=revisa(e,{serie,...contexto});if(motivo)return Array.from({length:H},(_,i)=>({h:i+1,fecha:null,vl:null,valida:false,estado:'descartada',motivo,real:null,conocido:null,error:null,repetir:null,dentro:null}));
  const i=serie.findIndex(x=>x[0]===e.origen),cambio=i<0||Math.abs(serie[i][1]-e.base)>.0005;
  return e.sesiones.map(x=>{const r=cambio?null:serie[i+x.h];let estado='pendiente',real=null;
   if(!x.valida)estado='fuera de plazo';else if(cambio)estado='anulada';
@@ -89,12 +113,17 @@ function compara(e,serie){
   return {...x,estado,real,conocido:r&&r[0]===x.fecha?r[1]:null,error:real==null?null:100*Math.abs(x.vl[1]/real-1),repetir:real==null?null:100*Math.abs(e.base/real-1),dentro:real==null?null:real>=x.vl[0]&&real<=x.vl[2]}});
 }
 function resume(filas){const a=filas.filter(x=>x.real!=null);return a.length?{n:a.length,error:media(a.map(x=>x.error)),repetir:media(a.map(x=>x.repetir)),dentro:100*media(a.map(x=>+x.dentro))}:{n:0,error:null,repetir:null,dentro:null}}
-const emisiones=(store,modelo,f)=>Object.values(lee(store)||{}).filter(e=>e.modelo===modelo.id&&e.isin===FONDOS[f].isin).sort((a,b)=>a.origen<b.origen?-1:1);
+/** Seguimiento local de un fondo: las previsiones coherentes, ya comparadas, y cuántas se han descartado. El cuaderno no se modifica. */
+function seguimiento(store,modelo,serie,f,ahora){
+ const L=lee(store),r={filas:[],descartadas:0,ilegible:!L},p=ident(modelo.id,FONDOS[f].isin,'');
+ for(const [id,e] of Object.entries(L||{})){if(!id.startsWith(p))continue;const c=compara(e,serie,{id,modelo,ahora});if(c[0].estado==='descartada')r.descartadas++;else r.filas.push(...c)}
+ return r;
+}
 /** Reconstrucción: qué habría dicho la red h sesiones antes. Calculada hoy, con VL anteriores al objetivo; nunca es una emisión. */
 function reconstruye(red,serie,f,h=H,cuantas=30){
  const r=[];for(let j=Math.max(0,serie.length-cuantas);j<serie.length;j++){const s=serie.slice(0,j-h+1),p=j>=h?pronostica(red,s,f):{falta:1},real=serie[j][1],x={fecha:serie[j][0],real,vl:null,error:null,repetir:null,dentro:null};
   if(!p.falta){x.vl=p.q[h-1].map(v=>p.base*Math.exp(v));x.error=100*Math.abs(x.vl[1]/real-1);x.repetir=100*Math.abs(p.base/real-1);x.dentro=real>=x.vl[0]&&real<=x.vl[2]}r.push(x)}
  return r;
 }
-return {STORE,H,VENTANA,FONDOS,predice,actividad,objetivos,limite,une,pronostica,emite,compara,resume,emisiones,reconstruye};
+return {STORE,H,VENTANA,CALENDARIO,FONDOS,predice,actividad,objetivos,limite,une,pronostica,emite,revisa,compara,resume,seguimiento,reconstruye};
 });
