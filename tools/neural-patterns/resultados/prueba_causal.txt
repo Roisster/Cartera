@@ -1,0 +1,10 @@
+causal: prefijo y añadido 192 comparaciones, 0 diferencias
+control negativo (giros centrados): 73 diferencias de 192 -> la prueba detecta la fuga
+anclajes: precio exacto y disponibilidad posterior al giro en todas las detecciones
+dibujo hch: 3 detectada(s) [(139, 143, 'confirmada'), (140, 143, 'confirmada'), (142, 143, 'confirmada')]
+dibujo hch invertido: 3 detectada(s) [(139, 143, 'confirmada'), (140, 143, 'confirmada'), (142, 143, 'confirmada')]
+dibujo techo: 2 detectada(s) [(120, 126, 'confirmada'), (121, 126, 'confirmada')]
+dibujo suelo: 2 detectada(s) [(120, 126, 'confirmada'), (121, 126, 'confirmada')]
+dibujo simétrico: 5 detectada(s) [(123, None, 'sustituida'), (125, None, 'sustituida'), (130, 134, 'confirmada'), (132, 134, 'confirmada'), (134, 135, 'confirmada')]
+dibujo alcista: 6 detectada(s) [(130, None, 'sustituida'), (132, None, 'sustituida'), (133, None, 'sustituida'), (143, 150, 'confirmada'), (145, 150, 'confirmada'), (147, 150, 'confirmada')]
+PASA
