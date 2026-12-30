@@ -159,7 +159,7 @@ function mount(node,g,day,scope='nucleo'){
  const fund=g?.fund
  if(!g?.history||g.history.length<3||(!fund&&(!g.extrema||!g.heat?.length)))return false
  const price=v=>fmt(v,fund?3:2)+(fund?' €':'')
- let purchases=!fund,average=true,levels=false,girosOn=false,curveOn=false,comparisonKind='consensus',beforeCompare=null,recentStarted=false,recentDone=false,recentMaps=[],pct=false,channelOn=false,layersOpen=false,projection='rec',selected=null,map15Cache=null,analysisOpen=false,analysisTab='senales'
+ let purchases=!fund,average=true,levels=false,girosOn=false,curveOn=false,comparisonIndex=0,beforeCompare=null,recentStarted=false,recentDone=false,recentMaps=[],pct=false,channelOn=false,layersOpen=false,projection='rec',selected=null,map15Cache=null,analysisOpen=false,analysisTab='senales'
  const root=document.createElement('div'),el=root.attachShadow({mode:'open'})
  root.className='xp-c18'
  const id=k=>el.getElementById(k)
@@ -319,10 +319,10 @@ function mount(node,g,day,scope='nucleo'){
  }
  function historicalMap(){
   const lib=host.XpMapa15History
-  if(!fund||!lib)return {extrema:[],curve:[],consensus:[]}
+  if(!fund||!lib)return {extrema:[],curve:[],vintages:[]}
   if((levels||curveOn)&&!recentStarted){recentStarted=true;lib.collect(g,rows=>{recentMaps=rows;if(root.isConnected&&(levels||curveOn))redraw()},rows=>{recentMaps=rows;recentDone=true;if(root.isConnected&&(levels||curveOn))redraw()})}
   let stored=[];try{stored=lib.read(host.localStorage,fund.isin)}catch{}
-  return {extrema:lib.recent(g,stored,recentMaps),curve:lib.curve?.(g,stored,recentMaps)||[],consensus:lib.consensus?.(g,stored,recentMaps)||[]}
+  return {extrema:lib.recent(g,stored,recentMaps),curve:lib.curve?.(g,stored,recentMaps)||[],vintages:lib.vintages?.(g,stored,recentMaps)||[]}
  }
  function redraw(){
   let manual=edit?dirty||!!saved:!!saved
@@ -331,7 +331,7 @@ function mount(node,g,day,scope='nucleo'){
   if(!r)return
   const c=r.c,clr=manual?green:gold
   const start=fund&&!edit&&range<=22?h.at(-Math.min(h.length,range)).x:Math.min(h.at(-Math.min(h.length,range)).x,p.A.x-1,p.C.x-1,base.plain.A.x-1,base.plain.C.x-1)
-  const compare=!!fund&&curveOn&&!edit,consensusMode=compare&&comparisonKind==='consensus',show=visible&&!edit&&!compare,showRec=show&&(!fund||projection==='rec'||projection==='both'),showMap=show&&!!fund&&(projection==='map'||projection==='both'),overlay=showRec&&showMap
+  const compare=!!fund&&curveOn&&!edit,show=visible&&!edit&&!compare,showRec=show&&(!fund||projection==='rec'||projection==='both'),showMap=show&&!!fund&&(projection==='map'||projection==='both'),overlay=showRec&&showMap
   const m15=showMap||fund&&analysisOpen&&analysisTab==='mapa'?analysis15():null
   const projected=((showMap?m15:null)?.m?.q||[]).map(t=>({...t,x:dateX(t.day)})).filter(t=>t.x!=null)
   const decision=show&&fund?host.XPEnvios?.decisionFondo?.(fund.isin):null
@@ -339,13 +339,12 @@ function mount(node,g,day,scope='nucleo'){
   const kalmark=kX!=null&&kX>=last.x?{day:kDate,x:kX}:null
   const hh=compare?g.fullHistory.slice(-20):range===Infinity?g.fullHistory:h.filter(a=>a.x>=start),L=hh[0].x-1,R=compare?last.x+1:Math.max(g.x.at(-1),...projected.map(t=>t.x),...(kalmark?[kalmark.x]:[]))+1
   const displayChannel=!fund||edit||channelOn||!visible&&!compare
-  const pastM15=fund&&(levels||compare)&&!edit?historicalMap():{extrema:[],curve:[],consensus:[]}
-  const recentConsensus=consensusMode?pastM15.consensus.filter(t=>t.x>=L&&t.x<=last.x):[]
-  const used=(key)=>[...new Map(recentConsensus.map(t=>t[key]).map(t=>[t.kind+'|'+t.target+'|'+t.cut,t])).values()]
-  const recentM15=levels?(consensusMode?used('m15'):pastM15.extrema).filter(t=>t.x>=L&&t.x<=last.x):[],recentCurve=compare&&!consensusMode?pastM15.curve.filter(t=>t.x>=L&&t.x<=last.x):[]
-  const recentGiros=fund&&girosOn&&!edit?(consensusMode?used('giro'):fund.giros||[]).filter(t=>t.x>=L&&t.x<=last.x):[]
+  const pastM15=fund&&(levels||compare)&&!edit?historicalMap():{extrema:[],curve:[],vintages:[]}
+  const vintage=compare?pastM15.vintages[comparisonIndex%Math.max(1,pastM15.vintages.length)]:null
+  const recentM15=levels?(compare?vintage?.m15||[]:pastM15.extrema).filter(t=>t.x>=L&&t.x<=last.x):[],recentCurve=compare?vintage?.points||[]:[]
+  const recentGiros=fund&&girosOn&&!edit?(compare?vintage?.giros||[]:fund.giros||[]).filter(t=>t.x>=L&&t.x<=last.x):[]
   const recent=[...recentM15.map(t=>({...t,model:'M15'})),...recentGiros.map(t=>({...t,model:'GIROS'}))]
-  if(fund){id('recentLegend').hidden=edit||!levels&&!girosOn&&!compare;id('recentLegend').textContent=[compare?(!recentDone&&host.XpMapa15History?'Calculando…':consensusMode?(recentConsensus.length?'Consenso teórico · '+(recentConsensus.every(t=>t.source==='guardado')?'guardado':'incluye reconstrucciones'):'Sin extremos comparables'):recentCurve.length?(recentCurve.every(t=>t.source==='reconstruido')?'M15 +5 reconstruida':recentCurve.some(t=>t.source==='reconstruido')?'M15 +5 · incluye reconstrucciones':'M15 +5 guardada'):'Sin previsiones comparables'):'',levels?(recentM15.length?'◇ Extremos M15':'Sin extremos M15'):'',girosOn?(recentGiros.length?'GIROS: ▼ Máx. ▲ Mín.':'Sin giros evaluables'):'',!compare&&recent.some(t=>t.source==='reconstruido')?'discontinuo: reconstruido':''].filter(Boolean).join(' · ')}
+  if(fund){id('recentLegend').hidden=edit||!levels&&!girosOn&&!compare;id('recentLegend').textContent=[compare?(!recentDone&&host.XpMapa15History?'Calculando…':vintage?'Corte '+date(vintage.cut)+' · '+vintage.source+(vintage.hasGiros?' · teórica':' · M15 sin giro'):'Sin previsiones comparables'):'',levels?(recentM15.length?'◇ Extremos M15':'Sin extremos M15'):'',girosOn?(recentGiros.length?'GIROS: ▼ Máx. ▲ Mín.':'Sin giros evaluables'):'',!compare&&recent.some(t=>t.source==='reconstruido')?'discontinuo: reconstruido':''].filter(Boolean).join(' · ')}
   const all=hh.map(t=>t.value).concat(show||compare&&!displayChannel?[]:[p.A,p.C,p.B].filter(t=>t.x>=L).map(t=>t.value))
   if(fund){
    const bought=fund.buys.filter(t=>!t.before&&t.x!=null&&t.x>=L)
@@ -357,7 +356,7 @@ function mount(node,g,day,scope='nucleo'){
     for(const t of map.points)all.push(t.value)
     if(map.target)all.push(map.target.value)
    }
-   if(projected.length)all.push(m15.m.min,m15.m.max,...projected.map(t=>t.mid));for(const t of [...recent,...recentCurve,...recentConsensus])all.push(t.value)
+   if(projected.length)all.push(m15.m.min,m15.m.max,...projected.map(t=>t.mid));for(const t of [...recent,...recentCurve])all.push(t.value)
   }else if(show)all.push(g.min,g.min+g.heat[0].length*g.bin,map.min.value,map.max.value)
   const span=Math.max(.001,Math.max(...all)-Math.min(...all))
   const ref=show?automatic.c:c
@@ -369,7 +368,7 @@ function mount(node,g,day,scope='nucleo'){
   const tx=(x,y,t,color=dim,size=11,align='start')=>`<text x="${x}" y="${y}" fill="${color}" font-size="${size}" text-anchor="${align}">${t}</text>`
   const ln=(x,y,u,v,col,w=1,dash='')=>`<line x1="${x}" y1="${y}" x2="${u}" y2="${v}" stroke="${col}" stroke-width="${w}" stroke-dasharray="${dash}"/>`
   let s='<defs><clipPath id="window"><rect x="3" y="23" width="314" height="226"/></clipPath></defs>'
-  s+=tx(5,13,'━ VL real',ink,11)+(compare?tx(106,13,consensusMode?'━ Consenso':'━ M15 +5',gold,11)+(displayChannel?tx(213,13,'━ Canal',clr,11):''):(displayChannel?tx(87,13,'━ '+(manual?'Mi canal':'Canal'),clr,10.5):'')+(overlay?tx(190,13,'▦ Mapa 15',gold,10.5)+tx(275,13,'▦ XP-REC',blue,10.5):tx(210,13,showMap?'▦ Mapa 15':showRec?'▦ XP-REC / GIROS':'Predicción oculta',showMap?gold:showRec?blue:dim,11)))
+  s+=tx(5,13,'━ VL real',ink,11)+(compare?tx(106,13,vintage?.hasGiros?'━ Atracción':'━ M15 previsto',gold,11)+(displayChannel?tx(213,13,'━ Canal',clr,11):''):(displayChannel?tx(87,13,'━ '+(manual?'Mi canal':'Canal'),clr,10.5):'')+(overlay?tx(190,13,'▦ Mapa 15',gold,10.5)+tx(275,13,'▦ XP-REC',blue,10.5):tx(210,13,showMap?'▦ Mapa 15':showRec?'▦ XP-REC / GIROS':'Predicción oculta',showMap?gold:showRec?blue:dim,11)))
   for(let i=0;i<5;i++){
    const v=lo+(hi-lo)*i/4,y=Y(v)
    s+=ln(6,y,316,y,grey,.8)+tx(359,y+4,fund&&pct?fmt((v/hh[0].value-1)*100,1)+'%':fmt(v,fund?3:1),dim,11.3,'end')
@@ -380,6 +379,7 @@ function mount(node,g,day,scope='nucleo'){
    s+=tx(t.day===(projected.at(-1)?.day||g.forecastDays.at(-1))?308:x,267,date(t.day),dim,11.4,'middle')
   }
   s+='<g clip-path="url(#window)">'
+  if(vintage){const cut=hh.find(t=>t.day===vintage.cut);if(cut)s+=ln(X(cut.x),26,X(cut.x),245,dim,.9,'3 4')}
   if(projected.length){
    const mx=Math.max(0,...projected.flatMap(t=>t.density||[]))
    for(const t of projected){
@@ -458,15 +458,7 @@ function mount(node,g,day,scope='nucleo'){
   for(const t of recentCurve){
    const picked=selected?.day===t.target
    if(picked)s+='<g data-history-connector="M15-curve">'+ln(X(t.x),Y(t.value),X(t.x),Y(t.actual),gold,1.1,'2 2')+'</g>'
-   if(picked||!inLine.has(t))s+='<circle data-m15-curve="point" data-source="'+t.source+'" cx="'+X(t.x)+'" cy="'+Y(t.value)+'" r="'+(picked?3.6:2.1)+'" fill="#101b27" stroke="'+gold+'" stroke-width="1.5"><title>M15 · +5 sesiones desde VL '+date(t.cut)+' · '+t.source+' '+date(t.origin)+' · '+price(t.value)+' · Real '+price(t.actual)+'</title></circle>'
-  }
-  // El consenso es el punto medio en los ejes fecha/VL de cada pareja
-  // de extremos de igual tipo y corte, sin completar una trayectoria inexistente.
-  if(recentConsensus.length>1)s+='<polyline data-consensus="line" points="'+recentConsensus.map(t=>X(t.x)+','+Y(t.value)).join(' ')+'" stroke="'+gold+'" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
-  for(const t of recentConsensus){
-   const picked=selected&&Math.abs(selected.x-t.x)<=.5
-   if(picked){s+='<g data-consensus="pair">'+ln(X(t.m15.x),Y(t.m15.value),X(t.giro.x),Y(t.giro.value),gold,1.1,'2 2')+'</g>'}
-   if(picked||recentConsensus.length===1)s+='<circle data-consensus="point" cx="'+X(t.x)+'" cy="'+Y(t.value)+'" r="3" fill="#101b27" stroke="'+gold+'" stroke-width="1.5"><title>Consenso '+(t.kind==='max'?'máximo':'mínimo')+' · '+price(t.value)+' · corte '+date(t.cut)+'</title></circle>'
+   if(picked||!inLine.has(t))s+='<circle data-m15-curve="point" data-source="'+t.source+'" cx="'+X(t.x)+'" cy="'+Y(t.value)+'" r="'+(picked?3.6:2.1)+'" fill="#101b27" stroke="'+gold+'" stroke-width="1.5"><title>Trayectoria · corte '+date(t.cut)+' · '+t.source+' '+date(t.origin)+' · '+price(t.value)+' · Real '+price(t.actual)+'</title></circle>'
   }
   for(const t of recent){
    const x=X(t.x),y=Y(t.value),actualY=Y(t.actual),col=t.kind==='max'?gold:green,dash=t.source==='reconstruido'?'2 3':''
@@ -512,12 +504,12 @@ function mount(node,g,day,scope='nucleo'){
   if(fund&&selected&&!edit){const d=selected.x;if(d>=L&&d<=R)s+=ln(X(d),25,X(d),245,'#91a7ba',1.1,'3 4')}
   plot.innerHTML=toneMarkup(s)
   plot.style.touchAction=edit?'none':'pan-y'
-  id('title').textContent=edit?'Editar canal':compare?(consensusMode?'Real vs. consenso':'Real vs. M15 +5'):fund?'VL y previsiones':saved?'Mi canal':'Canal sugerido'
+  id('title').textContent=edit?'Editar canal':compare?'Real vs. trayectoria':fund?'VL y previsiones':saved?'Mi canal':'Canal sugerido'
   id('close').textContent=(compare?hh.length+' cierres · hasta ':'Cierre ')+date(last.day)+(fund?'':'  ·  '+fmt(last.value)+' / '+base.source)
   if(fund){
    const change=100*(last.value/hh[0].value-1)
    id('quote').innerHTML='<div class="row" style="margin-bottom:10px"><strong>'+price(last.value)+'</strong><small>'+(change>0?'+':'')+fmt(change)+' % · periodo</small></div>'
-   id('periods').hidden=true;id('near').hidden=!edit;id('far').hidden=!edit;id('rangeCycle').hidden=edit;id('pct').hidden=edit;id('rangeCycle').textContent=(compare?(consensusMode?'Consenso':'M15 +5'):({5:'5 D',22:'1 M',45:'2 M',126:'6 M',Infinity:'Todo'}[range]||'Todo'))+' ↻';id('rangeCycle').setAttribute('aria-label',compare?'Cambiar comparación':'Cambiar periodo')
+   id('periods').hidden=true;id('near').hidden=!edit;id('far').hidden=!edit;id('rangeCycle').hidden=edit;id('pct').hidden=edit;id('rangeCycle').textContent=(compare?(vintage?date(vintage.cut):'Corte'):({5:'5 D',22:'1 M',45:'2 M',126:'6 M',Infinity:'Todo'}[range]||'Todo'))+' ↻';id('rangeCycle').setAttribute('aria-label',compare?'Cambiar corte de previsión':'Cambiar periodo')
    id('modes').hidden=edit;id('layerpanel').hidden=edit||!layersOpen
    id('channelbutton').hidden=edit
    id('modeRec').setAttribute('aria-pressed',String(showRec));id('modeMap').setAttribute('aria-pressed',String(showMap));id('modeLayers').setAttribute('aria-pressed',String(layersOpen));id('showChannel').setAttribute('aria-pressed',String(displayChannel))
@@ -628,8 +620,7 @@ function mount(node,g,day,scope='nucleo'){
     ins.innerHTML='<div class="row"><b>'+date(selected.day)+'</b><small>'+ (a?'VL '+price(a.value):overlay&&(q||target)?'Previsiones':q?'Mediana '+price(q.mid):target?(target.kind==='min'?'Mín. ':'Máx. ')+price(target.value):'Sin VL confirmado')+'</small></div>'+(b&&displayChannel?'<small>Suelo '+fmt(b.lo,3)+' · Eje '+fmt((b.lo+b.hi)/2,3)+' · Techo '+fmt(b.hi,3)+' €</small>':'')
     if(overlay&&q)ins.innerHTML+='<div class="row"><small>Mapa 15 · mediana</small><b>'+price(q.mid)+'</b></div>'
     if(overlay&&target)ins.innerHTML+='<div class="row"><small>XP-REC · '+(target.kind==='min'?'Mín.':'Máx.')+'</small><b>'+price(target.value)+'</b></div>'
-    for(const t of recentConsensus.filter(t=>Math.abs(t.x-selected.x)<=.5))ins.innerHTML+='<div class="row"><small>Consenso teórico '+(t.kind==='max'?'máximo':'mínimo')+'</small><b>'+price(t.value)+'</b></div><small>Corte '+date(t.cut)+' · '+t.source+'<br>M15 '+date(t.m15.target)+' · '+price(t.m15.value)+'<br>GIROS '+date(t.giro.target)+' · '+price(t.giro.value)+'</small>'
-    for(const t of recentCurve.filter(t=>t.target===selected.day))ins.innerHTML+='<div class="row"><small>M15 · +5 desde VL '+date(t.cut)+' · '+t.source+' '+date(t.origin)+'</small><b>'+price(t.value)+'</b></div><small>Real '+price(t.actual)+' · Error '+fmt((t.value/t.actual-1)*100,2)+' %</small>'
+    for(const t of recentCurve.filter(t=>t.target===selected.day))ins.innerHTML+='<div class="row"><small>Trayectoria · corte '+date(t.cut)+' · '+t.source+' '+date(t.origin)+'</small><b>'+price(t.value)+'</b></div><small>Real '+price(t.actual)+' · Error '+fmt((t.value/t.actual-1)*100,2)+' %</small>'
     for(const t of recent.filter(t=>t.target===selected.day))ins.innerHTML+='<div class="row"><small>'+t.model+' '+(t.kind==='max'?'Máx.':'Mín.')+' · '+t.source+' '+date(t.origin)+'</small><b>'+price(t.value)+'</b></div><small>Real '+price(t.actual)+' · Error '+fmt((t.value/t.actual-1)*100,2)+' %</small>'
    }
   }
@@ -694,7 +685,7 @@ function mount(node,g,day,scope='nucleo'){
   click('closeLayers',()=>{hideLayers();redraw()})
   id('layerpanel').oncancel=e=>{e.preventDefault();hideLayers();redraw()}
   id('layerpanel').onclick=e=>{if(e.target===id('layerpanel')&&typeof e.clientX==='number'){const b=id('layerpanel').getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom){hideLayers();redraw()}}}
-  click('rangeCycle',()=>{if(curveOn){comparisonKind=comparisonKind==='consensus'?'median':'consensus';selected=null;redraw();return}const ranges=[5,22,45,126,Infinity];range=ranges[(ranges.indexOf(range)+1)%ranges.length];selected=null;redraw()})
+  click('rangeCycle',()=>{if(curveOn){comparisonIndex++;selected=null;redraw();return}const ranges=[5,22,45,126,Infinity];range=ranges[(ranges.indexOf(range)+1)%ranges.length];selected=null;redraw()})
   click('showChannel',()=>{channelOn=!channelOn;redraw()})
   click('historybutton',()=>{hideLayers();analysisOpen=true;analysisTab='historial';redraw()})
   click('analysisNav',()=>{analysisOpen=!analysisOpen;if(analysisOpen&&!seen){visible=true;root.disclose()}else redraw()})
@@ -706,7 +697,7 @@ function mount(node,g,day,scope='nucleo'){
   click('average',()=>{average=!average;redraw()})
   click('purchases',()=>{purchases=!purchases;redraw()})
   click('levels',()=>{levels=!levels;redraw()});click('girosHistory',()=>{girosOn=!girosOn;redraw()})
-  click('curveHistory',()=>{if(curveOn)leaveCompare();else{beforeCompare={channelOn,purchases,average,levels,girosOn};curveOn=true;comparisonKind='consensus';channelOn=purchases=average=levels=girosOn=false;selected=null}hideLayers();redraw()})
+  click('curveHistory',()=>{if(curveOn)leaveCompare();else{beforeCompare={channelOn,purchases,average,levels,girosOn};curveOn=true;comparisonIndex=0;channelOn=purchases=average=false;levels=girosOn=true;selected=null}hideLayers();redraw()})
 
  }
  click('near',()=>{range=45;redraw()});click('far',()=>{range=126;redraw()})

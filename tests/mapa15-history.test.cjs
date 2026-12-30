@@ -70,3 +70,25 @@ test('Consenso: promedio exacto de fecha y VL de extremos del mismo corte y tipo
   require('node:assert/strict').equal(h.consensus(g,[],[]).length,0)
  }
 })
+
+test('UI39: cada trayectoria tiene un corte fijo, sin mirar cierres posteriores',()=>{
+ const rows=fixture(),g={fullHistory:rows.map(([day,value],j)=>({day,value,x:j})),fund:{}},d=j=>rows[j][0]
+ const old=h.replay(0,rows.slice(0,85),d(85)),newer=h.replay(0,rows.slice(0,90),d(90))
+ const saved={...newer,seen:newer.cut,q:newer.q.map(t=>({...t,mid:t.mid*1.01}))}
+ g.fund.girosCandidates=[{cut:newer.cut,origin:d(90),target:d(95),kind:'max',value:13,source:'archivo'},{cut:old.cut,origin:d(85),target:d(95),kind:'min',value:10,source:'archivo'}]
+ const v=h.vintages(g,[saved],[old,newer]);a.equal(v.length,2);a.equal(v[0].cut,old.cut);const nv=v.find(t=>t.cut===newer.cut);a.equal(nv.source,'guardado')
+ a.ok(v.every(t=>t.points.every(p=>p.cut===t.cut&&p.source===t.source)&&t.giros.every(z=>z.cut===t.cut)))
+ a.deepEqual(nv.points.map(t=>t.base),saved.q.filter(t=>t.day>d(90)&&g.fullHistory.some(z=>z.day===t.day)).map(t=>t.mid))
+ const changed={...g,fullHistory:g.fullHistory.map(t=>({...t,value:t.value*99}))}
+ a.deepEqual(h.vintages(changed,[saved],[old,newer]).map(t=>t.points.map(p=>p.value)),v.map(t=>t.points.map(p=>p.value)))
+})
+
+test('Los imanes atraen la mediana hacia el VL de la señal, sin unir cortes',()=>{
+ const q=Array.from({length:9},(_,i)=>({day:String(i),mid:100}))
+ const a=h.magnet(q,[{target:'4',value:110},{target:'4',value:100}]);a;
+ require('node:assert/strict').equal(a[4].mid,105)
+ require('node:assert/strict').equal(a[0].mid,100)
+ require('node:assert/strict').ok(a[3].mid>100&&a[3].mid<105.1)
+ require('node:assert/strict').equal(h.magnet(q,[{target:'4',value:90}])[4].mid,90)
+ require('node:assert/strict').deepEqual(q.map(t=>t.mid),Array(9).fill(100))
+})
