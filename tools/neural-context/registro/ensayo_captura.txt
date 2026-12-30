@@ -1,0 +1,12 @@
+ENSAYO del 30/12/2026, no prueba real: páginas y sellos auténticos, clave de recolector de usar y tirar, modo SIMULACIÓN, ninguna fecha cuenta.
+World: 2026-12-30T04:25:56Z · HTTP 200 · 203351 bytes · SHA-256 6c6446bdfc1ea9b78db55355e7e35b773650db2328d958a9ff97bc7c9065b6ff
+Emergentes: 2026-12-30T04:25:57Z · HTTP 200 · 194845 bytes · SHA-256 77a77b9f092285d5a63831c31fcd0bd03334c587db77777501834b6a912eb27a
+Small-Cap: 2026-12-30T04:25:59Z · HTTP 200 · 334049 bytes · SHA-256 2a7c5973ad8a69e05bf838e63fe3b0bee6f217bab4b433aab7ec597832716bb1
+Global Bond: 2026-12-30T04:26:01Z · HTTP 200 · 374293 bytes · SHA-256 08edc52115c648f7182096d1be6a6dd706b27adacbc862940030b24a50ce8e9c
+sello de la recogida (freetsa.org): 2026-12-30T04:26:03Z · VL leídos: {'World': 330, 'Emergentes': 331, 'Small-Cap': 10, 'Global Bond': 10} · distintos de la historia: 0
+Small-Cap: último VL 2026-12-29 = 442.9662 · objetivos ['2026-12-30', '2026-12-31', '2027-01-04', '2027-01-05', '2027-01-06'] · entradas sin origen []
+Global Bond: último VL 2026-12-29 = 98.5956 · objetivos ['2026-12-30', '2026-12-31', '2027-01-04', '2027-01-05', '2027-01-06'] · entradas sin origen []
+World y Emergentes: VL atrasado (23/12), no se emite
+sello de la emisión: 2026-12-30T04:26:04Z
+verificación: {'sucesos': 5, 'emisiones': 2, 'rehechas': 2, 'sellos': 1, 'decisiones': 0, 'ultima_huella': 'af9c79de9c0980ef27cf4189788a9334447a673d7d927afffa5df9a5ce9e1922'}
+informe: {'modo': 'SIMULACIÓN: no vale para decidir', 'sesiones': {'pendiente': 8, 'sellada tarde': 2}, 'fechas_completas': 0, 'fechas_simuladas': 0}

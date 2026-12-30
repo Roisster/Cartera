@@ -1,4 +1,4 @@
-"""Qué puntúa y cómo se decide. Solo cuenta lo sellado fuera, con VL oficiales, y por separado para cada versión."""
+"""Qué puntúa y cómo se decide. Solo cuenta lo sellado fuera, con VL leídos de la ficha oficial, y por separado para cada versión. Sin aprobación del titular contrastada desde fuera, es simulación."""
 import math
 import numpy as np
 from modelo import FONDOS,MODELOS,H,F,limite
@@ -12,18 +12,18 @@ def notas(e,h,v):
     return o
 def celdas(S,e):
     """estado de cada sesión de una emisión: evaluable, pendiente o el motivo por el que no puntúa"""
-    t=[x['hora'] for x in S.sellos if x['n']>=e['n']];t=min(t) if t else None;f=e['fondo'];b=S.primero(f,e['D']);base=[o for o in S.obs[f][e['D']] if o['ok'] and o['vl']==e['base']];r=[]
+    t=[x['hora'] for x in S.sellos if x['n']>=e['n'] and e['cohorte'] in x['cohortes']];t=min(t) if t else None;f=e['fondo'];r=[]      # solo sellos de una autoridad admitida por la versión de la emisión
     for z in e['sesiones']:
         a=z['fecha'];ant=[x['fecha'] for x in e['sesiones'] if x['fecha']<=a];v=S.primero(f,a)
-        if t is None:c='sin sello externo'
+        if e['n']<S.reales.get(e['cohorte'],-1):c='anterior a la aprobación'
+        elif t is None:c='sin sello externo'
         elif t>=limite(a).strftime('%Y-%m-%dT%H:%M:%SZ'):c='sellada tarde'
+        elif e['sin_origen']:c='entrada sin origen comprobado'
         elif any(x in S.cerr[f] for x in ant):c='anulada: día sin VL'
-        elif b is None:c='pendiente: VL de partida sin documento'
-        elif not base:c='VL de partida distinto del oficial'
         elif any(x in S.obs[f] for x in e['faltan']):c='faltaba un VL al emitir'
         elif any(x not in S.cerr[f] for x in e['faltan']):c='pendiente: hueco sin aclarar'
         elif v is None:c='pendiente'
-        elif any(x not in S.obs[f] for x in ant):c='pendiente: hueco sin aclarar'
+        elif any(S.primero(f,x) is None for x in ant):c='pendiente: hueco sin aclarar'
         else:c='evaluable'
         r.append((z['h'],c,notas(e,z['h'],v['vl']) if c=='evaluable' else None))
     return t,r
@@ -59,11 +59,11 @@ def decide(S,cohorte):
     cob=float(np.mean([media(x,'cobertura','precio') for x in X]));gana=all(max(v['t'][1],v['remuestreo'][1])<0 for v in r.values()) and .75<=cob<=.85
     return dict(cohorte=cohorte,mirada=n,alfa=a,fechas=c,diferencia_pinball=r,cobertura=round(cob,6),resultado='retirar' if pierde else 'seguir' if gana else 'continúa' if n<MIRADAS[-1][0] else 'retirar')
 def resume(S,c):
-    o,L=fechas(S,c['id']);cu=lambda x:{k:x.count(k) for k in sorted(set(x))};es=[z[1] for _,_,r in L for z in r];X=[x for t,x in o.values() if t=='completa'];T=[]
+    o,L=fechas(S,c['id']);real=c['id'] in S.reales;D=[d for d in S.dec if d['cohorte']==c['id']];cu=lambda x:{k:x.count(k) for k in sorted(set(x))};es=[z[1] for _,_,r in L for z in r];X=[x for t,x in o.values() if t=='completa'];T=[]
     for f in FONDOS:
         for h in range(1,H+1):
             y=[z[2] for x in X for z in x[f] if z[0]==h and z[1]=='evaluable']
             for k in MODELOS:
                 if y:T.append(dict(fondo=f,h=h,modelo=k,n=len(y),**{m:round(float(np.mean([a[k][m] for a in y])),5) for m in y[0][k]}))
     n=sum(t=='completa' for t,_ in o.values());p=next((m for m,_ in MIRADAS if n<m),None)
-    return dict(cohorte=c['id'],motivo=c['motivo'],emisiones=len(L),sesiones=cu(es),fechas=cu([t for t,_ in o.values()]),fechas_completas=n,faltan_para_la_mirada=p-n if p else 0,origenes_saltados=sum(len(e['saltados']) for e,_,_ in L),reaperturas=len(S.reab),decisiones=[d for d in S.dec if d['cohorte']==c['id']],aviso='Tablas descriptivas: solo decide «decidir» a las 250 y 500 fechas.',casillas=T)
+    return dict(modo='PRODUCCIÓN' if real else 'SIMULACIÓN: no vale para decidir',cohorte=c['id'],artefactos=c['artefactos'],aprobacion=S.aprob.get(c['id'],(0,None))[1],motivo=c['motivo'],emisiones=len(L),sesiones=cu(es),fechas=cu([t for t,_ in o.values()]),fechas_completas=n if real else 0,fechas_simuladas=0 if real else n,faltan_para_la_mirada=(p-n if p else 0) if real else MIRADAS[0][0],origenes_saltados=sum(len(e['saltados']) for e,_,_ in L),reaperturas=len(S.reab),decisiones=D if real else [],decisiones_sin_aprobacion_contrastada=0 if real else len(D),aviso='Tablas descriptivas: solo decide «decidir» a las 250 y 500 fechas, y solo en producción.',**{'casillas' if real else 'casillas_simuladas':T})

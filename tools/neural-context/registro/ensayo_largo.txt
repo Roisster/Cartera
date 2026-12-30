@@ -1,12 +1,15 @@
-1 preparado en 28 s 1027 KB
-{'sucesos': 553, 'emisiones': 362, 'rehechas': 362, 'sellos': 92, 'decisiones': 0, 'ultima_huella': 'a2931716551c88d236e4473993857268bda4d1d80fe4b6e7e1d1bda2736b3fbd'} 1.5 s
-{'motivo': 'inicio', 'emisiones': 362, 'sesiones': {'anulada: día sin VL': 83, 'evaluable': 1309, 'pendiente': 56, 'sellada tarde': 362}, 'fechas': {'completa': 67, 'pendiente': 5, 'sesiones insuficientes': 15, 'sin los cuatro fondos': 5}, 'fechas_completas': 67, 'faltan_para_la_mirada': 183, 'origenes_saltados': 0, 'reaperturas': 0, 'decisiones': [], 'aviso': 'Tablas descriptivas: solo decide «decidir» a las 250 y 500 fechas.'}
+retraso 1
+preparado en 38 s · cadena 1068 KB · archivo 1 MB
+{'sucesos': 553, 'emisiones': 362, 'rehechas': 362, 'sellos': 92, 'decisiones': 0, 'ultima_huella': 'e2d5be580bce8ea733f298757a57d7c455f8d9a11511c4a0b4d644e39bf995ba'} 2.3 s
+{'modo': 'SIMULACIÓN: no vale para decidir', 'aprobacion': None, 'motivo': 'inicio', 'emisiones': 362, 'sesiones': {'anulada: día sin VL': 83, 'evaluable': 1309, 'pendiente': 56, 'sellada tarde': 362}, 'fechas': {'completa': 67, 'pendiente': 5, 'sesiones insuficientes': 15, 'sin los cuatro fondos': 5}, 'fechas_completas': 0, 'fechas_simuladas': 67, 'faltan_para_la_mirada': 250, 'origenes_saltados': 0, 'reaperturas': 0, 'decisiones': [], 'decisiones_sin_aprobacion_contrastada': 0, 'aviso': 'Tablas descriptivas: solo decide «decidir» a las 250 y 500 fechas, y solo en producción.'}
 por sesión, World {2: 67, 3: 67, 4: 64, 5: 62}
-2 preparado en 27 s 1023 KB
-{'sucesos': 551, 'emisiones': 360, 'rehechas': 360, 'sellos': 92, 'decisiones': 0, 'ultima_huella': 'b23d791ea0340344b24cd4cbaa1d11f7b2bfe6715a1c9baaada43ac4c0e69eb8'} 1.6 s
-{'motivo': 'inicio', 'emisiones': 360, 'sesiones': {'anulada: día sin VL': 71, 'evaluable': 1143, 'pendiente': 52, 'sellada tarde': 534}, 'fechas': {'completa': 61, 'pendiente': 5, 'sesiones insuficientes': 20, 'sin los cuatro fondos': 6}, 'fechas_completas': 61, 'faltan_para_la_mirada': 189, 'origenes_saltados': 0, 'reaperturas': 0, 'decisiones': [], 'aviso': 'Tablas descriptivas: solo decide «decidir» a las 250 y 500 fechas.'}
-por sesión, World {2: 1, 3: 61, 4: 61, 5: 59}
-3 preparado en 27 s 1019 KB
-{'sucesos': 549, 'emisiones': 358, 'rehechas': 358, 'sellos': 92, 'decisiones': 0, 'ultima_huella': '75beb52e37dde98aba82870281caa31d223f0b049f8c8fcf0cb3f411f4240f0a'} 1.4 s
-{'motivo': 'inicio', 'emisiones': 358, 'sesiones': {'anulada: día sin VL': 53, 'evaluable': 989, 'pendiente': 46, 'sellada tarde': 702}, 'fechas': {'completa': 56, 'pendiente': 5, 'sesiones insuficientes': 24, 'sin los cuatro fondos': 7}, 'fechas_completas': 56, 'faltan_para_la_mirada': 194, 'origenes_saltados': 0, 'reaperturas': 0, 'decisiones': [], 'aviso': 'Tablas descriptivas: solo decide «decidir» a las 250 y 500 fechas.'}
-por sesión, World {2: 1, 3: 1, 4: 56, 5: 56}
+retraso 2
+preparado en 38 s · cadena 1064 KB · archivo 1 MB
+{'sucesos': 551, 'emisiones': 360, 'rehechas': 360, 'sellos': 92, 'decisiones': 0, 'ultima_huella': '52421116050bf7a0bea7ed5e66c983832cd737c2064e0ad13e53151d530d2c3f'} 2.3 s
+{'modo': 'SIMULACIÓN: no vale para decidir', 'aprobacion': None, 'motivo': 'inicio', 'emisiones': 360, 'sesiones': {'anulada: día sin VL': 71, 'entrada sin origen comprobado': 8, 'evaluable': 1135, 'pendiente': 52, 'sellada tarde': 534}, 'fechas': {'completa': 60, 'pendiente': 5, 'sesiones insuficientes': 21, 'sin los cuatro fondos': 6}, 'fechas_completas': 0, 'fechas_simuladas': 60, 'faltan_para_la_mirada': 250, 'origenes_saltados': 0, 'reaperturas': 0, 'decisiones': [], 'decisiones_sin_aprobacion_contrastada': 0, 'aviso': 'Tablas descriptivas: solo decide «decidir» a las 250 y 500 fechas, y solo en producción.'}
+por sesión, World {3: 60, 4: 60, 5: 58}
+retraso 3
+preparado en 37 s · cadena 1060 KB · archivo 1 MB
+{'sucesos': 549, 'emisiones': 358, 'rehechas': 358, 'sellos': 92, 'decisiones': 0, 'ultima_huella': 'e17234bec7c21674b77037b42abb6858384693477a8ab0bc666e6f5626476f4f'} 2.4 s
+{'modo': 'SIMULACIÓN: no vale para decidir', 'aprobacion': None, 'motivo': 'inicio', 'emisiones': 358, 'sesiones': {'anulada: día sin VL': 53, 'entrada sin origen comprobado': 8, 'evaluable': 981, 'pendiente': 46, 'sellada tarde': 702}, 'fechas': {'completa': 55, 'pendiente': 5, 'sesiones insuficientes': 25, 'sin los cuatro fondos': 7}, 'fechas_completas': 0, 'fechas_simuladas': 55, 'faltan_para_la_mirada': 250, 'origenes_saltados': 0, 'reaperturas': 0, 'decisiones': [], 'decisiones_sin_aprobacion_contrastada': 0, 'aviso': 'Tablas descriptivas: solo decide «decidir» a las 250 y 500 fechas, y solo en producción.'}
+por sesión, World {4: 55, 5: 55}
