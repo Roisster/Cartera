@@ -627,7 +627,7 @@ body.priv .invested32{filter:blur(7px);user-select:none}
 <script src="./proyeccion.js?v=16"></script>
 <script src="./escenarios.js?v=8"></script>
 <script src="./aporte-satelite.js?v=2"></script>
-<script src="./cuarentena.js?v=11"></script>
+<script src="./cuarentena.js?v=12"></script>
 <script src="./urbanitae-pagos.js?v=2"></script>
 <script src="./recuperacion.js?v=3"></script>
 <script src="./rec-calibracion.js?v=2"></script>
@@ -4199,11 +4199,21 @@ function chartSat200(P){
  out+='<path data-series="satelites" d="'+path('a')+'" style="stroke:var(--acc)" stroke-width="1.85" stroke-dasharray="4 2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
  return '<svg class="qcPlot200" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Rentabilidad acumulada desde el 7 de diciembre: Núcleo frente a Satélites. Verde cuando la cesta satélite supera al Núcleo, rojo cuando queda por debajo.">'+out+'</svg>';
 }
+// Diario de flujos confirmado para Cuarentena, no modifica datos ni el motor.
+// Solo compras/ventas con importe real y participaciones registradas. Traspasos y ajustes
+// sin todos los cierres quedan fuera del puente aproximado; requieren conciliación.
+function quarantineCoreFlows(a,b){
+ const events=[],within=d=>fechaOK(d)&&d>a&&d<=b;
+ function put(f,i,u,eur){if(!within(f))return;if(!Number.isInteger(i)||i<0||i>3||!Number.isFinite(u)||!u||!Number.isFinite(eur)||!eur||Math.sign(u)!==Math.sign(eur)){events.push({date:f,invalid:true});return}const units=[0,0,0,0];units[i]=u;events.push({date:f,units,value:eur})}
+ for(let k=0;k<SM.length;k++){const m=SM[k];for(const l of RR[k]?.lines||[]){const h=m.hechos?.[l.id],ms=movs(l,h,m.mov);for(const x of ms){if(!within(x.f))continue;if(l.selectivo||l.tipo!=='aportacion'||ST(h)!==2||x.s!==1||x.i!==l.a||!(x.u>0&&x.eur>0)){events.push({date:x.f,invalid:true});continue}put(x.f,x.i,+x.u,+x.eur)}}}
+ for(const x of MU){if(!within(x.fecha))continue;if(!['compra','venta'].includes(x.tipo)||!Array.isArray(x.d)||x.d.length!==1||!(x.eur>0)){events.push({date:x.fecha,invalid:true});continue}const [i,u]=x.d[0];put(x.fecha,i,+u,x.tipo==='venta'?-Number(x.eur):Number(x.eur))}
+ return events;
+}
 function renderCombined200(items,quotes,docs,today,flows,api){
  const root=$('qCompare200');if(!root)return;
  try{
   const pay=items.filter(x=>x.c&&x.id!=='robeco').flatMap(x=>flows.external(x.c,quotes,docs,today).payments.map(p=>({date:p.date,value:p.money/100})));
-  const benchmark=api.nucleoSeries(quotes,unEn,today<api.END?today:api.END),r=aggregateSat200(items,benchmark,pay,today,api);
+  const benchmark=api.nucleoSeries(quotes,unEn,today<api.END?today:api.END,api.BASE,quarantineCoreFlows),r=aggregateSat200(items,benchmark,pay,today,api);
   const title='<h2>Núcleo vs Satélites</h2><p class="qcMeta200">Rock · Revolut · Robeco</p>';
   if(!Number.isFinite(r.delta)||r.series.length<2){root.innerHTML=title+'<p class="small">'+esc(r.note||'Faltan cierres comunes.')+'</p>';return}
   const pp=(r.delta>=0?'+':'−')+Math.abs(r.delta).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' pp';
@@ -4221,7 +4231,7 @@ function renderQuarantine(){
  const tardios=CARTS.flatMap(c=>(c.fondos||[]).filter(f=>f.alt?.inicio>api.BASE).map(f=>c.nombre+' · '+f.nombre+' (inicio '+fd(f.alt.inicio)+')'));
  const nota=[falta.size?'Falta el cierre del 07/12/2026 de: '+[...falta.values()].join(', ')+'.':'',tardios.length?'La cartera global carece de base común el 07/12/2026. Empezaron después: '+tardios.join(', ')+'.':'',avisoBaseNucleo()].filter(Boolean).join(' ');
  // Cada par mantiene el 07/12. Una tercera cartera no puede borrar sus sesiones.
- const items=api.view({carts:CARTS,quotes:quotes.filter(q=>weekday95(q.fecha)),docs,today,flows,unitsAt:unEn});
+ const items=api.view({carts:CARTS,quotes:quotes.filter(q=>weekday95(q.fecha)),docs,today,flows,unitsAt:unEn,readFlows:quarantineCoreFlows});
  renderCombined200(items,quotes.filter(q=>weekday95(q.fecha)),docs,today,flows,api);
  $('qState').textContent=today<api.START?'Programada':today<=api.END?'En cuarentena':'Revisión pendiente';
  const pp=n=>Number.isFinite(n)?(n>=0?'+':'−')+Math.abs(n).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' pp':'—';
@@ -4912,15 +4922,17 @@ function shadowS10Inputs(){
    return history.map((list,i)=>list.filter(([d,v])=>{const r=records.get(d);return XpFlows.confirmedRecord(r)&&XpFlows.ownIndex(r,i)&&r.vl?.[i]===v&&d<today;}));
   },
   readSeed(history){
-   if(!SM.length||!NOW||SM.length!==RR.length||NOW.pend||NOW.tran||NOW.falta||selectivoBloqueado()||sinConciliar())return null;
+   if(!SM.length||SM.length!==RR.length||sinConciliar()||!NOW)throw Error('Pendiente de conciliar las participaciones del Núcleo.');
+   if(NOW.pend||NOW.tran||NOW.falta||selectivoBloqueado())throw Error('Pendiente de conciliar órdenes o traspasos del Núcleo.');
    // Start only once the latest real portfolio is reconciled; never seed an old month
    // just to reconstruct decisions already passed.
    const k=SM.length-1,m=SM[k];
    const sets=history.map(list=>new Map(list.filter(([d,v])=>v>0&&d<today&&d>=fechaDe(RR[k])&&d>=XpFlows.COMMON_BASE)));
    const day=[...sets[0].keys()].filter(d=>sets.every(set=>set.has(d))).sort().at(-1);
-   if(!day)return null;
+   if(!day)throw Error('Falta un cierre común confirmado posterior al último plan.');
    const t=transito(k,day),units=partes(k,day);
-   if(!units||!NOW.un||units.some((u,i)=>!Number.isFinite(u)||Math.abs(u-NOW.un[i])>1e-8)||t.falta||t.pend||t.tran||tardias(k,day).length||MU.some(x=>x.fecha>day&&x.fecha<=today))return null;
+   if(t.falta||t.pend||t.tran)throw Error('Hay órdenes pendientes en el cierre común del '+fd(day)+'.');
+   if(!units||!NOW.un||units.some((u,i)=>!Number.isFinite(u)||Math.abs(u-NOW.un[i])>1e-8)||tardias(k,day).length||MU.some(x=>x.fecha>day&&x.fecha<=today))throw Error('Cierre común del '+fd(day)+'; participaciones pendientes de conciliar.');
    return {month:m.mes,created:m.creado,day,units,base:baseEn(k,day)/m.ipca,w:RR[k].wt,marks:sets.map(x=>x.get(day)),ipca:+m.ipca,observed:Date.now()};
   },
   readActual(seed,last,added,plans){

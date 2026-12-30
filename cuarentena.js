@@ -16,21 +16,39 @@ function getSpec(c){
 }
 function drawdown(P,k){let top=1,dd=0;for(const p of P){top=Math.max(top,p[k]);dd=Math.min(dd,p[k]/top-1)}return dd*100}
 // Rendimiento del Núcleo real: unidades históricas al cierre previo, VL propios en los cuatro fondos.
-function nucleoSeries(quotes,unitsAt,today,baseDate=BASE){
+function nucleoSeries(quotes,unitsAt,today,baseDate=BASE,readFlows=null){
  const validUnits=u=>Array.isArray(u)&&u.length===4&&u.every(x=>ok(x)&&x>=0)&&u.some(x=>x>0);
  const full=(quotes||[]).filter(q=>(!host.XpFlows||host.XpFlows.coreClose(q))&&date(q.fecha)&&q.fecha>=baseDate&&q.fecha<=today&&Array.isArray(q.vl)&&q.vl.length===4&&q.vl.every(x=>ok(x)&&x>0)).sort((a,b)=>a.fecha.localeCompare(b.fecha));
  if(!full.length||full[0].fecha!==baseDate||typeof unitsAt!=='function')return {rows:[],note:'Faltan VL propios o participaciones del Núcleo S70 en la fecha base.'};
  let prev=full[0],u=unitsAt(prev.fecha),acc=1;
  if(!validUnits(u))return {rows:[],note:'Faltan participaciones históricas del Núcleo S70.'};
  const rows=[{date:prev.fecha,value:1}],same=(x,y)=>validUnits(x)&&x.every((v,i)=>Math.abs(v-y[i])<1e-8);
+ let estimated=false;
+ const result=note=>({rows,note,estimated});
  for(const q of full.slice(1)){
-  // Si cambian unidades en un día sin cierre completo, no inferir los precios del movimiento.
-  for(let t=d0(prev.fecha)+864e5;t<d0(q.fecha);t+=864e5){const day=new Date(t).toISOString().slice(0,10);if(!same(unitsAt(day),u))return {rows,note:'Cambio de participaciones del Núcleo sin los cuatro VL del día; comparación detenida hasta conciliación.'};}
-  const v0=u.reduce((sum,n,i)=>sum+n*prev.vl[i],0),v1=u.reduce((sum,n,i)=>sum+n*q.vl[i],0),next=unitsAt(q.fecha);
-  if(!(v0>0&&v1>0)||!validUnits(next))return {rows,note:'Participaciones históricas del Núcleo incompletas.'};
-  acc*=v1/v0;rows.push({date:q.fecha,value:acc});prev=q;u=next;
+  const next=unitsAt(q.fecha);
+  if(!validUnits(next))return result('Participaciones históricas del Núcleo incompletas.');
+  const v0=u.reduce((sum,n,i)=>sum+n*prev.vl[i],0);
+  let before=u,net=0,weighted=0,gap=null,estimatedHere=false;
+  for(let t=d0(prev.fecha)+864e5;t<d0(q.fecha);t+=864e5){const day=new Date(t).toISOString().slice(0,10);if(!same(unitsAt(day),u)){gap=day;break;}}
+  let events=null;try{events=typeof readFlows==='function'?readFlows(prev.fecha,q.fecha):null}catch(_){}
+  // También detectar dos movimientos compensados en una fecha, aunque no varíen las unidades netas.
+  if(!gap&&Array.isArray(events))gap=events.find(e=>e&&date(e.date)&&e.date>prev.fecha&&e.date<q.fecha)?.date||null;
+  if(gap){
+   // No crear VL en días sin valoración. Conciliar ambos extremos con el diario real.
+   const fail=()=>result('Cambio de participaciones del Núcleo sin los cuatro VL del día; pendiente de conciliar el '+gap.slice(8)+'/'+gap.slice(5,7)+'.');
+   if(!Array.isArray(events)||events.some(e=>!e||!date(e.date)||e.date<=prev.fecha||e.date>q.fecha||!Array.isArray(e.units)||e.units.length!==4||!e.units.every(ok)||!ok(e.value)))return fail();
+   const predicted=u.slice();before=u.slice();
+   for(const e of events){for(let i=0;i<4;i++){predicted[i]+=e.units[i];if(e.date<q.fecha)before[i]+=e.units[i]}
+    if(e.date<q.fecha){net+=e.value;weighted+=e.value*days(e.date,q.fecha)/days(prev.fecha,q.fecha);if(e.value!==0)estimatedHere=true;}}
+   // Las unidades de cierre no se sustituyen jamás por una aproximación.
+   if(!same(predicted,next)||!validUnits(before))return fail();
+  }
+  const v1=before.reduce((sum,n,i)=>sum+n*q.vl[i],0),capital=v0+weighted,gross=1+(v1-v0-net)/capital;
+  if(!(v0>0&&v1>0&&capital>0&&gross>0&&Number.isFinite(gross)))return result('Saldo o movimiento incompatible con el cálculo.');
+  estimated=estimated||estimatedHere;acc*=gap?gross:v1/v0;rows.push({date:q.fecha,value:acc,...(estimated?{estimated:true}:{})});prev=q;u=next;
  }
- return {rows,note:''};
+ return result(estimated?'Rentabilidad estimada: aportaciones entre cierres comunes, ajustadas por fecha e importe.':'');
 }
 function calculate({weights,closes,flows=[],prices,today,frozenBase=null,benchmark=null,baseDate=BASE,commonDates=null}){
  const result={state:'pending',series:[],note:'La comparación usa la fecha común fijada por el titular: 07/12/2026.'};
@@ -58,7 +76,7 @@ function calculate({weights,closes,flows=[],prices,today,frozenBase=null,benchma
  const z=P.at(-1),elapsed=days(base,z.date),unmatched=actualFlows.some(f=>f.date>z.date),stale=days(z.date,upper)>7;
  return {state:today>END?'review':'observing',base,date:z.date,series:P,v0,actual:(z.a-1)*100,ref:(z.b-1)*100,
  delta:(z.a-z.b)*100,eur:z.va-z.vb,actualDD:drawdown(P,'a'),refDD:drawdown(P,'b'),elapsed,
- partial:unmatched||stale||!!benchmark?.note,note:[benchmark?.note||'',unmatched?'Hay movimientos posteriores al corte.':'',stale?'Último cierre común desactualizado.':''].filter(Boolean).join(' ')};
+ estimated:!!benchmark?.estimated,partial:unmatched||stale||!!benchmark?.note,note:[benchmark?.note||'',unmatched?'Hay movimientos posteriores al corte.':'',stale?'Último cierre común desactualizado.':''].filter(Boolean).join(' ')};
 }
 // Histórico separado: primera coincidencia verificable de los dos instrumentos.
 function firstCommon(closes,quotes,unitsAt=null){
@@ -69,9 +87,9 @@ function firstCommon(closes,quotes,unitsAt=null){
   else if(ok(q.vl[1])&&q.vl[1]>0)return q.fecha;
  }return null;
 }
-function view({carts,quotes,docs,today,flows,bases={},unitsAt,commonDates=null}){
+function view({carts,quotes,docs,today,flows,bases={},unitsAt,commonDates=null,readFlows=null}){
  const found=new Map();for(const c of carts||[]){const spec=getSpec(c);if(!spec)continue;if(found.has(spec.id))found.set(spec.id,null);else found.set(spec.id,c)}
- const upper=today<END?today:END,benchmark=nucleoSeries(quotes,unitsAt,upper);
+ const upper=today<END?today:END,benchmark=nucleoSeries(quotes,unitsAt,upper,BASE,readFlows);
  const price=(quotes||[]).filter(q=>flows.confirmedRecord(q)&&flows.ownIndex(q,1)).map(q=>({date:q.fecha,v:q.vl})).filter(q=>Array.isArray(q.v)&&q.v.length===4);
  const items=SPECS.map(spec=>{
   const c=found.get(spec.id);if(!c)return {...spec,c:null,calc:{state:'missing',note:found.has(spec.id)?'Hay más de una cartera con esta identificación.':'Cartera no identificada en los datos locales.'}};
@@ -152,6 +170,7 @@ function candidates({quotes,docs,today,flows}){
 const MONITOR=Object.freeze({targetPP:1,minDays:365,tiePP:0.005});
 function assess(r){
  const wait={tone:'neutral',label:'Datos pendientes',detail:'Faltan cierres comunes',pass:null,annualPP:null};
+ if(r?.estimated&&[r.actual,r.ref,r.delta].every(ok))return {...wait,label:'Comparación estimada',detail:'Ajustada por aportaciones'};
  if(!r||r.partial||![r.actual,r.ref,r.delta,r.eur,r.elapsed].every(ok)||r.elapsed<=0||
     r.actual< -100||r.ref< -100)return {...wait,detail:r?.note?'':'Pendiente de conciliación'};
  const eps=1e-10;
