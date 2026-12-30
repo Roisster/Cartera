@@ -186,8 +186,8 @@ test('UI34 · Capas usa dorado y GIROS señala dirección inequívoca',()=>{
  {kind:'max',target:t.day,x:t.x,actual:t.value,value:t.value*1.01,origin:g.fullHistory.at(-6).day,source:'archivo'},
  {kind:'min',target:u.day,x:u.x,actual:u.value,value:u.value*.99,origin:g.fullHistory.at(-6).day,source:'reconstruido'}]
  r.girosHistory.onclick()
- a.match(r.recentLegend.textContent,/▼ Máx. · ▲ Mín./)
- a.match(r.recentLegend.textContent,/línea: diferencia con VL real/)
+ a.match(r.recentLegend.textContent,/▼ Máx. ▲ Mín./)
+ a.doesNotMatch(r.plot.innerHTML,/data-history-connector/)
  a.match(r.plot.innerHTML,/data-history-kind="max" d="[^"]+l4 -8h-8Z"/)
  a.match(r.plot.innerHTML,/data-history-kind="min" d="[^"]+l4 8h-8Z"/)
  const src=fs.readFileSync(require('node:path').join(__dirname,'../xp-entry-c18-view.js'),'utf8')
@@ -199,11 +199,23 @@ test('UI35 · mediana histórica a cinco sesiones sin conectar huecos ni ocultar
  const {r,g,ctx}=setup(),h=g.fullHistory.slice(-6),p=h.map((t,j)=>({x:t.x,target:t.day,value:t.value*1.01,actual:t.value,cut:g.fullHistory.at(-12).day,origin:g.fullHistory.at(-11).day,source:j<2?'guardado':'reconstruido'}))
  g.fund.giros=[{...p[0],kind:'max',source:'archivo'}]
  ctx.XpMapa15History={collect(g,each,done){done([])},read(){return []},recent(){return []},curve(){return [p[0],p[1],p[3],p[4]]}}
- r.modeMap.onclick();r.girosHistory.onclick();r.levels.onclick()
- a.match(r.recentLegend.textContent,/Mediana histórica \+5 sesiones/)
+ r.modeMap.onclick();r.girosHistory.onclick();r.levels.onclick();a.doesNotMatch(r.plot.innerHTML,/data-m15-curve/)
+ r.curveHistory.onclick();a.match(r.recentLegend.textContent,/M15 \+5/)
+ a.doesNotMatch(r.plot.innerHTML,/data-mapa15=|data-history-model=/)
+ a.equal(r.rangeCycle.hidden,true);a.equal(r.title.textContent,'Real vs. M15 +5');a.equal(r.state.hidden,true)
  a.equal((r.plot.innerHTML.match(/data-m15-curve="segment"/g)||[]).length,2)
  a.match(r.plot.innerHTML,/data-m15-curve="segment" data-source="guardado"/)
  a.match(r.plot.innerHTML,/data-m15-curve="segment" data-source="reconstruido"/)
- a.match(r.plot.innerHTML,/data-history-model="GIROS"/)
- r.levels.onclick();a.doesNotMatch(r.plot.innerHTML,/data-m15-curve/);a.match(r.plot.innerHTML,/data-history-model="GIROS"/)
+ a.match(r.plot.innerHTML,/data-m15-curve="segment" data-source="reconstruido"[^>]+stroke-dasharray=""/)
+ a.match(r.recentLegend.textContent,/incluye reconstrucciones/)
+ r.girosHistory.onclick();a.match(r.plot.innerHTML,/data-history-model="GIROS"/)
+ a.doesNotMatch(r.plot.innerHTML,/data-history-connector=/)
+ a.equal((r.plot.innerHTML.match(/data-m15-curve="point"/g)||[]).length,0)
+ const x=Number(r.plot.innerHTML.match(/data-m15-curve="segment" data-source="guardado" points="([-0-9.]+),/)[1])
+ r.plot.onpointerdown({button:0,clientX:x,clientY:100})
+ a.match(r.plot.innerHTML,/data-history-connector="M15-curve"/)
+ a.match(r.inspector.innerHTML,/M15 · \+5 desde VL/)
+ r.modeMap.onclick();a.doesNotMatch(r.plot.innerHTML,/data-m15-curve/);a.match(r.plot.innerHTML,/data-history-model="GIROS"/);a.match(r.plot.innerHTML,/data-mapa15="median"/)
+ a.equal(r.rangeCycle.hidden,false)
+
 })

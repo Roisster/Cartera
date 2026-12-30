@@ -159,7 +159,7 @@ function mount(node,g,day,scope='nucleo'){
  const fund=g?.fund
  if(!g?.history||g.history.length<3||(!fund&&(!g.extrema||!g.heat?.length)))return false
  const price=v=>fmt(v,fund?3:2)+(fund?' €':'')
- let purchases=!fund,average=true,levels=false,girosOn=false,recentStarted=false,recentDone=false,recentMaps=[],pct=false,channelOn=false,layersOpen=false,projection='rec',selected=null,map15Cache=null,analysisOpen=false,analysisTab='senales'
+ let purchases=!fund,average=true,levels=false,girosOn=false,curveOn=false,beforeCompare=null,recentStarted=false,recentDone=false,recentMaps=[],pct=false,channelOn=false,layersOpen=false,projection='rec',selected=null,map15Cache=null,analysisOpen=false,analysisTab='senales'
  const root=document.createElement('div'),el=root.attachShadow({mode:'open'})
  root.className='xp-c18'
  const id=k=>el.getElementById(k)
@@ -229,9 +229,9 @@ function mount(node,g,day,scope='nucleo'){
  <div id="mapSummary" hidden></div>
  <${fund?'dialog':'div'} id="layerpanel" ${fund?'hidden aria-labelledby="layerTitle"':''}>
  ${fund?'<header><strong id="layerTitle">Capas</strong><button id="closeLayers" hidden aria-label="Cerrar capas">×</button><button class="primary" id="doneLayers">Listo</button></header>':''}
- <div id="filters" class="row" hidden><button id="purchases">Compras</button><button id="average">P. medio</button><button id="levels">${fund?'M15 histórico':'Máx. / mín.'}</button>${fund?'<button id="girosHistory">Giros</button>':''}</div>
+ <div id="filters" class="row" hidden><button id="purchases">Compras</button><button id="average">P. medio</button><button id="levels">${fund?'Máx./mín. M15':'Máx. / mín.'}</button>${fund?'<button id="girosHistory">Giros</button>':''}</div>
  ${fund?'<div id="quickLayers">':''}
- <div class="row" id="channelbutton" hidden><button id="showChannel" type="button" style="flex:1">Canal</button><button id="historybutton" type="button" style="flex:1">Historial</button></div>
+ <div class="row" id="channelbutton" hidden><button id="showChannel" type="button" style="flex:1">Canal</button>${fund?'<button id="curveHistory" type="button" style="flex:1">M15 +5</button>':''}<button id="historybutton" type="button" ${fund?'hidden':'style="flex:1"'}>Historial</button></div>
  ${fund?'':`<div id="basis" class="info" hidden></div>
  <div id="review" hidden></div>
  <div id="summary" class="row"></div>
@@ -320,7 +320,7 @@ function mount(node,g,day,scope='nucleo'){
  function historicalMap(){
   const lib=host.XpMapa15History
   if(!fund||!lib)return {extrema:[],curve:[]}
-  if(levels&&!recentStarted){recentStarted=true;lib.collect(g,rows=>{recentMaps=rows;if(root.isConnected&&levels)redraw()},rows=>{recentMaps=rows;recentDone=true;if(root.isConnected&&levels)redraw()})}
+  if((levels||curveOn)&&!recentStarted){recentStarted=true;lib.collect(g,rows=>{recentMaps=rows;if(root.isConnected&&(levels||curveOn))redraw()},rows=>{recentMaps=rows;recentDone=true;if(root.isConnected&&(levels||curveOn))redraw()})}
   let stored=[];try{stored=lib.read(host.localStorage,fund.isin)}catch{}
   return {extrema:lib.recent(g,stored,recentMaps),curve:lib.curve?.(g,stored,recentMaps)||[]}
  }
@@ -331,20 +331,20 @@ function mount(node,g,day,scope='nucleo'){
   if(!r)return
   const c=r.c,clr=manual?green:gold
   const start=fund&&!edit&&range<=22?h.at(-Math.min(h.length,range)).x:Math.min(h.at(-Math.min(h.length,range)).x,p.A.x-1,p.C.x-1,base.plain.A.x-1,base.plain.C.x-1)
-  const show=visible&&!edit,showRec=show&&(!fund||projection==='rec'),showMap=show&&!!fund&&projection==='map'
+  const compare=!!fund&&curveOn&&!edit,show=visible&&!edit&&!compare,showRec=show&&(!fund||projection==='rec'),showMap=show&&!!fund&&projection==='map'
   const m15=showMap||fund&&analysisOpen&&analysisTab==='mapa'?analysis15():null
   const projected=((showMap?m15:null)?.m?.q||[]).map(t=>({...t,x:dateX(t.day)})).filter(t=>t.x!=null)
   const decision=show&&fund?host.XPEnvios?.decisionFondo?.(fund.isin):null
   const kDate=decision?.signals?.kalman?.send,kX=kDate?dateX(kDate):null
   const kalmark=kX!=null&&kX>=last.x?{day:kDate,x:kX}:null
-  const hh=range===Infinity?g.fullHistory:h.filter(a=>a.x>=start),L=hh[0].x-1,R=Math.max(g.x.at(-1),...projected.map(t=>t.x),...(kalmark?[kalmark.x]:[]))+1
-  const displayChannel=!fund||edit||channelOn||!visible
-  const pastM15=fund&&levels&&!edit?historicalMap():{extrema:[],curve:[]}
-  const recentM15=pastM15.extrema.filter(t=>t.x>=L&&t.x<=last.x),recentCurve=pastM15.curve.filter(t=>t.x>=L&&t.x<=last.x)
+  const hh=compare?g.fullHistory.slice(-20):range===Infinity?g.fullHistory:h.filter(a=>a.x>=start),L=hh[0].x-1,R=compare?last.x+1:Math.max(g.x.at(-1),...projected.map(t=>t.x),...(kalmark?[kalmark.x]:[]))+1
+  const displayChannel=!fund||edit||channelOn||!visible&&!compare
+  const pastM15=fund&&(levels||compare)&&!edit?historicalMap():{extrema:[],curve:[]}
+  const recentM15=levels?pastM15.extrema.filter(t=>t.x>=L&&t.x<=last.x):[],recentCurve=compare?pastM15.curve.filter(t=>t.x>=L&&t.x<=last.x):[]
   const recentGiros=fund&&girosOn&&!edit?(fund.giros||[]).filter(t=>t.x>=L&&t.x<=last.x):[]
   const recent=[...recentM15.map(t=>({...t,model:'M15'})),...recentGiros.map(t=>({...t,model:'GIROS'}))]
-  if(fund){id('recentLegend').hidden=edit||!levels&&!girosOn;id('recentLegend').textContent=[levels?'◇ M15 · '+(!recentDone&&host.XpMapa15History?'Calculando historial…':recentCurve.length?'Mediana histórica +5 sesiones · ◇ Máx./mín.':recentM15.length?'Máx./mín. históricos':'Sin historial evaluable'):'',girosOn?(recentGiros.length?'GIROS: ▼ Máx. · ▲ Mín.':'GIROS: sin giros evaluables'):'',recent.length?'línea: diferencia con VL real':'',[...recent,...recentCurve].some(t=>t.source==='reconstruido')?'discontinuo: reconstruido':''].filter(Boolean).join(' · ')}
-  const all=hh.map(t=>t.value).concat(show?[]:[p.A,p.C,p.B].filter(t=>t.x>=L).map(t=>t.value))
+  if(fund){id('recentLegend').hidden=edit||!levels&&!girosOn&&!compare;id('recentLegend').textContent=[compare?(!recentDone&&host.XpMapa15History?'Calculando M15…':recentCurve.length?(recentCurve.every(t=>t.source==='reconstruido')?'M15 +5 reconstruida':recentCurve.some(t=>t.source==='reconstruido')?'M15 +5 · incluye reconstrucciones':'M15 +5 guardada'):'Sin previsiones comparables'):'',levels?(recentM15.length?'◇ Extremos M15':'Sin extremos M15'):'',girosOn?(recentGiros.length?'GIROS: ▼ Máx. ▲ Mín.':'Sin giros evaluables'):'',!compare&&recent.some(t=>t.source==='reconstruido')?'discontinuo: reconstruido':''].filter(Boolean).join(' · ')}
+  const all=hh.map(t=>t.value).concat(show||compare&&!displayChannel?[]:[p.A,p.C,p.B].filter(t=>t.x>=L).map(t=>t.value))
   if(fund){
    const bought=fund.buys.filter(t=>!t.before&&t.x!=null&&t.x>=L)
    if(purchases&&!edit)for(const t of bought)all.push(t.value)
@@ -359,22 +359,22 @@ function mount(node,g,day,scope='nucleo'){
   }else if(show)all.push(g.min,g.min+g.heat[0].length*g.bin,map.min.value,map.max.value)
   const span=Math.max(.001,Math.max(...all)-Math.min(...all))
   const ref=show?automatic.c:c
-  const low=Math.min(Math.min(...all),Math.max(Math.min(...all)-span*.55,api.level(ref,'lo',R)))
-  const high=Math.max(Math.max(...all),Math.min(Math.max(...all)+span*.55,api.level(ref,'hi',R)))
-  const {lo,hi}=locked||{lo:low-(high-low)*.11,hi:high+(high-low)*.11}
+  const low=compare&&!displayChannel?Math.min(...all):Math.min(Math.min(...all),Math.max(Math.min(...all)-span*.55,api.level(ref,'lo',R)))
+  const high=compare&&!displayChannel?Math.max(...all):Math.max(Math.max(...all),Math.min(Math.max(...all)+span*.55,api.level(ref,'hi',R)))
+  const margin=Math.max(.0005,(high-low)*.11),{lo,hi}=locked||{lo:low-margin,hi:high+margin}
   const X=x=>14+(fund?289:302)*(x-L)/(R-L),Y=v=>245-219*(v-lo)/(hi-lo)
   frame={lo,hi,X,Y,L,R,hh}
   const tx=(x,y,t,color=dim,size=11,align='start')=>`<text x="${x}" y="${y}" fill="${color}" font-size="${size}" text-anchor="${align}">${t}</text>`
   const ln=(x,y,u,v,col,w=1,dash='')=>`<line x1="${x}" y1="${y}" x2="${u}" y2="${v}" stroke="${col}" stroke-width="${w}" stroke-dasharray="${dash}"/>`
   let s='<defs><clipPath id="window"><rect x="3" y="23" width="314" height="226"/></clipPath></defs>'
-  s+=tx(5,13,'━ VL real',ink,11)+ (displayChannel?tx(90,13,'━ '+(manual?'Mi canal':'Canal'),clr,11):'')+tx(210,13,showMap?'▦ Mapa 15':showRec?'▦ XP-REC / GIROS':'Predicción oculta',dim,11)
+  s+=tx(5,13,'━ VL real',ink,11)+(compare?tx(106,13,'━ M15 +5',gold,11)+(displayChannel?tx(213,13,'━ Canal',clr,11):''):(displayChannel?tx(90,13,'━ '+(manual?'Mi canal':'Canal'),clr,11):'')+tx(210,13,showMap?'▦ Mapa 15':showRec?'▦ XP-REC / GIROS':'Predicción oculta',dim,11))
   for(let i=0;i<5;i++){
    const v=lo+(hi-lo)*i/4,y=Y(v)
    s+=ln(6,y,316,y,grey,.8)+tx(359,y+4,fund&&pct?fmt((v/hh[0].value-1)*100,1)+'%':fmt(v,fund?3:1),dim,11.3,'end')
   }
-  for(const t of [hh[0],hh[Math.floor(hh.length*.49)],last,{x:R-2,day:projected.at(-1)?.day||g.forecastDays.at(-1)}]){
+  for(const t of (compare?[hh[0],hh[Math.floor(hh.length*.49)],last]:[hh[0],hh[Math.floor(hh.length*.49)],last,{x:R-2,day:projected.at(-1)?.day||g.forecastDays.at(-1)}])){
    if(t!==last&&t!==hh[0]&&t.day!==(projected.at(-1)?.day||g.forecastDays.at(-1))&&X(t.x)-X(hh[0].x)<45)continue
-   const x=t===last?Math.min(253,X(t.x)):Math.min(305,Math.max(21,X(t.x)))
+   const x=t===last?Math.min(compare?305:253,X(t.x)):Math.min(305,Math.max(21,X(t.x)))
    s+=tx(t.day===(projected.at(-1)?.day||g.forecastDays.at(-1))?308:x,267,date(t.day),dim,11.4,'middle')
   }
   s+='<g clip-path="url(#window)">'
@@ -406,7 +406,7 @@ function mount(node,g,day,scope='nucleo'){
     s+=`<rect x="${X(g.x[j]-.5)}" y="${a}" width="${X(1)-X(0)}" height="${Y(lo)-Y(lo+g.bin)}" fill="#ff985a" opacity="${.12+.78*(w/mx)**.46}"/>`
    }))
   }
-  s+=ln(X(0),25,X(0),245,'#91a7ba',1.2,'3 4')
+  if(!compare)s+=ln(X(0),25,X(0),245,'#91a7ba',1.2,'3 4')
   function rail(c,e,x1,x2,color,w,d=''){
    const v=x=>Y(e==='mid'?(c.hi+c.lo)/2+c.slope*x:api.level(c,e,x))
    return ln(X(x1),v(x1),X(x2),v(x2),color,w,d)
@@ -436,16 +436,29 @@ function mount(node,g,day,scope='nucleo'){
   if(fund&&!edit&&purchases)for(const t of fund.buys){
    if(!t.before&&t.x!=null&&t.x>=L)s+=marker(X(t.x),Y(t.value))
   }
-  // Línea de medianas emitidas (o reproducidas) al mismo plazo: huecos reales se respetan.
-  for(let j=0;j<recentCurve.length;j++){
-   const t=recentCurve[j],prev=recentCurve[j-1],dash=t.source==='reconstruido'?'3 3':''
-   if(prev&&t.x-prev.x===1)s+='<g data-m15-curve="segment" data-source="'+(prev.source===t.source?t.source:'mixto')+'">'+ln(X(prev.x),Y(prev.value),X(t.x),Y(t.value),gold,1.65,prev.source==='reconstruido'||dash?'3 3':'')+'</g>'
-   s+='<circle data-m15-curve="point" data-source="'+t.source+'" cx="'+X(t.x)+'" cy="'+Y(t.value)+'" r="1.8" fill="#101b27" stroke="'+gold+'" stroke-width="1.25" stroke-dasharray="'+dash+'"><title>M15 · 5ª sesión desde '+date(t.cut)+' · '+t.source+' · '+price(t.value)+' · Real '+price(t.actual)+'</title></circle>'
+  // Una curva continua por tramo de procedencia; no se inventan precios en huecos.
+  const chunks=[]
+  for(let j=1;j<recentCurve.length;j++){
+   const prev=recentCurve[j-1],t=recentCurve[j]
+   if(t.x-prev.x!==1)continue
+   const source=prev.source===t.source?t.source:'mixto',group=chunks.at(-1)
+   if(group&&group.source===source&&group.points.at(-1)===prev)group.points.push(t)
+   else chunks.push({source,points:[prev,t]})
+  }
+  for(const g of chunks){
+   const pts=g.points.map(t=>X(t.x)+','+Y(t.value)).join(' ')
+   s+='<polyline data-m15-curve="segment" data-source="'+g.source+'" points="'+pts+'" stroke="'+gold+'" stroke-width="2.1" stroke-dasharray="" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
+  }
+  const inLine=new Set(chunks.flatMap(g=>g.points))
+  for(const t of recentCurve){
+   const picked=selected?.day===t.target
+   if(picked)s+='<g data-history-connector="M15-curve">'+ln(X(t.x),Y(t.value),X(t.x),Y(t.actual),gold,1.1,'2 2')+'</g>'
+   if(picked||!inLine.has(t))s+='<circle data-m15-curve="point" data-source="'+t.source+'" cx="'+X(t.x)+'" cy="'+Y(t.value)+'" r="'+(picked?3.6:2.1)+'" fill="#101b27" stroke="'+gold+'" stroke-width="1.5"><title>M15 · +5 sesiones desde VL '+date(t.cut)+' · '+t.source+' '+date(t.origin)+' · '+price(t.value)+' · Real '+price(t.actual)+'</title></circle>'
   }
   for(const t of recent){
    const x=X(t.x),y=Y(t.value),actualY=Y(t.actual),col=t.kind==='max'?gold:green,dash=t.source==='reconstruido'?'2 3':''
    const shape=t.model==='M15'?'M'+x+' '+(y-4)+'l4 4 -4 4 -4 -4Z':t.kind==='max'?'M'+x+' '+(y+4)+'l4 -8h-8Z':'M'+x+' '+(y-4)+'l4 8h-8Z'
-   s+='<g data-history-model="'+t.model+'" data-history-source="'+t.source+'"><title>'+t.model+' '+(t.kind==='max'?'Máx.':'Mín.')+' '+date(t.target)+' · '+t.source+' · '+price(t.value)+' · VL real '+price(t.actual)+'</title>'+ln(x,y,x,actualY,col,1,dash)+'<path data-history-kind="'+t.kind+'" d="'+shape+'" fill="#101b27" stroke="'+col+'" stroke-width="1.5" stroke-dasharray="'+dash+'"/></g>'
+   s+='<g data-history-model="'+t.model+'" data-history-source="'+t.source+'"><title>'+t.model+' '+(t.kind==='max'?'Máx.':'Mín.')+' '+date(t.target)+' · '+t.source+' · '+price(t.value)+' · VL real '+price(t.actual)+'</title>'+(selected?.day===t.target?'<g data-history-connector="'+t.model+'">'+ln(x,y,x,actualY,col,1,dash)+'</g>':'')+'<path data-history-kind="'+t.kind+'" d="'+shape+'" fill="#101b27" stroke="'+col+'" stroke-width="1.5" stroke-dasharray="'+dash+'"/></g>'
   }
   if(showRec&&fund&&map.target){
    const t=map.target
@@ -485,19 +498,19 @@ function mount(node,g,day,scope='nucleo'){
   if(fund&&selected&&!edit){const d=selected.x;if(d>=L&&d<=R)s+=ln(X(d),25,X(d),245,'#91a7ba',1.1,'3 4')}
   plot.innerHTML=toneMarkup(s)
   plot.style.touchAction=edit?'none':'pan-y'
-  id('title').textContent=edit?'Editar canal':fund?'VL y previsiones':saved?'Mi canal':'Canal sugerido'
-  id('close').textContent='Cierre '+date(last.day)+(fund?'':'  ·  '+fmt(last.value)+' / '+base.source)
+  id('title').textContent=edit?'Editar canal':compare?'Real vs. M15 +5':fund?'VL y previsiones':saved?'Mi canal':'Canal sugerido'
+  id('close').textContent=(compare?hh.length+' cierres · hasta ':'Cierre ')+date(last.day)+(fund?'':'  ·  '+fmt(last.value)+' / '+base.source)
   if(fund){
    const change=100*(last.value/hh[0].value-1)
    id('quote').innerHTML='<div class="row" style="margin-bottom:10px"><strong>'+price(last.value)+'</strong><small>'+(change>0?'+':'')+fmt(change)+' % · periodo</small></div>'
-   id('periods').hidden=true;id('near').hidden=!edit;id('far').hidden=!edit;id('rangeCycle').hidden=edit;id('pct').hidden=edit;id('rangeCycle').textContent=({5:'5 D',22:'1 M',45:'2 M',126:'6 M',Infinity:'Todo'}[range]||'Todo')+' ↻'
+   id('periods').hidden=true;id('near').hidden=!edit;id('far').hidden=!edit;id('rangeCycle').hidden=edit||compare;id('pct').hidden=edit;id('rangeCycle').textContent=({5:'5 D',22:'1 M',45:'2 M',126:'6 M',Infinity:'Todo'}[range]||'Todo')+' ↻'
    id('modes').hidden=edit;id('layerpanel').hidden=edit||!layersOpen
    id('channelbutton').hidden=edit
    id('modeRec').setAttribute('aria-pressed',String(showRec));id('modeMap').setAttribute('aria-pressed',String(showMap));id('modeLayers').setAttribute('aria-pressed',String(layersOpen));id('showChannel').setAttribute('aria-pressed',String(displayChannel))
    for(const [k,on] of [['week',range===5],['month',range===22],['pct',pct]])id(k).setAttribute('aria-pressed',String(on))
    id('all').hidden=true;id('all').setAttribute('aria-pressed',String(range===Infinity))
    id('filters').hidden=edit;id('basis').hidden=edit
-   for(const [k,on] of [['average',average],['levels',levels],['purchases',purchases],['girosHistory',girosOn]])id(k).setAttribute('aria-pressed',String(on))
+   for(const [k,on] of [['average',average],['levels',levels],['purchases',purchases],['girosHistory',girosOn],['curveHistory',curveOn]])id(k).setAttribute('aria-pressed',String(on))
    id('average').disabled=!steps.some(t=>t.value);id('purchases').disabled=!fund.buys.length
    id('review').hidden=edit||!purchases||fund.pair.length<2
    id('basis').hidden=edit||(!id('review').hidden&&fund.count===2&&!levels&&fund.change!==undefined&&fund.pm===fund.pair[1].pm)
@@ -508,7 +521,7 @@ function mount(node,g,day,scope='nucleo'){
    const vals=hh.map(t=>t.value)
    id('basis').textContent=[average&&fund.pm?'PM '+price(fund.pm):'',purchases&&fund.count?'▲ '+fund.count+(fund.count===1?' compra':' compras'):'',''].filter(Boolean).join(' · ')
   }
-  id('state').textContent={above:'Sobre el techo',below:'Bajo el suelo',inside:'Dentro del canal'}[r.status]
+  id('state').hidden=compare&&!displayChannel;id('state').textContent={above:'Sobre el techo',below:'Bajo el suelo',inside:'Dentro del canal'}[r.status]
   id('state').style.color=r.status==='inside'?green:red
   id('state').hidden=!!fund&&!displayChannel
   id('summary').innerHTML='<span>Pendiente <b style="color:'+clr+'">'+(c.slope>0?'+':'')+fmt(c.slope,3)+'</b></span><span>'+r.inside+' de '+r.total+' cierres dentro</span>'
@@ -599,7 +612,7 @@ function mount(node,g,day,scope='nucleo'){
    if(selected&&!edit){
     const a=hh.find(t=>t.day===selected.day),q=projected.find(t=>t.day===selected.day),b=r.bounds.find(t=>t.day===selected.day),target=showRec&&map.target?.day===selected.day?map.target:null
     ins.innerHTML='<div class="row"><b>'+date(selected.day)+'</b><small>'+ (a?'VL '+price(a.value):q?'Mediana '+price(q.mid):target?(target.kind==='min'?'Mín. ':'Máx. ')+price(target.value):'Sin VL confirmado')+'</small></div>'+(b&&displayChannel?'<small>Suelo '+fmt(b.lo,3)+' · Eje '+fmt((b.lo+b.hi)/2,3)+' · Techo '+fmt(b.hi,3)+' €</small>':'')
-    for(const t of recentCurve.filter(t=>t.target===selected.day))ins.innerHTML+='<div class="row"><small>M15 · 5ª sesión · '+t.source+' · corte '+date(t.cut)+'</small><b>'+price(t.value)+'</b></div><small>Real '+price(t.actual)+' · Error '+fmt((t.value/t.actual-1)*100,2)+' %</small>'
+    for(const t of recentCurve.filter(t=>t.target===selected.day))ins.innerHTML+='<div class="row"><small>M15 · +5 desde VL '+date(t.cut)+' · '+t.source+' '+date(t.origin)+'</small><b>'+price(t.value)+'</b></div><small>Real '+price(t.actual)+' · Error '+fmt((t.value/t.actual-1)*100,2)+' %</small>'
     for(const t of recent.filter(t=>t.target===selected.day))ins.innerHTML+='<div class="row"><small>'+t.model+' '+(t.kind==='max'?'Máx.':'Mín.')+' · '+t.source+' '+date(t.origin)+'</small><b>'+price(t.value)+'</b></div><small>Real '+price(t.actual)+' · Error '+fmt((t.value/t.actual-1)*100,2)+' %</small>'
    }
   }
@@ -646,8 +659,8 @@ function mount(node,g,day,scope='nucleo'){
  })
  for(const k of ['A','B','C'])click(k,()=>{active=k;msg='';redraw()})
  if(fund){
-  click('modeRec',()=>{projection='rec';visible=true;selected=null;root.disclose()})
-  click('modeMap',()=>{projection='map';if(!analysis15()){visible=false;redraw();return}visible=true;selected=null;root.disclose()})
+  click('modeRec',()=>{leaveCompare();projection='rec';visible=true;selected=null;root.disclose()})
+  click('modeMap',()=>{leaveCompare();projection='map';if(!analysis15()){visible=false;redraw();return}visible=true;selected=null;root.disclose()})
   click('modeLayers',()=>{if(layersOpen){hideLayers();redraw();return}layersOpen=true;redraw();const dlg=id('layerpanel');if(typeof dlg.showModal==='function'&&!dlg.open)dlg.showModal()})
   click('doneLayers',()=>{hideLayers();redraw()})
   click('closeLayers',()=>{hideLayers();redraw()})
@@ -665,8 +678,11 @@ function mount(node,g,day,scope='nucleo'){
   click('average',()=>{average=!average;redraw()})
   click('purchases',()=>{purchases=!purchases;redraw()})
   click('levels',()=>{levels=!levels;redraw()});click('girosHistory',()=>{girosOn=!girosOn;redraw()})
+  click('curveHistory',()=>{if(curveOn)leaveCompare();else{beforeCompare={channelOn,purchases,average,levels,girosOn};curveOn=true;channelOn=purchases=average=levels=girosOn=false;selected=null}hideLayers();redraw()})
+
  }
  click('near',()=>{range=45;redraw()});click('far',()=>{range=126;redraw()})
+ function leaveCompare(){if(curveOn&&beforeCompare){({channelOn,purchases,average,levels,girosOn}=beforeCompare);beforeCompare=null}curveOn=false;selected=null}
  function hideLayers(){layersOpen=false;const dlg=id('layerpanel');if(dlg?.open&&typeof dlg.close==='function')dlg.close();if(dlg)dlg.hidden=true}
  function change(t,v,remember){
   const q={...p,[active]:{x:t.x,day:t.day,value:v}}
@@ -695,7 +711,7 @@ function mount(node,g,day,scope='nucleo'){
   change(t,id('snap').checked?t.value:val,false)
  }
  plot.onpointerdown=e=>{
-  if(!edit&&fund&&e.button===0){const q=pos(e),future=projection==='map'&&visible?(analysis15()?.m?.q||[]).map(t=>({x:dateX(t.day),day:t.day})).filter(t=>t.x!=null):g.forecastDays.map((day,x)=>({day,x}));const choices=[...frame.hh,...future];const near=choices.reduce((a,b)=>Math.abs(frame.X(a.x)-q.x)<=Math.abs(frame.X(b.x)-q.x)?a:b);selected=selected?.day===near.day?null:near;redraw();return}
+  if(!edit&&fund&&e.button===0){const q=pos(e),future=projection==='map'&&visible?(analysis15()?.m?.q||[]).map(t=>({x:dateX(t.day),day:t.day})).filter(t=>t.x!=null):g.forecastDays.map((day,x)=>({day,x}));const choices=[...frame.hh,...(curveOn?[]:future)];const near=choices.reduce((a,b)=>Math.abs(frame.X(a.x)-q.x)<=Math.abs(frame.X(b.x)-q.x)?a:b);selected=selected?.day===near.day?null:near;redraw();return}
   if(!edit||drag||e.button!==0)return
   e.preventDefault();const q=pos(e)
   if(picking){pickPair(q);return}
