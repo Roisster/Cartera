@@ -54,3 +54,20 @@ test('UI30 · resumen de decisión nunca convierte un ensayo en orden ni ofrece 
  ctx.context.blocked=true;a.equal(ctx.get('world').state,'Revisar órdenes pendientes')
  ctx.context={kind:'pending',amounts:[100]};ctx.clock={fecha:'2027-01-05',min:541};a.equal(ctx.get('world').state,'Corte pasado · revisar')
 })
+
+test('UI30a · fechas de respaldo no se muestran como señales oficiales de Brain',()=>{
+ const s=read('xp-envios.js'),start=s.indexOf('function decisionFondo('),end=s.indexOf('function enDecision(',start)
+ const ctx={fondos:[{isin:'world'}],context:{kind:'pending',amounts:[100]},plan115:null,clock:{fecha:'2026-12-30',min:420},valida:d=>/^\d{4}-\d\d-\d\d$/.test(d||''),ddmm:d=>d.slice(8)+'/'+d.slice(5,7)}
+ vm.createContext(ctx);vm.runInContext(s.slice(start,end)+';this.get=decisionFondo',ctx)
+ const row={i:0,fecha:'2026-12-30',state:'today',target:'2027-01-05',price:'2027-01-04',corte:540,origin:'Nómina'}
+ ctx.plan115={incomplete:true,rows:[row],message:'Faltan cierres o calendario. Se muestra la primera fecha disponible, sin señal de espera.'}
+ a.equal(ctx.get('world').title,'Plan provisional · arquitectura')
+ a.equal(ctx.get('world').state,'Fecha provisional · hoy')
+ a.equal(ctx.get('world').send,row.fecha);a.equal(ctx.get('world').price,row.price)
+ row.fecha='2027-01-05';row.state='future';a.equal(ctx.get('world').state,'Fecha provisional · 05/01')
+ ctx.plan115.waiting=true;a.equal(ctx.get('world').state,'Calculando señal…');ctx.plan115.waiting=false
+ ctx.context.sent=[0];a.equal(ctx.get('world').state,'Orden registrada')
+ ctx.context.blocked=true;a.equal(ctx.get('world').state,'Revisar órdenes pendientes')
+ ctx.context={kind:'preview',amounts:[100]};a.equal(ctx.get('world').state,'Simulación de envío');a.match(ctx.get('world').title,/Vista previa/)
+ ctx.context.kind='pending';ctx.plan115.incomplete=false;a.equal(ctx.get('world').state,'Esperar hasta 05/01')
+})

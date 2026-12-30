@@ -444,7 +444,8 @@ function decisionFondo(isin){
  const i=fondos.findIndex(f=>f.isin===isin)
  if(i<0)return null
  const preview=context.kind==='preview'||!!plan115?.preview
- const title=preview?'Vista previa · arquitectura':plan115?.oldPlan?'Plan anterior conservado':'XP-BRAIN · plan oficial'
+ const provisional=!!plan115?.incomplete
+ const title=preview?'Vista previa · arquitectura':plan115?.oldPlan?'Plan anterior conservado':provisional?'Plan provisional · arquitectura':'XP-BRAIN · plan oficial'
  const r=plan115?.rows?.find(v=>v.i===i)
  if(context.blocked)return {title,state:'Revisar órdenes pendientes',note:'No duplicar órdenes.'}
  if(context.sent?.includes(i))return {title,state:'Orden registrada',note:''}
@@ -455,7 +456,7 @@ function decisionFondo(isin){
  if(r.state==='blocked'||!valida(r.fecha))return {title,state:'Revisar plan',note:r.note||plan115.message||''}
  if(r.state==='check'||r.reducida)return {title,state:'Confirmar horario reducido',note:r.note||'',send:r.fecha,target:r.target,price:r.price}
  if(r.fecha<clock.fecha||r.fecha===clock.fecha&&clock.min>=r.corte)return {title,state:'Corte pasado · revisar',note:'Comprueba si ya enviaste la orden.',send:r.fecha,target:r.target,price:r.price}
- return {title,state:preview?'Simulación de envío':r.fecha===clock.fecha?'Enviar hoy':'Esperar hasta '+ddmm(r.fecha),send:r.fecha,target:r.target,price:r.price,cut:r.corte,origin:r.origin,note:r.note||plan115.message||''}
+ return {title,state:preview?'Simulación de envío':provisional?'Fecha provisional · '+(r.fecha===clock.fecha?'hoy':ddmm(r.fecha)):r.fecha===clock.fecha?'Enviar hoy':'Esperar hasta '+ddmm(r.fecha),send:r.fecha,target:r.target,price:r.price,cut:r.corte,origin:r.origin,note:r.note||plan115.message||''}
 }
 function enDecision(dest,isin){
  if(!dest)return
