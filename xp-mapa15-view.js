@@ -70,7 +70,7 @@ function plot(m,ch){
 const row=(a,b)=>'<div class="mr15"><span>'+a+'</span><b>'+b+'</b></div>'
 const sub=s=>'<div class="sub15">'+s+'</div>'
 const section=s=>'<div class="sep15"></div><div class="hd15">'+s+'</div>'
-function render(a,cents=null){
+function render(a,cents=null,displayPlot=true){
  const {m,channel:ch,origin,manual,result:r,shadow,block,effective:e}=a,q=m.q,d=r.detail
  const technical=cents===null,other=shadow?.choice
  let s=style+'<div class="xm15" data-source="'+origin+'" data-send="'+e.send+'" data-nav="'+e.vl+'" data-shadow-send="'+(other?.send||'')+'">'
@@ -79,8 +79,8 @@ function render(a,cents=null){
  s+=sub('VL previsto el '+date(e.vl)+(technical?' · Sin aplicar el reparto ni el mínimo en euros.':' · '+n(cents/100)+' €')+' Cierre de referencia del '+date(m.cut)+'.')
  if(block)s+='<div class="warn15">'+reasons[block]+'</div>'
  else s+='<div class="tip15">'+reasons[r.reason]+'</div>'
- s+=section('Proyección de 15 sesiones')
- s+='<div class="key15"><span style="color:#fff">━ Mediana</span>'+(ch?'<span style="color:#65dfc2">━ '+(manual?'Mi canal':'Canal C18')+'</span>':'')+'<span style="color:#ffb972">▦ Densidad</span></div>'+plot(m,ch)
+ if(displayPlot){s+=section('Proyección de 15 sesiones')
+ s+='<div class="key15"><span style="color:#fff">━ Mediana</span>'+(ch?'<span style="color:#65dfc2">━ '+(manual?'Mi canal':'Canal C18')+'</span>':'')+'<span style="color:#ffb972">▦ Densidad</span></div>'+plot(m,ch)}
  const lo=q.reduce((u,v)=>v.mid<u.mid?v:u),hi=q.reduce((u,v)=>v.mid>u.mid?v:u)
  s+=row('Mín. de la mediana · '+date(lo.day),n(lo.mid,3)+' €')+row('Máx. de la mediana · '+date(hi.day),n(hi.mid,3)+' €')
  s+=sub('El color muestra dónde se concentran los 4.096 escenarios. La línea blanca une las medianas de cada sesión.')

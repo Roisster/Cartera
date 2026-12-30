@@ -116,7 +116,7 @@ function plot(cash){
 function nextDays(cal,clock,available){
  return cal.days.filter(d=>(!available||d>=available)&&(d>clock.fecha||d===clock.fecha&&clock.min<600))
 }
-function inspect15(g){
+function data15(g){
  // Lectura técnica de la ficha sin suponer una aportación ni trasladarla al plan.
  const clock=host.XpCortesVL.nowMadrid(),i=host.XpCoord15.ids.indexOf(g.fund.isin)
  const rows=g.fullHistory.map(x=>[x.day,x.value])
@@ -125,6 +125,10 @@ function inspect15(g){
  const days=[]
  for(let k=0;k<40&&days.length<16;k++)if(host.XpOrdenX11.sesion(add(first,k)))days.push(add(first,k))
  const a=host.XpCoord15.analyze({i,rows,days,limit:days.at(-1),t,nav,open:host.XpCortesVL.open,asOf:Date.now()})
+ return a
+}
+function inspect15(g){
+ const a=data15(g)
  return a?'<details><summary>Ensayo Mapa 15 · plazos históricos</summary><p data-xp-copy="exp" style="display:none!important">Fechas de comparación. Consulta «Cuándo enviar» para el calendario por fondo.</p>'+host.XpMapa15View.render(a)+'</details>':''
 }
 function disclose15(node){
@@ -368,7 +372,7 @@ function render(){
  }catch(e){if(!calendarioListo)host.XPEnvios?.reset();cache='';node.removeAttribute('data-ready');node.textContent='Calendario no disponible. Revisa los datos del plan.'}
 }
 function refresh(){clearTimeout(timer);timer=setTimeout(render,35)}
-host.XpNomina={calendar,payday,nav,refresh,inspect15,render115:render};
+host.XpNomina={calendar,payday,nav,refresh,inspect15,data15,render115:render};
 host.addEventListener('xpchannelchange',refresh)
 host.addEventListener('storage',e=>{if(!e.key||e.key.startsWith('xp.mapa15.e1.')||e.key.startsWith('xp.c18.v1.fund.')||e.key.startsWith('xp.c18.vs-mapa15.v2.'))refresh()})
 for(const name of ['DOMContentLoaded','xp177refresh','xpentry101updated','hashchange','pageshow','focus'])host.addEventListener(name,refresh);

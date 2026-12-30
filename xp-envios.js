@@ -439,7 +439,40 @@ function enGrafica(dest,isin,objetivo){
  b.addEventListener('click',()=>abrir(i<0?'core':'auto'))
  dest.append(b)
 }
-Object.assign(api,{refresh,reset,enGrafica,abrir,consultar:()=>lineas('auto'),nomina:()=>lineas('plan')})
+// Read-only summary of exactly the official plan already calculated by XPPlan115.
+function decisionFondo(isin){
+ const i=fondos.findIndex(f=>f.isin===isin)
+ if(i<0)return null
+ const preview=context.kind==='preview'||!!plan115?.preview
+ const title=preview?'Vista previa · arquitectura':plan115?.oldPlan?'Plan anterior conservado':'XP-BRAIN · plan oficial'
+ const r=plan115?.rows?.find(v=>v.i===i)
+ if(context.blocked)return {title,state:'Revisar órdenes pendientes',note:'No duplicar órdenes.'}
+ if(context.sent?.includes(i))return {title,state:'Orden registrada',note:''}
+ if(context.kind==='observe')return {title,state:'Sin aportación pendiente',note:''}
+ if(!plan115)return {title,state:'Sin plan disponible',note:''}
+ if(plan115.waiting)return {title,state:'Calculando señal…',note:''}
+ if(!r)return {title,state:!context.amounts?.[i]&&context.amounts?'Sin asignación a este fondo':'Revisar plan',note:plan115.message||''}
+ if(r.state==='blocked'||!valida(r.fecha))return {title,state:'Revisar plan',note:r.note||plan115.message||''}
+ if(r.state==='check'||r.reducida)return {title,state:'Confirmar horario reducido',note:r.note||'',send:r.fecha,target:r.target,price:r.price}
+ if(r.fecha<clock.fecha||r.fecha===clock.fecha&&clock.min>=r.corte)return {title,state:'Corte pasado · revisar',note:'Comprueba si ya enviaste la orden.',send:r.fecha,target:r.target,price:r.price}
+ return {title,state:preview?'Simulación de envío':r.fecha===clock.fecha?'Enviar hoy':'Esperar hasta '+ddmm(r.fecha),send:r.fecha,target:r.target,price:r.price,cut:r.corte,origin:r.origin,note:r.note||plan115.message||''}
+}
+function enDecision(dest,isin){
+ if(!dest)return
+ const update=()=>{
+  const q=decisionFondo(isin);if(!q){dest.hidden=true;return}
+  dest.hidden=false
+  const sig=JSON.stringify(q);if(dest.dataset.sig===sig)return;dest.dataset.sig=sig
+  const label=document.createElement('small');label.textContent=q.title
+  const title=document.createElement('b');title.textContent=q.state
+  dest.replaceChildren(label,title)
+  const parts=[q.send?'Envío '+ddmm(q.send)+(Number.isFinite(q.cut)?' · antes de '+hora(q.cut):''):'',valida(q.price)?'VL estimado '+ddmm(q.price):'',valida(q.target)&&q.target!==q.price?'Ejecución estimada '+ddmm(q.target):'',q.origin||''].filter(Boolean)
+  if(parts.length){const a=document.createElement('div');a.textContent=parts.join(' · ');dest.append(a)}
+  if(q.note){const a=document.createElement('div');a.className='note';a.textContent=q.note;dest.append(a)}
+ }
+ enlaces.set(dest,update);update()
+}
+Object.assign(api,{refresh,reset,enGrafica,abrir,decisionFondo,enDecision,consultar:()=>lineas('auto'),nomina:()=>lineas('plan')})
 
 for(const x of [inicio,panel])x.addEventListener('click',e=>{
  if(e.target.closest('.av114link')){

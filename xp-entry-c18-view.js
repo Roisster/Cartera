@@ -59,6 +59,17 @@ details{margin-top:12px;border-top:1px solid #304150;padding-top:10px;color:#afc
 summary{cursor:pointer;list-style-position:inside;color:#d4dfe8;font-weight:600}
 details p{margin:9px 0}#detail{padding-top:7px}.fade{color:#9eb5c7}
 table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:5px 0;text-align:right;border-bottom:1px solid #263746}td:first-child,th:first-child{text-align:left}
+
+.fund30{padding:14px 10px}.fund30 #quote strong{font-size:29px;letter-spacing:-.7px}
+.fund30 #modes{margin:8px 0;gap:6px;flex-wrap:wrap}.fund30 #modes button{flex:1;font-size:12px;padding:7px;min-height:44px}
+.fund30 #modes button[aria-pressed=true]{border-color:#e2bf68;color:#ebce7d;background:#293440}
+.fund30 #layerpanel{padding:8px 0;border-top:1px solid #304150;margin:6px 0}
+.fund30 #inspector{margin:8px 0;min-height:0}.fund30 #inspector:not(:empty){border-radius:11px;background:#1a2938;padding:10px}
+.fund30 #inspector .row{flex-wrap:wrap}.fund30 #decisionBrain{margin:10px 0;padding:12px;background:#152733;border:1px solid #355160;border-radius:13px;font-size:12px;line-height:1.55}
+.fund30 #decisionBrain b{font-size:17px;color:#ebce7d;display:block}.fund30 #decisionBrain .note{margin:4px 0}
+.fund30 #planMap .xm15{padding:10px;margin:6px 0}.fund30 #analysis30 summary,.fund30 #details30 summary{min-height:44px;display:list-item;padding:8px 0}
+.fund30 #mapSummary{padding:10px 0;border-top:1px solid #304150}.fund30 #mapSummary b{font-size:18px;color:#ffc572}.fund30 #mapSummary .row{flex-wrap:wrap}
+.fund30 #comparison[hidden]+*{margin-top:0}.fund30 #plot{aspect-ratio:360/275;max-height:520px}
 [hidden]{display:none!important}@media(max-width:350px){section{padding:11px 8px}button{padding:7px 8px}.stat{padding:7px}.stat b{font-size:18px}}
 `
 const blue='#77c8ff'
@@ -132,7 +143,7 @@ function mount(node,g,day,scope='nucleo'){
  const fund=g?.fund
  if(!g?.history||g.history.length<3||(!fund&&(!g.extrema||!g.heat?.length)))return false
  const price=v=>fmt(v,fund?3:2)+(fund?' €':'')
- let purchases=true,average=true,levels=false,pct=false
+ let purchases=!fund,average=true,levels=false,pct=false,channelOn=false,layersOpen=false,projection='rec',selected=null,map15Cache=null
  const root=document.createElement('div'),el=root.attachShadow({mode:'open'})
  root.className='xp-c18'
  const id=k=>el.getElementById(k)
@@ -150,8 +161,8 @@ function mount(node,g,day,scope='nucleo'){
  const calc=p=>api.channel(h,p,g.x,g.forecastDays)
  const automatic=calc(base.p),map=fund?fund.map:api.heatmap(g)
  let saved=resolved.saved
- let seen=log.some(a=>a.latest===last.day&&a.type==='seen'),visible=false
- let p=copy(saved||base.p),edit=false,active='B',locked=null,drag=null,range=45,undo=[],frame,model,dirty=false
+ let seen=log.some(a=>a.latest===last.day&&a.type==='seen'),visible=!!fund&&seen
+ let p=copy(saved||base.p),edit=false,active='B',locked=null,drag=null,range=fund?22:45,undo=[],frame,model,dirty=false
  let msg=saved?(prior.day===day?'Tu corrección está aplicada.':'Se mantiene tu canal del '+date(prior.day)+'. Puedes ver la nueva propuesta con Automático.'):
  prior?.type==='manual'?'Los anclajes ya no son válidos. Se muestra el canal automático.':''
  function append(item){
@@ -189,19 +200,26 @@ function mount(node,g,day,scope='nucleo'){
   }
   return [...unique.values()]
  }
- el.innerHTML=`<style>${css}</style><section>
+ el.innerHTML=`<style>${css}</style><section class="${fund?'fund30':''}">
  <div id="quote" hidden></div>
  <header><strong id="title"></strong><span id="state"></span></header>
  <div class="row"><small id="close"></small><div class="row tiny"><button id="near" type="button">2 M</button><button id="far" type="button">6 M</button><button id="all" type="button" hidden>Todo</button></div></div>
  <div class="row" id="periods" hidden><button id="week">5 D</button><button id="month">1 M</button><button id="pct">€ / %</button></div>
+ <div id="modes" class="row" ${fund?'':'hidden'}><button id="modeRec">XP-REC</button><button id="modeMap">Mapa 15</button><button id="modeLayers">Capas ⋮</button></div>
  <svg id="plot" viewBox="0 0 360 275" xmlns="http://www.w3.org/2000/svg" aria-label="Canal del índice técnico y extremos previstos"></svg>
+ <div id="decisionBrain" hidden aria-live="polite"></div>
+ <div id="inspector" hidden aria-live="polite"></div>
+ <div id="mapSummary" hidden></div>
+ <div id="layerpanel" ${fund?'hidden':''}>
  <div id="filters" class="row" hidden><button id="purchases">Compras</button><button id="average">P. medio</button><button id="levels">Máx. / mín.</button></div>
+ <div class="row" id="channelbutton" hidden><button id="showChannel" type="button" style="flex:1">Canal</button><button id="historybutton" type="button" style="flex:1">Historial</button></div>
  <div id="basis" class="info" hidden></div>
  <div id="review" hidden></div>
  <div id="summary" class="row"></div>
  <div class="info" id="learned"></div>
  <div id="actions">
  <div class="row" id="normal"><button type="button" class="primary" id="edit">Corregir canal</button><button type="button" id="reset">Automático</button></div>
+ </div></div>
  <div id="editor" hidden>
  <div class="row" style="margin-bottom:8px"><button id="pair" style="flex:1">Unir dos mínimos</button><button id="peaks" style="flex:1">Unir dos máximos</button></div>
  <div class="row" id="choose"><button id="A">A · Inicio</button><button id="B">B · Pendiente</button><button id="C">C · Paralela</button></div>
@@ -211,7 +229,7 @@ function mount(node,g,day,scope='nucleo'){
  <label style="margin:9px 0"><input id="learn" type="checkbox" checked>Aprender de esta corrección</label>
  <div class="info" id="training"></div>
  <div class="row"><button id="cancel">Cancelar</button><button id="apply" class="primary">Usar mi canal</button></div>
- </div></div>
+ </div>
  <div id="msg" role="status"></div>
  <div class="split"></div>
  <div id="live"></div>
@@ -221,7 +239,7 @@ function mount(node,g,day,scope='nucleo'){
  <div id="comparison" hidden>
  <div class="row"><span class="tag" id="mapname">Mapa original</span><small id="horizon">+3 a +15 sesiones</small></div>
  <div id="values"></div><div id="pivot"></div></div>
- <details><summary>Bandas por fecha y resultados</summary><div id="results"></div>
+ <details id="detailsTechnical"><summary>Bandas por fecha y resultados</summary><div id="results"></div>
  <div id="detail"></div>
  <p data-xp-copy="exp" style="display:none!important">A y B fijan una banda. C fija su paralela. La propuesta se calcula con cierres anteriores y ejemplos que hayas autorizado antes de ver el mapa. Un solo ejemplo por último cierre, sin contar los borradores.</p>
  <p id="method" data-xp-copy="exp" style="display:none!important">El mapa mantiene sus pesos de origen. Cada fecha es la mediana ponderada y cada nivel es la mediana para esa fecha. Los dos extremos pueden coincidir en la misma fecha. El solapamiento mide la masa visible media dentro del canal. Un canal más ancho puede aumentarlo. No mide la probabilidad de acierto.</p>
@@ -263,6 +281,18 @@ function mount(node,g,day,scope='nucleo'){
   msg=(p.edge==='hi'?'Techo ':'Suelo ')+date(A.day)+' y '+date(B.day)+'. Ajusta la paralela con C.'
   redraw()
  }
+ function dateX(day){
+  const k=g.forecastDays.indexOf(day);if(k>=0)return k;
+  if(!fund||day<=g.forecastDays.at(-1))return null
+  let z=g.x.at(-1),d=Date.parse(g.forecastDays.at(-1)),end=Date.parse(day)
+  if(!Number.isFinite(end)||end-d>90*86400000)return null
+  for(d+=86400000;d<=end;d+=86400000)if(host.XpOrdenX11?.sesion(new Date(d).toISOString().slice(0,10)))z++
+  return z
+ }
+ function analysis15(){
+  if(!map15Cache)try{map15Cache=host.XpNomina?.data15?.(g)||null}catch{}
+  return map15Cache
+ }
  function redraw(){
   let manual=edit?dirty||!!saved:!!saved
   model=manual?calc(p):automatic
@@ -270,8 +300,11 @@ function mount(node,g,day,scope='nucleo'){
   if(!r)return
   const c=r.c,clr=manual?green:gold
   const start=fund&&!edit&&range<=22?h.at(-Math.min(h.length,range)).x:Math.min(h.at(-Math.min(h.length,range)).x,p.A.x-1,p.C.x-1,base.plain.A.x-1,base.plain.C.x-1)
-  const hh=range===Infinity?g.fullHistory:h.filter(a=>a.x>=start),L=hh[0].x-1,R=g.x.at(-1)+1
-  const show=visible&&!edit
+  const show=visible&&!edit,showRec=show&&(!fund||projection==='rec'),showMap=show&&!!fund&&projection==='map'
+  const m15=showMap?analysis15():null
+  const projected=(m15?.m?.q||[]).map(t=>({...t,x:dateX(t.day)})).filter(t=>t.x!=null)
+  const hh=range===Infinity?g.fullHistory:h.filter(a=>a.x>=start),L=hh[0].x-1,R=Math.max(g.x.at(-1),...projected.map(t=>t.x))+1
+  const displayChannel=!fund||edit||channelOn||!visible
   const all=hh.map(t=>t.value).concat(show?[]:[p.A,p.C,p.B].filter(t=>t.x>=L).map(t=>t.value))
   if(fund){
    const bought=fund.buys.filter(t=>!t.before&&t.x!=null&&t.x>=L)
@@ -279,10 +312,11 @@ function mount(node,g,day,scope='nucleo'){
    if(average&&!edit)for(let j=0;j<steps.length;j++){
     if(steps[j].value&&(steps[j+1]?.x??R)>L)all.push(steps[j].value)
    }
-   if(show){
+   if(showRec){
     for(const t of map.points)all.push(t.value)
     if(map.target)all.push(map.target.value)
    }
+   if(projected.length)all.push(m15.m.min,m15.m.max,...projected.map(t=>t.mid))
   }else if(show)all.push(g.min,g.min+g.heat[0].length*g.bin,map.min.value,map.max.value)
   const span=Math.max(.001,Math.max(...all)-Math.min(...all))
   const ref=show?automatic.c:c
@@ -294,25 +328,38 @@ function mount(node,g,day,scope='nucleo'){
   const tx=(x,y,t,color=dim,size=11,align='start')=>`<text x="${x}" y="${y}" fill="${color}" font-size="${size}" text-anchor="${align}">${t}</text>`
   const ln=(x,y,u,v,col,w=1,dash='')=>`<line x1="${x}" y1="${y}" x2="${u}" y2="${v}" stroke="${col}" stroke-width="${w}" stroke-dasharray="${dash}"/>`
   let s='<defs><clipPath id="window"><rect x="3" y="23" width="314" height="226"/></clipPath></defs>'
-  s+=tx(5,13,'●  Cierres',ink,11)+tx(82,13,'━  '+(manual?'Mi canal':base.source),clr,11)+tx(214,13,show?'▦  Mapa original':'Mapa oculto',dim,11)
+  s+=tx(5,13,'━ VL real',ink,11)+ (displayChannel?tx(90,13,'━ '+(manual?'Mi canal':'Canal'),clr,11):'')+tx(210,13,showMap?'▦ Mapa 15':showRec?'▦ XP-REC / GIROS':'Predicción oculta',dim,11)
   for(let i=0;i<5;i++){
    const v=lo+(hi-lo)*i/4,y=Y(v)
    s+=ln(6,y,316,y,grey,.8)+tx(359,y+4,fund&&pct?fmt((v/hh[0].value-1)*100,1)+'%':fmt(v,fund?3:1),dim,11.3,'end')
   }
-  for(const t of [hh[0],hh[Math.floor(hh.length*.49)],last,{x:R-2,day:g.forecastDays.at(-1)}]){
-   if(t!==last&&t!==hh[0]&&t.day!==g.forecastDays.at(-1)&&X(t.x)-X(hh[0].x)<45)continue
+  for(const t of [hh[0],hh[Math.floor(hh.length*.49)],last,{x:R-2,day:projected.at(-1)?.day||g.forecastDays.at(-1)}]){
+   if(t!==last&&t!==hh[0]&&t.day!==(projected.at(-1)?.day||g.forecastDays.at(-1))&&X(t.x)-X(hh[0].x)<45)continue
    const x=t===last?Math.min(253,X(t.x)):Math.min(305,Math.max(21,X(t.x)))
-   s+=tx(t.day===g.forecastDays.at(-1)?308:x,267,date(t.day),dim,11.4,'middle')
+   s+=tx(t.day===(projected.at(-1)?.day||g.forecastDays.at(-1))?308:x,267,date(t.day),dim,11.4,'middle')
   }
   s+='<g clip-path="url(#window)">'
-  if(show&&fund){
+  if(projected.length){
+   const mx=Math.max(0,...projected.flatMap(t=>t.density||[]))
+   for(const t of projected){
+    const step=(m15.m.max-m15.m.min)/t.density.length
+    for(const [j,w] of t.density.entries())if(w>0&&mx>0){
+     const u=m15.m.min+j*step
+     s+='<rect data-mapa15="cell" x="'+X(t.x-.5)+'" y="'+Y(u+step)+'" width="'+(X(1)-X(0))+'" height="'+Math.max(.5,Y(u)-Y(u+step))+'" fill="#ffb772" opacity="'+(.82*Math.sqrt(w/mx))+'"/>'
+    }
+   }
+   const path=projected.map(t=>X(t.x)+','+Y(t.mid)).join(' ')
+   s+='<polyline data-mapa15="median" points="'+path+'" stroke="#ffc572" stroke-width="2.25" stroke-dasharray="4 3" fill="none" stroke-linejoin="round"/>'
+   const l=projected.reduce((a,b)=>a.mid<=b.mid?a:b),m=projected.reduce((a,b)=>a.mid>=b.mid?a:b)
+   for(const [t,col] of [[l,green],[m,gold]])s+='<circle data-mapa15="extreme" cx="'+X(t.x)+'" cy="'+Y(t.mid)+'" r="4" stroke="'+col+'" stroke-width="2" fill="#101b27"/>'
+  }else if(showRec&&fund){
    const mx=Math.max(0,...map.points.map(t=>t.weight))
    const step=last.value*(fund.isin==='IE00B18GC888' ? .000625 : .0025)
    for(const t of map.points){
     const y=Y(t.value+step/2)
     s+='<rect data-giros="cell" x="'+X(t.x-.5)+'" y="'+y+'" width="'+(X(1)-X(0))+'" height="'+Math.max(1,Y(t.value-step/2)-y)+'" fill="#ff985a" opacity="'+(.12+.78*(t.weight/mx)**.46)+'"/>'
    }
-  }else if(show){
+  }else if(showRec&&!fund){
    const mx=Math.max(...map.heat.flat())
    map.heat.forEach((v,j)=>v.forEach((w,k)=>{
     if(!w||!mx)return
@@ -325,12 +372,12 @@ function mount(node,g,day,scope='nucleo'){
    const v=x=>Y(e==='mid'?(c.hi+c.lo)/2+c.slope*x:api.level(c,e,x))
    return ln(X(x1),v(x1),X(x2),v(x2),color,w,d)
   }
-  for(const side of ['lo','hi']){
+  if(displayChannel)for(const side of ['lo','hi']){
 
    const begin=Math.min(p.A.x,p.C.x)
-   s+=rail(c,side,begin,last.x,clr,2.1)+rail(c,side,last.x,R,clr,1.8,'5 3')
+   s+=rail(c,side,begin,last.x,clr,2.1)+rail(c,side,last.x,Math.min(R,g.x.at(-1)+1),clr,1.8,'5 3')
   }
-  s+=rail(c,'mid',Math.min(p.A.x,p.C.x),R,manual?'#489c90':'#a48452',1,'3 4')
+  if(displayChannel)s+=rail(c,'mid',Math.min(p.A.x,p.C.x),Math.min(R,g.x.at(-1)+1),manual?'#489c90':'#a48452',1,'3 4')
   if(fund&&!edit){
    if(purchases)for(const t of fund.buys){
     if(t.x!=null&&t.value>=lo&&t.value<=hi)s+=levelLine('buy',Math.max(6,X(t.x)),Y(t.value),303,t.weight,.8)
@@ -352,16 +399,28 @@ function mount(node,g,day,scope='nucleo'){
   if(fund&&!edit&&purchases)for(const t of fund.buys){
    if(!t.before&&t.x!=null&&t.x>=L)s+=marker(X(t.x),Y(t.value))
   }
-  if(show&&fund&&map.target){
+  if(showRec&&fund&&map.target){
    const t=map.target
    s+='<circle cx="'+X(t.x)+'" cy="'+Y(t.value)+'" r="4.3" stroke="'+(t.kind==='max'?red:green)+'" stroke-width="2.3" fill="#111e2a"/>'
-  }else if(show&&!fund){
+  }else if(showRec&&!fund){
    for(const [t,col] of [[map.max,'#ffb294'],[map.min,'#81d6fa']]){
     s+=`<circle cx="${X(t.x)}" cy="${Y(t.value)}" r="4" stroke="${col}" stroke-width="2.3" fill="#111e2a"/>`
    }
   }
   s+='</g>'
-  for(const k of (edit?['A','B','C'].filter(q=>q!==active).concat(active):['A','B','C'])){
+  if(fund&&!edit){
+   const lab=(t,label,offset,col)=>{
+    const xx=Math.max(51,Math.min(266,X(t.x))),yy=Math.max(40,Math.min(224,Y(t.value)+offset))
+    return ln(X(t.x),Y(t.value),xx,yy,col,.8)+'<rect x="'+(xx-43)+'" y="'+(yy-13)+'" width="86" height="27" rx="6" fill="#192838" stroke="'+col+'" stroke-width=".7"/>'+tx(xx,yy-2,label+' '+date(t.day),col,9.1,'middle')+tx(xx,yy+9,price(t.value),ink,10,'middle')
+   }
+   if(showRec&&map.target){const t=map.target;s+=lab(t,t.kind==='min'?'Mín.':'Máx.',t.kind==='min'?29:-29,t.kind==='min'?green:gold)}
+   if(projected.length){
+    const lo=projected.reduce((a,b)=>a.mid<=b.mid?a:b),hi=projected.reduce((a,b)=>a.mid>=b.mid?a:b)
+    s+=lab({...lo,value:lo.mid},'Mín.',29,green)
+    if(hi!==lo)s+=lab({...hi,value:hi.mid},'Máx.',-29,gold)
+   }
+  }
+  if(displayChannel)for(const k of (edit?['A','B','C'].filter(q=>q!==active).concat(active):['A','B','C'])){
    const q=p[k],x=X(q.x),y=Y(q.value),sel=edit&&active===k
    if(!edit&&q.x<L)continue
    if(!edit){s+=`<circle cx="${x}" cy="${y}" r="4.4" fill="#101b27" stroke="${clr}" stroke-width="2"/>`;continue}
@@ -371,21 +430,25 @@ function mount(node,g,day,scope='nucleo'){
    frame[k]={x,y,by}
   }
   if(first)s+='<circle cx="'+X(first.x)+'" cy="'+Y(first.value)+'" r="8" fill="#101b27" stroke="'+green+'" stroke-width="3"/>'
+  if(fund&&selected&&!edit){const d=selected.x;if(d>=L&&d<=R)s+=ln(X(d),25,X(d),245,'#91a7ba',1.1,'3 4')}
   plot.innerHTML=s
   plot.style.touchAction=edit?'none':'pan-y'
-  id('title').textContent=edit?'Editar canal':saved?'Mi canal':'Canal sugerido'
+  id('title').textContent=edit?'Editar canal':fund?'VL y previsiones':saved?'Mi canal':'Canal sugerido'
   id('close').textContent='Cierre '+date(last.day)+(fund?'':'  ·  '+fmt(last.value))+' / '+base.source
   if(fund){
    const change=100*(last.value/hh[0].value-1)
    id('quote').innerHTML='<div class="row" style="margin-bottom:10px"><strong>'+price(last.value)+'</strong><small>'+(change>0?'+':'')+fmt(change)+' % · periodo</small></div>'
    id('periods').hidden=edit
+   id('modes').hidden=edit;id('layerpanel').hidden=edit||!layersOpen
+   id('channelbutton').hidden=edit
+   id('modeRec').setAttribute('aria-pressed',String(showRec));id('modeMap').setAttribute('aria-pressed',String(showMap));id('modeLayers').setAttribute('aria-pressed',String(layersOpen));id('showChannel').setAttribute('aria-pressed',String(displayChannel))
    for(const [k,on] of [['week',range===5],['month',range===22],['pct',pct]])id(k).setAttribute('aria-pressed',String(on))
    id('all').hidden=edit;id('all').setAttribute('aria-pressed',String(range===Infinity))
    id('filters').hidden=edit;id('basis').hidden=edit
    for(const [k,on] of [['average',average],['levels',levels],['purchases',purchases]])id(k).setAttribute('aria-pressed',String(on))
    id('average').disabled=!steps.some(t=>t.value);id('purchases').disabled=!fund.buys.length
-   id('review').hidden=edit||!purchases||fund.pair.length<2
-   id('basis').hidden=edit||(!id('review').hidden&&fund.count===2&&!levels&&fund.change!==undefined&&fund.pm===fund.pair[1].pm)
+   id('review').hidden=edit||!layersOpen||!purchases||fund.pair.length<2
+   id('basis').hidden=edit||!layersOpen||(!id('review').hidden&&fund.count===2&&!levels&&fund.change!==undefined&&fund.pm===fund.pair[1].pm)
    if(!id('review').hidden&&id('review').dataset.average!==String(average)){
     id('review').innerHTML=review(fund,average)
     id('review').dataset.average=String(average)
@@ -397,6 +460,7 @@ function mount(node,g,day,scope='nucleo'){
   id('state').style.color=r.status==='inside'?green:red
   id('summary').innerHTML='<span>Pendiente <b style="color:'+clr+'">'+(c.slope>0?'+':'')+fmt(c.slope,3)+'</b></span><span>'+r.inside+' de '+r.total+' cierres dentro</span>'
   id('normal').hidden=edit;id('editor').hidden=!edit;id('reset').disabled=!saved
+  if(fund){id('summary').hidden=!layersOpen||edit;id('learned').hidden=!layersOpen||edit;id('live').hidden=!layersOpen||edit}
   id('near').setAttribute('aria-pressed',String(range===45));id('far').setAttribute('aria-pressed',String(range===126))
   for(const k of ['A','B','C'])id(k).setAttribute('aria-pressed',String(k===active))
   id('coord').textContent=active+'  ·  '+date(p[active].day)+'  ·  '+price(p[active].value)
@@ -419,25 +483,26 @@ function mount(node,g,day,scope='nucleo'){
   if(seen||!storage)id('learn').checked=false
   id('training').textContent=seen?'Ajuste sin aprendizaje · Mapa consultado':''
   id('live').innerHTML='<div class="row" style="margin:0 0 11px"><small>Canal a +15 sesiones</small><b>'+fmt(r.bounds.at(-1).lo,fund?3:2)+' – '+price(r.bounds.at(-1).hi)+'</b></div>'
-  id('toggle').hidden=edit;id('comparison').hidden=!show;id('blind').hidden=show||edit
+  id('toggle').hidden=edit||!!fund;id('comparison').hidden=!showRec;id('blind').hidden=show||edit
   id('toggle').textContent=show?'Ocultar mapa':'Contrastar con el mapa'
   id('blind').textContent=seen?'Mapa ya consultado en este cierre.':'Corrige primero si quieres que C18 aprenda. Al ver el mapa se cierra el aprendizaje para este cierre.'
   id('values').innerHTML=''
   id('pivot').innerHTML=''
   if(fund){
    const t=map.target
-   const ready=!!host.XpNomina?.inspect15&&g.fullHistory?.length>=61&&g.forecastDays[4]>=fund.asOf
-   id('toggle').hidden=edit||!(ready||map.points.length||t)
+   const ready=!!host.XpNomina?.data15&&g.fullHistory?.length>=61
+   id('modeMap').disabled=!ready;id('modeRec').disabled=!(map.points.length||t);id('toggle').hidden=true
    if(!ready&&!map.points.length&&!t)id('blind').textContent='Sin mapa ni aviso de giro vigentes para este cierre.'
    const extra=id('planMap')
-   extra.hidden=!show||!ready
-   if(show&&ready){
-    let out=''
-    try{out=host.XpNomina?.inspect15(g)||''}catch{}
-    extra.innerHTML=out||'<p>Sin mapa de 15 sesiones. Revisa los cierres y el calendario del fondo.</p>'
-   }
-   id('comparison').hidden=!show||(!map.points.length&&!t)
-   if(show){
+   extra.hidden=!showMap||!m15
+   const ms=id('mapSummary');ms.hidden=edit||projection!=='map'
+   if(showMap&&m15){
+    const e=m15.effective,d=m15.result?.detail,v=projected.find(z=>z.day===e.vl),lo=projected.reduce((a,b)=>!a||b.mid<a.mid?b:a,null),hi=projected.reduce((a,b)=>!a||b.mid>a.mid?b:a,null)
+    ms.innerHTML='<small style="color:#ffc572">MAPA 15 · SIMULACIÓN</small><div class="row"><b>'+date(e.send)+' → '+date(e.vl)+'</b><b>'+ (v?price(v.mid):'—')+'</b></div><small>Envío simulado · VL estimado</small>'+(d?'<div class="row"><small>'+fmt(d.prob*100,1)+' % escenarios más bajos</small><small>'+fmt(d.gain*100,2)+' % ahorro medio</small></div>':'')+(lo&&hi?'<small>Mín. mediana '+date(lo.day)+' · '+price(lo.mid)+' | Máx. '+date(hi.day)+' · '+price(hi.mid)+'</small>':'')
+    if(extra.dataset.cut!==m15.m.cut){extra.dataset.cut=m15.m.cut;extra.innerHTML='<details><summary>Detalles Mapa 15</summary>'+host.XpMapa15View.render(m15,null,false)+'</details>'}
+   }else if(projection==='map'&&!edit)ms.textContent='Mapa 15 no disponible para los cierres y calendario actuales.'
+   id('comparison').hidden=!showRec||!layersOpen||(!map.points.length&&!t)
+   if(showRec){
     let inside=0,total=0
     for(const z of map.points){
      total+=z.weight
@@ -457,7 +522,7 @@ function mount(node,g,day,scope='nucleo'){
    }).join('')
    id('pivot').innerHTML='<b>'+fmt(a.overlap*100,1)+' % del mapa dentro del canal</b><br><small data-xp-copy="exp" style="display:none!important">Coincidencia orientativa. Los cierres posteriores dirán si acertó cada modelo.</small>'
   }
-  if(show&&(!fund||map.target?.kind==='min'))host.XPEnvios?.enGrafica(id('values'),fund?.isin,fund?map.target.day:map.min.day)
+  if(showRec&&(!fund||map.target?.kind==='min'))host.XPEnvios?.enGrafica(id('values'),fund?.isin,fund?map.target.day:map.min.day)
   const eligible=scores.filter(a=>a.trained)
   const f=(t,k)=>fmt(t.reduce((sum,z)=>sum+z[k],0)/t.length,2)+' %'
   const fits=imitation()
@@ -465,13 +530,20 @@ function mount(node,g,day,scope='nucleo'){
   id('results').innerHTML=im+'<p>'+scores.length+' cortes evaluables · '+eligible.length+' con ejemplos anteriores.</p>'+(eligible.length?'<p>Error medio al precio observado en esos cortes<br>Canal base '+f(eligible,'plain')+' · Aprendido '+f(eligible,'auto')+(fund?'':' · Media del mapa '+f(eligible,'map'))+'</p>':fund?'<p>La comparación de ejes requiere que venza el plazo y se conozcan al menos diez cierres posteriores.</p>':'<p data-xp-copy="exp" style="display:none!important">Se comparan el eje base, el aprendido y la media del mapa al vencer cada plazo con al menos diez cierres. Se evalúa la primera emisión de cada fecha.</p>')
   const human=scores.filter(t=>Number.isFinite(t.manual))
   if(human.length)id('results').innerHTML+='<p>En '+human.length+' cortes corregidos antes de revelar el mapa, error medio frente al precio<br>Tu eje '+f(human,'manual')+' · Automático '+f(human,'auto')+(fund?'':' · Mapa '+f(human,'map'))+'</p>'
+  if(fund){
+   const ins=id('inspector');ins.hidden=edit||!selected
+   if(selected&&!edit){
+    const a=hh.find(t=>t.day===selected.day),q=projected.find(t=>t.day===selected.day),b=r.bounds.find(t=>t.day===selected.day),target=showRec&&map.target?.day===selected.day?map.target:null
+    ins.innerHTML='<div class="row"><b>'+date(selected.day)+'</b><small>'+ (a?'VL '+price(a.value):q?'Mediana '+price(q.mid):target?(target.kind==='min'?'Mín. ':'Máx. ')+price(target.value):'Sin VL confirmado')+'</small></div>'+(b&&displayChannel?'<small>Suelo '+fmt(b.lo,3)+' · Eje '+fmt((b.lo+b.hi)/2,3)+' · Techo '+fmt(b.hi,3)+' €</small>':'')
+   }
+  }
   if(!drag)id('detail').innerHTML='<table><tr><th>Fecha</th><th>Suelo</th><th>Eje</th><th>Techo</th></tr>'+r.bounds.map(t=>'<tr><td>'+date(t.day)+'</td><td>'+fmt(t.lo,fund?3:2)+'</td><td>'+fmt((t.lo+t.hi)/2,fund?3:2)+'</td><td>'+fmt(t.hi,fund?3:2)+'</td></tr>').join('')+'</table>'
  }
  function save(mode){
   const item=api.correction(day,h,base,p,mode==='manual',id('learn').checked&&storage&&!seen,seen)
   item.bounds=copy(model.bounds)
   if(!append(item))return false
-  msg=mode==='manual'?(item.example?'Canal guardado.':'Canal guardado sin entrenar.'):'Automático activo. El aprendizaje anterior se conserva.'
+  map15Cache=null;id('planMap').dataset.cut='';msg=mode==='manual'?(item.example?'Canal guardado.':'Canal guardado sin entrenar.'):'Automático activo. El aprendizaje anterior se conserva.'
   root.dispatchEvent(new CustomEvent('xpchannelchange',{bubbles:true,composed:true,detail:{...copy(item),isin:fund?.isin}}))
   return true
  }
@@ -498,6 +570,11 @@ function mount(node,g,day,scope='nucleo'){
  })
  for(const k of ['A','B','C'])click(k,()=>{active=k;msg='';redraw()})
  if(fund){
+  click('modeRec',()=>{projection='rec';visible=true;selected=null;root.disclose()})
+  click('modeMap',()=>{projection='map';if(!analysis15()){visible=false;redraw();return}visible=true;selected=null;root.disclose()})
+  click('modeLayers',()=>{layersOpen=!layersOpen;redraw()})
+  click('showChannel',()=>{channelOn=!channelOn;redraw()})
+  click('historybutton',()=>{id('records').open=!id('records').open;id('detailsTechnical').open=id('records').open;redraw()})
   click('week',()=>{range=5;redraw()})
   click('month',()=>{range=22;redraw()})
   click('pct',()=>{pct=!pct;redraw()})
@@ -534,6 +611,7 @@ function mount(node,g,day,scope='nucleo'){
   change(t,id('snap').checked?t.value:val,false)
  }
  plot.onpointerdown=e=>{
+  if(!edit&&fund&&e.button===0){const q=pos(e),future=projection==='map'&&visible?(analysis15()?.m?.q||[]).map(t=>({x:dateX(t.day),day:t.day})).filter(t=>t.x!=null):g.forecastDays.map((day,x)=>({day,x}));const choices=[...frame.hh,...future];const near=choices.reduce((a,b)=>Math.abs(frame.X(a.x)-q.x)<=Math.abs(frame.X(b.x)-q.x)?a:b);selected=selected?.day===near.day?null:near;redraw();return}
   if(!edit||drag||e.button!==0)return
   e.preventDefault();const q=pos(e)
   if(picking){pickPair(q);return}
@@ -570,7 +648,7 @@ function mount(node,g,day,scope='nucleo'){
  root.getProjection=()=>copy({day,mode:saved?'manual':'auto',forecast:saved?calc(saved):automatic,baseline:calc(base.plain),used:base.used,map:visible?map:null})
  redraw()
  if(fund)try{host.XpCiclos107?.render(el,g)}catch(err){console.warn('XP-CICLOS no disponible',err)}
- node.append(root);return root
+ node.append(root);if(fund)host.XPEnvios?.enDecision?.(id('decisionBrain'),fund.isin);return root
 }
 host.XpC18View={mount}
 })(window)

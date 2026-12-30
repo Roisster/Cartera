@@ -1,0 +1,56 @@
+const test=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path')
+const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8')
+class E{
+ constructor(){this.refs={};this.style={};this.dataset={};this.children=[];this.hidden=false;this.checked=false;this.textContent=''}
+ set innerHTML(v){this.html=v;if(v.includes('id="plot"'))for(const m of v.matchAll(/id="([a-zA-Z0-9]+)"/g))this.refs[m[1]]=new E()}
+ get innerHTML(){return this.html||''}getElementById(k){return this.refs[k]}attachShadow(){return this.shadowRoot=new E()}
+ append(...v){this.children.push(...v)}setAttribute(k,v){this[k]=v}dispatchEvent(){}getScreenCTM(){return{inverse:()=>({})}}setPointerCapture(){}
+}
+function setup(){
+ const memory={},document={createElement:()=>new E()},localStorage={getItem:k=>memory[k]??null,setItem:(k,v)=>memory[k]=v}
+ const ctx={document,localStorage,console,Intl,Date,JSON,CustomEvent,addEventListener(){},removeEventListener(){},DOMPoint:class{constructor(x,y){this.x=x;this.y=y}matrixTransform(){return this}}}
+ ctx.window=ctx;vm.createContext(ctx)
+ for(const f of ['calendario-orden.js','xp-channel-visual.js','xp-entry-geometry.js','xp-entry-c18.js','xp-coordinador15.js','xp-mapa15-view.js','xp-nomina.js','xp-entry-c18-view.js']){
+  // xp-nomina's UI timer and DOM listeners are irrelevant; actual analyze is used explicitly.
+  if(f==='xp-nomina.js')continue; vm.runInContext(read(f),ctx,{filename:f})
+ }
+ let rows=[];for(let t=Date.parse('2026-06-01');rows.length<126;t+=864e5){let d=new Date(t).toISOString().slice(0,10);if(ctx.XpOrdenX11.sesion(d))rows.push([d,12+rows.length*.002+Math.sin(rows.length/5)*.24])}
+ const last=rows.at(-1)[0],next=d=>{let t=Date.parse(d);do{t+=864e5}while(!ctx.XpOrdenX11.sesion(new Date(t).toISOString().slice(0,10)));return new Date(t).toISOString().slice(0,10)}
+ const days=[];for(let j=0;j<20;j++)days.push(next(days.at(-1)||last))
+ const d=days[0],isin=ctx.XpCoord15.ids[0],v=rows.map(t=>t[1]),issue={vl:last,em:d,on:true,T:days[3],z:-1,P:12.0}
+ const g=ctx.XpC18.fundGeometry(rows.map(t=>t[0]),{v,today:d,executions:[],costHistory:[],signs:[issue]},isin,next,ctx.XpOrdenX11.sesion,issue,[[days[3],12.0,1],[days[4],12.1,.4]])
+ const a15=ctx.XpCoord15.analyze({i:0,rows,days:days.slice(0,16),limit:days[15],t:2,nav:(i,send)=>next(next(send)),open:(_,d)=>ctx.XpOrdenX11.sesion(d),asOf:Date.now()})
+ a.ok(a15?.m?.q?.length===15)
+ ctx.XpNomina={data15:()=>a15};let calls=0;ctx.XPEnvios={enGrafica(){},enDecision:(dest,i)=>{a.equal(i,isin);dest.textContent='Plan oficial de prueba';dest.hidden=false;calls++}}
+ const n=new E(),r=ctx.XpC18View.mount(n,g,last,'fund.'+isin).shadowRoot.refs
+ return{r,g,a15,memory,calls,ctx}
+}
+test('UI30 · una sola gráfica, vista experimental separada y editor C18 conservado',()=>{
+ const {r,g,a15,memory,calls}=setup();a.equal(calls,1);a.equal(r.decisionBrain.textContent,'Plan oficial de prueba')
+ a.equal(r.plot.innerHTML.includes('data-giros="cell"'),false)
+ a.equal(r.plot.innerHTML.includes('data-mapa15="cell"'),false)
+ a.equal(r.layerpanel.hidden,true)
+ r.modeMap.onclick();a.equal(r.plot.innerHTML.includes('data-mapa15="median"'),true)
+ a.equal(r.plot.innerHTML.includes('data-giros="cell"'),false);a.equal(r.planMap.innerHTML.includes('class="heat15"'),false)
+ a.ok(r.mapSummary.innerHTML.includes('SIMULACIÓN'))
+ a.ok(r.mapSummary.innerHTML.includes(a15.effective.send.slice(8)+'/'+a15.effective.send.slice(5,7)))
+ const log=JSON.parse(memory['xp.c18.v1.fund.'+g.fund.isin]);a.equal(log.filter(t=>t.type==='seen').length,1)
+ r.modeRec.onclick();a.equal(r.plot.innerHTML.includes('data-mapa15="median"'),false);a.ok(r.plot.innerHTML.includes('data-giros="cell"'))
+ r.modeLayers.onclick();a.equal(r.layerpanel.hidden,false);r.showChannel.onclick();a.equal(r.showChannel['aria-pressed'],'true')
+ r.edit.onclick();a.equal(r.editor.hidden,false);a.equal(r.modes.hidden,true);r.cancel.onclick();a.equal(r.editor.hidden,true);a.equal(r.modes.hidden,false)
+ a.equal(JSON.parse(memory['xp.c18.v1.fund.'+g.fund.isin]).filter(t=>t.type==='seen').length,1)
+})
+test('UI30 · resumen de decisión nunca convierte un ensayo en orden ni ofrece duplicados',()=>{
+ const s=read('xp-envios.js'),start=s.indexOf('function decisionFondo('),end=s.indexOf('function enDecision(',start)
+ const ctx={fondos:[{isin:'world'}],context:{kind:'observe'},plan115:null,clock:{fecha:'2026-12-30',min:420},valida:d=>/^\d{4}-\d\d-\d\d$/.test(d||''),ddmm:d=>d.slice(8)+'/'+d.slice(5,7)}
+ vm.createContext(ctx);vm.runInContext(s.slice(start,end)+';this.get=decisionFondo',ctx)
+ a.equal(ctx.get('world').state,'Sin aportación pendiente')
+ const row={i:0,fecha:'2027-01-05',state:'future',target:'2027-01-08',price:'2027-01-07',corte:540,origin:'Kalman'}
+ ctx.plan115={rows:[row],preview:true};ctx.context={kind:'preview',amounts:[100]}
+ a.equal(ctx.get('world').state,'Simulación de envío');a.match(ctx.get('world').title,/Vista previa/)
+ ctx.context={kind:'pending',amounts:[100]};ctx.plan115.preview=false
+ a.equal(ctx.get('world').state,'Esperar hasta 05/01');a.equal(ctx.get('world').price,row.price)
+ ctx.context.sent=[0];a.equal(ctx.get('world').state,'Orden registrada')
+ ctx.context.blocked=true;a.equal(ctx.get('world').state,'Revisar órdenes pendientes')
+ ctx.context={kind:'pending',amounts:[100]};ctx.clock={fecha:'2027-01-05',min:541};a.equal(ctx.get('world').state,'Corte pasado · revisar')
+})
