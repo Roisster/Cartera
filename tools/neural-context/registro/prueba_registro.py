@@ -121,7 +121,7 @@ class VL(Caso):
     def test_a_mano_no_puntua_hasta_que_lo_confirme_el_documento(s):
         s.R.emitir();s.sella();s.dia('2027-01-05');x=s.v['World']['2027-01-05'];s.t+=DIA;s.m(fecha='2027-01-06',vl=str(x));s.assertNotIn('evaluable',s.ses());s.R.emitir();s.assertEqual(s.em()[-1]['sin_origen'],['2027-01-06']);s.v['World']['2027-01-06']=x;s.R.vl(s.doc());s.assertEqual(s.ses()['evaluable'],1)
     def test_la_primera_observacion_oficial_es_la_que_cuenta(s):
-        s.R.emitir();s.sella();s.dia('2027-01-05');s.dia('2027-01-06');a=s.inf()['casillas'];s.v['World']['2027-01-06']*=1.01;s.v['World']['2027-01-06']=round(s.v['World']['2027-01-06'],4);s.t+=dt.timedelta(minutes=1);e=s.R.vl(s.doc());s.assertEqual(len(e['datos']['revisa']),1);s.assertEqual(s.R.vl(s.doc()),None);s.assertEqual(a,s.inf()['casillas']);s.assertEqual(s.R.estado().ventana('World')['vl'][-1],s.v['World']['2027-01-06'])
+        s.R.emitir();s.sella();s.dia('2027-01-05');s.dia('2027-01-06');a=s.inf()['casillas'];s.v['World']['2027-01-06']*=1.01;s.v['World']['2027-01-06']=round(s.v['World']['2027-01-06'],4);s.t+=dt.timedelta(minutes=1);e=s.R.vl(s.doc());s.assertEqual(len(e['datos']['revisa']),1);s.assertEqual(s.R.vl(s.doc()),None);s.assertEqual(a,s.inf()['casillas']);s.assertEqual((E0:=s.R.estado()).ventana('World',E0.cohortes[-1]['id'])['vl'][-1],s.v['World']['2027-01-06'])
     def test_revisar_la_entrada_no_toca_la_emision(s):
         s.R.emitir();a=s.em();s.v['World']['2027-01-04']=round(s.v['World']['2027-01-04']*1.01,4);s.t+=dt.timedelta(minutes=1);s.R.vl(s.doc());s.assertEqual(s.R.emitir()['World'],'ya emitida');s.assertEqual(a,s.em());s.R.verificar()
 class Emision(Caso):
@@ -134,7 +134,7 @@ class Emision(Caso):
         R=s.simula('cal',fondos__json=c);R.emitir();E={e['datos']['fondo']:[z['fecha'] for z in e['datos']['sesiones']] for e in R.lee() if e['tipo']=='emision'};s.assertEqual(E['World'][1],'2027-01-07');s.assertEqual(E['Small-Cap'][1],'2027-01-06');R.verificar()
     def test_vl_atrasado(s):s.t=dt.datetime(2027,1,8,23,tzinfo=U);s.assertEqual(set(s.R.emitir().values()),{'VL atrasado: no se emite'})
     def test_chatgpt_cuantiles_invertidos(s):
-        g=modelo.predice;b=s.R.ruta.read_bytes();q0,p0=g(json.loads((s.pz/'modelos.json').read_text()),s.R.estado().ventana('World')['vl'],0)
+        g=modelo.predice;b=s.R.ruta.read_bytes();q0,p0=g(json.loads((s.pz/'modelos.json').read_text()),(E0:=s.R.estado()).ventana('World',E0.cohortes[-1]['id'])['vl'],0)
         def mal(fn):
             q=json.loads(json.dumps(q0));fn(q);return lambda *a:(q,p0)
         def inv(q):q['precio'][2]=q['precio'][2][::-1]
@@ -208,6 +208,29 @@ class Integridad(Caso):
         s.R.emitir();(s.pz/'tsa.pem').write_bytes(OTRA.pem);s.R.version('otra autoridad');h=s.R.solicitud(s.tmp/'q');s.R.recibo(OTRA.sella(h,s.t),OTRA.crl);s.assertEqual(s.R.informe()['cohortes'][0]['sesiones'],{'sin sello externo':20});s.R.recibo(TSA.sella(h,s.t),TSA.crl);s.assertEqual(s.R.informe()['cohortes'][0]['sesiones'],{'pendiente':16,'sellada tarde':4})
         def amplia(E):x=next(e for e in E if e['tipo']=='recibo')['datos'];x['cohortes']=[E[0]['huella']]+x['cohortes']
         s.rehace(amplia);s.no('sello alterado',s.R.verificar)
+    def test_chatgpt3_version_no_aprobada_no_da_datos_a_la_aprobada(s):
+        """A aprobada; B, en simulación, con otra clave, otra autoridad y otra política. Lo que recoge B no puede puntuar a A"""
+        s.R.emitir();s.sella();o=sello_prueba.Recolector(s.tmp/'o',OTRA);(s.pz/'recolector.pem').write_bytes(o.pub);(s.pz/'tsa.pem').write_bytes(OTRA.pem);(s.pz/'politica.json').write_text(json.dumps(dict(POL,modo='SIMULACION')));s.R.version('B')
+        with mock.patch(__name__+'.REC',o):s.cinco()
+        a=s.R.informe()['cohortes'][0];s.assertEqual((a['sesiones'],a['fechas_completas']),({'pendiente':16,'sellada tarde':4},0))
+    def test_version_ajena_no_estorba_ni_ayuda(s):
+        """A → B ajena → A': ni los VL ni los cierres ni las entradas de B pasan a A o a A'; con recogidas propias de A' aprobada, A termina y A' puntúa"""
+        v0={k:(s.pz/k).read_bytes() for k in r.CONFIANZA};s.R.emitir();s.sella();s.dia('2027-01-05');o=sello_prueba.Recolector(s.tmp/'o2',OTRA);(s.pz/'recolector.pem').write_bytes(o.pub);(s.pz/'tsa.pem').write_bytes(OTRA.pem);s.R.version('B');s.aprueba()      # aprobada, pero con otra confianza
+        with mock.patch(__name__+'.REC',o):
+            v=s.v;s.v={f:dict(x) for f,x in v.items()}
+            for d in('06','07','08','11'):s.dia('2027-01-'+d,k=1.05)
+            s.R.emitir();s.assertEqual(s.R.cierres(),[]);s.v=v
+        [(s.pz/k).write_bytes(b) for k,b in v0.items()];s.R.version("A'");X=s.R.estado().cohortes[-1]['id'];s.aprueba();s.assertEqual(s.R.estado().ventana('World',X)['fechas'][-1],'2027-01-05')
+        for d in('06','07','08','11','12'):s.dia('2027-01-'+d);s.t+=dt.timedelta(minutes=1)
+        c=s.R.informe()['cohortes'];s.assertEqual([x['fechas_completas'] for x in c],[1,0,0]);S=s.R.estado();s.assertEqual(S.primero('World','2027-01-06',c[0]['cohorte'])['vl'],s.v['World']['2027-01-06']);s.assertNotEqual(S.primero('World','2027-01-06',c[1]['cohorte'])['vl'],s.v['World']['2027-01-06'])
+        s.R.emitir();s.sella();e=s.em()[-1];s.assertEqual((e['sin_origen'],e['origenes']),([],sorted([c[0]['cohorte'],X])))
+        R=r.Registro(s.R.dir,lambda:s.t,s.pz,[S.aprob[X][1]]);i=R.informe()['cohortes'][-1];s.assertEqual((i['modo'],i['sesiones']['entrada sin origen comprobado']),('PRODUCCIÓN',16))      # si falta fuera la aprobación de A, sus datos no sirven
+    def test_misma_confianza_sin_aprobar_tampoco(s):
+        s.R.emitir();s.sella();p=s.pz/'evaluacion.py';p.write_text(p.read_text()+'#\n');s.R.version('B sin aprobar');s.cinco();s.assertEqual(s.R.informe()['cohortes'][0]['sesiones'],{'pendiente':16,'sellada tarde':4});s.aprueba();s.t+=dt.timedelta(minutes=1);s.R.vl(s.doc());s.assertEqual(s.R.informe()['cohortes'][0]['fechas_completas'],1)
+    def test_cierre_de_version_ajena(s):
+        s.R.emitir();s.sella();p=s.pz/'politica.json';p.write_text(json.dumps(dict(POL,modo='SIMULACION')));s.R.version('B')
+        for d in('05','07','08','11'):s.dia('2027-01-'+d)
+        s.assertEqual(len(s.R.cierres()),4);s.assertEqual(s.R.informe()['cohortes'][0]['sesiones'],{'pendiente':16,'sellada tarde':4})
     def test_lector_archivado(s):
         """si cambia el lector de fichas, lo antiguo se vuelve a leer con la copia de entonces"""
         s.R.emitir();p=s.pz/'recolector.py';p.write_text(p.read_text()+'#\n');s.R.version('lector nuevo');s.t+=DIA;s.v['World']['2027-01-05']=101.;s.no('otra versión del recolector',s.R.vl,s.doc())

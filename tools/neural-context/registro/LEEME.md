@@ -1,5 +1,5 @@
-# Registro sellado (candidato final, sin activar)
-`python -m unittest prueba_registro -v`: 51 pruebas; necesita numpy y openssl 3. Las «chatgpt_*» repiten su auditoría de f5142bc; las «chatgpt2_*», la de da4638a.
+# Registro sellado (candidato, sin activar)
+`python -m unittest prueba_registro -v`: 55 pruebas; necesita numpy y openssl 3. Las «chatgpt_*» repiten su auditoría de f5142bc; las «chatgpt2_*», la de da4638a; «chatgpt3_*», la de 90f5555.
 - `modelo.py` modelos y calendario (sin cambios desde da4638a) · `registro.py` cadena, sellos, VL y verificación · `evaluacion.py` qué puntúa y decisión · `recolector.py` guarda y firma las fichas originales, y las lee.
 - `politica.json` modo, política de sellado, revocación y margen de la recogida · `tsa.pem` y `recolector.pem` vacíos a propósito.
 - `sello_prueba.py` autoridad, clave y fichas inventadas, solo para pruebas · `ensayo.py` ensayos (nunca prueba real) · `historia.py` une la serie larga con el VL oficial · `dosmiradas.py` calibración del criterio · `casos_da4638a.py` los fallos en la versión anterior · `recoger.yml.borrador` tarea de recogida, sin activar.
@@ -14,8 +14,10 @@
 | 4b. VL a mano en la ventana | 1 fecha completa | Emisión excluida; historia congelada | `chatgpt2_4b` |
 | Decisiones no rehechas | Se contaban aparte | Se rehacen con lo archivado o falla | `chatgpt2_decision` |
 | Revocación | No se comprobaba | CRL obligatoria, archivada y con la fecha del sello | `lista_de_revocacion` |
+## Tercera auditoría: confirmada en 90f5555
+Con A aprobada y B en simulación con otra clave, otra autoridad y otra política, lo recogido por B daba a A 1 fecha completa y 16 sesiones. Ahora A queda pendiente: 0 fechas. Pruebas: `chatgpt3_*`, `version_ajena_no_estorba_ni_ayuda`, `misma_confianza_sin_aprobar_tampoco` y `cierre_de_version_ajena`.
 ## Falta antes de activar
-1. Calendario oficial de cada fondo (sin él, el programa no deja aprobar).
+1. Calendario oficial de días sin VL de cada fondo (sin él, el programa no deja aprobar). Lo encontrado está en `calendarios_2027.md`.
 2. Decisión del titular sobre la autoridad de sellado (probada freetsa.org), el criterio y la activación.
 3. Crear la clave del recolector y activar la tarea de recogida.
 4. Revisión independiente de esta versión.
