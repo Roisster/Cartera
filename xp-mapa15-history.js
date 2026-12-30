@@ -1,4 +1,4 @@
-/* UI · historial de extremos de las medianas de Mapa 15, sin intervenir en el motor. */
+/* UI · historial de medianas y extremos de Mapa 15, sin intervenir en el motor. */
 (function(host){
 'use strict'
 const node=typeof module==='object'&&module.exports,coord=node?require('./xp-coordinador15.js'):host.XpCoord15
@@ -16,17 +16,17 @@ function read(storage,isin){
  try{const a=JSON.parse(storage.getItem(key(isin))||'[]');return Array.isArray(a)?a.filter(x=>validDate(x.cut)&&validDate(x.first)&&validDate(x.seen)&&x.cut<x.first&&x.cut<=x.seen&&x.seen<=x.first&&Array.isArray(x.extremes)&&x.extremes.length===2&&x.extremes.every(z=>['min','max'].includes(z.kind)&&validDate(z.target)&&z.target>=x.first&&validPrice(z.value))):[]}catch{return []}
 }
 function save(storage,isin,m,seen){
- // Una observación en la ficha guarda exactamente los extremos no redondeados.
+ // Una observación en la ficha guarda exactamente las medianas y extremos no redondeados.
  if(!validDate(seen)||!validDate(m?.cut)||!validDate(m?.q?.[0]?.day)||m.cut>seen||seen>m.q[0].day||m.cut>=m.q[0].day)return false
  const z=extremes(m.q);if(!z.length)return false
  try{const items=read(storage,isin);if(items.some(x=>x.cut===m.cut&&x.first===m.q[0].day))return false
- items.push({cut:m.cut,first:m.q[0].day,seen,extremes:z});storage.setItem(key(isin),JSON.stringify(items));return true}catch{return false}
+ items.push({cut:m.cut,first:m.q[0].day,seen,extremes:z,q:m.q.map(t=>({day:t.day,mid:t.mid}))});storage.setItem(key(isin),JSON.stringify(items));return true}catch{return false}
 }
 function replay(i,rows,first,model=coord.simulate){
  if(rows.length<61||rows.at(-1)[0]>=first)return null
  const raw=model(i,rows,first);if(!raw||raw.cut!==rows.at(-1)[0]||raw.dates.length!==15||raw.dates[0]!==first||raw.paths.length!==4096)return null
  const q=raw.dates.map((day,k)=>{const a=Float64Array.from(raw.paths,r=>r[k]).sort();return {day,mid:a[2047]+(a[2048]-a[2047])*.5}})
- const z=extremes(q);return z.length?{cut:raw.cut,first,extremes:z}:null
+ const z=extremes(q);return z.length?{cut:raw.cut,first,extremes:z,q}:null
 }
 function recent(g,snapshots,replayed){
  const h=g.fullHistory.slice(-20),actual=new Map(h.map(t=>[t.day,t])),last=h.at(-1)?.day,chosen=new Map()
@@ -37,6 +37,18 @@ function recent(g,snapshots,replayed){
   if(!old||old.source===source&&origin<old.origin)chosen.set(k,{...z,source,origin,cut:x.cut,x:t.x,actual:t.value})
  }
  return [...chosen.values()].sort((a,b)=>a.x-b.x||a.kind.localeCompare(b.kind))
+}
+// Quinta sesión de cada emisión, nunca seleccionar el plazo por acierto posterior.
+function curve(g,snapshots,replayed){
+ const h=g.fullHistory.slice(-20),actual=new Map(h.map(t=>[t.day,t])),chosen=new Map()
+ for(const [list,source] of [[snapshots,'guardado'],[replayed,'reconstruido']])for(const x of list||[]){
+  if(!validDate(x.cut)||!validDate(x.first)||!extremes(x.q).length||x.q[0].day!==x.first||x.cut>=x.first)continue
+  const p=x.q[4],t=actual.get(p.day),origin=source==='guardado'?x.seen:x.first
+  if(!t||!validDate(origin)||origin<x.cut||origin>x.first||origin>=p.day)continue
+  const old=chosen.get(p.day)
+  if(!old||old.source===source&&x.cut<old.cut)chosen.set(p.day,{target:p.day,value:p.mid,actual:t.value,x:t.x,source,origin,cut:x.cut,horizon:5})
+ }
+ return [...chosen.values()].sort((a,b)=>a.x-b.x)
 }
 function origins(history){
  // Todos los cortes observados de la ventana de 35 cierres; cubre los 20 objetivos recientes.
@@ -55,6 +67,6 @@ function collect(g,callback,done){
  if(jobs.length%5===0)callback?.(out.slice());host.setTimeout(tick,0)}
  if(typeof host.setTimeout==='function')host.setTimeout(tick,0);else{while(jobs.length){try{one(jobs.shift())}catch{}}done?.(out)}
 }
-const api={extremes,read,save,replay,recent,origins,collect}
+const api={extremes,read,save,replay,recent,curve,origins,collect}
 if(node)module.exports=api;else host.XpMapa15History=api
 })(typeof window==='undefined'?globalThis:window)

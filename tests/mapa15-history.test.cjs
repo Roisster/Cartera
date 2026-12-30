@@ -24,3 +24,19 @@ test('Registro congelado, prioridad de emisión real, solo fechas objetivo obser
  a.equal(h.save(storage,c.ids[0],m,rows.at(-1)[0]),false)
  a.deepEqual(h.origins(g.fullHistory),Array.from({length:34},(_,i)=>65+i))
 })
+
+test('Curva M15 fija el quinto cierre previsto y conserva la procedencia; no rellena huecos',()=>{
+ const rows=fixture(),storageData={},storage={getItem:k=>storageData[k]??null,setItem:(k,v)=>storageData[k]=v},isin=c.ids[0]
+ const g={fullHistory:rows.map(([day,value],j)=>({day,value,x:j})),fund:{isin}}
+ const m=c.prepare(0,rows.slice(0,85),rows[85][0],c.simulate),r=h.replay(0,rows.slice(0,85),rows[85][0])
+ a.deepEqual(r.q,m.q.map(t=>({day:t.day,mid:t.mid})))
+ a.equal(h.save(storage,isin,m,m.cut),true)
+ const past=h.read(storage,isin);a.deepEqual(past[0].q,r.q)
+ a.equal(h.save(storage,isin,{...m,q:m.q.map(t=>({...t,mid:t.mid+10}))},m.cut),false)
+ const points=h.curve(g,past,[{...r,q:r.q.map(t=>({...t,mid:t.mid+5}))}])
+ a.equal(points.length,1);a.equal(points[0].source,'guardado');a.equal(points[0].target,r.q[4].day);a.equal(points[0].value,r.q[4].mid)
+ a.equal(points[0].actual,rows.find(t=>t[0]===r.q[4].day)[1]);a.equal(points[0].horizon,5)
+ a.equal(h.curve(g,[{...past[0],q:undefined}],[r])[0].source,'reconstruido')
+ a.equal(h.curve(g,[{...past[0],seen:r.q[4].day}],[r])[0].source,'reconstruido')
+ a.equal(h.curve({...g,fullHistory:g.fullHistory.filter(t=>t.day!==r.q[4].day)},past,[r]).length,0)
+})
