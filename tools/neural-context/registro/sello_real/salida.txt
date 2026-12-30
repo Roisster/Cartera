@@ -1,0 +1,6 @@
+{'World': 'VL atrasado: no se emite', 'Emergentes': 'VL atrasado: no se emite', 'Small-Cap': 'emitida', 'Global Bond': 'emitida'}
+huella 2122b994cbdd631b59ca105623d51b73b6ae41b6bb0002875d1ab7b51217a27a
+{'autoridad': 'DirName:/O=Free TSA/OU=TSA/description=This certificate digitally signs documents and time stamp requests made using the freetsa.org online services/CN=www.freetsa.org/emailAddress=busilezas@mailbox.org/L=Wuerzburg/C=DE/ST=Bayern', 'hora': '2026-12-30T04:10:51Z', 'huella': '2122b994cbdd631b59ca105623d51b73b6ae41b6bb0002875d1ab7b51217a27a', 'n': 3, 'politica': 'tsa_policy1', 'serie': '0x0B3F581E'} anotado 2026-12-30T04:10:50Z
+{'sucesos': 5, 'emisiones': 2, 'rehechas': 2, 'sellos': 1, 'decisiones': 0, 'ultima_huella': 'e9716c7483068412a6314d3bb37b30e9170a9eb59e23aaaa02655f83a39002b4'}
+{'pendiente': 8, 'sellada tarde': 2} {'sin los cuatro fondos': 1}
+con otra autoridad: RECHAZADO, la firma del sello no es válida para la autoridad archivada

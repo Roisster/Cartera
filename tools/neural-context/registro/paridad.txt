@@ -1,0 +1,1 @@
+probabilidad: 8.8e-08; paridad con el estudio, 713 orígenes; diferencia máxima en log-VL: {'precio': 1.3e-08, 'red01': 4.5e-09, 'ewma': 4.3e-08, 'garch': 8e-11, 'tipica': 8.6e-11}

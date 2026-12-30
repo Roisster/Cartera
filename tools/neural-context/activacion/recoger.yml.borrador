@@ -1,0 +1,41 @@
+# BORRADOR. No está en .github/workflows y no se ejecuta. Activarlo exige la revisión de ChatGPT y la autorización del titular.
+name: Recoger fichas oficiales
+on:
+  schedule: [{cron: '40 4,20 * * 1-6'}]
+permissions: {}
+concurrency: {group: recolector-neural-context, cancel-in-progress: false}
+jobs:
+  puerta:                          # sin secretos: si el calendario no está confirmado, aquí se acaba
+    if: github.ref == 'refs/heads/main' && vars.RECOLECTOR_ACTIVO == 'si'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions: {contents: read}
+    steps:
+      - uses: actions/checkout@v4  # antes de activar: fijar cada acción por su huella completa, no por la etiqueta
+        with: {persist-credentials: false}
+      - &python
+        run: python3 -m venv "$RUNNER_TEMP/v"; "$RUNNER_TEMP/v/bin/pip" install -q "numpy==VERSION_POR_FIJAR"; echo "$RUNNER_TEMP/v/bin" >> "$GITHUB_PATH"
+      - &puerta                   # verifica certificado, evidencias, aprobación sellada y control de producción
+        run: python tools/neural-context/activacion/puerta.py --cadena CADENA_POR_FIJAR --evidencia EVIDENCIA_POR_FIJAR
+        env: {APROBACION_SHA256: '${{ vars.APROBACION_SHA256 }}', RECOLECTOR_ACTIVO: '${{ vars.RECOLECTOR_ACTIVO }}'}
+  recoger:
+    needs: puerta
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: recolector        # aquí vive la clave; el entorno solo admite la rama main
+    permissions: {contents: read, id-token: write, attestations: write}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - *python
+      - *puerta
+      - env: {CLAVE: '${{ secrets.RECOLECTOR_CLAVE }}'}
+        run: |
+          set -eu; umask 077; k=$(mktemp -p "$RUNNER_TEMP"); trap 'rm -f "$k"' EXIT
+          printf '%s\n' "$CLAVE" > "$k"; unset CLAVE
+          openssl pkey -in "$k" -pubout | cmp - tools/neural-context/registro/recolector.pem
+          python tools/neural-context/registro/recolector.py recogida "$k" https://freetsa.org/tsr https://freetsa.org/crl/root_ca.crl
+      - uses: actions/attest-build-provenance@v2
+        with: {subject-path: recogida/recogida.json}
+      - uses: actions/upload-artifact@v4
+        with: {name: 'recogida-${{ github.run_id }}', path: recogida, retention-days: 90}

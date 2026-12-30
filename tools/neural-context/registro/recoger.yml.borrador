@@ -1,0 +1,21 @@
+# BORRADOR. No está en .github/workflows y no se ejecuta. Activarlo exige autorización del titular (fusionar a main publica la app).
+name: Recoger fichas oficiales
+on:
+  schedule: [{cron: '40 4,20 * * 1-6'}]
+permissions: {contents: read, id-token: write, attestations: write}
+jobs:
+  recoger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: recolector        # aquí vive la clave; ni el registro ni la app pueden leerla
+    steps:
+      - uses: actions/checkout@v4
+      - env: {CLAVE: '${{ secrets.RECOLECTOR_CLAVE }}'}
+        run: |
+          set -eu; umask 077; printf '%s' "$CLAVE" > "$RUNNER_TEMP/k.pem"
+          python tools/neural-context/registro/recolector.py recogida "$RUNNER_TEMP/k.pem" https://freetsa.org/tsr https://freetsa.org/crl/root_ca.crl
+          rm "$RUNNER_TEMP/k.pem"
+      - uses: actions/attest-build-provenance@v2      # segunda prueba, independiente de la clave: GitHub certifica qué ejecución creó el recibo
+        with: {subject-path: recogida/recogida.json}
+      - uses: actions/upload-artifact@v4
+        with: {name: 'recogida-${{ github.run_id }}', path: recogida, retention-days: 90}

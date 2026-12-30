@@ -1,0 +1,155 @@
+{
+ "consulta": "2026-12-30",
+ "aviso": "Propuesta para revisión. Nada de esto está cargado en registro/fondos.json. «cerrados» son laborables en los que se prevé que NO haya VL; «dudosos» son laborables sin evidencia suficiente. «confirmado» solo lo cambia el titular tras la revisión.",
+ "fuentes": {
+  "vanguard_folleto": {
+   "titulo": "Vanguard Investment Series plc, Prospectus, 29 July 2026",
+   "url": "https://fund-docs.vanguard.com/prospectus-en.pdf",
+   "sha256": "748f286dc97a774294fd23b0d14983270fdab36803e9cae3288960ff27d31145",
+   "cita": [
+    "Business Day: Every day except Saturdays, Sundays or the days on which the London Stock Exchange is closed to observe the holidays of Christmas Day, New Year's Day or Good Friday each year.",
+    "The Net Asset Value of each Fund, and the Net Asset Value per Share in each Fund, shall be calculated as of the Valuation Point on each Business Day by the Administrator"
+   ]
+  },
+  "vanguard_operaciones": {
+   "titulo": "2026 and 2027 Fund Holiday Calendars (2027 part dated 17 December 2026)",
+   "url": "https://fund-docs.vanguard.com/holiday-calendar-vanguard-investment-series-plc-irish-funds.pdf",
+   "sha256": "5668d956c85653744629f8cc510d9867dfa9d0d9422d49ecfc3156c3d27a87b8",
+   "nota": "Días sin operaciones, no días sin VL. No se usa para «cerrados»."
+  },
+  "blackrock_folleto": {
+   "titulo": "BlackRock Index Selection Fund, Prospectus, 23 April 2026",
+   "url": "https://www.blackrock.com/es/particulares/literature/prospectus/blackrock-index-selection-fund-prospectus-en.pdf",
+   "sha256": "bfeeb34caa7b9606e60a88f4380e5901c77e1ef8efbb113bff8c4d56bbb6de65",
+   "cita": [
+    "The Net Asset Value of each Sub-Fund will be determined by the Administrator … as at the Valuation Point on each Business Day",
+    "iShares Developed World Index Fund (IE) …: a day on which relevant markets are open for business in Ireland, England and New York",
+    "iShares Emerging Markets Index Fund (IE) …: a day on which the relevant markets are open for business in Ireland and England and where Significant Markets are open"
+   ]
+  },
+  "lse": {
+   "titulo": "London Stock Exchange, business days",
+   "url": "https://www.londonstockexchange.com/equities-trading/business-days",
+   "sha256": "f994c7110f00e640dd318e1ab34cfaedd3d29d9065d829c0a699812758f83887",
+   "nota": "Página descargada el 30/12/2026; copia íntegra en el expediente (activacion/fuentes). La página puede cambiar y con ella su huella."
+  },
+  "euronext_dublin": {
+   "titulo": "Euronext, 2027 Holiday Calendar",
+   "url": "https://live.euronext.com/en/resources/trading-hours-holidays",
+   "sha256": "e443f956482a941e5e2f345ddb63eeb91077713bd273cc641beded56fbc9ed94",
+   "nota": "Página descargada el 30/12/2026; copia íntegra en el expediente (activacion/fuentes). La página puede cambiar y con ella su huella."
+  },
+  "nyse": {
+   "titulo": "NYSE, Holidays & Trading Hours",
+   "url": "https://www.nyse.com/trade/hours-calendars",
+   "sha256": "c7f175cb6e98194f4cfda014d7f655dd376fac5ece1c568ceef9733e0faf07d2",
+   "nota": "Página descargada el 30/12/2026; copia íntegra en el expediente (activacion/fuentes). La página puede cambiar y con ella su huella."
+  }
+ },
+ "fondos": {
+  "Small-Cap": {
+   "isin": "IE00B42W4L06",
+   "estado": "propuesto",
+   "confirmado": false,
+   "fuentes": [
+    "vanguard_folleto",
+    "lse"
+   ],
+   "cerrados": [
+    "2026-12-25",
+    "2027-01-01",
+    "2027-03-26",
+    "2027-12-27"
+   ],
+   "dudosos": [],
+   "hasta": "2027-12-31",
+   "falta": "Solo la conformidad del titular. La regla es del folleto y las fechas son de la Bolsa de Londres; Vanguard no publica una lista fechada de días sin VL."
+  },
+  "Global Bond": {
+   "isin": "IE00B18GC888",
+   "estado": "propuesto",
+   "confirmado": false,
+   "fuentes": [
+    "vanguard_folleto",
+    "lse"
+   ],
+   "cerrados": [
+    "2026-12-25",
+    "2027-01-01",
+    "2027-03-26",
+    "2027-12-27"
+   ],
+   "dudosos": [],
+   "hasta": "2027-12-31",
+   "falta": "Solo la conformidad del titular. La regla es del folleto y las fechas son de la Bolsa de Londres; Vanguard no publica una lista fechada de días sin VL."
+  },
+  "World": {
+   "isin": "IE000ZYRH0Q7",
+   "estado": "incompleto",
+   "confirmado": false,
+   "fuentes": [
+    "blackrock_folleto",
+    "lse",
+    "euronext_dublin",
+    "nyse"
+   ],
+   "cerrados": [
+    "2026-12-25",
+    "2026-12-28",
+    "2027-01-01",
+    "2027-01-18",
+    "2027-02-15",
+    "2027-03-26",
+    "2027-03-29",
+    "2027-05-03",
+    "2027-05-31",
+    "2027-06-18",
+    "2027-07-05",
+    "2027-08-30",
+    "2027-09-06",
+    "2027-11-25",
+    "2027-12-24",
+    "2027-12-27",
+    "2027-12-28"
+   ],
+   "dudosos": [
+    "2026-12-24",
+    "2026-12-31",
+    "2027-12-31"
+   ],
+   "hasta": "2027-12-31",
+   "falta": "Aviso de BlackRock Asset Management Ireland a los partícipes con los días 2027 que no son Dealing/Business Day de iShares Developed World Index Fund (IE); en concreto, el 31/12/2027."
+  },
+  "Emergentes": {
+   "isin": "IE000QAZP7L2",
+   "estado": "sin evidencia suficiente",
+   "confirmado": false,
+   "fuentes": [
+    "blackrock_folleto",
+    "lse",
+    "euronext_dublin"
+   ],
+   "cerrados": [
+    "2026-12-25",
+    "2026-12-28",
+    "2027-01-01",
+    "2027-03-26",
+    "2027-03-29",
+    "2027-05-03",
+    "2027-05-31",
+    "2027-08-30",
+    "2027-12-27",
+    "2027-12-28"
+   ],
+   "dudosos": [
+    "2026-12-24",
+    "2026-12-31",
+    "2027-06-18",
+    "2027-12-24",
+    "2027-12-31"
+   ],
+   "hasta": "2027-12-31",
+   "falta": "Aviso de BlackRock Asset Management Ireland a los partícipes con los días 2027 que no son Dealing/Business Day de iShares Emerging Markets Index Fund (IE), incluidos los «Significant Markets»: Año Nuevo chino (semana del 08/02/2027), fiestas de otoño en China, Taiwán y Corea, 18/06, 24/12 y 31/12."
+  }
+ }
+}

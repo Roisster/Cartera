@@ -1,0 +1,4 @@
+World: 2025-08-21 a 2026-12-22, 349 laborables, 20 sin VL, 17 previstos por la regla | sin VL y no previstos: ['2025-12-24', '2025-12-31', '2026-05-01'] | previstos y con VL: []
+Emergentes: 2025-08-21 a 2026-12-22, 349 laborables, 19 sin VL, 9 previstos por la regla | sin VL y no previstos: ['2025-12-24', '2025-12-31', '2026-02-17', '2026-02-18', '2026-02-19', '2026-02-20', '2026-05-01', '2026-06-19', '2026-09-25', '2026-10-09'] | previstos y con VL: []
+Small-Cap: 2025-01-02 a 2026-12-22, 514 laborables, 4 sin VL, 4 previstos por la regla | sin VL y no previstos: [] | previstos y con VL: []
+Global Bond: 2025-01-02 a 2026-12-22, 514 laborables, 4 sin VL, 4 previstos por la regla | sin VL y no previstos: [] | previstos y con VL: []
