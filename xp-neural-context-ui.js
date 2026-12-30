@@ -1,0 +1,62 @@
+/* Pantalla de NEURAL-CONTEXT dentro de la pestaña NEURAL. Solo consulta la fuente pública de cierres. */
+(function(host){
+'use strict';
+let sel=0,datos=null,pide=null,hora=0;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nd=v=>v==null||!Number.isFinite(v),eur=v=>nd(v)?'N/D':v.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:v<50?3:2})+' €';
+const pct=(v,s)=>nd(v)?'N/D':(s&&v>0?'+':'')+v.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' %';
+const dd=d=>d?d.slice(8,10)+'/'+d.slice(5,7):'N/D',ddy=d=>dd(d)+'/'+d.slice(0,4);
+const cuando=t=>new Date(t).toLocaleString('es-ES',{timeZone:'Europe/Madrid',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+/** real: [[fecha,vl]]; rec: puntos reconstruidos por índice; fut: sesiones posteriores al corte. */
+function grafica(real,rec,fut,titulo){
+ const n=real.length,N=n+fut.length,todo=real.map(q=>q[1]).concat(rec.flatMap(q=>q?[q[1]]:[]),fut.flatMap(q=>q.vl||[]));
+ let lo=Math.min(...todo),hi=Math.max(...todo);const p=Math.max((hi-lo)*.08,hi*.001);lo-=p;hi+=p;
+ const X=i=>7+i*345/Math.max(1,N-1),Y=v=>14+(hi-v)*162/(hi-lo),t=v=>v.toFixed(2),linea=a=>{let d='',on=false;for(const q of a){if(!q){on=false;continue}d+=(on?'L':'M')+t(X(q[0]))+' '+t(Y(q[1]));on=true}return d};
+ let s='<svg viewBox="0 0 420 208" role="img" aria-label="'+esc(titulo)+'">';
+ for(let j=0;j<4;j++){const v=lo+(hi-lo)*j/3;s+='<path d="M7 '+t(Y(v))+'H353" stroke="var(--xn-border)" fill="none"/><text x="359" y="'+t(Y(v)+3)+'" class="xn-small">'+v.toLocaleString('es-ES',{maximumFractionDigits:2})+'</text>'}
+ if(fut.length){const c=[n-1,real[n-1][1]],k=j=>[c,...fut.map((q,i)=>q.vl?[n+i,q.vl[j]]:null)],a=k(2).filter(Boolean),b=k(0).filter(Boolean).reverse();
+  s+='<polygon class="xnc-banda" points="'+a.concat(b).map(q=>t(X(q[0]))+','+t(Y(q[1]))).join(' ')+'"/><path class="xnc-prev" d="'+linea(k(1))+'"/><path d="M'+t(X(n-1))+' 10V180" stroke="var(--xn-muted)" stroke-dasharray="2 4"/>';
+  fut.forEach((q,i)=>{if(q.vl)s+='<circle class="xnc-punto" cx="'+t(X(n+i))+'" cy="'+t(Y(q.vl[1]))+'" r="3"><title>'+esc(dd(q.fecha)+' · '+eur(q.vl[1]))+'</title></circle>'})}
+ if(rec.length)s+='<path class="xnc-rec" d="'+linea(rec.map(q=>q&&[q[0],q[1]]))+'"/>';
+ s+='<path class="xnc-real" d="'+linea(real.map((q,i)=>[i,q[1]]))+'"/><text x="7" y="199" class="xn-small">'+dd(real[0][0])+'</text>';
+ if(fut.length){const f=fut.at(-1).fecha;s+='<text x="'+t(X(n-1))+'" y="199" text-anchor="middle" class="xn-small">'+dd(real[n-1][0])+'</text><text x="352" y="199" text-anchor="end" class="xn-small">'+dd(f)+'</text>'}
+ else s+='<text x="352" y="199" text-anchor="end" class="xn-small">'+dd(real[n-1][0])+'</text>';
+ return s+'</svg>';
+}
+const kpis=(r,n)=>'<div class="xn-kpis"><div><small>'+n+'</small><strong>'+r.n+'</strong></div><div><small>Error de la red</small><strong>'+pct(r.error)+'</strong></div><div><small>Error de repetir el VL</small><strong>'+pct(r.repetir)+'</strong></div></div><small>Dentro de la banda del 80 %: '+pct(r.dentro)+'</small>';
+function pinta(root,provide){
+ const X=host.XPNeuralContext,M=host.XPNeuralContextModel,inp=provide();if(!X||!M||!inp?.today)return;
+ const F=X.FONDOS,hoy=inp.today,ahora=Date.now(),edad=datos?(ahora-Date.parse(datos.generated))/36e5:NaN;
+ const L=F.map((q,i)=>{const o=datos?.series?.[q.isin],u=X.une(inp.series[i],o?.values,hoy);let falta=null;
+  if(!datos)falta=pide?'Consultando cierres oficiales…':'Sin conexión con los cierres oficiales';
+  else if(!(edad>=-1&&edad<=24))falta='Cierres oficiales atrasados';
+  else if(!o?.ok||o.currency!=='EUR')falta='Cierre oficial no disponible';
+  else if(u.conflicto)falta='El VL del '+dd(u.conflicto)+' no coincide con la fuente oficial';
+  // Los cuatro fondos se emiten siempre; el que se está mirando no influye.
+  return {...u,...(falta?{falta}:X.emite(host.localStorage,M,u.serie,i,ahora,hoy))}});
+ const q=L[sel],s=q.serie,e=q.emision,filas=e?X.compara(e,s):[],fut=filas.map(x=>x.valida?x:{...x,vl:null}),ult=s.at(-1);
+ let h='<div class="xn-head"><div><div class="xn-kicker">SHADOW · NO VALIDADA</div><h2>NEURAL-CONTEXT</h2></div><b class="xn-state">'+(e?'Emitida':'N/D')+'</b></div>'+
+ '<div class="xn-funds">'+F.map((x,i)=>'<button type="button" data-xnc="'+i+'" aria-pressed="'+(i===sel)+'">'+esc(x.n)+'</button>').join('')+'</div>'+
+ '<div class="xn-origin"><div><small>Último VL · '+(ult?ddy(ult[0]):'N/D')+'</small><strong>'+eur(ult?.[1])+'</strong></div><div><small>Emitida</small><b>'+(e?cuando(e.emitida):'N/D')+'</b></div></div>';
+ if(q.falta)h+='<div class="xn-warning">'+esc(q.falta)+'</div>';
+ h+='<div class="xn-panel"><h3>Próximas 5 sesiones</h3>'+(ult?grafica(s.slice(-30),[],fut,'VL real y previsión a cinco sesiones'):'')+'<div class="xnc-leyenda"><span class="r">VL real</span>'+(e?'<span class="p">Previsión · banda 80 %</span>':'')+'</div>';
+ if(e){h+='<table class="xnc-tabla"><thead><tr><th>Fecha</th><th>Previsión</th><th>Frente al último</th><th>VL real</th><th>Error</th></tr></thead><tbody>'+filas.map(x=>{
+   const duda=x.fecha&&F[sel].cal.dudosos.includes(x.fecha);
+   return '<tr><td>'+dd(x.fecha)+(duda?' ?':'')+'</td>'+(x.valida?'<td>'+eur(x.vl[1])+'<small>'+eur(x.vl[0])+' a '+eur(x.vl[2])+'</small></td><td>'+pct(100*(x.vl[1]/e.base-1),true)+'</td>':'<td>N/D<small>Fuera de plazo</small></td><td>N/D</td>')+'<td>'+(x.estado==='anulada'?'Anulada':x.estado==='pendiente'?'Pendiente':eur(x.conocido))+'</td><td>'+pct(x.error)+'</td></tr>'}).join('')+'</tbody></table><small>Fechas previstas sin confirmar por la gestora'+(filas.some(x=>F[sel].cal.dudosos.includes(x.fecha))?' · ? puede no haber VL':'')+'</small>'}
+ h+='</div>';
+ const em=X.emisiones(host.localStorage,M,sel);
+ h+='<div class="xn-panel"><h3>Previsiones emitidas y ya comparadas</h3>'+kpis(X.resume(em.flatMap(x=>X.compara(x,s))),'Sesiones')+'</div>';
+ const rec=X.reconstruye(M.red,s,sel);
+ h+='<div class="xn-panel xnc-aparte"><h3>Reconstrucción, no es una previsión</h3><small>Calculada hoy con los VL de 5 sesiones antes</small>'+(rec.some(x=>x.vl)?grafica(rec.map(x=>[x.fecha,x.real]),rec.map((x,i)=>x.vl?[i,x.vl[1]]:null),[],'VL real y reconstrucción a cinco sesiones')+'<div class="xnc-leyenda"><span class="r">VL real</span><span class="c">Reconstruido</span></div>'+kpis(X.resume(rec.map(x=>x.vl?x:{...x,real:null})),'Sesiones'):'<p class="xn-warning">N/D · historial insuficiente</p>')+'</div>'+
+ '<div class="xn-panel"><small>Sin ventaja demostrada frente a métodos sencillos. Guardada solo en este dispositivo, sin sello externo. El registro sellado sigue sin activar.</small></div>';
+ root.innerHTML=h;root.classList.add('xpneural');
+ root.onclick=ev=>{const b=ev.target.closest('[data-xnc]');if(b){sel=+b.dataset.xnc;pinta(root,provide)}};
+}
+function mount(root,provide){
+ if(!root)return;
+ if(!pide&&Date.now()-hora>6e5&&host.XpPrecios110?.download){hora=Date.now();
+  pide=host.XpPrecios110.download(new AbortController().signal).then(d=>{if(d?.schema===110&&d.series)datos=d}).catch(()=>{hora-=54e4}).then(()=>{pide=null;try{pinta(root,provide)}catch(e){console.error('NEURAL-CONTEXT',e)}})}
+ pinta(root,provide);
+}
+host.XPNeuralContextUI={mount};
+})(window);

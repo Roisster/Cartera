@@ -1,0 +1,20 @@
+# Solo pruebas, sin secretos y solo en la rama de trabajo. No recoge, no sella y no publica nada.
+name: Comprobar NEURAL-CONTEXT
+on:
+  push:
+    branches: ['claude/neural-context-shadow-*']
+permissions: {contents: read}
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - run: python3 -m pip install --user --break-system-packages numpy
+      - run: node --test tests/xp-neural-context.test.cjs tests/xp-neural.test.cjs
+      - run: python3 prueba_registro.py
+        working-directory: tools/neural-context/registro
+      - name: La puerta debe estar cerrada
+        run: |
+          if python3 tools/neural-context/activacion/puerta.py; then echo "Puerta abierta sin revisión"; exit 1; fi
