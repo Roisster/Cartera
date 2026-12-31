@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generated": "2026-12-31T06:52:12Z",
-  "edition": "RADAR-007",
+  "generated": "2026-12-31T12:53:37Z",
+  "edition": "RADAR-008",
   "topics": [
     {
       "id": "redes",
@@ -19,10 +19,10 @@
           "fact": "La IEA prevé casi duplicar el consumo eléctrico de centros de datos entre 2025 y 2030, pero advierte de cuellos de botella a corto plazo."
         },
         {
-          "publisher": "IEA",
-          "date": "2026-12-30",
-          "url": "https://www.iea.org/events/iea-workshop-secure-electricity-systems",
-          "fact": "El taller del 14 y 15 de diciembre incluyó alternativas para conectar nuevas cargas, repartir costes y aprovechar mejor las redes existentes."
+          "publisher": "Comisión Europea",
+          "url": "https://energy.ec.europa.eu/topics/infrastructure/european-grids_en",
+          "fact": "El acuerdo provisional del 1 de diciembre sobre TEN-E busca mejorar la planificación transfronteriza de infraestructuras energéticas. La Comisión señala colas de conexión en al menos 16 países de la UE a mediados de 2026.",
+          "date": "2026-12-31"
         },
         {
           "publisher": "Departamento de Energía de EE. UU.",
@@ -69,8 +69,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2026-12-31T06:52:12Z",
-        "expiresAt": "2027-01-30T06:52:12Z"
+        "reviewedAt": "2026-12-31T12:53:37Z",
+        "expiresAt": "2027-01-30T12:53:37Z"
       }
     },
     {
@@ -89,10 +89,10 @@
           "fact": "El informe analiza 8.257 incidentes de 2025; el ransomware y la intervención de IA son riesgos relevantes."
         },
         {
-          "publisher": "World Economic Forum",
-          "date": "2026-12-29",
-          "url": "https://www.weforum.org/stories/cybersecurity/5-cybersecurity-trends-that-defined-2026",
-          "fact": "El balance de 2026 identifica la IA y el riesgo geopolítico como factores importantes de seguridad."
+          "publisher": "Comisión Europea / Reino Unido",
+          "url": "https://digital-strategy.ec.europa.eu/en/news/eu-and-uk-deepen-cooperation-cyber-security-4th-cyber-dialogue-london",
+          "fact": "El cuarto diálogo de la UE y Reino Unido revisó protección de servicios críticos, respuesta a incidentes, fraude y ransomware, procurando contener la carga de cumplimiento para empresas.",
+          "date": "2026-12-31"
         },
         {
           "publisher": "Verizon DBIR",
@@ -139,8 +139,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2026-12-31T06:52:12Z",
-        "expiresAt": "2027-01-30T06:52:12Z"
+        "reviewedAt": "2026-12-31T12:53:37Z",
+        "expiresAt": "2027-01-30T12:53:37Z"
       }
     },
     {
@@ -171,10 +171,10 @@
           "fact": "El informe de 2026 documenta déficits de renovación hídrica y advierte que tarifas insuficientes y financiación mal estructurada amenazan la viabilidad de proyectos."
         },
         {
-          "publisher": "Water.org",
-          "date": "2026-12-30",
-          "url": "https://water.org/about-us/news-press/waterorg-group-launches-blue-access-a-global-coalition-to-bring-bottom-up-financing-for-water-and-sanitation-into-the-mainstream/",
-          "fact": "Blue Access anunció financiación catalítica prevista de 53 millones USD para ampliar el acceso a agua y saneamiento. Es un compromiso, no inversión ejecutada."
+          "publisher": "Comisión Europea / Países Bajos",
+          "url": "https://environment.ec.europa.eu/news/commission-netherlands-commit-stronger-eu-water-laws-implementation-2026-12-04_en",
+          "fact": "El acuerdo del 4 de diciembre contempla medidas contra la contaminación y una metodología europea de eficiencia hídrica, reutilización segura y digitalización mediante medición inteligente.",
+          "date": "2026-12-31"
         },
         {
           "publisher": "Banco Mundial",
@@ -209,8 +209,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2026-12-31T06:52:12Z",
-        "expiresAt": "2027-01-30T06:52:12Z"
+        "reviewedAt": "2026-12-31T12:53:37Z",
+        "expiresAt": "2027-01-30T12:53:37Z"
       }
     },
     {
@@ -245,6 +245,12 @@
           "date": "2026-12-31",
           "url": "https://am.vontobel.com/en/document/90678e3b-f50a-42a4-b1de-0765d59b2635/Annual-Report_20260630_EN_Variopartner-SICAV.pdf#page=11",
           "fact": "A 30/06/2026, la cartera concentraba aproximadamente el 63,7 % del patrimonio en sus diez posiciones principales. Es una composición histórica y no una valoración actual."
+        },
+        {
+          "publisher": "OMS · Asia Pacífico",
+          "url": "https://apo.who.int/newsroom/news/item/28-12-2026-beyond-evidence-3-lessons-for-stronger-health-systems-in-2026",
+          "fact": "La revisión de fin de año identifica presiones simultáneas de envejecimiento, restricciones fiscales y cambio tecnológico. También hace hincapié en reorganización de servicios y desarrollo de personal.",
+          "date": "2026-12-31"
         }
       ],
       "funds": [
@@ -267,8 +273,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-30T18:53:38Z",
-        "reviewedAt": "2026-12-31T06:52:12Z",
-        "expiresAt": "2027-01-30T06:52:12Z"
+        "reviewedAt": "2026-12-31T12:53:37Z",
+        "expiresAt": "2027-01-30T12:53:37Z"
       }
     }
   ],
