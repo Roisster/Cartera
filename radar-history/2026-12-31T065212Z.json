@@ -1,0 +1,341 @@
+{
+  "schema": 1,
+  "generated": "2026-12-31T06:52:12Z",
+  "edition": "RADAR-007",
+  "topics": [
+    {
+      "id": "redes",
+      "title": "Cuello de botella eléctrico",
+      "sector": "Redes eléctricas e infraestructura",
+      "signal": "485 → 950 TWh",
+      "signalLabel": "Consumo de centros de datos · 2025 real / 2030 previsto",
+      "thesis": "Más capacidad digital requiere redes, transformadores y generación. El gasto puede beneficiar a operadores y proveedores.",
+      "counter": "Tipos altos, demoras y costes de conexión; no toda la energía ni toda la infraestructura captará la demanda de IA.",
+      "evidence": [
+        {
+          "publisher": "IEA",
+          "date": "2026-12-30",
+          "url": "https://www.iea.org/reports/key-questions-on-energy-and-ai/executive-summary",
+          "fact": "La IEA prevé casi duplicar el consumo eléctrico de centros de datos entre 2025 y 2030, pero advierte de cuellos de botella a corto plazo."
+        },
+        {
+          "publisher": "IEA",
+          "date": "2026-12-30",
+          "url": "https://www.iea.org/events/iea-workshop-secure-electricity-systems",
+          "fact": "El taller del 14 y 15 de diciembre incluyó alternativas para conectar nuevas cargas, repartir costes y aprovechar mejor las redes existentes."
+        },
+        {
+          "publisher": "Departamento de Energía de EE. UU.",
+          "date": "2026-12-30",
+          "url": "https://www.energy.gov/oe/articles/does-office-electricity-publishes-2026-draft-national-transmission-needs-study",
+          "fact": "El borrador nacional de julio de 2026 identifica mayor necesidad de transmisión para atender centros de datos, nueva industria y otras cargas."
+        },
+        {
+          "publisher": "IEA",
+          "date": "2026-12-30",
+          "url": "https://www.iea.org/news/iea-convenes-government-and-industry-leaders-to-address-key-issues-in-fast-moving-field-of-energy-and-ai",
+          "fact": "La reunión del 10 de diciembre de 2026 abordó la integración de centros de datos en redes y la transparencia de proyectos previstos."
+        },
+        {
+          "publisher": "IEA",
+          "date": "2026-12-30",
+          "url": "https://www.iea.org/news/tripling-annual-grid-spending-over-the-next-decade-is-key-to-enable-africa-to-meet-its-electricity-goals",
+          "fact": "El análisis de redes africanas destaca que la inversión en transmisión debe aumentar, pero identifica la solvencia de las eléctricas y la financiación como restricciones."
+        },
+        {
+          "publisher": "IEA",
+          "url": "https://www.iea.org/reports/electricity-2026/executive-summary",
+          "fact": "La IEA estima más de 2.500 GW de proyectos en espera de conexión. Satisfacer la demanda prevista exigiría elevar cerca del 50 % la inversión anual en redes para 2030.",
+          "date": "2026-12-31"
+        }
+      ],
+      "funds": [
+        {
+          "isin": "IE00BYSJTY39",
+          "name": "First Sentier Global Listed Infrastructure I EUR Acc",
+          "currency": "EUR",
+          "type": "Fondo",
+          "ter": 1.59,
+          "feeDate": "2026-11-30",
+          "catalogueDate": "2026-12-31",
+          "match": "Parcial: también transportes y otros activos",
+          "doc": "https://www.firstsentierinvestors.com/uploadedFiles/Content/UploadedLiterature/auto/EMEA/pdffundfactsheets/IE00BYSJTY39-First-Sentier-Global-Listed-Infrastructure-Fund-I-EUR-en-gb.pdf",
+          "valuation": null,
+          "overlap": null,
+          "netExcess": null,
+          "gate": "watch"
+        }
+      ],
+      "signalMeta": {
+        "type": "structural",
+        "observedAt": "2026-12-29T13:19:00Z",
+        "reviewedAt": "2026-12-31T06:52:12Z",
+        "expiresAt": "2027-01-30T06:52:12Z"
+      }
+    },
+    {
+      "id": "ciber",
+      "title": "Ciberataques y seguridad digital",
+      "sector": "Ciberseguridad",
+      "signal": "8.257",
+      "signalLabel": "Incidentes analizados por ENISA en 2025",
+      "thesis": "La protección de datos, redes e identidades puede captar presupuestos de seguridad recurrentes.",
+      "counter": "Concentración tecnológica, valoraciones exigentes y competencia.",
+      "evidence": [
+        {
+          "publisher": "ENISA / UE",
+          "date": "2026-12-30",
+          "url": "https://digital-skills-jobs.europa.eu/en/learning-space/resources/enisa-threat-landscape-2026",
+          "fact": "El informe analiza 8.257 incidentes de 2025; el ransomware y la intervención de IA son riesgos relevantes."
+        },
+        {
+          "publisher": "World Economic Forum",
+          "date": "2026-12-29",
+          "url": "https://www.weforum.org/stories/cybersecurity/5-cybersecurity-trends-that-defined-2026",
+          "fact": "El balance de 2026 identifica la IA y el riesgo geopolítico como factores importantes de seguridad."
+        },
+        {
+          "publisher": "Verizon DBIR",
+          "date": "2026-12-30",
+          "url": "https://www.verizon.com/about/news/breach-industry-wide-dbir-finds",
+          "fact": "El DBIR de 2026 sitúa a terceros en el 48 % de las brechas de su muestra, con datos de 2025."
+        },
+        {
+          "publisher": "Comisión Europea / ENISA",
+          "date": "2026-12-30",
+          "url": "https://digital-strategy.ec.europa.eu/en/library/cyber-resilience-act-turning-europes-ambition-stronger-product-security",
+          "fact": "El 11 de diciembre se revisó la aplicación de la Ley de Ciberresiliencia; las obligaciones esenciales de seguridad de productos y marcado CE llegan en 2027."
+        },
+        {
+          "publisher": "Comisión Europea",
+          "date": "2026-12-30",
+          "url": "https://digital-strategy.ec.europa.eu/en/news/commission-launches-challenge-ai-powered-cybersecurity",
+          "fact": "El programa europeo de ciberseguridad prevé 15 millones de euros para un concurso de soluciones basadas en IA; es presupuesto previsto, no ingresos de empresas cotizadas."
+        },
+        {
+          "publisher": "Comisión Europea / G7",
+          "url": "https://digital-strategy.ec.europa.eu/en/news/g7-cybersecurity-working-group-concludes-its-2026-session-paris",
+          "fact": "El grupo G7 del 3 de diciembre abordó ataques facilitados por IA y resiliencia de pymes. ENISA se incorporó al nivel superior de coordinación internacional de vulnerabilidades.",
+          "date": "2026-12-31"
+        }
+      ],
+      "funds": [
+        {
+          "isin": "LU2286300988",
+          "name": "Allianz Cyber Security AT EUR Acc",
+          "currency": "EUR",
+          "type": "Fondo",
+          "ter": 2.1,
+          "feeDate": "2026-05-11",
+          "catalogueDate": "2026-12-31",
+          "match": "Directa: temática de seguridad digital",
+          "doc": "https://unicaja.webfg.com/pdfdownload/dfi/LU2286300988/dfi_priip_2026-05-11.pdf",
+          "valuation": null,
+          "overlap": null,
+          "netExcess": null,
+          "gate": "watch"
+        }
+      ],
+      "signalMeta": {
+        "type": "structural",
+        "observedAt": "2026-12-29T13:19:00Z",
+        "reviewedAt": "2026-12-31T06:52:12Z",
+        "expiresAt": "2027-01-30T06:52:12Z"
+      }
+    },
+    {
+      "id": "agua",
+      "title": "Escasez y gestión del agua",
+      "sector": "Tratamiento, eficiencia e infraestructuras hídricas",
+      "signal": "+26 %",
+      "signalLabel": "Financiación multilateral de agua · 2025 frente a 2024",
+      "thesis": "Reutilización, tratamiento y eficiencia hídrica reciben inversión para responder a la escasez.",
+      "counter": "La financiación de obras no garantiza beneficios de empresas cotizadas.",
+      "evidence": [
+        {
+          "publisher": "Banco Mundial",
+          "date": "2026-12-30",
+          "url": "https://www.worldbank.org/en/news/press-release/2026/12/09/world-bank-group-and-partners-mobilize-investments-expand-water-security-and-jobs",
+          "fact": "Los bancos multilaterales aprobaron 24.600 millones USD en 2025, un 26 % más que en 2024."
+        },
+        {
+          "publisher": "OMM",
+          "date": "2026-12-30",
+          "url": "https://wmo.int/media/news/exceptional-el-nino-nears-its-peak-impacts-will-persist-2027",
+          "fact": "La actualización de diciembre prevé que el fuerte El Niño persista durante enero-marzo de 2027, con riesgos regionales de déficit de lluvia y presión hídrica."
+        },
+        {
+          "publisher": "OCDE",
+          "date": "2026-12-29",
+          "url": "https://www.oecd.org/en/publications/financing-water-security_7cf3f5bd-en.html",
+          "fact": "El informe de 2026 documenta déficits de renovación hídrica y advierte que tarifas insuficientes y financiación mal estructurada amenazan la viabilidad de proyectos."
+        },
+        {
+          "publisher": "Water.org",
+          "date": "2026-12-30",
+          "url": "https://water.org/about-us/news-press/waterorg-group-launches-blue-access-a-global-coalition-to-bring-bottom-up-financing-for-water-and-sanitation-into-the-mainstream/",
+          "fact": "Blue Access anunció financiación catalítica prevista de 53 millones USD para ampliar el acceso a agua y saneamiento. Es un compromiso, no inversión ejecutada."
+        },
+        {
+          "publisher": "Banco Mundial",
+          "date": "2026-12-30",
+          "url": "https://www.worldbank.org/en/events/2026/12/17/accelerating-action-on-water-from-commitments-to-delivery-beyond-the-un-water-conf",
+          "fact": "La sesión del 17 de diciembre identifica la recuperación de costes, la regulación y la solvencia de operadores como barreras para atraer inversión privada."
+        },
+        {
+          "publisher": "Banco Mundial",
+          "url": "https://www.worldbank.org/en/news/press-release/2026/12/08/africa-rise-world-bank-group-expands-irrigation-in-eastern-and-southern-africa",
+          "fact": "Africa RISE anunció un presupuesto inicial de 670 millones USD de la AIF para riego resiliente. La movilización de capital privado y la ampliación de superficie son objetivos, no resultados.",
+          "date": "2026-12-31"
+        }
+      ],
+      "funds": [
+        {
+          "isin": "LU2146190835",
+          "name": "Robeco Sustainable Water D EUR",
+          "currency": "EUR",
+          "type": "Fondo",
+          "ter": 1.71,
+          "feeDate": "2026-10-31",
+          "catalogueDate": "2026-12-31",
+          "match": "Directa: soluciones para agua",
+          "doc": "https://www.robeco.com/es-es/productos/fondos/isin-lu2146190835/robeco-sustainable-water-d-eur",
+          "valuation": null,
+          "overlap": null,
+          "netExcess": null,
+          "gate": "watch"
+        }
+      ],
+      "signalMeta": {
+        "type": "structural",
+        "observedAt": "2026-12-29T13:19:00Z",
+        "reviewedAt": "2026-12-31T06:52:12Z",
+        "expiresAt": "2027-01-30T06:52:12Z"
+      }
+    },
+    {
+      "id": "medtech",
+      "title": "Capacidad sanitaria y tecnología médica",
+      "sector": "Tecnología médica",
+      "signal": "11,1 millones",
+      "signalLabel": "Déficit mundial de profesionales sanitarios previsto para 2030 · OMS",
+      "thesis": "El envejecimiento y la escasez de personal pueden aumentar la demanda de diagnóstico, dispositivos y tecnologías que mejoren la productividad clínica. Es una hipótesis de inversión, no un pronóstico de rentabilidad.",
+      "counter": "Regulación, reembolso y valoraciones pueden frenar la adopción. Concentración elevada: diez posiciones representaban el 63,7 % del patrimonio a 30/06/2026. El fondo no está dedicado exclusivamente a automatización.",
+      "evidence": [
+        {
+          "publisher": "OMS",
+          "date": "2026-12-30",
+          "url": "https://www.who.int/news/item/19-10-2026-one-in-four-doctors-nearing-retirement-age-as-who-warns-of-global-health-workforce-gap",
+          "fact": "La OMS proyecta una escasez mundial de 11,1 millones de trabajadores sanitarios en 2030 y advierte del envejecimiento de la plantilla."
+        },
+        {
+          "publisher": "OCDE / Comisión Europea",
+          "date": "2026-12-30",
+          "url": "https://www.oecd.org/en/publications/health-at-a-glance-europe-2026_64707ff8-en/full-report/executive-summary_18f5f64d.html",
+          "fact": "El informe estima que faltaban alrededor de 1,2 millones de médicos, enfermeros y matronas en la UE en 2024. Las herramientas digitales presentan potencial, pero hacen falta evaluaciones rigurosas."
+        },
+        {
+          "publisher": "OMS Europa",
+          "url": "https://www.who.int/europe/news/item/14-12-2026-how-digital-technologies-can-support-health-workers-in-rural-and-remote-areas--a-new-who-analysis",
+          "fact": "El informe del 14 de diciembre estudia cómo herramientas digitales pueden apoyar al personal sanitario rural, pero señala que por sí solas no resuelven la retención de profesionales.",
+          "date": "2026-12-31"
+        },
+        {
+          "publisher": "Vontobel · informe auditado",
+          "date": "2026-12-31",
+          "url": "https://am.vontobel.com/en/document/90678e3b-f50a-42a4-b1de-0765d59b2635/Annual-Report_20260630_EN_Variopartner-SICAV.pdf#page=11",
+          "fact": "A 30/06/2026, la cartera concentraba aproximadamente el 63,7 % del patrimonio en sus diez posiciones principales. Es una composición histórica y no una valoración actual."
+        }
+      ],
+      "funds": [
+        {
+          "isin": "LU0329630130",
+          "name": "MIV Global Medtech Fund P2 EUR Acc",
+          "currency": "EUR",
+          "type": "Fondo",
+          "ter": 1.61,
+          "feeDate": "2026-06-30",
+          "catalogueDate": "2026-12-31",
+          "match": "Tecnología médica amplia; exposición a productividad clínica pendiente de verificar",
+          "doc": "https://am.vontobel.com/en/view/LU0329630130/variopartner-sicav-miv-global-medtech-fund",
+          "valuation": null,
+          "overlap": null,
+          "netExcess": null,
+          "gate": "watch"
+        }
+      ],
+      "signalMeta": {
+        "type": "structural",
+        "observedAt": "2026-12-30T18:53:38Z",
+        "reviewedAt": "2026-12-31T06:52:12Z",
+        "expiresAt": "2027-01-30T06:52:12Z"
+      }
+    }
+  ],
+  "registry": [
+    {
+      "isin": "IE00BYSJTY39",
+      "name": "First Sentier Global Listed Infrastructure I EUR Acc",
+      "screenedAt": "2026-12-29",
+      "minEur": 1,
+      "catalogueDate": "2026-12-31",
+      "fundReturn1y": 17.3,
+      "indexReturn1y": 17,
+      "asOf": "2026-11-30",
+      "benchmark": "FTSE Global Core Infrastructure 50/50 Net",
+      "source": "https://www.firstsentierinvestors.com/uploadedFiles/Content/UploadedLiterature/auto/EMEA/pdffundfactsheets/IE00BYSJTY39-First-Sentier-Global-Listed-Infrastructure-Fund-I-EUR-en-gb.pdf",
+      "usaPct": 58.3,
+      "usaAsOf": "2026-11-30",
+      "risk": 4,
+      "fullPositions": false
+    },
+    {
+      "isin": "LU2286300988",
+      "name": "Allianz Cyber Security AT EUR Acc",
+      "screenedAt": "2026-12-29",
+      "minEur": 1,
+      "catalogueDate": "2026-12-31",
+      "fundReturn1y": 37.5,
+      "indexReturn1y": 56.15,
+      "asOf": "2026-09-30",
+      "benchmark": "ISE Cyber Security UCITS Total Return Net EUR",
+      "source": "https://www.servicios.deutsche-bank.es/documentacionfondos/getDocumento?codCont=NA&codDoc=LU2286300988&codSus=FGES&idioma=ES",
+      "usaPct": 94.48,
+      "usaAsOf": "2026-09-30",
+      "risk": 5,
+      "fullPositions": false
+    },
+    {
+      "isin": "LU2146190835",
+      "name": "Robeco Sustainable Water D EUR",
+      "screenedAt": "2026-12-29",
+      "minEur": 0,
+      "catalogueDate": "2026-12-31",
+      "fundReturn1y": 6.95,
+      "indexReturn1y": 19.45,
+      "asOf": "2026-09-30",
+      "benchmark": "MSCI ACWI Net Return EUR",
+      "source": "https://www.robeco.com/es-es/productos/fondos/isin-lu2146190835/robeco-sustainable-water-d-eur?tab=overview",
+      "usaPct": null,
+      "usaAsOf": null,
+      "risk": 4,
+      "fullPositions": false
+    },
+    {
+      "isin": "LU0329630130",
+      "name": "MIV Global Medtech Fund P2 EUR Acc",
+      "screenedAt": "2026-12-31",
+      "catalogueDate": "2026-12-31",
+      "minEur": 1,
+      "risk": 4,
+      "fundReturn1y": null,
+      "indexReturn1y": null,
+      "asOf": null,
+      "benchmark": null,
+      "source": null,
+      "usaPct": null,
+      "usaAsOf": null,
+      "fullPositions": false
+    }
+  ]
+}
