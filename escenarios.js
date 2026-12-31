@@ -108,16 +108,17 @@ function track(a,x,series){
  const units=x.units(a.origin);
  if(!vec(units,v=>ok(v)&&v>=0))return missing('Faltan participaciones conciliadas del ancla '+a.origin+'.');
  if(!same(a.units,units))return missing('Se corrigieron las participaciones del ancla '+a.origin+'. Se conserva la versión.');
- const quotes=x.quotes.filter(z=>z.fecha>=a.origin&&z.fecha<=x.today);
+ const quotes=(x.trackingQuotes||x.quotes).filter(z=>z.fecha>=a.origin&&z.fecha<=x.today);
  if(quotes[0]?.fecha!==a.origin)return missing('Ancla sin conciliación de órdenes en '+a.origin+'.');
- const t=series(quotes,x.units,x.today,a.origin);
- const observed=new Map(t.rows.map(v=>[v.date,v.value])),prices=new Map(quotes.map(v=>[v.fecha,v.vl]));
+ const t=series(quotes,x.units,x.today,a.origin,x.readFlows);
+ const observed=new Map(t.rows.map(v=>[v.date,v])),prices=new Map(quotes.map(v=>[v.fecha,v.vl]));
  for(const p0 of a.points.slice(1)){
   const p={...p0,d:sesionPrevia(p0.d)}; // versiones guardadas antes de contar los festivos
   if(p.d>x.today)break;
-  const v=p.d>a.created?observed.get(p.d):null;
+  const observation=p.d>a.created?observed.get(p.d):null,v=observation?observation.value:null;
   const wealth=pos(v)?sum(x.units(p.d).map((u,i)=>u*prices.get(p.d)[i])):null;
-  rows.push({d:p.d,v,wealth,...classify(v,p.q)});
+  // Un puente Dietz es orientativo: no valida el escenario.
+  rows.push({d:p.d,v,wealth,...(observation?.estimated?{...classify(null,p.q),zone:'Estimado',estimated:true}:classify(v,p.q))});
  }
  const last=t.rows.at(-1),first=sesionPrevia(a.points[1].d);
  if(x.today>sesionPrevia(a.points.at(-1).d))return {rows,daily:t.rows,reason:'Horizonte terminado.',state:'ended',anchorValid:true,last,first};
@@ -137,11 +138,13 @@ function performanceView(a,x,series,months){
   const euro=k=>B*(p.q[k]-1);
   return {f:i?sesionPrevia(p.d):a.origin,lo:euro(0),l33:euro(1),mid:euro(2),h67:euro(3),hi:euro(4),B};
  });
- const actual=t.daily.filter(r=>r.date>=a.origin&&r.date<=end&&pos(r.value)).map(r=>({f:r.date,eur:B*(r.value-1),pct:100*(r.value-1)}));
- const last=actual.at(-1);
- const pending=last?.f<end&&t.daily.at(-1)?.date===last?.f&&x.confirmedQuotes?.some(q=>q.fecha>last.f&&q.fecha<=end);
+ const actual=t.daily.filter(r=>r.date>=a.origin&&r.date<=end&&pos(r.value)).map(r=>({f:r.date,eur:B*(r.value-1),pct:100*(r.value-1),...(r.estimated?{estimated:true}:{})}));
+ const last=actual.at(-1),estimated=!!last?.estimated;
+ const next=x.confirmedQuotes?.find(q=>last&&q.fecha>last.f&&q.fecha<=end);
+ const pending=!!(last?.f<end&&t.daily.at(-1)?.date===last?.f&&next);
+ const message=pending?(/pendiente de conciliar|incompatib|incompletas/i.test(t.reason)?t.reason:'Órdenes o participaciones sin conciliar desde el '+next.fecha.slice(8)+'/'+next.fecha.slice(5,7)+'.'):estimated?'Rentabilidad estimada · compras entre cierres comunes.':'';
  return {actual,curve,origin:a.origin,created:a.created,performance:true,base:B,
-   message:pending?'Seguimiento pendiente de conciliar.':'',pending:!!pending};
+   message,pending,estimated};
 }
 // Las versiones congeladas son inmutables. La escritura se hará con el
 // resto de la copia, solo después de comprobar todos los documentos.
@@ -243,10 +246,10 @@ function render(root,a,x,series,others){
  let yr,box;
  for(const z of obs.slice().reverse()){
   if(yr!==z.d.slice(0,4)){yr=z.d.slice(0,4);box=document.createElement('details');const l=document.createElement('summary');l.textContent=yr+' · '+z.zone+' al '+z.d;box.append(l);log.append(box)}
-  row(box,z.d+(pos(z.v)?' · '+pct(z.v)+' · '+money(z.wealth):''),z.zone+(pos(z.v)?' · '+z.pct+(z.tail?' · '+z.tail+' ('+(z.excess*100).toFixed(2)+' pp)':''):''));
+  row(box,z.d+(pos(z.v)?' · '+pct(z.v)+' · '+money(z.wealth):''),z.zone+(pos(z.v)&&!z.estimated?' · '+z.pct+(z.tail?' · '+z.tail+' ('+(z.excess*100).toFixed(2)+' pp)':''):''));
  }
  if(!obs.length)log.textContent=t.anchorValid?'Primer cierre mensual previsto el '+t.first+'.':'Seguimiento bloqueado: '+t.reason;
- if(t.anchorValid&&t.last&&t.last.date>a.origin){const k=document.createElement('p');k.className='small';k.textContent='Último cierre diario conciliado desde el ancla: '+t.last.date+' · '+pct(t.last.value)+'. Lectura informativa sin clasificar el escenario.';log.append(k)}
+ if(t.anchorValid&&t.last&&t.last.date>a.origin){const k=document.createElement('p');k.className='small';k.textContent=(t.last.estimated?'Último cierre diario estimado desde el ancla: ':'Último cierre diario conciliado desde el ancla: ')+t.last.date+' · '+pct(t.last.value)+'. Lectura informativa sin clasificar el escenario.';log.append(k)}
  const m=el('Method');m.replaceChildren();
  const text=s=>{const b=document.createElement('p');b.textContent=s;m.append(b)};
  text('Versión emitida el '+a.created+' con base en '+a.origin+'. Simulación nominal en EUR, sin impuestos. 10.000 trayectorias conjuntas con bloques de 12 meses. Las tres curvas muestran cuantiles por fecha. Entre P33,33 y P66,67 la zona es intermedia. Las colas se marcan fuera de P10–P90.');

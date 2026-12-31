@@ -627,7 +627,7 @@ body.priv .invested32{filter:blur(7px);user-select:none}
 <script src="./xp-precios.js?v=4"></script>
 <script src="./xp-exposicion.js?v=1"></script>
 <script src="./proyeccion.js?v=16"></script>
-<script src="./escenarios.js?v=8"></script>
+<script src="./escenarios.js?v=9"></script>
 <script src="./aporte-satelite.js?v=2"></script>
 <script src="./cuarentena.js?v=13"></script>
 <script src="./urbanitae-pagos.js?v=2"></script>
@@ -5260,9 +5260,20 @@ function scenarioSnapshot112(){
   r.vl.every((v,i)=>Number.isFinite(+v)&&+v>0&&propios(r).includes(i))&&![0,6].includes(new Date(r.fecha).getUTCDay()))
  .map(r=>({fecha:r.fecha,vl:r.vl.map(Number)}));
  const quotes=confirmedQuotes.filter(r=>eligible(r.fecha));
+ // Seguimiento de una emisión ya congelada: una compra que estaba en tránsito
+ // en ese día, pero hoy está documentada, no invalida los VL propios de ese día.
+ // No levantar el bloqueo de un traspaso a medias, una orden todavía abierta
+ // o unas participaciones ausentes. La emisión nueva conserva quotes estrictos.
+ const trackingQuotes=confirmedQuotes.filter(r=>{
+  if(eligible(r.fecha))return true;
+  const k=scenarioPlan112(r.fecha);
+  if(k<0||!units(r.fecha))return false;
+  const historical=transito(k,r.fecha),settled=transito(k);
+  return !historical.falta&&!historical.tras&&!settled.falta&&!settled.pend&&!settled.tran;
+ });
  let catalog=null;
  try{catalog=JSON.parse(localStorage.getItem('motorPatrimonial.xperity.cma.v1')||$('xpDefault').textContent)}catch{}
- return {today,quotes,confirmedQuotes,units,abiertas:!!(NOW?.pend||NOW?.tran||NOW?.falta),isin:S70.ISIN.slice(),ter:NUC_TER.slice(),demo:p.demo,total:p.total,latest:NOW?.f,
+ return {today,quotes,trackingQuotes,confirmedQuotes,units,readFlows:quarantineCoreFlows,abiertas:!!(NOW?.pend||NOW?.tran||NOW?.falta),isin:S70.ISIN.slice(),ter:NUC_TER.slice(),demo:p.demo,total:p.total,latest:NOW?.f,
   ready:!!(p.allow&&!NOW?.falta&&!p.cash&&!p.alts?.length&&LDB?.estado().persistente),
   catalog};
 }
@@ -10803,8 +10814,8 @@ function renderProjection194(){
  plot.setAttribute('viewBox','0 0 '+W+' '+H);plot.innerHTML=out;
  $('nh').textContent=p.label;
  // En el gráfico quedan las bandas y sus niveles; no repetirlos en un párrafo.
- $('projectionNote194').hidden=!!final&&!p.pending;
- $('projectionNote194').textContent=p.pending?'Pendiente de conciliar':final?'':p.message;
+ $('projectionNote194').hidden=!!final&&!p.pending&&!p.estimated;
+ $('projectionNote194').textContent=p.pending||p.estimated||!final?p.message:'';
  if(final)plot.setAttribute('aria-label','XP-SCEN · proyección del Núcleo. Mediana '+fmt(metric(final,'mid'))+'; P10 '+fmt(metric(final,'lo'))+'; P90 '+fmt(metric(final,'hi'))+'. '+(p.performance?'Rentabilidad desde el ancla, sin nuevas aportaciones. ':'')+p.message);
 }
 async function loadProjection194(){
