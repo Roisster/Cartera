@@ -60,7 +60,7 @@ const doc=document,by=x=>doc.getElementById(x),summary=by('sRes'),root=by('cS70'
 if(!summary||!root||by('xpGraham'))return;
 const group=doc.createElement('div');
 group.id='xpGraham';group.style.cssText='grid-column:1/-1;min-width:0;border-top:1px solid var(--line);margin-top:4px;padding-top:12px';
-group.innerHTML='<dt style="font-size:15px;color:var(--ink);font-weight:680;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px">Margen de seguridad <span style="font-size:10px;font-weight:700;color:var(--acc);letter-spacing:1.3px">GRAHAM</span></dt><dd style="display:block;margin:0;text-align:left;white-space:normal;min-width:0;font-weight:400"></dd>';
+group.innerHTML='<dt style="font-size:15px;color:var(--ink);font-weight:680;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px">Prueba de resistencia <span style="font-size:10px;font-weight:700;color:var(--acc);letter-spacing:1.3px">GRAHAM</span></dt><dd style="display:block;margin:0;text-align:left;white-space:normal;min-width:0;font-weight:400"></dd>';
 const host=doc.createElement('div');group.lastElementChild.append(host);
 const r=host.attachShadow({mode:'open'});
 const card=summary.closest('.card');
@@ -75,30 +75,32 @@ r.innerHTML=`<style>
 @media(prefers-color-scheme:dark){:host{--green:#82e1b5;--soft:#123932;--red:#ffac98;--tint:#432721;--dim:#c0c9d2}}
 *{box-sizing:border-box}[hidden]{display:none!important}p{margin:6px 0;color:var(--dim);font-size:12px}
 #key{display:flex;justify-content:space-between;align-items:center;gap:5px;margin:6px 0 8px;flex-wrap:wrap;color:var(--dim)}
-#key b{font-size:23px;font-weight:680;line-height:1.15;letter-spacing:-.7px;color:var(--ink)}
+#key b{font-size:26px;font-weight:680;line-height:1.15;letter-spacing:-.7px;color:var(--ink)}
 .row{display:grid;grid-template-columns:1fr minmax(0,1.21fr) minmax(0,1.24fr);align-items:center;gap:3px;padding:6px 7px;text-align:right}
 .row.single{grid-template-columns:1fr 1.4fr}.row>*:first-child{text-align:left}.row>*{min-width:0;overflow-wrap:anywhere}
-.row b{font-weight:650;letter-spacing:-.3px}.head{font-size:11.5px;color:var(--dim);padding:3px 7px}
+.row b{font-weight:650;letter-spacing:-.3px}.res{display:flex;flex-direction:column;align-items:flex-end;gap:2px}.res b{color:var(--ink)}.res small{font-size:11px;font-weight:600;line-height:1.2}.head{font-size:11.5px;color:var(--dim);padding:3px 7px}
 .good{color:var(--green)}.bad{color:var(--red)}.featured{background:var(--soft);border-radius:8px;font-weight:650}.featured.loss{background:var(--tint)}
 #scenario{font-weight:570;color:var(--ink);margin:7px 0 4px}summary{cursor:pointer;min-height:35px;display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:640;list-style:none}summary::-webkit-details-marker{display:none}summary:after{content:'+';font-size:18px;color:var(--acc)}details[open] summary:after{content:'−'}details{border-top:1px solid var(--line);margin-top:8px}#warn,#missing{color:var(--dim)}#plan{font-size:12px}#spec{font-weight:640;color:var(--ink)}@media(max-width:365px){.row{font-size:11px;padding:6px 3px}.head{font-size:10.5px}}
 </style>
 <p id="missing" role="status" hidden></p>
-<div id="data"><div id="key"><span>Caída de bolsa hasta el suelo</span><b id="limit"></b></div>
-<p id="scenario">Margen sobre el suelo con bonos al −5 %</p>
-<div id="table" role="table" aria-label="Margen sobre el suelo del CPPI" aria-live="polite"></div>
+<div id="data"><div id="key"><span>Caída límite de bolsa</span><b id="limit"></b></div>
+<p id="meaning"></p><p id="floor"></p>
+<p id="scenario">Si, además, los bonos caen un 5 %</p>
+<div id="table" role="table" aria-label="Patrimonio restante y diferencia respecto al suelo del CPPI" aria-live="polite"></div>
+<p>Verde: por encima del suelo. Rojo: por debajo. Simulación, no garantía.</p>
 <p id="plan"></p><p id="warn" hidden></p>
-<details id="more"><summary>Cálculo y escenario con bonos estables</summary>
+<details id="more"><summary>Otros escenarios y cómo se calcula</summary>
 <p id="date"></p><p id="spec"></p><p id="flow"></p><p id="need"></p><p id="alternative"></p>
-<p>Con los bonos sin cambios</p><div id="flat" role="table" aria-label="Bonos estables"></div>
+<p id="flatLabel">Si los bonos mantienen su valor</p><div id="flat" role="table" aria-label="Bonos estables"></div>
 <p id="other"></p><p data-xp-copy="exp" style="display:none!important">El umbral indica qué caída conjunta de World, Emergentes y Small Cap agotaría el margen sobre el suelo del 70 %, con bonos al −5 %. La tabla descuenta las pérdidas y resta el suelo de cada columna.</p>
-<p>Estrés simulado · Suelo no garantizado.</p></details></div>`;
+<p>Escenarios hipotéticos, no previsiones. Suelo no garantizado.</p></details></div>`;
 const $=k=>r.getElementById(k),put=(k,v)=>{$(k).textContent=v},num=new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:'always'});
 const money=x=>num.format(Math.abs(x))+' €',sign=x=>(x<0?'−':x>0?'+':'')+(Math.abs(x)>0&&Math.abs(x)<.005?'<0,01 €':money(x));
 const limit=c=>c.buffer<0?'Sin margen':!c.eq?'Sin bolsa':c.limit>100?'Sin cruce':num.format(c.limit)+' %';
 function table(z,bond){
  const both=!!z.after,cls=both?'row':'row single';
- let rows='<div role="row" class="'+cls+' head"><span role="columnheader">Bolsa</span><span role="columnheader">Ahora</span>'+(both?'<span role="columnheader">Tras el plan</span>':'')+'</div>';
- const val=c=>'<b role="cell" class="'+(c.margin<0?'bad':'good')+'">'+sign(c.margin)+'</b>';
+ let rows='<div role="row" class="'+cls+' head"><span role="columnheader">Caída bolsa</span><span role="columnheader">'+(both?'Ahora':'Te quedarían')+'</span>'+(both?'<span role="columnheader">Tras el plan</span>':'')+'</div>';
+ const val=c=>'<div role="cell" class="res"><b>'+money(c.value)+'</b><small class="'+(c.margin<0?'bad':'good')+'">'+sign(c.margin)+' respecto al suelo</small></div>';
  for(const d of [30,35,40]){
   const c=calculate(z.settled,d,bond),p=both&&calculate(z.target,d,bond,null,z.cash);
   rows+='<div role="row" data-drop="'+d+'" class="'+cls+(d===35?' featured'+(c.margin<0||p?.margin<0?' loss':''):'')+'"><span role="rowheader">−'+d+' %</span>'+val(c)+(both?val(p):'')+'</div>';
@@ -125,23 +127,27 @@ function show(){
   if(z.error)return fail(z.error);
   const c=z.today,p=z.after;
   $('missing').hidden=true;$('data').hidden=false;
-  put('limit',limit(c));$('table').innerHTML=table(z,5);$('flat').innerHTML=table(z,0);
+  put('limit',limit(c));
+  put('meaning',c.buffer<0?'Con los bonos al −5 %, el Núcleo estaría por debajo del suelo.':!c.eq?'No hay exposición a bolsa.':c.limit>100?'Ni una caída del 100 % en bolsa agotaría el colchón bajo esta hipótesis.':'Si los bonos caen un 5 %, esa caída de la bolsa llevaría el Núcleo a tu suelo de seguridad.');
+  put('floor','Suelo objetivo (70 % del capital aportado ajustado por inflación): '+money(c.floor)+' · Colchón actual: '+sign(c.initial)+'.');
+  $('table').innerHTML=table(z,5);$('flat').innerHTML=table(z,0);
   put('date',ref.mixto?ref.precios.map((p,i)=>a.NL[i]+' '+a.fd(p.fecha)).join(' · '):'Cierre común del '+n.f.split('-').reverse().join('/')+'.');
-  put('spec',p?'Suelo tras el plan de '+money(z.total)+' · '+money(p.floor)+' · Caída límite '+limit(p):'Suelo actual · '+money(c.floor));
+  put('spec',p?'Tras aportar '+money(z.total)+': suelo de '+money(p.floor)+' · caída límite '+limit(p):'');
+  $('spec').hidden=!p;
   put('plan',p?(z.saved?'Plan pendiente de ':z.priority?'Plan VIX de ':'Plan de ')+money(z.total)+' · '+money(z.equity)+' a bolsa y '+money(z.bonds)+' a bonos.'+(z.cash?' Caja sin asignar de '+money(z.cash)+'.':''):'');
   $('plan').hidden=!p;
   const warning=[warn,p&&!z.saved&&!z.confirmed?'Simulación sin confirmar.':'',p&&z.vix==null?'VIX incompleto. El reparto puede cambiar.':'',!p&&by('pA')?.value?'Faltan datos válidos para proyectar el plan.':''].filter(Boolean).join(' ');
   $('warn').hidden=!warning;put('warn',warning);
-  put('flow',p?'El plan se aplica una sola vez. La simulación usa su reparto y la base actualizada con el IPCA. El margen al −35 % cambia en '+sign(p.margin-c.margin)+'.':'Cuando haya una propuesta válida en Invertir, aquí verás también el margen tras la aportación.');
-  const moneyGap=[30,35,40].map(d=>{const calc=p?calculate(z.target,d,5,null,z.cash):calculate(z.settled,d,5);return calc.need?'Al −'+d+' %, se necesitarían '+money(calc.need)+' adicionales en bonos para alcanzar el suelo.':''}).filter(Boolean);
-  put('need',moneyGap.length?moneyGap.join(' ')+' Cada 100 € en bonos antes de la caída aumentan el margen en 25 € al subir el suelo 70 €.':'Con bonos al −5 %, los tres escenarios conservan el suelo.');
+  put('flow',p?'Con ese reparto, tu colchón tras una caída del 35 % en bolsa y del 5 % en bonos cambiaría en '+sign(p.margin-c.margin)+'.':'Cuando prepares otra aportación en Invertir, podrás comparar tu resistencia antes y después.');
+  const moneyGap=[30,35,40].map(d=>{const calc=p?calculate(z.target,d,5,null,z.cash):calculate(z.settled,d,5);return calc.need?'Para resistir una caída del '+d+' % en bolsa y del 5 % en bonos, '+(p?'después del plan ':'')+'haría falta una aportación nueva de '+money(calc.need)+' solo a bonos.':''}).filter(Boolean);
+  put('need',moneyGap.length?moneyGap.join(' ')+' No es una orden de inversión: de cada 100 € nuevos a bonos quedarían 95 € tras la caída, y el suelo subiría 70 €; el colchón aumenta 25 €.':'Con bonos al −5 %, los tres escenarios conservan el suelo.');
   let alt='';
   if(p){
    const stress=calculate(z.settled,40,5),all=stress.margin+z.total*.95-(p.floor-c.floor),missing=Math.max(0,Math.ceil(-all*400-1e-6)/100);
    alt='Comparación al −40 % en bolsa y −5 % en bonos. Si los '+money(z.total)+' fueran íntegramente a bonos, el margen sería '+sign(all)+'.'+(missing?' Faltarían '+money(missing)+' más de aportación a bonos.':'')+' Es un supuesto, sin cambio de reparto.';
   }
   put('alternative',alt);
-  put('other','Caída límite con bonos estables · '+limit(calculate(z.settled,35,0))+(p?' ahora y '+limit(calculate(z.target,35,0,null,z.cash))+' tras el plan.':'.'));
+  put('other','Con bonos estables, la caída límite de la bolsa sería '+limit(calculate(z.settled,35,0))+(p?' ahora y '+limit(calculate(z.target,35,0,null,z.cash))+' tras el plan.':'.'));
  }catch(_){fail('No se puede calcular el margen con los datos actuales.')}
 }
 let queued=false;
