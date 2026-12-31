@@ -1,16 +1,16 @@
 {
   "schema": 1,
-  "generated": "2026-12-31T12:53:37Z",
-  "edition": "RADAR-008",
+  "generated": "2026-12-31T18:54:26Z",
+  "edition": "RADAR-009",
   "topics": [
     {
       "id": "redes",
-      "title": "Cuello de botella eléctrico",
+      "title": "Cuello de botella eléctrico y cobre",
       "sector": "Redes eléctricas e infraestructura",
       "signal": "485 → 950 TWh",
       "signalLabel": "Consumo de centros de datos · 2025 real / 2030 previsto",
-      "thesis": "Más capacidad digital requiere redes, transformadores y generación. El gasto puede beneficiar a operadores y proveedores.",
-      "counter": "Tipos altos, demoras y costes de conexión; no toda la energía ni toda la infraestructura captará la demanda de IA.",
+      "thesis": "La expansión digital y eléctrica necesita redes y materiales. Minería de cobre: subtesis estructural, no señal de compra; el balance del metal refinado a corto plazo puede ser distinto.",
+      "counter": "ICSG prevé excedente de cobre refinado en 2027; los aranceles pueden adelantar importaciones sin más consumo final. No confundir escasez futura con precio atractivo. El fondo minero amplio tiene más oro que cobre.",
       "evidence": [
         {
           "publisher": "IEA",
@@ -25,28 +25,28 @@
           "date": "2026-12-31"
         },
         {
-          "publisher": "Departamento de Energía de EE. UU.",
-          "date": "2026-12-30",
-          "url": "https://www.energy.gov/oe/articles/does-office-electricity-publishes-2026-draft-national-transmission-needs-study",
-          "fact": "El borrador nacional de julio de 2026 identifica mayor necesidad de transmisión para atender centros de datos, nueva industria y otras cargas."
+          "publisher": "IEA · minerales críticos",
+          "date": "2026-12-31",
+          "url": "https://www.iea.org/reports/global-critical-minerals-outlook-2026/outlook",
+          "fact": "Proyectos mineros existentes y anunciados podrían quedar un 25 % por debajo de las necesidades primarias de cobre en 2035 (escenario STEPS). No es un pronóstico de rentabilidad."
         },
         {
-          "publisher": "IEA",
-          "date": "2026-12-30",
-          "url": "https://www.iea.org/news/iea-convenes-government-and-industry-leaders-to-address-key-issues-in-fast-moving-field-of-energy-and-ai",
-          "fact": "La reunión del 10 de diciembre de 2026 abordó la integración de centros de datos en redes y la transparencia de proyectos previstos."
+          "publisher": "ICSG · 14/10/2026",
+          "date": "2026-12-31",
+          "url": "https://icsg.org/download/2026-10-14-press-release-icsg-copper-market-forecast-2026-2027/",
+          "fact": "Previsión octubre: excedente mundial de cobre refinado de 368.000 toneladas en 2027, aproximadamente 1,26 % del uso previsto. No incorpora todas las existencias chinas ni el arancel posterior."
         },
         {
-          "publisher": "IEA",
-          "date": "2026-12-30",
-          "url": "https://www.iea.org/news/tripling-annual-grid-spending-over-the-next-decade-is-key-to-enable-africa-to-meet-its-electricity-goals",
-          "fact": "El análisis de redes africanas destaca que la inversión en transmisión debe aumentar, pero identifica la solvencia de las eléctricas y la financiación como restricciones."
+          "publisher": "Casa Blanca · 30/12/2026",
+          "date": "2026-12-31",
+          "url": "https://www.whitehouse.gov/presidential-actions/2026/12/further-strengthening-actions-taken-to-adjust-imports-of-copper-into-the-united-states/",
+          "fact": "Arancel al cobre refinado cubierto del 15 % desde enero de 2027 y 30 % desde enero de 2028, sujeto a las excepciones de la proclamación."
         },
         {
-          "publisher": "IEA",
-          "url": "https://www.iea.org/reports/electricity-2026/executive-summary",
-          "fact": "La IEA estima más de 2.500 GW de proyectos en espera de conexión. Satisfacer la demanda prevista exigiría elevar cerca del 50 % la inversión anual en redes para 2030.",
-          "date": "2026-12-31"
+          "publisher": "BlackRock · composición",
+          "date": "2026-12-31",
+          "url": "https://www.blackrock.com/lu/individual/products/229342/blackrock-world-mining-a2-eur-fund",
+          "fact": "Cartera subyacente del fondo minero a 30/11: 14,27 % categoría cobre y 38,14 % oro. No mide la sensibilidad de sus empresas al cobre."
         }
       ],
       "funds": [
@@ -64,13 +64,28 @@
           "overlap": null,
           "netExcess": null,
           "gate": "watch"
+        },
+        {
+          "isin": "LU0326424115",
+          "name": "BGF World Mining A2 EUR Hedged Acc",
+          "currency": "EUR",
+          "type": "Fondo",
+          "ter": 2.07,
+          "feeDate": "2026-10-15",
+          "catalogueDate": "2026-12-31",
+          "match": "Parcial: minería amplia; 14,27 % cobre, 38,14 % oro a 30/11. No es proxy puro.",
+          "doc": "https://www.blackrock.com/es/particulares/literature/fact-sheet/bgf-world-mining-fund-class-a2-hedged-eur-factsheet-lu0326424115-es-es-individual.pdf",
+          "valuation": null,
+          "overlap": null,
+          "netExcess": null,
+          "gate": "watch"
         }
       ],
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2026-12-31T12:53:37Z",
-        "expiresAt": "2027-01-30T12:53:37Z"
+        "reviewedAt": "2026-12-31T18:54:26Z",
+        "expiresAt": "2027-01-30T18:54:26Z"
       }
     },
     {
@@ -113,10 +128,10 @@
           "fact": "El programa europeo de ciberseguridad prevé 15 millones de euros para un concurso de soluciones basadas en IA; es presupuesto previsto, no ingresos de empresas cotizadas."
         },
         {
-          "publisher": "Comisión Europea / G7",
-          "url": "https://digital-strategy.ec.europa.eu/en/news/g7-cybersecurity-working-group-concludes-its-2026-session-paris",
-          "fact": "El grupo G7 del 3 de diciembre abordó ataques facilitados por IA y resiliencia de pymes. ENISA se incorporó al nivel superior de coordinación internacional de vulnerabilidades.",
-          "date": "2026-12-31"
+          "publisher": "Comisión Europea",
+          "date": "2026-12-31",
+          "url": "https://digital-strategy.ec.europa.eu/en/news/first-european-standard-published-support-cyber-resilience-act",
+          "fact": "Publicación de la primera norma europea de apoyo al CRA el 18 de noviembre; facilita procesos de seguridad de diseño y auditoría, no garantiza ventas de fondos ni empresas."
         }
       ],
       "funds": [
@@ -139,8 +154,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2026-12-31T12:53:37Z",
-        "expiresAt": "2027-01-30T12:53:37Z"
+        "reviewedAt": "2026-12-31T18:54:26Z",
+        "expiresAt": "2027-01-30T18:54:26Z"
       }
     },
     {
@@ -183,10 +198,10 @@
           "fact": "La sesión del 17 de diciembre identifica la recuperación de costes, la regulación y la solvencia de operadores como barreras para atraer inversión privada."
         },
         {
-          "publisher": "Banco Mundial",
-          "url": "https://www.worldbank.org/en/news/press-release/2026/12/08/africa-rise-world-bank-group-expands-irrigation-in-eastern-and-southern-africa",
-          "fact": "Africa RISE anunció un presupuesto inicial de 670 millones USD de la AIF para riego resiliente. La movilización de capital privado y la ampliación de superficie son objetivos, no resultados.",
-          "date": "2026-12-31"
+          "publisher": "Banco Mundial · 14/12/2026",
+          "date": "2026-12-31",
+          "url": "https://blogs.worldbank.org/en/voices/the-water-market-hiding-in-plain-sight",
+          "fact": "Estimación de gasto familiar de 120.000 millones USD al año para afrontar servicios de agua inadecuados. No equivale al mercado accesible de una empresa cotizada."
         }
       ],
       "funds": [
@@ -209,8 +224,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2026-12-31T12:53:37Z",
-        "expiresAt": "2027-01-30T12:53:37Z"
+        "reviewedAt": "2026-12-31T18:54:26Z",
+        "expiresAt": "2027-01-30T18:54:26Z"
       }
     },
     {
@@ -251,6 +266,12 @@
           "url": "https://apo.who.int/newsroom/news/item/28-12-2026-beyond-evidence-3-lessons-for-stronger-health-systems-in-2026",
           "fact": "La revisión de fin de año identifica presiones simultáneas de envejecimiento, restricciones fiscales y cambio tecnológico. También hace hincapié en reorganización de servicios y desarrollo de personal.",
           "date": "2026-12-31"
+        },
+        {
+          "publisher": "OMS · noviembre 2026",
+          "date": "2026-12-31",
+          "url": "https://www.who.int/news-room/articles-detail/call-for-public-comments-and-invitation-to-review--draft-global-digital-health-and-ai-competency-framework",
+          "fact": "Marco mundial de competencias en salud digital e IA en borrador, con consulta hasta el 18 de diciembre; aún no acredita adopción clínica ni ventas."
         }
       ],
       "funds": [
@@ -273,8 +294,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-30T18:53:38Z",
-        "reviewedAt": "2026-12-31T12:53:37Z",
-        "expiresAt": "2027-01-30T12:53:37Z"
+        "reviewedAt": "2026-12-31T18:54:26Z",
+        "expiresAt": "2027-01-30T18:54:26Z"
       }
     }
   ],
@@ -334,6 +355,22 @@
       "catalogueDate": "2026-12-31",
       "minEur": 1,
       "risk": 4,
+      "fundReturn1y": null,
+      "indexReturn1y": null,
+      "asOf": null,
+      "benchmark": null,
+      "source": null,
+      "usaPct": null,
+      "usaAsOf": null,
+      "fullPositions": false
+    },
+    {
+      "isin": "LU0326424115",
+      "name": "BGF World Mining A2 EUR Hedged Acc",
+      "screenedAt": "2026-12-31",
+      "catalogueDate": "2026-12-31",
+      "minEur": 1,
+      "risk": 5,
       "fundReturn1y": null,
       "indexReturn1y": null,
       "asOf": null,
