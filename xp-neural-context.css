@@ -5,3 +5,6 @@
 .xnc-aparte{border-top:2px dashed var(--xn-blue)}
 .xnc-signo span::before{width:9px;height:9px;border:0;border-radius:50%;background:var(--xn-teal)}.xnc-signo .n::before{background:var(--xn-gold)}
 #neural #xpNeuralContext .xn-head h2{font-size:clamp(17px,5.2vw,34px)!important;white-space:nowrap;letter-spacing:0!important}#xpNeuralContext .xn-state{white-space:nowrap;font-size:12px}
+
+.xnc-vol-curve{fill:none;stroke:var(--xn-gold);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.xnc-base-prev{fill:none;stroke:var(--xn-blue);stroke-width:2;stroke-dasharray:4 4}.xnc-leyenda .v::before{border-color:var(--xn-gold)}.xn-vol-kpi{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 4px}.xn-vol-kpi small{display:block;color:var(--xn-muted);font-size:11px}.xn-vol-kpi strong{display:block;font-size:18px;color:var(--xn-ink)}
+.xnc-base-dot{fill:var(--xn-blue)}.xnc-base-band{fill:var(--xn-blue);opacity:.14}
