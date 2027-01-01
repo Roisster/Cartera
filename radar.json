@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generated": "2027-01-01T12:51:57Z",
-  "edition": "RADAR-011",
+  "generated": "2027-01-01T18:53:26Z",
+  "edition": "RADAR-012",
   "topics": [
     {
       "id": "redes",
@@ -38,15 +38,15 @@
         },
         {
           "publisher": "BlackRock · composición",
-          "date": "2026-12-31",
-          "url": "https://www.blackrock.com/lu/individual/products/229342/blackrock-world-mining-a2-eur-fund",
-          "fact": "Cartera subyacente del fondo minero a 30/11: 14,27 % categoría cobre y 38,14 % oro. No mide la sensibilidad de sus empresas al cobre."
+          "date": "2027-01-01",
+          "url": "https://www.blackrock.com/uk/individual/en/products/229345/blackrock-world-mining-fund",
+          "fact": "A 30/11, el fondo minero tiene 14,27 % en categoría cobre frente al 9,51 % del índice de referencia. El oro sigue siendo su mayor categoría. Los pesos no miden sensibilidad económica al cobre."
         },
         {
-          "publisher": "IEA · España 2026",
+          "publisher": "IEA · World Energy Outlook 2026",
           "date": "2027-01-01",
-          "url": "https://www.iea.org/files/e559d3e0-de5f-4524-b32c-f8e2898465d6/Spain2026.pdf#page=88",
-          "fact": "La IEA identifica restricciones en las conexiones de generación en España, parte de ellas por reservas de capacidad y no solo por saturación física. Las reformas de acceso pueden reducir necesidades de obra; la cola no equivale a inversión contratada."
+          "url": "https://www.iea.org/files/41082112-1153-4b16-b738-d44fb273dfd9/WorldEnergyOutlook2026.pdf#page=86",
+          "fact": "El coste de conectar nuevos centros de datos depende de la capacidad disponible y de quién paga los refuerzos. Aprovechar capacidad ociosa puede repartir costes; nuevas inversiones socializadas pueden elevar tarifas."
         }
       ],
       "funds": [
@@ -73,7 +73,7 @@
           "ter": 2.07,
           "feeDate": "2026-10-15",
           "catalogueDate": "2027-01-01",
-          "match": "Parcial: minería amplia; 14,27 % cobre, 38,14 % oro a 30/11. No es proxy puro.",
+          "match": "Parcial: minería amplia; cobre 14,27 % frente a 9,51 % en su índice, no es proxy puro.",
           "doc": "https://www.blackrock.com/es/particulares/literature/fact-sheet/bgf-world-mining-fund-class-a2-hedged-eur-factsheet-lu0326424115-es-es-individual.pdf",
           "valuation": null,
           "overlap": null,
@@ -84,8 +84,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2027-01-01T12:51:57Z",
-        "expiresAt": "2027-01-31T12:51:57Z"
+        "reviewedAt": "2027-01-01T18:53:26Z",
+        "expiresAt": "2027-01-31T18:53:26Z"
       }
     },
     {
@@ -122,10 +122,10 @@
           "fact": "Desde el 1 de enero, CISA asume la coordinación del grupo del G7. En diciembre ENISA obtuvo un papel de coordinación en el registro global de vulnerabilidades CVE; es progreso institucional, no una estimación de ingresos."
         },
         {
-          "publisher": "Comisión Europea",
-          "date": "2026-12-31",
-          "url": "https://digital-strategy.ec.europa.eu/en/news/first-european-standard-published-support-cyber-resilience-act",
-          "fact": "Publicación de la primera norma europea de apoyo al CRA el 18 de noviembre; facilita procesos de seguridad de diseño y auditoría, no garantiza ventas de fondos ni empresas."
+          "publisher": "Comisión Europea · NIS2",
+          "date": "2027-01-01",
+          "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_1499",
+          "fact": "La Comisión remitió a cuatro Estados, España incluida, al Tribunal de Justicia por no notificar la transposición de NIS2. Las obligaciones afectan a 18 sectores críticos; el calendario de ejecución nacional puede retrasar la demanda."
         },
         {
           "publisher": "Comisión Europea · 11/12/2026",
@@ -154,8 +154,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2027-01-01T12:51:57Z",
-        "expiresAt": "2027-01-31T12:51:57Z"
+        "reviewedAt": "2027-01-01T18:53:26Z",
+        "expiresAt": "2027-01-31T18:53:26Z"
       }
     },
     {
@@ -165,7 +165,7 @@
       "signal": "+26 %",
       "signalLabel": "Financiación multilateral de agua · 2025 frente a 2024",
       "thesis": "Reutilización, tratamiento y eficiencia hídrica reciben inversión para responder a la escasez.",
-      "counter": "La financiación de obras no garantiza beneficios de empresas cotizadas.",
+      "counter": "La financiación aprobada no garantiza ingresos. La EPA estudia aplazar ciertas exigencias de tratamiento de PFAS hasta 2031; sigue siendo propuesta.",
       "evidence": [
         {
           "publisher": "OMM",
@@ -192,10 +192,10 @@
           "fact": "A diciembre de 2026, 37 países se habían comprometido a planes nacionales de seguridad hídrica. La ejecución depende de reformas, financiación y solvencia de operadores."
         },
         {
-          "publisher": "Banco Mundial · 14/12/2026",
-          "date": "2026-12-31",
-          "url": "https://blogs.worldbank.org/en/voices/the-water-market-hiding-in-plain-sight",
-          "fact": "Estimación de gasto familiar de 120.000 millones USD al año para afrontar servicios de agua inadecuados. No equivale al mercado accesible de una empresa cotizada."
+          "publisher": "EPA · actualización diciembre 2026",
+          "date": "2027-01-01",
+          "url": "https://www.epa.gov/system/files/documents/2026-12/pfas-out-webinar-1-slide-deck_508.pdf#page=20",
+          "fact": "La EPA sigue revisando comentarios sobre cambios propuestos en PFAS: posible plazo adicional hasta 2031 para PFOA/PFOS y retirada propuesta de otras determinaciones. No son cambios definitivos ni ingresos contratados."
         },
         {
           "publisher": "Banco Mundial · informe multilateral",
@@ -211,7 +211,7 @@
           "currency": "EUR",
           "type": "Fondo",
           "ter": 1.71,
-          "feeDate": "2026-10-31",
+          "feeDate": "2026-11-30",
           "catalogueDate": "2027-01-01",
           "match": "Directa: soluciones para agua",
           "doc": "https://www.robeco.com/es-es/productos/fondos/isin-lu2146190835/robeco-sustainable-water-d-eur",
@@ -224,8 +224,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2027-01-01T12:51:57Z",
-        "expiresAt": "2027-01-31T12:51:57Z"
+        "reviewedAt": "2027-01-01T18:53:26Z",
+        "expiresAt": "2027-01-31T18:53:26Z"
       }
     },
     {
@@ -262,10 +262,10 @@
           "fact": "A 30/06/2026, la cartera concentraba aproximadamente el 63,7 % del patrimonio en sus diez posiciones principales. Es una composición histórica y no una valoración actual."
         },
         {
-          "publisher": "OMS · Asia Pacífico",
-          "url": "https://apo.who.int/newsroom/news/item/28-12-2026-beyond-evidence-3-lessons-for-stronger-health-systems-in-2026",
-          "fact": "La revisión de fin de año identifica presiones simultáneas de envejecimiento, restricciones fiscales y cambio tecnológico. También hace hincapié en reorganización de servicios y desarrollo de personal.",
-          "date": "2026-12-31"
+          "publisher": "OCDE · IA en salud",
+          "date": "2027-01-01",
+          "url": "https://www.oecd.org/en/publications/proceeding-report-from-madrid-conference-on-the-responsible-scale-of-ai-in-healthcare_cf9439c3-en/full-report/component-4.html",
+          "fact": "El informe de la conferencia de Madrid identifica avances en diagnóstico y administración, pero beneficios todavía desiguales a escala. La adopción requiere financiar datos, formación y cambios en flujos clínicos."
         },
         {
           "publisher": "OCDE · inversión sanitaria",
@@ -294,8 +294,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-30T18:53:38Z",
-        "reviewedAt": "2027-01-01T12:51:57Z",
-        "expiresAt": "2027-01-31T12:51:57Z"
+        "reviewedAt": "2027-01-01T18:53:26Z",
+        "expiresAt": "2027-01-31T18:53:26Z"
       }
     }
   ],
