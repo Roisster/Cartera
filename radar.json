@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generated": "2027-01-01T06:53:30Z",
-  "edition": "RADAR-010",
+  "generated": "2027-01-01T12:51:57Z",
+  "edition": "RADAR-011",
   "topics": [
     {
       "id": "redes",
@@ -10,14 +10,8 @@
       "signal": "485 → 950 TWh",
       "signalLabel": "Consumo de centros de datos · 2025 real / 2030 previsto",
       "thesis": "La expansión digital y eléctrica necesita redes y materiales. Minería de cobre: subtesis estructural, no señal de compra; el balance del metal refinado a corto plazo puede ser distinto.",
-      "counter": "ICSG prevé excedente de cobre refinado en 2027; los aranceles pueden adelantar importaciones sin más consumo final. No confundir escasez futura con precio atractivo. El fondo minero amplio tiene más oro que cobre.",
+      "counter": "ICSG prevé excedente de cobre refinado en 2027; los aranceles pueden adelantar importaciones. Las reservas de capacidad no siempre reflejan saturación física. El fondo minero tiene más oro que cobre; su valoración frente al sector y a su historia sigue sin verificarse.",
       "evidence": [
-        {
-          "publisher": "IEA · inversión en redes",
-          "date": "2027-01-01",
-          "url": "https://www.iea.org/news/tripling-annual-grid-spending-over-the-next-decade-is-key-to-enable-africa-to-meet-its-electricity-goals",
-          "fact": "En su informe de 15/12, la IEA estima que África necesitará unos 75.000 millones USD para nuevas redes en la próxima década; el gasto anual tendría que más que triplicarse. La financiación sigue siendo un obstáculo."
-        },
         {
           "publisher": "IEA",
           "date": "2027-01-01",
@@ -47,6 +41,12 @@
           "date": "2026-12-31",
           "url": "https://www.blackrock.com/lu/individual/products/229342/blackrock-world-mining-a2-eur-fund",
           "fact": "Cartera subyacente del fondo minero a 30/11: 14,27 % categoría cobre y 38,14 % oro. No mide la sensibilidad de sus empresas al cobre."
+        },
+        {
+          "publisher": "IEA · España 2026",
+          "date": "2027-01-01",
+          "url": "https://www.iea.org/files/e559d3e0-de5f-4524-b32c-f8e2898465d6/Spain2026.pdf#page=88",
+          "fact": "La IEA identifica restricciones en las conexiones de generación en España, parte de ellas por reservas de capacidad y no solo por saturación física. Las reformas de acceso pueden reducir necesidades de obra; la cola no equivale a inversión contratada."
         }
       ],
       "funds": [
@@ -84,8 +84,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2027-01-01T06:53:30Z",
-        "expiresAt": "2027-01-31T06:53:30Z"
+        "reviewedAt": "2027-01-01T12:51:57Z",
+        "expiresAt": "2027-01-31T12:51:57Z"
       }
     },
     {
@@ -102,12 +102,6 @@
           "date": "2027-01-01",
           "url": "https://digital-skills-jobs.europa.eu/en/learning-space/resources/enisa-threat-landscape-2026",
           "fact": "ENISA analizó 8.257 incidentes registrados en 2025. El intervalo de informe cambió y se solapa seis meses con la edición previa; no permite inferir crecimiento anual directo."
-        },
-        {
-          "publisher": "Comisión Europea / Reino Unido",
-          "url": "https://digital-strategy.ec.europa.eu/en/news/eu-and-uk-deepen-cooperation-cyber-security-4th-cyber-dialogue-london",
-          "fact": "El cuarto diálogo de la UE y Reino Unido revisó protección de servicios críticos, respuesta a incidentes, fraude y ransomware, procurando contener la carga de cumplimiento para empresas.",
-          "date": "2026-12-31"
         },
         {
           "publisher": "Verizon DBIR",
@@ -132,6 +126,12 @@
           "date": "2026-12-31",
           "url": "https://digital-strategy.ec.europa.eu/en/news/first-european-standard-published-support-cyber-resilience-act",
           "fact": "Publicación de la primera norma europea de apoyo al CRA el 18 de noviembre; facilita procesos de seguridad de diseño y auditoría, no garantiza ventas de fondos ni empresas."
+        },
+        {
+          "publisher": "Comisión Europea · 11/12/2026",
+          "date": "2027-01-01",
+          "url": "https://digital-strategy.ec.europa.eu/en/news/commission-launches-challenge-ai-powered-cybersecurity",
+          "fact": "El programa Europa Digital prevé 15 millones de euros para un concurso de soluciones de ciberseguridad basadas en IA. Es apoyo a investigación y desarrollo, no un pronóstico de ventas del sector."
         }
       ],
       "funds": [
@@ -154,8 +154,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2027-01-01T06:53:30Z",
-        "expiresAt": "2027-01-31T06:53:30Z"
+        "reviewedAt": "2027-01-01T12:51:57Z",
+        "expiresAt": "2027-01-31T12:51:57Z"
       }
     },
     {
@@ -167,12 +167,6 @@
       "thesis": "Reutilización, tratamiento y eficiencia hídrica reciben inversión para responder a la escasez.",
       "counter": "La financiación de obras no garantiza beneficios de empresas cotizadas.",
       "evidence": [
-        {
-          "publisher": "Banco Mundial",
-          "date": "2027-01-01",
-          "url": "https://www.worldbank.org/en/news/press-release/2026/12/09/world-bank-group-and-partners-mobilize-investments-expand-water-security-and-jobs",
-          "fact": "Los bancos multilaterales aprobaron 24.600 millones USD en 2025, un 26 % más que en 2024."
-        },
         {
           "publisher": "OMM",
           "date": "2026-12-30",
@@ -202,6 +196,12 @@
           "date": "2026-12-31",
           "url": "https://blogs.worldbank.org/en/voices/the-water-market-hiding-in-plain-sight",
           "fact": "Estimación de gasto familiar de 120.000 millones USD al año para afrontar servicios de agua inadecuados. No equivale al mercado accesible de una empresa cotizada."
+        },
+        {
+          "publisher": "Banco Mundial · informe multilateral",
+          "date": "2027-01-01",
+          "url": "https://www.worldbank.org/en/topic/water/publication/second-water-security-financing-report",
+          "fact": "Diez bancos multilaterales contabilizan 24.600 millones USD de inversiones aprobadas en agua durante 2025, frente a 19.600 millones en 2024. Las aprobaciones no equivalen a ingresos de empresas cotizadas."
         }
       ],
       "funds": [
@@ -224,8 +224,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2027-01-01T06:53:30Z",
-        "expiresAt": "2027-01-31T06:53:30Z"
+        "reviewedAt": "2027-01-01T12:51:57Z",
+        "expiresAt": "2027-01-31T12:51:57Z"
       }
     },
     {
@@ -235,7 +235,7 @@
       "signal": "11,1 millones",
       "signalLabel": "Déficit mundial de profesionales sanitarios previsto para 2030 · OMS",
       "thesis": "El envejecimiento y la escasez de personal pueden aumentar la demanda de diagnóstico, dispositivos y tecnologías que mejoren la productividad clínica. Es una hipótesis de inversión, no un pronóstico de rentabilidad.",
-      "counter": "Regulación, reembolso y valoraciones pueden frenar la adopción. Concentración elevada: diez posiciones representaban el 63,7 % del patrimonio a 30/06/2026. El fondo no está dedicado exclusivamente a automatización.",
+      "counter": "Regulación, reembolso, presión presupuestaria y valoraciones pueden frenar la adopción. Diez posiciones representaban el 63,7 % del patrimonio a 30/06/2026; no es un fondo dedicado solo a automatización.",
       "evidence": [
         {
           "publisher": "OMS",
@@ -268,10 +268,10 @@
           "date": "2026-12-31"
         },
         {
-          "publisher": "OMS · noviembre 2026",
-          "date": "2026-12-31",
-          "url": "https://www.who.int/news-room/articles-detail/call-for-public-comments-and-invitation-to-review--draft-global-digital-health-and-ai-competency-framework",
-          "fact": "Marco mundial de competencias en salud digital e IA en borrador, con consulta hasta el 18 de diciembre; aún no acredita adopción clínica ni ventas."
+          "publisher": "OCDE · inversión sanitaria",
+          "date": "2027-01-01",
+          "url": "https://www.oecd.org/en/publications/health-at-a-glance-europe-2026_64707ff8-en/full-report/capital-expenditure-in-the-health-sector_a7521c08.html",
+          "fact": "En países con datos, los activos digitales suponen alrededor del 13 % de la inversión en salud y servicios sociales. El fin de los desembolsos del mecanismo de recuperación en diciembre deja parte de la inversión futura dependiente del presupuesto nacional."
         }
       ],
       "funds": [
@@ -294,8 +294,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-30T18:53:38Z",
-        "reviewedAt": "2027-01-01T06:53:30Z",
-        "expiresAt": "2027-01-31T06:53:30Z"
+        "reviewedAt": "2027-01-01T12:51:57Z",
+        "expiresAt": "2027-01-31T12:51:57Z"
       }
     }
   ],
