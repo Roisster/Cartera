@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generated": "2026-12-31T18:54:26Z",
-  "edition": "RADAR-009",
+  "generated": "2027-01-01T06:53:30Z",
+  "edition": "RADAR-010",
   "topics": [
     {
       "id": "redes",
@@ -13,16 +13,16 @@
       "counter": "ICSG prevé excedente de cobre refinado en 2027; los aranceles pueden adelantar importaciones sin más consumo final. No confundir escasez futura con precio atractivo. El fondo minero amplio tiene más oro que cobre.",
       "evidence": [
         {
-          "publisher": "IEA",
-          "date": "2026-12-30",
-          "url": "https://www.iea.org/reports/key-questions-on-energy-and-ai/executive-summary",
-          "fact": "La IEA prevé casi duplicar el consumo eléctrico de centros de datos entre 2025 y 2030, pero advierte de cuellos de botella a corto plazo."
+          "publisher": "IEA · inversión en redes",
+          "date": "2027-01-01",
+          "url": "https://www.iea.org/news/tripling-annual-grid-spending-over-the-next-decade-is-key-to-enable-africa-to-meet-its-electricity-goals",
+          "fact": "En su informe de 15/12, la IEA estima que África necesitará unos 75.000 millones USD para nuevas redes en la próxima década; el gasto anual tendría que más que triplicarse. La financiación sigue siendo un obstáculo."
         },
         {
-          "publisher": "Comisión Europea",
-          "url": "https://energy.ec.europa.eu/topics/infrastructure/european-grids_en",
-          "fact": "El acuerdo provisional del 1 de diciembre sobre TEN-E busca mejorar la planificación transfronteriza de infraestructuras energéticas. La Comisión señala colas de conexión en al menos 16 países de la UE a mediados de 2026.",
-          "date": "2026-12-31"
+          "publisher": "IEA",
+          "date": "2027-01-01",
+          "url": "https://www.iea.org/reports/key-questions-on-energy-and-ai/executive-summary",
+          "fact": "La IEA prevé casi duplicar el consumo eléctrico de centros de datos entre 2025 y 2030, pero advierte de cuellos de botella a corto plazo."
         },
         {
           "publisher": "IEA · minerales críticos",
@@ -57,7 +57,7 @@
           "type": "Fondo",
           "ter": 1.59,
           "feeDate": "2026-11-30",
-          "catalogueDate": "2026-12-31",
+          "catalogueDate": "2027-01-01",
           "match": "Parcial: también transportes y otros activos",
           "doc": "https://www.firstsentierinvestors.com/uploadedFiles/Content/UploadedLiterature/auto/EMEA/pdffundfactsheets/IE00BYSJTY39-First-Sentier-Global-Listed-Infrastructure-Fund-I-EUR-en-gb.pdf",
           "valuation": null,
@@ -72,7 +72,7 @@
           "type": "Fondo",
           "ter": 2.07,
           "feeDate": "2026-10-15",
-          "catalogueDate": "2026-12-31",
+          "catalogueDate": "2027-01-01",
           "match": "Parcial: minería amplia; 14,27 % cobre, 38,14 % oro a 30/11. No es proxy puro.",
           "doc": "https://www.blackrock.com/es/particulares/literature/fact-sheet/bgf-world-mining-fund-class-a2-hedged-eur-factsheet-lu0326424115-es-es-individual.pdf",
           "valuation": null,
@@ -84,8 +84,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2026-12-31T18:54:26Z",
-        "expiresAt": "2027-01-30T18:54:26Z"
+        "reviewedAt": "2027-01-01T06:53:30Z",
+        "expiresAt": "2027-01-31T06:53:30Z"
       }
     },
     {
@@ -99,9 +99,9 @@
       "evidence": [
         {
           "publisher": "ENISA / UE",
-          "date": "2026-12-30",
+          "date": "2027-01-01",
           "url": "https://digital-skills-jobs.europa.eu/en/learning-space/resources/enisa-threat-landscape-2026",
-          "fact": "El informe analiza 8.257 incidentes de 2025; el ransomware y la intervención de IA son riesgos relevantes."
+          "fact": "ENISA analizó 8.257 incidentes registrados en 2025. El intervalo de informe cambió y se solapa seis meses con la edición previa; no permite inferir crecimiento anual directo."
         },
         {
           "publisher": "Comisión Europea / Reino Unido",
@@ -122,10 +122,10 @@
           "fact": "El 11 de diciembre se revisó la aplicación de la Ley de Ciberresiliencia; las obligaciones esenciales de seguridad de productos y marcado CE llegan en 2027."
         },
         {
-          "publisher": "Comisión Europea",
-          "date": "2026-12-30",
-          "url": "https://digital-strategy.ec.europa.eu/en/news/commission-launches-challenge-ai-powered-cybersecurity",
-          "fact": "El programa europeo de ciberseguridad prevé 15 millones de euros para un concurso de soluciones basadas en IA; es presupuesto previsto, no ingresos de empresas cotizadas."
+          "publisher": "Comisión Europea · G7",
+          "date": "2027-01-01",
+          "url": "https://digital-strategy.ec.europa.eu/en/news/g7-cybersecurity-working-group-concludes-its-2026-session-paris",
+          "fact": "Desde el 1 de enero, CISA asume la coordinación del grupo del G7. En diciembre ENISA obtuvo un papel de coordinación en el registro global de vulnerabilidades CVE; es progreso institucional, no una estimación de ingresos."
         },
         {
           "publisher": "Comisión Europea",
@@ -142,7 +142,7 @@
           "type": "Fondo",
           "ter": 2.1,
           "feeDate": "2026-05-11",
-          "catalogueDate": "2026-12-31",
+          "catalogueDate": "2027-01-01",
           "match": "Directa: temática de seguridad digital",
           "doc": "https://unicaja.webfg.com/pdfdownload/dfi/LU2286300988/dfi_priip_2026-05-11.pdf",
           "valuation": null,
@@ -154,8 +154,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2026-12-31T18:54:26Z",
-        "expiresAt": "2027-01-30T18:54:26Z"
+        "reviewedAt": "2027-01-01T06:53:30Z",
+        "expiresAt": "2027-01-31T06:53:30Z"
       }
     },
     {
@@ -169,7 +169,7 @@
       "evidence": [
         {
           "publisher": "Banco Mundial",
-          "date": "2026-12-30",
+          "date": "2027-01-01",
           "url": "https://www.worldbank.org/en/news/press-release/2026/12/09/world-bank-group-and-partners-mobilize-investments-expand-water-security-and-jobs",
           "fact": "Los bancos multilaterales aprobaron 24.600 millones USD en 2025, un 26 % más que en 2024."
         },
@@ -192,10 +192,10 @@
           "date": "2026-12-31"
         },
         {
-          "publisher": "Banco Mundial",
-          "date": "2026-12-30",
-          "url": "https://www.worldbank.org/en/events/2026/12/17/accelerating-action-on-water-from-commitments-to-delivery-beyond-the-un-water-conf",
-          "fact": "La sesión del 17 de diciembre identifica la recuperación de costes, la regulación y la solvencia de operadores como barreras para atraer inversión privada."
+          "publisher": "Banco Mundial · Water Forward",
+          "date": "2027-01-01",
+          "url": "https://www.worldbank.org/ext/en/water/faq",
+          "fact": "A diciembre de 2026, 37 países se habían comprometido a planes nacionales de seguridad hídrica. La ejecución depende de reformas, financiación y solvencia de operadores."
         },
         {
           "publisher": "Banco Mundial · 14/12/2026",
@@ -212,7 +212,7 @@
           "type": "Fondo",
           "ter": 1.71,
           "feeDate": "2026-10-31",
-          "catalogueDate": "2026-12-31",
+          "catalogueDate": "2027-01-01",
           "match": "Directa: soluciones para agua",
           "doc": "https://www.robeco.com/es-es/productos/fondos/isin-lu2146190835/robeco-sustainable-water-d-eur",
           "valuation": null,
@@ -224,8 +224,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2026-12-31T18:54:26Z",
-        "expiresAt": "2027-01-30T18:54:26Z"
+        "reviewedAt": "2027-01-01T06:53:30Z",
+        "expiresAt": "2027-01-31T06:53:30Z"
       }
     },
     {
@@ -239,21 +239,21 @@
       "evidence": [
         {
           "publisher": "OMS",
-          "date": "2026-12-30",
+          "date": "2027-01-01",
           "url": "https://www.who.int/news/item/19-10-2026-one-in-four-doctors-nearing-retirement-age-as-who-warns-of-global-health-workforce-gap",
           "fact": "La OMS proyecta una escasez mundial de 11,1 millones de trabajadores sanitarios en 2030 y advierte del envejecimiento de la plantilla."
         },
         {
           "publisher": "OCDE / Comisión Europea",
-          "date": "2026-12-30",
+          "date": "2027-01-01",
           "url": "https://www.oecd.org/en/publications/health-at-a-glance-europe-2026_64707ff8-en/full-report/executive-summary_18f5f64d.html",
-          "fact": "El informe estima que faltaban alrededor de 1,2 millones de médicos, enfermeros y matronas en la UE en 2024. Las herramientas digitales presentan potencial, pero hacen falta evaluaciones rigurosas."
+          "fact": "La OCDE estima un déficit de 1,2 millones de profesionales sanitarios en la UE en 2024. Cita un ensayo sueco de cribado mamario asistido por IA con 44 % menos lecturas radiológicas; señala que faltan más evaluaciones rigurosas."
         },
         {
           "publisher": "OMS Europa",
           "url": "https://www.who.int/europe/news/item/14-12-2026-how-digital-technologies-can-support-health-workers-in-rural-and-remote-areas--a-new-who-analysis",
           "fact": "El informe del 14 de diciembre estudia cómo herramientas digitales pueden apoyar al personal sanitario rural, pero señala que por sí solas no resuelven la retención de profesionales.",
-          "date": "2026-12-31"
+          "date": "2027-01-01"
         },
         {
           "publisher": "Vontobel · informe auditado",
@@ -282,7 +282,7 @@
           "type": "Fondo",
           "ter": 1.61,
           "feeDate": "2026-06-30",
-          "catalogueDate": "2026-12-31",
+          "catalogueDate": "2027-01-01",
           "match": "Tecnología médica amplia; exposición a productividad clínica pendiente de verificar",
           "doc": "https://am.vontobel.com/en/view/LU0329630130/variopartner-sicav-miv-global-medtech-fund",
           "valuation": null,
@@ -294,8 +294,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-30T18:53:38Z",
-        "reviewedAt": "2026-12-31T18:54:26Z",
-        "expiresAt": "2027-01-30T18:54:26Z"
+        "reviewedAt": "2027-01-01T06:53:30Z",
+        "expiresAt": "2027-01-31T06:53:30Z"
       }
     }
   ],
@@ -305,7 +305,7 @@
       "name": "First Sentier Global Listed Infrastructure I EUR Acc",
       "screenedAt": "2026-12-29",
       "minEur": 1,
-      "catalogueDate": "2026-12-31",
+      "catalogueDate": "2027-01-01",
       "fundReturn1y": 17.3,
       "indexReturn1y": 17,
       "asOf": "2026-11-30",
@@ -321,7 +321,7 @@
       "name": "Allianz Cyber Security AT EUR Acc",
       "screenedAt": "2026-12-29",
       "minEur": 1,
-      "catalogueDate": "2026-12-31",
+      "catalogueDate": "2027-01-01",
       "fundReturn1y": 37.5,
       "indexReturn1y": 56.15,
       "asOf": "2026-09-30",
@@ -337,7 +337,7 @@
       "name": "Robeco Sustainable Water D EUR",
       "screenedAt": "2026-12-29",
       "minEur": 0,
-      "catalogueDate": "2026-12-31",
+      "catalogueDate": "2027-01-01",
       "fundReturn1y": 6.95,
       "indexReturn1y": 19.45,
       "asOf": "2026-09-30",
@@ -352,7 +352,7 @@
       "isin": "LU0329630130",
       "name": "MIV Global Medtech Fund P2 EUR Acc",
       "screenedAt": "2026-12-31",
-      "catalogueDate": "2026-12-31",
+      "catalogueDate": "2027-01-01",
       "minEur": 1,
       "risk": 4,
       "fundReturn1y": null,
@@ -368,7 +368,7 @@
       "isin": "LU0326424115",
       "name": "BGF World Mining A2 EUR Hedged Acc",
       "screenedAt": "2026-12-31",
-      "catalogueDate": "2026-12-31",
+      "catalogueDate": "2027-01-01",
       "minEur": 1,
       "risk": 5,
       "fundReturn1y": null,
