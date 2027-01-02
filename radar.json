@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generated": "2027-01-02T06:52:42Z",
-  "edition": "RADAR-013",
+  "generated": "2027-01-02T12:53:23Z",
+  "edition": "RADAR-014",
   "topics": [
     {
       "id": "redes",
@@ -10,7 +10,7 @@
       "signal": "485 → 950 TWh",
       "signalLabel": "Consumo de centros de datos · 2025 real / 2030 previsto",
       "thesis": "La expansión digital y eléctrica necesita redes y materiales. Minería de cobre: subtesis estructural, no señal de compra; el balance del metal refinado a corto plazo puede ser distinto.",
-      "counter": "ICSG prevé excedente de cobre refinado en 2027; los aranceles pueden adelantar importaciones. Las solicitudes de conexión pueden duplicarse o no materializarse. El fondo minero tiene más oro que cobre; su valoración frente al sector y a su historia sigue sin verificarse.",
+      "counter": "ICSG prevé excedente de cobre refinado en 2027. Los aranceles pueden adelantar importaciones; los costes de equipamiento y retrasos pueden presionar márgenes. El fondo minero tiene más oro que cobre; valoración aún sin verificar.",
       "evidence": [
         {
           "publisher": "IEA",
@@ -43,10 +43,10 @@
           "fact": "A 30/11, el fondo minero tiene 14,27 % en categoría cobre frente al 9,51 % del índice de referencia. El oro sigue siendo su mayor categoría. Los pesos no miden sensibilidad económica al cobre."
         },
         {
-          "publisher": "IEA · Powering Artificial Intelligence",
-          "url": "https://www.iea.org/reports/powering-artificial-intelligence/executive-summary",
-          "fact": "Los contratos eléctricos firmados por centros de datos sumaron 45 TWh en el primer semestre de 2026; casi un 20 % más interanual. Las solicitudes especulativas y duplicadas pueden sobredimensionar la inversión en red.",
-          "date": "2027-01-02"
+          "publisher": "IEA · World Energy Outlook 2026",
+          "date": "2027-01-02",
+          "url": "https://www.iea.org/files/41082112-1153-4b16-b738-d44fb273dfd9/WorldEnergyOutlook2026.pdf#page=123",
+          "fact": "La IEA documenta fuertes aumentos de costes de equipamiento de red desde 2019: cables casi se han duplicado y transformadores subieron un 75 %. Más inversión no equivale automáticamente a mayores márgenes."
         }
       ],
       "funds": [
@@ -84,8 +84,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2027-01-02T06:52:42Z",
-        "expiresAt": "2027-02-01T06:52:42Z"
+        "reviewedAt": "2027-01-02T12:53:23Z",
+        "expiresAt": "2027-02-01T12:53:23Z"
       }
     },
     {
@@ -95,7 +95,7 @@
       "signal": "8.257",
       "signalLabel": "Incidentes analizados por ENISA en 2025",
       "thesis": "La protección de datos, redes e identidades puede captar presupuestos de seguridad recurrentes.",
-      "counter": "Concentración tecnológica, valoraciones exigentes y competencia.",
+      "counter": "El crecimiento de beneficios no garantiza una buena entrada: las valoraciones pueden subir más que los resultados. El índice de referencia del fondo cambió en septiembre de 2025; no tratar todo su histórico como un benchmark constante.",
       "evidence": [
         {
           "publisher": "ENISA / UE",
@@ -116,12 +116,6 @@
           "date": "2027-01-02"
         },
         {
-          "publisher": "Comisión Europea · G7",
-          "date": "2027-01-01",
-          "url": "https://digital-strategy.ec.europa.eu/en/news/g7-cybersecurity-working-group-concludes-its-2026-session-paris",
-          "fact": "Desde el 1 de enero, CISA asume la coordinación del grupo del G7. En diciembre ENISA obtuvo un papel de coordinación en el registro global de vulnerabilidades CVE; es progreso institucional, no una estimación de ingresos."
-        },
-        {
           "publisher": "Comisión Europea · NIS2",
           "date": "2027-01-01",
           "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_1499",
@@ -132,6 +126,12 @@
           "date": "2027-01-01",
           "url": "https://digital-strategy.ec.europa.eu/en/news/commission-launches-challenge-ai-powered-cybersecurity",
           "fact": "El programa Europa Digital prevé 15 millones de euros para un concurso de soluciones de ciberseguridad basadas en IA. Es apoyo a investigación y desarrollo, no un pronóstico de ventas del sector."
+        },
+        {
+          "publisher": "Comisión Europea · CRA",
+          "date": "2027-01-02",
+          "url": "https://digital-strategy.ec.europa.eu/en/library/cyber-resilience-act-turning-europes-ambition-stronger-product-security",
+          "fact": "La conferencia de diciembre repasó la implantación del sistema común de notificación de incidentes y la preparación de los requisitos de seguridad de productos digitales que se aplicarán plenamente en 2027."
         }
       ],
       "funds": [
@@ -144,7 +144,7 @@
           "feeDate": "2026-05-11",
           "catalogueDate": "2027-01-02",
           "match": "Directa: temática de seguridad digital",
-          "doc": "https://unicaja.webfg.com/pdfdownload/dfi/LU2286300988/dfi_priip_2026-05-11.pdf",
+          "doc": "https://unicaja.webfg.com/pdfdownload/dfi/LU2286300988/dfi_priip_2026-05-11.pdf#page=1",
           "valuation": null,
           "overlap": null,
           "netExcess": null,
@@ -154,8 +154,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2027-01-02T06:52:42Z",
-        "expiresAt": "2027-02-01T06:52:42Z"
+        "reviewedAt": "2027-01-02T12:53:23Z",
+        "expiresAt": "2027-02-01T12:53:23Z"
       }
     },
     {
@@ -186,12 +186,6 @@
           "date": "2027-01-02"
         },
         {
-          "publisher": "Banco Mundial · Water Forward",
-          "date": "2027-01-01",
-          "url": "https://www.worldbank.org/ext/en/water/faq",
-          "fact": "A diciembre de 2026, 37 países se habían comprometido a planes nacionales de seguridad hídrica. La ejecución depende de reformas, financiación y solvencia de operadores."
-        },
-        {
           "publisher": "EPA · actualización diciembre 2026",
           "date": "2027-01-01",
           "url": "https://www.epa.gov/system/files/documents/2026-12/pfas-out-webinar-1-slide-deck_508.pdf#page=20",
@@ -202,6 +196,12 @@
           "date": "2027-01-01",
           "url": "https://www.worldbank.org/en/topic/water/publication/second-water-security-financing-report",
           "fact": "Diez bancos multilaterales contabilizan 24.600 millones USD de inversiones aprobadas en agua durante 2025, frente a 19.600 millones en 2024. Las aprobaciones no equivalen a ingresos de empresas cotizadas."
+        },
+        {
+          "publisher": "Banco Mundial · Colombia P517546",
+          "date": "2027-01-02",
+          "url": "https://documents1.worldbank.org/curated/en/099071026123032865/pdf/P517546-d0a540c5-96c0-4e79-aa2c-790109d3a1bd.pdf#page=2",
+          "fact": "El proyecto de gestión de aguas residuales de Bogotá contempla ingeniería y obras iniciales para una planta de tratamiento. El documento es de preparación; no confirma adjudicación ni ingresos a proveedores."
         }
       ],
       "funds": [
@@ -224,8 +224,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2027-01-02T06:52:42Z",
-        "expiresAt": "2027-02-01T06:52:42Z"
+        "reviewedAt": "2027-01-02T12:53:23Z",
+        "expiresAt": "2027-02-01T12:53:23Z"
       }
     },
     {
@@ -262,16 +262,16 @@
           "fact": "A 30/06/2026, la cartera concentraba aproximadamente el 63,7 % del patrimonio en sus diez posiciones principales. Es una composición histórica y no una valoración actual."
         },
         {
-          "publisher": "OCDE · IA en salud",
-          "date": "2027-01-01",
-          "url": "https://www.oecd.org/en/publications/proceeding-report-from-madrid-conference-on-the-responsible-scale-of-ai-in-healthcare_cf9439c3-en/full-report/component-4.html",
-          "fact": "El informe de la conferencia de Madrid identifica avances en diagnóstico y administración, pero beneficios todavía desiguales a escala. La adopción requiere financiar datos, formación y cambios en flujos clínicos."
-        },
-        {
           "publisher": "OCDE · inversión sanitaria",
           "date": "2027-01-01",
           "url": "https://www.oecd.org/en/publications/health-at-a-glance-europe-2026_64707ff8-en/full-report/capital-expenditure-in-the-health-sector_a7521c08.html",
           "fact": "En países con datos, los activos digitales suponen alrededor del 13 % de la inversión en salud y servicios sociales. El fin de los desembolsos del mecanismo de recuperación en diciembre deja parte de la inversión futura dependiente del presupuesto nacional."
+        },
+        {
+          "publisher": "OMS · balance 2026",
+          "date": "2027-01-02",
+          "url": "https://extranet.who.int/prequal/news/2026-key-achievements",
+          "fact": "La OMS amplió la evaluación de diagnósticos a cinco categorías tecnológicas y completó en diciembre la primera evaluación de desempeño bajo el procedimiento revisado. La precalificación facilita compras, no las garantiza."
         }
       ],
       "funds": [
@@ -294,8 +294,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-30T18:53:38Z",
-        "reviewedAt": "2027-01-02T06:52:42Z",
-        "expiresAt": "2027-02-01T06:52:42Z"
+        "reviewedAt": "2027-01-02T12:53:23Z",
+        "expiresAt": "2027-02-01T12:53:23Z"
       }
     }
   ],
@@ -325,7 +325,7 @@
       "fundReturn1y": 37.5,
       "indexReturn1y": 56.15,
       "asOf": "2026-09-30",
-      "benchmark": "ISE Cyber Security UCITS Total Return Net EUR",
+      "benchmark": "ISE Cyber Security UCITS Total Return Net EUR (desde 19/09/2025)",
       "source": "https://www.servicios.deutsche-bank.es/documentacionfondos/getDocumento?codCont=NA&codDoc=LU2286300988&codSus=FGES&idioma=ES",
       "usaPct": 94.48,
       "usaAsOf": "2026-09-30",
