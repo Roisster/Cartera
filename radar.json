@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generated": "2027-01-02T12:53:23Z",
-  "edition": "RADAR-014",
+  "generated": "2027-01-02T18:52:55Z",
+  "edition": "RADAR-015",
   "topics": [
     {
       "id": "redes",
@@ -10,7 +10,7 @@
       "signal": "485 → 950 TWh",
       "signalLabel": "Consumo de centros de datos · 2025 real / 2030 previsto",
       "thesis": "La expansión digital y eléctrica necesita redes y materiales. Minería de cobre: subtesis estructural, no señal de compra; el balance del metal refinado a corto plazo puede ser distinto.",
-      "counter": "ICSG prevé excedente de cobre refinado en 2027. Los aranceles pueden adelantar importaciones; los costes de equipamiento y retrasos pueden presionar márgenes. El fondo minero tiene más oro que cobre; valoración aún sin verificar.",
+      "counter": "ICSG prevé excedente de cobre refinado en 2027. Flexibilidad de demanda puede aplazar redes; aranceles, costes y retrasos alteran márgenes. El fondo minero tiene más oro que cobre; valoración aún sin verificar.",
       "evidence": [
         {
           "publisher": "IEA",
@@ -43,10 +43,10 @@
           "fact": "A 30/11, el fondo minero tiene 14,27 % en categoría cobre frente al 9,51 % del índice de referencia. El oro sigue siendo su mayor categoría. Los pesos no miden sensibilidad económica al cobre."
         },
         {
-          "publisher": "IEA · World Energy Outlook 2026",
-          "date": "2027-01-02",
-          "url": "https://www.iea.org/files/41082112-1153-4b16-b738-d44fb273dfd9/WorldEnergyOutlook2026.pdf#page=123",
-          "fact": "La IEA documenta fuertes aumentos de costes de equipamiento de red desde 2019: cables casi se han duplicado y transformadores subieron un 75 %. Más inversión no equivale automáticamente a mayores márgenes."
+          "publisher": "IEA · Electricity 2026",
+          "url": "https://www.iea.org/reports/electricity-2026/flexibility",
+          "fact": "La gestión flexible de la demanda puede reducir necesidades de potencia punta y aplazar inversiones físicas de red. La IEA estima unos 100 GW de respuesta de demanda utilizados mundialmente en 2024.",
+          "date": "2027-01-02"
         }
       ],
       "funds": [
@@ -84,8 +84,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2027-01-02T12:53:23Z",
-        "expiresAt": "2027-02-01T12:53:23Z"
+        "reviewedAt": "2027-01-02T18:52:55Z",
+        "expiresAt": "2027-02-01T18:52:55Z"
       }
     },
     {
@@ -122,10 +122,10 @@
           "fact": "La Comisión remitió a cuatro Estados, España incluida, al Tribunal de Justicia por no notificar la transposición de NIS2. Las obligaciones afectan a 18 sectores críticos; el calendario de ejecución nacional puede retrasar la demanda."
         },
         {
-          "publisher": "Comisión Europea · 11/12/2026",
-          "date": "2027-01-01",
-          "url": "https://digital-strategy.ec.europa.eu/en/news/commission-launches-challenge-ai-powered-cybersecurity",
-          "fact": "El programa Europa Digital prevé 15 millones de euros para un concurso de soluciones de ciberseguridad basadas en IA. Es apoyo a investigación y desarrollo, no un pronóstico de ventas del sector."
+          "publisher": "Comisión Europea · calendario CRA",
+          "url": "https://digital-strategy.ec.europa.eu/en/factpages/cyber-resilience-act-implementation",
+          "fact": "Desde septiembre de 2026 se aplican obligaciones de notificación. La notificación de organismos de evaluación avanzó en diciembre; la aplicación plena está prevista para el 11/12/2027.",
+          "date": "2027-01-02"
         },
         {
           "publisher": "Comisión Europea · CRA",
@@ -154,8 +154,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2027-01-02T12:53:23Z",
-        "expiresAt": "2027-02-01T12:53:23Z"
+        "reviewedAt": "2027-01-02T18:52:55Z",
+        "expiresAt": "2027-02-01T18:52:55Z"
       }
     },
     {
@@ -174,10 +174,10 @@
           "fact": "La actualización de diciembre prevé que el fuerte El Niño persista durante enero-marzo de 2027, con riesgos regionales de déficit de lluvia y presión hídrica."
         },
         {
-          "publisher": "OCDE",
-          "date": "2026-12-29",
-          "url": "https://www.oecd.org/en/publications/financing-water-security_7cf3f5bd-en.html",
-          "fact": "El informe de 2026 documenta déficits de renovación hídrica y advierte que tarifas insuficientes y financiación mal estructurada amenazan la viabilidad de proyectos."
+          "publisher": "Banco Mundial · Water Forward",
+          "url": "https://www.worldbank.org/ext/en/water/faq",
+          "fact": "La actualización de diciembre cifra en unos 2.100 millones las personas sin agua potable segura y en 3.400 millones las que carecen de saneamiento gestionado de forma segura. La cobertura requiere inversión e instituciones solventes.",
+          "date": "2027-01-02"
         },
         {
           "publisher": "Banco Mundial · WaterSAP",
@@ -224,8 +224,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2027-01-02T12:53:23Z",
-        "expiresAt": "2027-02-01T12:53:23Z"
+        "reviewedAt": "2027-01-02T18:52:55Z",
+        "expiresAt": "2027-02-01T18:52:55Z"
       }
     },
     {
@@ -235,7 +235,7 @@
       "signal": "11,1 millones",
       "signalLabel": "Déficit mundial de profesionales sanitarios previsto para 2030 · OMS",
       "thesis": "El envejecimiento y la escasez de personal pueden aumentar la demanda de diagnóstico, dispositivos y tecnologías que mejoren la productividad clínica. Es una hipótesis de inversión, no un pronóstico de rentabilidad.",
-      "counter": "Regulación, reembolso, presión presupuestaria y valoraciones pueden frenar la adopción. Diez posiciones representaban el 63,7 % del patrimonio a 30/06/2026; no es un fondo dedicado solo a automatización.",
+      "counter": "Las necesidades clínicas no garantizan presupuestos, adopción o reembolso. La gestora concentra el fondo en pocos emisores, y el PER actual comparable y el solapamiento completo siguen sin verificar.",
       "evidence": [
         {
           "publisher": "OMS",
@@ -250,9 +250,9 @@
           "fact": "La OCDE estima un déficit de 1,2 millones de profesionales sanitarios en la UE en 2024. Cita un ensayo sueco de cribado mamario asistido por IA con 44 % menos lecturas radiológicas; señala que faltan más evaluaciones rigurosas."
         },
         {
-          "publisher": "OMS · Observatorio Europeo",
-          "url": "https://eurohealthobservatory.who.int/publications/i/assessing-digital-health-technologies-in-europe-what-considerations-are-important-for-policy-makers",
-          "fact": "La guía del 30 de noviembre pide evaluar seguridad, efectividad y uso real de tecnologías digitales a lo largo de su ciclo de vida; las decisiones de reembolso dependen del sistema sanitario local.",
+          "publisher": "OMS · Asia Sudoriental",
+          "url": "https://www.who.int/southeastasia/news/releases/10-09-2026-who-south-east-asia-region-to-improve-access-to-medical-devices--in-vitro-diagnostics-and-assistive-technologies",
+          "fact": "Resolución regional de septiembre: se prevé un marco de implantación en 2027 y planes nacionales presupuestados en 2030 para diagnósticos y dispositivos prioritarios. No equivale a contratos adjudicados.",
           "date": "2027-01-02"
         },
         {
@@ -294,8 +294,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-30T18:53:38Z",
-        "reviewedAt": "2027-01-02T12:53:23Z",
-        "expiresAt": "2027-02-01T12:53:23Z"
+        "reviewedAt": "2027-01-02T18:52:55Z",
+        "expiresAt": "2027-02-01T18:52:55Z"
       }
     }
   ],
