@@ -1,0 +1,384 @@
+{
+  "schema": 1,
+  "generated": "2027-01-02T06:52:42Z",
+  "edition": "RADAR-013",
+  "topics": [
+    {
+      "id": "redes",
+      "title": "Cuello de botella eléctrico y cobre",
+      "sector": "Redes eléctricas e infraestructura",
+      "signal": "485 → 950 TWh",
+      "signalLabel": "Consumo de centros de datos · 2025 real / 2030 previsto",
+      "thesis": "La expansión digital y eléctrica necesita redes y materiales. Minería de cobre: subtesis estructural, no señal de compra; el balance del metal refinado a corto plazo puede ser distinto.",
+      "counter": "ICSG prevé excedente de cobre refinado en 2027; los aranceles pueden adelantar importaciones. Las solicitudes de conexión pueden duplicarse o no materializarse. El fondo minero tiene más oro que cobre; su valoración frente al sector y a su historia sigue sin verificarse.",
+      "evidence": [
+        {
+          "publisher": "IEA",
+          "date": "2027-01-01",
+          "url": "https://www.iea.org/reports/key-questions-on-energy-and-ai/executive-summary",
+          "fact": "La IEA prevé casi duplicar el consumo eléctrico de centros de datos entre 2025 y 2030, pero advierte de cuellos de botella a corto plazo."
+        },
+        {
+          "publisher": "IEA · minerales críticos",
+          "date": "2026-12-31",
+          "url": "https://www.iea.org/reports/global-critical-minerals-outlook-2026/outlook",
+          "fact": "Proyectos mineros existentes y anunciados podrían quedar un 25 % por debajo de las necesidades primarias de cobre en 2035 (escenario STEPS). No es un pronóstico de rentabilidad."
+        },
+        {
+          "publisher": "ICSG · 14/10/2026",
+          "date": "2026-12-31",
+          "url": "https://icsg.org/download/2026-10-14-press-release-icsg-copper-market-forecast-2026-2027/",
+          "fact": "Previsión octubre: excedente mundial de cobre refinado de 368.000 toneladas en 2027, aproximadamente 1,26 % del uso previsto. No incorpora todas las existencias chinas ni el arancel posterior."
+        },
+        {
+          "publisher": "Casa Blanca · 30/12/2026",
+          "date": "2026-12-31",
+          "url": "https://www.whitehouse.gov/presidential-actions/2026/12/further-strengthening-actions-taken-to-adjust-imports-of-copper-into-the-united-states/",
+          "fact": "Arancel al cobre refinado cubierto del 15 % desde enero de 2027 y 30 % desde enero de 2028, sujeto a las excepciones de la proclamación."
+        },
+        {
+          "publisher": "BlackRock · composición",
+          "date": "2027-01-01",
+          "url": "https://www.blackrock.com/uk/individual/en/products/229345/blackrock-world-mining-fund",
+          "fact": "A 30/11, el fondo minero tiene 14,27 % en categoría cobre frente al 9,51 % del índice de referencia. El oro sigue siendo su mayor categoría. Los pesos no miden sensibilidad económica al cobre."
+        },
+        {
+          "publisher": "IEA · Powering Artificial Intelligence",
+          "url": "https://www.iea.org/reports/powering-artificial-intelligence/executive-summary",
+          "fact": "Los contratos eléctricos firmados por centros de datos sumaron 45 TWh en el primer semestre de 2026; casi un 20 % más interanual. Las solicitudes especulativas y duplicadas pueden sobredimensionar la inversión en red.",
+          "date": "2027-01-02"
+        }
+      ],
+      "funds": [
+        {
+          "isin": "IE00BYSJTY39",
+          "name": "First Sentier Global Listed Infrastructure I EUR Acc",
+          "currency": "EUR",
+          "type": "Fondo",
+          "ter": 1.59,
+          "feeDate": "2026-11-30",
+          "catalogueDate": "2027-01-02",
+          "match": "Parcial: también transportes y otros activos",
+          "doc": "https://www.firstsentierinvestors.com/uploadedFiles/Content/UploadedLiterature/auto/EMEA/pdffundfactsheets/IE00BYSJTY39-First-Sentier-Global-Listed-Infrastructure-Fund-I-EUR-en-gb.pdf",
+          "valuation": null,
+          "overlap": null,
+          "netExcess": null,
+          "gate": "watch"
+        },
+        {
+          "isin": "LU0326424115",
+          "name": "BGF World Mining A2 EUR Hedged Acc",
+          "currency": "EUR",
+          "type": "Fondo",
+          "ter": 2.07,
+          "feeDate": "2026-10-15",
+          "catalogueDate": "2027-01-02",
+          "match": "Parcial: minería amplia; cobre 14,27 % frente a 9,51 % en su índice, no es proxy puro.",
+          "doc": "https://www.blackrock.com/es/particulares/literature/fact-sheet/bgf-world-mining-fund-class-a2-hedged-eur-factsheet-lu0326424115-es-es-individual.pdf",
+          "valuation": null,
+          "overlap": null,
+          "netExcess": null,
+          "gate": "watch"
+        }
+      ],
+      "signalMeta": {
+        "type": "structural",
+        "observedAt": "2026-12-29T13:19:00Z",
+        "reviewedAt": "2027-01-02T06:52:42Z",
+        "expiresAt": "2027-02-01T06:52:42Z"
+      }
+    },
+    {
+      "id": "ciber",
+      "title": "Ciberataques y seguridad digital",
+      "sector": "Ciberseguridad",
+      "signal": "8.257",
+      "signalLabel": "Incidentes analizados por ENISA en 2025",
+      "thesis": "La protección de datos, redes e identidades puede captar presupuestos de seguridad recurrentes.",
+      "counter": "Concentración tecnológica, valoraciones exigentes y competencia.",
+      "evidence": [
+        {
+          "publisher": "ENISA / UE",
+          "date": "2027-01-01",
+          "url": "https://digital-skills-jobs.europa.eu/en/learning-space/resources/enisa-threat-landscape-2026",
+          "fact": "ENISA analizó 8.257 incidentes registrados en 2025. El intervalo de informe cambió y se solapa seis meses con la edición previa; no permite inferir crecimiento anual directo."
+        },
+        {
+          "publisher": "Verizon DBIR",
+          "date": "2026-12-30",
+          "url": "https://www.verizon.com/about/news/breach-industry-wide-dbir-finds",
+          "fact": "El DBIR de 2026 sitúa a terceros en el 48 % de las brechas de su muestra, con datos de 2025."
+        },
+        {
+          "publisher": "Comisión Europea · normalización CRA",
+          "url": "https://digital-strategy.ec.europa.eu/en/news/first-european-standard-published-support-cyber-resilience-act",
+          "fact": "El primer estándar europeo de aplicación de la Ley de Ciberresiliencia se publicó el 18 de noviembre. Abarca todo el ciclo de los productos digitales; la implementación normativa requiere más normas específicas.",
+          "date": "2027-01-02"
+        },
+        {
+          "publisher": "Comisión Europea · G7",
+          "date": "2027-01-01",
+          "url": "https://digital-strategy.ec.europa.eu/en/news/g7-cybersecurity-working-group-concludes-its-2026-session-paris",
+          "fact": "Desde el 1 de enero, CISA asume la coordinación del grupo del G7. En diciembre ENISA obtuvo un papel de coordinación en el registro global de vulnerabilidades CVE; es progreso institucional, no una estimación de ingresos."
+        },
+        {
+          "publisher": "Comisión Europea · NIS2",
+          "date": "2027-01-01",
+          "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_1499",
+          "fact": "La Comisión remitió a cuatro Estados, España incluida, al Tribunal de Justicia por no notificar la transposición de NIS2. Las obligaciones afectan a 18 sectores críticos; el calendario de ejecución nacional puede retrasar la demanda."
+        },
+        {
+          "publisher": "Comisión Europea · 11/12/2026",
+          "date": "2027-01-01",
+          "url": "https://digital-strategy.ec.europa.eu/en/news/commission-launches-challenge-ai-powered-cybersecurity",
+          "fact": "El programa Europa Digital prevé 15 millones de euros para un concurso de soluciones de ciberseguridad basadas en IA. Es apoyo a investigación y desarrollo, no un pronóstico de ventas del sector."
+        }
+      ],
+      "funds": [
+        {
+          "isin": "LU2286300988",
+          "name": "Allianz Cyber Security AT EUR Acc",
+          "currency": "EUR",
+          "type": "Fondo",
+          "ter": 2.1,
+          "feeDate": "2026-05-11",
+          "catalogueDate": "2027-01-02",
+          "match": "Directa: temática de seguridad digital",
+          "doc": "https://unicaja.webfg.com/pdfdownload/dfi/LU2286300988/dfi_priip_2026-05-11.pdf",
+          "valuation": null,
+          "overlap": null,
+          "netExcess": null,
+          "gate": "watch"
+        }
+      ],
+      "signalMeta": {
+        "type": "structural",
+        "observedAt": "2026-12-29T13:19:00Z",
+        "reviewedAt": "2027-01-02T06:52:42Z",
+        "expiresAt": "2027-02-01T06:52:42Z"
+      }
+    },
+    {
+      "id": "agua",
+      "title": "Escasez y gestión del agua",
+      "sector": "Tratamiento, eficiencia e infraestructuras hídricas",
+      "signal": "+26 %",
+      "signalLabel": "Financiación multilateral de agua · 2025 frente a 2024",
+      "thesis": "Reutilización, tratamiento y eficiencia hídrica reciben inversión para responder a la escasez.",
+      "counter": "La financiación aprobada no garantiza ingresos: la solvencia de operadores y las reformas condicionan proyectos. La EPA estudia aplazar ciertas exigencias de tratamiento de PFAS hasta 2031; sigue siendo propuesta.",
+      "evidence": [
+        {
+          "publisher": "OMM",
+          "date": "2026-12-30",
+          "url": "https://wmo.int/media/news/exceptional-el-nino-nears-its-peak-impacts-will-persist-2027",
+          "fact": "La actualización de diciembre prevé que el fuerte El Niño persista durante enero-marzo de 2027, con riesgos regionales de déficit de lluvia y presión hídrica."
+        },
+        {
+          "publisher": "OCDE",
+          "date": "2026-12-29",
+          "url": "https://www.oecd.org/en/publications/financing-water-security_7cf3f5bd-en.html",
+          "fact": "El informe de 2026 documenta déficits de renovación hídrica y advierte que tarifas insuficientes y financiación mal estructurada amenazan la viabilidad de proyectos."
+        },
+        {
+          "publisher": "Banco Mundial · WaterSAP",
+          "url": "https://www.worldbank.org/en/topic/water/publication/water-sector-assessment-program-scaling-up-financing-for-water-security",
+          "fact": "El programa evalúa impedimentos regulatorios, solvencia de prestadores y capacidad de ejecución antes de identificar proyectos financiables. Hay evaluaciones en marcha en varios países.",
+          "date": "2027-01-02"
+        },
+        {
+          "publisher": "Banco Mundial · Water Forward",
+          "date": "2027-01-01",
+          "url": "https://www.worldbank.org/ext/en/water/faq",
+          "fact": "A diciembre de 2026, 37 países se habían comprometido a planes nacionales de seguridad hídrica. La ejecución depende de reformas, financiación y solvencia de operadores."
+        },
+        {
+          "publisher": "EPA · actualización diciembre 2026",
+          "date": "2027-01-01",
+          "url": "https://www.epa.gov/system/files/documents/2026-12/pfas-out-webinar-1-slide-deck_508.pdf#page=20",
+          "fact": "La EPA sigue revisando comentarios sobre cambios propuestos en PFAS: posible plazo adicional hasta 2031 para PFOA/PFOS y retirada propuesta de otras determinaciones. No son cambios definitivos ni ingresos contratados."
+        },
+        {
+          "publisher": "Banco Mundial · informe multilateral",
+          "date": "2027-01-01",
+          "url": "https://www.worldbank.org/en/topic/water/publication/second-water-security-financing-report",
+          "fact": "Diez bancos multilaterales contabilizan 24.600 millones USD de inversiones aprobadas en agua durante 2025, frente a 19.600 millones en 2024. Las aprobaciones no equivalen a ingresos de empresas cotizadas."
+        }
+      ],
+      "funds": [
+        {
+          "isin": "LU2146190835",
+          "name": "Robeco Sustainable Water D EUR",
+          "currency": "EUR",
+          "type": "Fondo",
+          "ter": 1.71,
+          "feeDate": "2026-11-30",
+          "catalogueDate": "2027-01-02",
+          "match": "Directa: soluciones para agua",
+          "doc": "https://www.robeco.com/es-es/productos/fondos/isin-lu2146190835/robeco-sustainable-water-d-eur",
+          "valuation": null,
+          "overlap": null,
+          "netExcess": null,
+          "gate": "watch"
+        }
+      ],
+      "signalMeta": {
+        "type": "structural",
+        "observedAt": "2026-12-29T13:19:00Z",
+        "reviewedAt": "2027-01-02T06:52:42Z",
+        "expiresAt": "2027-02-01T06:52:42Z"
+      }
+    },
+    {
+      "id": "medtech",
+      "title": "Capacidad sanitaria y tecnología médica",
+      "sector": "Tecnología médica",
+      "signal": "11,1 millones",
+      "signalLabel": "Déficit mundial de profesionales sanitarios previsto para 2030 · OMS",
+      "thesis": "El envejecimiento y la escasez de personal pueden aumentar la demanda de diagnóstico, dispositivos y tecnologías que mejoren la productividad clínica. Es una hipótesis de inversión, no un pronóstico de rentabilidad.",
+      "counter": "Regulación, reembolso, presión presupuestaria y valoraciones pueden frenar la adopción. Diez posiciones representaban el 63,7 % del patrimonio a 30/06/2026; no es un fondo dedicado solo a automatización.",
+      "evidence": [
+        {
+          "publisher": "OMS",
+          "date": "2027-01-01",
+          "url": "https://www.who.int/news/item/19-10-2026-one-in-four-doctors-nearing-retirement-age-as-who-warns-of-global-health-workforce-gap",
+          "fact": "La OMS proyecta una escasez mundial de 11,1 millones de trabajadores sanitarios en 2030 y advierte del envejecimiento de la plantilla."
+        },
+        {
+          "publisher": "OCDE / Comisión Europea",
+          "date": "2027-01-01",
+          "url": "https://www.oecd.org/en/publications/health-at-a-glance-europe-2026_64707ff8-en/full-report/executive-summary_18f5f64d.html",
+          "fact": "La OCDE estima un déficit de 1,2 millones de profesionales sanitarios en la UE en 2024. Cita un ensayo sueco de cribado mamario asistido por IA con 44 % menos lecturas radiológicas; señala que faltan más evaluaciones rigurosas."
+        },
+        {
+          "publisher": "OMS · Observatorio Europeo",
+          "url": "https://eurohealthobservatory.who.int/publications/i/assessing-digital-health-technologies-in-europe-what-considerations-are-important-for-policy-makers",
+          "fact": "La guía del 30 de noviembre pide evaluar seguridad, efectividad y uso real de tecnologías digitales a lo largo de su ciclo de vida; las decisiones de reembolso dependen del sistema sanitario local.",
+          "date": "2027-01-02"
+        },
+        {
+          "publisher": "Vontobel · informe auditado",
+          "date": "2026-12-31",
+          "url": "https://am.vontobel.com/en/document/90678e3b-f50a-42a4-b1de-0765d59b2635/Annual-Report_20260630_EN_Variopartner-SICAV.pdf#page=11",
+          "fact": "A 30/06/2026, la cartera concentraba aproximadamente el 63,7 % del patrimonio en sus diez posiciones principales. Es una composición histórica y no una valoración actual."
+        },
+        {
+          "publisher": "OCDE · IA en salud",
+          "date": "2027-01-01",
+          "url": "https://www.oecd.org/en/publications/proceeding-report-from-madrid-conference-on-the-responsible-scale-of-ai-in-healthcare_cf9439c3-en/full-report/component-4.html",
+          "fact": "El informe de la conferencia de Madrid identifica avances en diagnóstico y administración, pero beneficios todavía desiguales a escala. La adopción requiere financiar datos, formación y cambios en flujos clínicos."
+        },
+        {
+          "publisher": "OCDE · inversión sanitaria",
+          "date": "2027-01-01",
+          "url": "https://www.oecd.org/en/publications/health-at-a-glance-europe-2026_64707ff8-en/full-report/capital-expenditure-in-the-health-sector_a7521c08.html",
+          "fact": "En países con datos, los activos digitales suponen alrededor del 13 % de la inversión en salud y servicios sociales. El fin de los desembolsos del mecanismo de recuperación en diciembre deja parte de la inversión futura dependiente del presupuesto nacional."
+        }
+      ],
+      "funds": [
+        {
+          "isin": "LU0329630130",
+          "name": "MIV Global Medtech Fund P2 EUR Acc",
+          "currency": "EUR",
+          "type": "Fondo",
+          "ter": 1.61,
+          "feeDate": "2026-11-02",
+          "catalogueDate": "2027-01-02",
+          "match": "Tecnología médica amplia: mínimo 2/3 del patrimonio en empresas del sector; exposición a productividad clínica pendiente.",
+          "doc": "https://dl.avl-investmentfonds.de/fds/LU0329630130-PRIIP-DE-20261102.pdf",
+          "valuation": null,
+          "overlap": null,
+          "netExcess": null,
+          "gate": "watch"
+        }
+      ],
+      "signalMeta": {
+        "type": "structural",
+        "observedAt": "2026-12-30T18:53:38Z",
+        "reviewedAt": "2027-01-02T06:52:42Z",
+        "expiresAt": "2027-02-01T06:52:42Z"
+      }
+    }
+  ],
+  "registry": [
+    {
+      "isin": "IE00BYSJTY39",
+      "name": "First Sentier Global Listed Infrastructure I EUR Acc",
+      "screenedAt": "2026-12-29",
+      "minEur": 1,
+      "catalogueDate": "2027-01-02",
+      "fundReturn1y": 17.3,
+      "indexReturn1y": 17,
+      "asOf": "2026-11-30",
+      "benchmark": "FTSE Global Core Infrastructure 50/50 Net",
+      "source": "https://www.firstsentierinvestors.com/uploadedFiles/Content/UploadedLiterature/auto/EMEA/pdffundfactsheets/IE00BYSJTY39-First-Sentier-Global-Listed-Infrastructure-Fund-I-EUR-en-gb.pdf",
+      "usaPct": 58.3,
+      "usaAsOf": "2026-11-30",
+      "risk": 4,
+      "fullPositions": false
+    },
+    {
+      "isin": "LU2286300988",
+      "name": "Allianz Cyber Security AT EUR Acc",
+      "screenedAt": "2026-12-29",
+      "minEur": 1,
+      "catalogueDate": "2027-01-02",
+      "fundReturn1y": 37.5,
+      "indexReturn1y": 56.15,
+      "asOf": "2026-09-30",
+      "benchmark": "ISE Cyber Security UCITS Total Return Net EUR",
+      "source": "https://www.servicios.deutsche-bank.es/documentacionfondos/getDocumento?codCont=NA&codDoc=LU2286300988&codSus=FGES&idioma=ES",
+      "usaPct": 94.48,
+      "usaAsOf": "2026-09-30",
+      "risk": 5,
+      "fullPositions": false
+    },
+    {
+      "isin": "LU2146190835",
+      "name": "Robeco Sustainable Water D EUR",
+      "screenedAt": "2027-01-02",
+      "minEur": 0,
+      "catalogueDate": "2027-01-02",
+      "fundReturn1y": 11.63,
+      "indexReturn1y": 14.81,
+      "asOf": "2026-11-30",
+      "benchmark": "Referencia publicada: MSCI ACWI NR EUR (cambió desde MSCI World el 16/07/2026)",
+      "source": "https://www.robeco.com/es-es/productos/fondos/isin-lu2146190835/robeco-sustainable-water-d-eur",
+      "usaPct": null,
+      "usaAsOf": null,
+      "risk": 4,
+      "fullPositions": false
+    },
+    {
+      "isin": "LU0329630130",
+      "name": "MIV Global Medtech Fund P2 EUR Acc",
+      "screenedAt": "2026-12-31",
+      "catalogueDate": "2027-01-02",
+      "minEur": 1,
+      "risk": 4,
+      "fundReturn1y": null,
+      "indexReturn1y": null,
+      "asOf": null,
+      "benchmark": null,
+      "source": null,
+      "usaPct": null,
+      "usaAsOf": null,
+      "fullPositions": false
+    },
+    {
+      "isin": "LU0326424115",
+      "name": "BGF World Mining A2 EUR Hedged Acc",
+      "screenedAt": "2026-12-31",
+      "catalogueDate": "2027-01-02",
+      "minEur": 1,
+      "risk": 5,
+      "fundReturn1y": null,
+      "indexReturn1y": null,
+      "asOf": null,
+      "benchmark": null,
+      "source": null,
+      "usaPct": null,
+      "usaAsOf": null,
+      "fullPositions": false
+    }
+  ]
+}

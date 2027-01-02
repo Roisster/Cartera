@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generated": "2027-01-01T18:53:26Z",
-  "edition": "RADAR-012",
+  "generated": "2027-01-02T06:52:42Z",
+  "edition": "RADAR-013",
   "topics": [
     {
       "id": "redes",
@@ -10,7 +10,7 @@
       "signal": "485 → 950 TWh",
       "signalLabel": "Consumo de centros de datos · 2025 real / 2030 previsto",
       "thesis": "La expansión digital y eléctrica necesita redes y materiales. Minería de cobre: subtesis estructural, no señal de compra; el balance del metal refinado a corto plazo puede ser distinto.",
-      "counter": "ICSG prevé excedente de cobre refinado en 2027; los aranceles pueden adelantar importaciones. Las reservas de capacidad no siempre reflejan saturación física. El fondo minero tiene más oro que cobre; su valoración frente al sector y a su historia sigue sin verificarse.",
+      "counter": "ICSG prevé excedente de cobre refinado en 2027; los aranceles pueden adelantar importaciones. Las solicitudes de conexión pueden duplicarse o no materializarse. El fondo minero tiene más oro que cobre; su valoración frente al sector y a su historia sigue sin verificarse.",
       "evidence": [
         {
           "publisher": "IEA",
@@ -43,10 +43,10 @@
           "fact": "A 30/11, el fondo minero tiene 14,27 % en categoría cobre frente al 9,51 % del índice de referencia. El oro sigue siendo su mayor categoría. Los pesos no miden sensibilidad económica al cobre."
         },
         {
-          "publisher": "IEA · World Energy Outlook 2026",
-          "date": "2027-01-01",
-          "url": "https://www.iea.org/files/41082112-1153-4b16-b738-d44fb273dfd9/WorldEnergyOutlook2026.pdf#page=86",
-          "fact": "El coste de conectar nuevos centros de datos depende de la capacidad disponible y de quién paga los refuerzos. Aprovechar capacidad ociosa puede repartir costes; nuevas inversiones socializadas pueden elevar tarifas."
+          "publisher": "IEA · Powering Artificial Intelligence",
+          "url": "https://www.iea.org/reports/powering-artificial-intelligence/executive-summary",
+          "fact": "Los contratos eléctricos firmados por centros de datos sumaron 45 TWh en el primer semestre de 2026; casi un 20 % más interanual. Las solicitudes especulativas y duplicadas pueden sobredimensionar la inversión en red.",
+          "date": "2027-01-02"
         }
       ],
       "funds": [
@@ -57,7 +57,7 @@
           "type": "Fondo",
           "ter": 1.59,
           "feeDate": "2026-11-30",
-          "catalogueDate": "2027-01-01",
+          "catalogueDate": "2027-01-02",
           "match": "Parcial: también transportes y otros activos",
           "doc": "https://www.firstsentierinvestors.com/uploadedFiles/Content/UploadedLiterature/auto/EMEA/pdffundfactsheets/IE00BYSJTY39-First-Sentier-Global-Listed-Infrastructure-Fund-I-EUR-en-gb.pdf",
           "valuation": null,
@@ -72,7 +72,7 @@
           "type": "Fondo",
           "ter": 2.07,
           "feeDate": "2026-10-15",
-          "catalogueDate": "2027-01-01",
+          "catalogueDate": "2027-01-02",
           "match": "Parcial: minería amplia; cobre 14,27 % frente a 9,51 % en su índice, no es proxy puro.",
           "doc": "https://www.blackrock.com/es/particulares/literature/fact-sheet/bgf-world-mining-fund-class-a2-hedged-eur-factsheet-lu0326424115-es-es-individual.pdf",
           "valuation": null,
@@ -84,8 +84,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2027-01-01T18:53:26Z",
-        "expiresAt": "2027-01-31T18:53:26Z"
+        "reviewedAt": "2027-01-02T06:52:42Z",
+        "expiresAt": "2027-02-01T06:52:42Z"
       }
     },
     {
@@ -110,10 +110,10 @@
           "fact": "El DBIR de 2026 sitúa a terceros en el 48 % de las brechas de su muestra, con datos de 2025."
         },
         {
-          "publisher": "Comisión Europea / ENISA",
-          "date": "2026-12-30",
-          "url": "https://digital-strategy.ec.europa.eu/en/library/cyber-resilience-act-turning-europes-ambition-stronger-product-security",
-          "fact": "El 11 de diciembre se revisó la aplicación de la Ley de Ciberresiliencia; las obligaciones esenciales de seguridad de productos y marcado CE llegan en 2027."
+          "publisher": "Comisión Europea · normalización CRA",
+          "url": "https://digital-strategy.ec.europa.eu/en/news/first-european-standard-published-support-cyber-resilience-act",
+          "fact": "El primer estándar europeo de aplicación de la Ley de Ciberresiliencia se publicó el 18 de noviembre. Abarca todo el ciclo de los productos digitales; la implementación normativa requiere más normas específicas.",
+          "date": "2027-01-02"
         },
         {
           "publisher": "Comisión Europea · G7",
@@ -142,7 +142,7 @@
           "type": "Fondo",
           "ter": 2.1,
           "feeDate": "2026-05-11",
-          "catalogueDate": "2027-01-01",
+          "catalogueDate": "2027-01-02",
           "match": "Directa: temática de seguridad digital",
           "doc": "https://unicaja.webfg.com/pdfdownload/dfi/LU2286300988/dfi_priip_2026-05-11.pdf",
           "valuation": null,
@@ -154,8 +154,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2027-01-01T18:53:26Z",
-        "expiresAt": "2027-01-31T18:53:26Z"
+        "reviewedAt": "2027-01-02T06:52:42Z",
+        "expiresAt": "2027-02-01T06:52:42Z"
       }
     },
     {
@@ -165,7 +165,7 @@
       "signal": "+26 %",
       "signalLabel": "Financiación multilateral de agua · 2025 frente a 2024",
       "thesis": "Reutilización, tratamiento y eficiencia hídrica reciben inversión para responder a la escasez.",
-      "counter": "La financiación aprobada no garantiza ingresos. La EPA estudia aplazar ciertas exigencias de tratamiento de PFAS hasta 2031; sigue siendo propuesta.",
+      "counter": "La financiación aprobada no garantiza ingresos: la solvencia de operadores y las reformas condicionan proyectos. La EPA estudia aplazar ciertas exigencias de tratamiento de PFAS hasta 2031; sigue siendo propuesta.",
       "evidence": [
         {
           "publisher": "OMM",
@@ -180,10 +180,10 @@
           "fact": "El informe de 2026 documenta déficits de renovación hídrica y advierte que tarifas insuficientes y financiación mal estructurada amenazan la viabilidad de proyectos."
         },
         {
-          "publisher": "Comisión Europea / Países Bajos",
-          "url": "https://environment.ec.europa.eu/news/commission-netherlands-commit-stronger-eu-water-laws-implementation-2026-12-04_en",
-          "fact": "El acuerdo del 4 de diciembre contempla medidas contra la contaminación y una metodología europea de eficiencia hídrica, reutilización segura y digitalización mediante medición inteligente.",
-          "date": "2026-12-31"
+          "publisher": "Banco Mundial · WaterSAP",
+          "url": "https://www.worldbank.org/en/topic/water/publication/water-sector-assessment-program-scaling-up-financing-for-water-security",
+          "fact": "El programa evalúa impedimentos regulatorios, solvencia de prestadores y capacidad de ejecución antes de identificar proyectos financiables. Hay evaluaciones en marcha en varios países.",
+          "date": "2027-01-02"
         },
         {
           "publisher": "Banco Mundial · Water Forward",
@@ -212,7 +212,7 @@
           "type": "Fondo",
           "ter": 1.71,
           "feeDate": "2026-11-30",
-          "catalogueDate": "2027-01-01",
+          "catalogueDate": "2027-01-02",
           "match": "Directa: soluciones para agua",
           "doc": "https://www.robeco.com/es-es/productos/fondos/isin-lu2146190835/robeco-sustainable-water-d-eur",
           "valuation": null,
@@ -224,8 +224,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-29T13:19:00Z",
-        "reviewedAt": "2027-01-01T18:53:26Z",
-        "expiresAt": "2027-01-31T18:53:26Z"
+        "reviewedAt": "2027-01-02T06:52:42Z",
+        "expiresAt": "2027-02-01T06:52:42Z"
       }
     },
     {
@@ -250,10 +250,10 @@
           "fact": "La OCDE estima un déficit de 1,2 millones de profesionales sanitarios en la UE en 2024. Cita un ensayo sueco de cribado mamario asistido por IA con 44 % menos lecturas radiológicas; señala que faltan más evaluaciones rigurosas."
         },
         {
-          "publisher": "OMS Europa",
-          "url": "https://www.who.int/europe/news/item/14-12-2026-how-digital-technologies-can-support-health-workers-in-rural-and-remote-areas--a-new-who-analysis",
-          "fact": "El informe del 14 de diciembre estudia cómo herramientas digitales pueden apoyar al personal sanitario rural, pero señala que por sí solas no resuelven la retención de profesionales.",
-          "date": "2027-01-01"
+          "publisher": "OMS · Observatorio Europeo",
+          "url": "https://eurohealthobservatory.who.int/publications/i/assessing-digital-health-technologies-in-europe-what-considerations-are-important-for-policy-makers",
+          "fact": "La guía del 30 de noviembre pide evaluar seguridad, efectividad y uso real de tecnologías digitales a lo largo de su ciclo de vida; las decisiones de reembolso dependen del sistema sanitario local.",
+          "date": "2027-01-02"
         },
         {
           "publisher": "Vontobel · informe auditado",
@@ -281,10 +281,10 @@
           "currency": "EUR",
           "type": "Fondo",
           "ter": 1.61,
-          "feeDate": "2026-06-30",
-          "catalogueDate": "2027-01-01",
-          "match": "Tecnología médica amplia; exposición a productividad clínica pendiente de verificar",
-          "doc": "https://am.vontobel.com/en/view/LU0329630130/variopartner-sicav-miv-global-medtech-fund",
+          "feeDate": "2026-11-02",
+          "catalogueDate": "2027-01-02",
+          "match": "Tecnología médica amplia: mínimo 2/3 del patrimonio en empresas del sector; exposición a productividad clínica pendiente.",
+          "doc": "https://dl.avl-investmentfonds.de/fds/LU0329630130-PRIIP-DE-20261102.pdf",
           "valuation": null,
           "overlap": null,
           "netExcess": null,
@@ -294,8 +294,8 @@
       "signalMeta": {
         "type": "structural",
         "observedAt": "2026-12-30T18:53:38Z",
-        "reviewedAt": "2027-01-01T18:53:26Z",
-        "expiresAt": "2027-01-31T18:53:26Z"
+        "reviewedAt": "2027-01-02T06:52:42Z",
+        "expiresAt": "2027-02-01T06:52:42Z"
       }
     }
   ],
@@ -305,7 +305,7 @@
       "name": "First Sentier Global Listed Infrastructure I EUR Acc",
       "screenedAt": "2026-12-29",
       "minEur": 1,
-      "catalogueDate": "2027-01-01",
+      "catalogueDate": "2027-01-02",
       "fundReturn1y": 17.3,
       "indexReturn1y": 17,
       "asOf": "2026-11-30",
@@ -321,7 +321,7 @@
       "name": "Allianz Cyber Security AT EUR Acc",
       "screenedAt": "2026-12-29",
       "minEur": 1,
-      "catalogueDate": "2027-01-01",
+      "catalogueDate": "2027-01-02",
       "fundReturn1y": 37.5,
       "indexReturn1y": 56.15,
       "asOf": "2026-09-30",
@@ -335,14 +335,14 @@
     {
       "isin": "LU2146190835",
       "name": "Robeco Sustainable Water D EUR",
-      "screenedAt": "2026-12-29",
+      "screenedAt": "2027-01-02",
       "minEur": 0,
-      "catalogueDate": "2027-01-01",
-      "fundReturn1y": 6.95,
-      "indexReturn1y": 19.45,
-      "asOf": "2026-09-30",
-      "benchmark": "MSCI ACWI Net Return EUR",
-      "source": "https://www.robeco.com/es-es/productos/fondos/isin-lu2146190835/robeco-sustainable-water-d-eur?tab=overview",
+      "catalogueDate": "2027-01-02",
+      "fundReturn1y": 11.63,
+      "indexReturn1y": 14.81,
+      "asOf": "2026-11-30",
+      "benchmark": "Referencia publicada: MSCI ACWI NR EUR (cambió desde MSCI World el 16/07/2026)",
+      "source": "https://www.robeco.com/es-es/productos/fondos/isin-lu2146190835/robeco-sustainable-water-d-eur",
       "usaPct": null,
       "usaAsOf": null,
       "risk": 4,
@@ -352,7 +352,7 @@
       "isin": "LU0329630130",
       "name": "MIV Global Medtech Fund P2 EUR Acc",
       "screenedAt": "2026-12-31",
-      "catalogueDate": "2027-01-01",
+      "catalogueDate": "2027-01-02",
       "minEur": 1,
       "risk": 4,
       "fundReturn1y": null,
@@ -368,7 +368,7 @@
       "isin": "LU0326424115",
       "name": "BGF World Mining A2 EUR Hedged Acc",
       "screenedAt": "2026-12-31",
-      "catalogueDate": "2027-01-01",
+      "catalogueDate": "2027-01-02",
       "minEur": 1,
       "risk": 5,
       "fundReturn1y": null,
